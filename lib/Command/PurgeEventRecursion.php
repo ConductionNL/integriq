@@ -204,6 +204,9 @@ class PurgeEventRecursion extends Command {
 	/**
 	 * Delete the plan and report what OpenRegister actually removed.
 	 *
+	 * Count the result, never the plan: a run that plans N deletions and removes fewer must not
+	 * read as a finished cleanup.
+	 *
 	 * @param array{events: int, messages: int, doomedEvents: array<int, string>, doomedMessages: array<int, string>} $plan   The plan.
 	 * @param OutputInterface                                                                                          $output The output.
 	 *
@@ -217,8 +220,6 @@ class PurgeEventRecursion extends Command {
 		$output->writeln(sprintf('Deleted:         %d event(s), %d message(s)', $deletedEvents, $deletedMessages));
 		$output->writeln(sprintf('Events left:     %d', ($plan['events'] - $deletedEvents)));
 
-		// Count the result, never the plan: a run that plans N deletions and
-		// removes fewer must not read as a finished cleanup.
 		if ($deletedEvents !== count($plan['doomedEvents']) || $deletedMessages !== count($plan['doomedMessages'])) {
 			$output->writeln('<error>OpenRegister removed fewer rows than planned. Do not treat this run as a cleanup.</error>');
 

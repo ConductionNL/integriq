@@ -30,7 +30,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Helper;
 
 use GuzzleHttp\Exception\GuzzleException;
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use Psr\Log\LoggerInterface;
 use Twig\Error\LoaderError;
@@ -46,11 +46,11 @@ final class OcsApiDispatcher {
 	/**
 	 * Constructor.
 	 *
-	 * @param CallService     $callService The shared HTTP dispatcher.
+	 * @param CallServiceInterface     $callService The shared HTTP dispatcher.
 	 * @param LoggerInterface $logger      Logger for upstream-failure diagnostics.
 	 */
 	public function __construct(
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
 	) {
 

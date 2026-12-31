@@ -116,14 +116,14 @@ class IntakeRouteOnceTest extends TestCase {
 			}
 		);
 
-		$heldFiles = $this->createMock(originalClassName: HeldMessageFiles::class);
+		$heldFiles = $this->createMock(HeldMessageFiles::class);
 		$heldFiles->method('keep')->willReturnArgument(2);
 
 		$this->service = new IntakeRoutingService(
 			objectService: $objects,
-			eventDispatcher: $this->createMock(originalClassName: IEventDispatcher::class),
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			eventDispatcher: $this->createMock(IEventDispatcher::class),
+			schemaMapper: $this->createMock(SchemaMapper::class),
+			logger: $this->createMock(LoggerInterface::class),
 			heldFiles: $heldFiles,
 		);
 
@@ -201,6 +201,8 @@ class IntakeRouteOnceTest extends TestCase {
 	 * whose routing broke off, or one without an id.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-the-same-id-on-another-channel-is-another-message
 	 */
 	public function testEverythingElseIsRoutedAsNew(): void {
 		$this->stored = [

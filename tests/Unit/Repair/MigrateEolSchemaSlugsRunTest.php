@@ -26,12 +26,11 @@ use OCP\DB\Exception;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Repair\MigrateEolSchemaSlugs
- */
+#[CoversClass(\OCA\Integriq\Repair\MigrateEolSchemaSlugs::class)]
 class MigrateEolSchemaSlugsRunTest extends TestCase {
 
 	/**
@@ -121,6 +120,8 @@ class MigrateEolSchemaSlugsRunTest extends TestCase {
 	 * An install with both old slugs renames both, scoped to this app, then
 	 * re-points both source and target references of both slugs.
 	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-an-existing-install-keeps-its-objects-across-the-rename
+	 *
 	 * @return void
 	 */
 	public function testAnOldInstallIsRenamedAndItsReferencesRepointed(): void {
@@ -186,6 +187,8 @@ class MigrateEolSchemaSlugsRunTest extends TestCase {
 	 * reference is touched either.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-a-second-upgrade-plans-nothing
 	 */
 	public function testAMigratedInstallWithoutSynchronizationsChangesNothing(): void {
 		$this->runStep(['eol_product', 'eol_cycle'], false);

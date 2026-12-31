@@ -34,6 +34,8 @@ use OCA\Integriq\Adapters\Pdok\PdokWfsClient;
 use OCA\Integriq\Adapters\Pdok\PdokWfsClientHttp;
 use OCA\Integriq\Adapters\Pdok\PdokWfsClientMock;
 use OCA\Integriq\PropertySource\Provider\BagObjectReader;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -43,16 +45,16 @@ use RuntimeException;
  * (the contract), and the HTTP flavours over a Guzzle handler that answers
  * what PDOK answered on 14 Oct 2026 (the shapes).
  *
- * @covers \OCA\Integriq\PropertySource\Provider\BagObjectReader
- * @uses \OCA\Integriq\Adapters\Pdok\PdokGeocodingClient
- * @uses \OCA\Integriq\Adapters\Pdok\PdokGeocodingClientHttp
- * @uses \OCA\Integriq\Adapters\Pdok\PdokGeocodingClientMock
- * @uses \OCA\Integriq\Adapters\Pdok\PdokWfsClient
- * @uses \OCA\Integriq\Adapters\Pdok\PdokWfsClientHttp
- * @uses \OCA\Integriq\Adapters\Pdok\PdokWfsClientMock
  *
  * @spec openspec/specs/registry-field-source/spec.md#requirement-a-bag-object-is-read-by-its-identificatie-and-an-unanswered-read-is-not-a-missing-object
  */
+#[CoversClass(\OCA\Integriq\PropertySource\Provider\BagObjectReader::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokGeocodingClient::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokGeocodingClientHttp::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokGeocodingClientMock::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokWfsClient::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokWfsClientHttp::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokWfsClientMock::class)]
 class BagObjectReaderTest extends TestCase {
 	/**
 	 * Requests the HTTP clients sent.
@@ -137,6 +139,8 @@ class BagObjectReaderTest extends TestCase {
 	 * The shipped WFS mock answers its canned verblijfsobject, and the reader finds it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-mock-answer-says-it-is-one
 	 */
 	public function testShippedMockVerblijfsobjectIsFoundAndMarkedSimulated(): void {
 		$answer = $this->shippedReader()->read('verblijfsobject', '0363010000406543');
@@ -183,6 +187,8 @@ class BagObjectReaderTest extends TestCase {
 	 * A verblijfsobject PDOK holds is found, through a filter on identificatie.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-an-object-the-bag-holds-is-found
 	 */
 	public function testPdokVerblijfsobjectIsFoundThroughAnIdentificatieFilter(): void {
 		$answer = $this->httpReader([self::json(self::pdokVerblijfsobject())], [])->read('verblijfsobject', '0363010000758545');
@@ -202,6 +208,8 @@ class BagObjectReaderTest extends TestCase {
 	 * An empty collection from PDOK is the BAG saying it holds no such pand.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-an-object-the-bag-does-not-hold-is-not-found
 	 */
 	public function testAnEmptyPdokCollectionIsNotFound(): void {
 		$empty = ['type' => 'FeatureCollection', 'name' => 'pand', 'features' => []];

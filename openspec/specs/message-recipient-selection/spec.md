@@ -25,16 +25,19 @@ the record.
 - WHEN the message is recorded
 - THEN the record carries all three parts, and the suppressed recipient is present and marked suppressed
 - e2e: `tests/e2e/message-recipient-selection.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/RecipientResolverTest.php::testThreePartsAreKeptAndTheTransportGetsTheResolvedList` (phpunit); three standing, one addition and one suppression keep all three parts, the suppressed buur stays present in suppressed and out of resolved; testASuppressedRecipientIsRecordedAsSuppressed pins its state suppressed with reason, user and time
 
 #### Scenario: the transport receives the resolved list
 - GIVEN the same message
 - WHEN it is handed to the transport
 - THEN the transport receives three addresses: the two remaining standing ones and the added one
+- @e2e exclude covered by `tests/Unit/Service/Recipients/RecipientResolverTest.php::testTheTransportReceivesTheResolvedList` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a suppressed recipient has no delivery state
 - GIVEN a suppressed recipient on a sent message
 - WHEN the record is read
 - THEN that recipient reads `suppressed` and carries no delivery state, and it is not reported as `not reported`
+- @e2e exclude covered by `tests/Unit/Service/Recipients/RecipientResolverTest.php::testASuppressedRecipientHasNoDeliveryState` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An addition applies to one message only (REQ-MRS-002)
 
@@ -48,11 +51,13 @@ unless the caller adds it again.
 - WHEN a second message is sent for the same subject with no addition
 - THEN the second message goes to the standing recipients only
 - e2e: `tests/e2e/message-recipient-selection.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/RecipientResolverTest.php::testAnAdditionDoesNotCarryToTheNextMessage` (phpunit); the first message resolves to the standing aanvrager plus the added gemachtigde; a second message for the same subject without an addition resolves to the standing recipient only, with no additions
 
 #### Scenario: nothing outside the message is written
 - GIVEN a message with an addition
 - WHEN the send completes
 - THEN no standing list, party record or subject is changed by integriq
+- @e2e exclude covered by `tests/Unit/Outbound/RecipientAdditionWritesNothingElseTest.php::testASendWithAnAdditionWritesOnlyItsOwnRecord` (phpunit); resolving a decision with an added gemachtigde, recording the message and handing it over to both addresses saves only the integriq outbound_message record (three writes, the later two under the message's own uuid), deletes nothing, and leaves the caller's standing list unchanged
 
 ### Requirement: A suppression carries a reason and is refused without one (REQ-MRS-003)
 
@@ -71,6 +76,7 @@ NOT be sent until the request is corrected.
 - GIVEN a delivery request suppressing a recipient with no reason
 - WHEN it is handled
 - THEN it is refused, nothing is sent, no record of a send is written, and the refusal says a reason is required
+- @e2e exclude covered by `tests/Unit/Service/EventServiceRecipientSelectionTest.php::testASuppressionWithoutAReasonWritesNothing` (phpunit); refusal suppression_without_reason, nothing saved, no HTTP client or call service used
 
 ### Requirement: A required recipient cannot be suppressed (REQ-MRS-004)
 
@@ -89,6 +95,7 @@ that request. Integriq MUST NOT decide on its own which recipients are required.
 - GIVEN a standing recipient the caller did not mark required
 - WHEN it is suppressed with a reason
 - THEN the suppression is accepted and recorded
+- @e2e exclude covered by `tests/Unit/Service/Recipients/RecipientResolverTest.php::testAnUnmarkedRecipientMayBeSuppressed` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The resolved list is shown before the send (REQ-MRS-005)
 
@@ -102,11 +109,13 @@ their reasons. The preview MUST run the same resolution as the send.
 - WHEN the handler opens the send screen
 - THEN the standing, added and suppressed recipients are listed with the suppression's reason, before anything is sent
 - e2e: `tests/e2e/message-recipient-selection.spec.ts`
+- @e2e exclude covered by `tests/Unit/Controller/OutboundRecipientsControllerTest.php::testAPreviewListsWhoWillReceiveIt` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a preview leaves no trace
 - GIVEN a preview of a message
 - WHEN it returns
 - THEN no message record exists and no transport was called
+- @e2e exclude covered by `tests/Unit/Controller/OutboundRecipientsControllerTest.php::testAPreviewHoldsNothingThatCouldRecordOrSend` (phpunit); the preview controller is constructed from request, session, translator and the recipient resolver only, and the resolver from the translator only, so the preview path holds no object service or transport that could record a message or send; the preview answers 200
 
 ### Requirement: The recipient decision travels on the delivery request (REQ-MRS-006)
 

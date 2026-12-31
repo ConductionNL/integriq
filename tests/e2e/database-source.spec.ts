@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -143,6 +143,7 @@ test.describe('sources-database-adapter: the database panel on the source page',
 		await expect(panel.getByTestId('database-source-test-rows')).toHaveCount(0)
 	})
 
+	// @e2e data-infra-connectors::an-administrator-connects-a-back-office-database
 	test('an administrator connects a back-office database', async ({ page }) => {
 		const host = process.env.E2E_DB_HOST ?? ''
 		test.skip(

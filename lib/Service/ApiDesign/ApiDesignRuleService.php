@@ -417,14 +417,7 @@ class ApiDesignRuleService implements ApiDesignRuleServiceInterface {
 			return $error;
 		}
 
-		$text = strtr(
-			$template,
-			[
-				'{{error}}' => $error,
-				'{{value}}' => self::scalarText(value: $value),
-				'{{property}}' => (string) $key,
-			]
-		);
+		$text = strtr($template, [ '{{error}}' => $error, '{{value}}' => self::scalarText(value: $value), '{{property}}' => (string) $key, ]);
 
 		if (str_contains($template, '{{error}}') === true) {
 			return $text;

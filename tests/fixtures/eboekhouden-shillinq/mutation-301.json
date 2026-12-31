@@ -1,0 +1,5 @@
+{"id": 301, "type": "7", "date": "2026-11-01", "description": "Memoriaal", "ledgerId": 0, "relationId": 0, "inExVat": "IN", "invoiceNumber": "", "entryNumber": "301",
+ "rows": [
+  {"ledgerId": 105, "vatCode": "GEEN", "amount": 50.0, "description": "Kosten"},
+  {"ledgerId": 101, "vatCode": "GEEN", "amount": -50.0, "description": "Bank"}
+ ], "vat": []}

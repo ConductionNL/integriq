@@ -295,35 +295,48 @@ export default {
 					generateUrl(`/apps/integriq/api/sources/test/${this.sourceId}`),
 					payload,
 				)
-				// The controller returns the CallLog object; the live request/response
-				// lives under `response`. A failed call returns { error } instead.
-				const data = res.data || {}
-				if (data.response && typeof data.response === 'object') {
-					this.response = data.response
-					showSuccess(t('integriq', 'Test completed.'))
-				} else if (data.error) {
-					this.runError = data.error
-					showError(this.runError)
-				} else {
-					this.runError = t(
-						'integriq',
-						'The source test returned no response data.',
-					)
-					showError(this.runError)
-				}
+				this.applyTestResult(res.data || {})
 			} catch (err) {
-				const message =
-					err?.response?.data?.error
-					|| err?.response?.data?.message
-					|| err?.message
-					|| ''
-				this.runError =
-					t('integriq', 'Source test failed')
-					+ (message ? `: ${message}` : '')
+				this.runError = this.testFailureMessage(err)
 				showError(this.runError)
 			} finally {
 				this.running = false
 			}
+		},
+
+		/**
+		 * Show the controller's CallLog: the live exchange sits under `response`,
+		 * a failed call returns { error } instead.
+		 *
+		 * @param {object} data The controller's answer.
+		 * @spec openspec/specs/http-call-engine/spec.md
+		 */
+		applyTestResult(data) {
+			if (data.response && typeof data.response === 'object') {
+				this.response = data.response
+				showSuccess(t('integriq', 'Test completed.'))
+				return
+			}
+			this.runError =
+				data.error
+				|| t('integriq', 'The source test returned no response data.')
+			showError(this.runError)
+		},
+
+		/**
+		 * @param {Error} err The request error.
+		 * @return {string} The message to show.
+		 * @spec openspec/specs/http-call-engine/spec.md
+		 */
+		testFailureMessage(err) {
+			const message =
+				err?.response?.data?.error
+				|| err?.response?.data?.message
+				|| err?.message
+				|| ''
+			return (
+				t('integriq', 'Source test failed') + (message ? `: ${message}` : '')
+			)
 		},
 
 		/**

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec openspec/specs/configuration-export-import/spec.md#scenario-exporting-what-writes-into-one-register-from-the-ui
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const calls = []

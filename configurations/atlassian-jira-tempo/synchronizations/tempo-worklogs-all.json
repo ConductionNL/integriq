@@ -1,0 +1,28 @@
+{
+    "conditions": [],
+    "description": "Every Tempo worklog, for the weekly reconcile of migrated time entries. A read that stops early leaves every entry as it is.",
+    "name": "Tempo worklogs, all",
+    "slug": "tempo-worklogs-all",
+    "sourceConfig": {
+        "endpoint": "/worklogs",
+        "headers": [],
+        "idPosition": "tempoWorklogId",
+        "maxPages": 5000,
+        "method": "GET",
+        "nextPath": "metadata.next",
+        "paginationMode": "nextLink",
+        "query": {
+            "from": "2000-01-01",
+            "limit": 1000,
+            "to": "2100-12-31"
+        },
+        "resultsPosition": "results"
+    },
+    "sourceId": "tempo-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "humaniq/timeEntry",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

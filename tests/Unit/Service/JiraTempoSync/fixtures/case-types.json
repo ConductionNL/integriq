@@ -1,0 +1,291 @@
+{
+ "routes": [
+  {
+   "issuetype": "Epic",
+   "profile": "epic",
+   "type": null
+  },
+  {
+   "issuetype": " Verstoring ",
+   "profile": "beheermelding",
+   "type": "verstoring"
+  },
+  {
+   "issuetype": "Besluit",
+   "profile": "partnerbesluit",
+   "type": null
+  },
+  {
+   "issuetype": "Risico",
+   "profile": "iso-registratie",
+   "type": "risico"
+  },
+  {
+   "issuetype": "Taak",
+   "profile": "issue",
+   "type": null
+  },
+  {
+   "issuetype": "Bug",
+   "profile": "issue",
+   "type": null
+  },
+  {
+   "issuetype": null,
+   "profile": "issue",
+   "type": null
+  },
+  {
+   "issuetype": "Externe Pull Request",
+   "profile": "beheermelding",
+   "type": "externe-pr"
+  },
+  {
+   "issuetype": "tekortkoming-afwijking",
+   "profile": "iso-registratie",
+   "type": "afwijking"
+  }
+ ],
+ "statuses": [
+  {
+   "profile": "issue",
+   "name": "Refinement",
+   "category": "new",
+   "status": "bb687cb3-0ee6-53c9-b1da-059b5ae0bd7b"
+  },
+  {
+   "profile": "issue",
+   "name": "Selected for Development",
+   "category": "indeterminate",
+   "status": "26c25b51-b738-591b-8f6f-c8d1a765fdd1"
+  },
+  {
+   "profile": "issue",
+   "name": "Client approval",
+   "category": "indeterminate",
+   "status": "deda0675-65ac-5f9d-a61a-c956ac409d44"
+  },
+  {
+   "profile": "issue",
+   "name": "Rejected",
+   "category": "done",
+   "status": "72d80473-b811-5b77-ae61-9536ef937888"
+  },
+  {
+   "profile": "issue",
+   "name": "Done",
+   "category": "done",
+   "status": "72d80473-b811-5b77-ae61-9536ef937888"
+  },
+  {
+   "profile": "issue",
+   "name": "Whatever",
+   "category": null,
+   "status": null
+  },
+  {
+   "profile": "issue",
+   "name": "Beoordelen",
+   "category": "indeterminate",
+   "status": "ee6e7430-e84c-59ce-b6cc-07ee753f6ddd"
+  },
+  {
+   "profile": "issue",
+   "name": null,
+   "category": "new",
+   "status": "4e7ee287-7751-5cd6-ac21-0b7ace3cd80e"
+  },
+  {
+   "profile": "epic",
+   "name": "Refinement",
+   "category": "new",
+   "status": "aff92646-7c12-5d98-8e05-52b8f5a860d4"
+  },
+  {
+   "profile": "epic",
+   "name": "Selected for Development",
+   "category": "indeterminate",
+   "status": "a6e80ca4-9726-5fe8-9e93-e44580110d27"
+  },
+  {
+   "profile": "epic",
+   "name": "Client approval",
+   "category": "indeterminate",
+   "status": "a6e80ca4-9726-5fe8-9e93-e44580110d27"
+  },
+  {
+   "profile": "epic",
+   "name": "Rejected",
+   "category": "done",
+   "status": "d2319bab-7e7d-564e-90d5-96ff5d17dd73"
+  },
+  {
+   "profile": "epic",
+   "name": "Done",
+   "category": "done",
+   "status": "d2319bab-7e7d-564e-90d5-96ff5d17dd73"
+  },
+  {
+   "profile": "epic",
+   "name": "Whatever",
+   "category": null,
+   "status": null
+  },
+  {
+   "profile": "epic",
+   "name": "Beoordelen",
+   "category": "indeterminate",
+   "status": "a6e80ca4-9726-5fe8-9e93-e44580110d27"
+  },
+  {
+   "profile": "epic",
+   "name": null,
+   "category": "new",
+   "status": "aff92646-7c12-5d98-8e05-52b8f5a860d4"
+  },
+  {
+   "profile": "beheermelding",
+   "name": "Refinement",
+   "category": "new",
+   "status": "0afe1633-a030-5a0e-bd4e-ba9853ab035f"
+  },
+  {
+   "profile": "beheermelding",
+   "name": "Selected for Development",
+   "category": "indeterminate",
+   "status": "4214312d-fffa-5f4d-af79-2a7eb93f54a9"
+  },
+  {
+   "profile": "beheermelding",
+   "name": "Client approval",
+   "category": "indeterminate",
+   "status": "8b568ee4-6064-5edb-8ca8-423cb3ce9894"
+  },
+  {
+   "profile": "beheermelding",
+   "name": "Rejected",
+   "category": "done",
+   "status": "b32d90e1-966b-5b13-99aa-4fa9e560dfdd"
+  },
+  {
+   "profile": "beheermelding",
+   "name": "Done",
+   "category": "done",
+   "status": "b32d90e1-966b-5b13-99aa-4fa9e560dfdd"
+  },
+  {
+   "profile": "beheermelding",
+   "name": "Whatever",
+   "category": null,
+   "status": null
+  },
+  {
+   "profile": "beheermelding",
+   "name": "Beoordelen",
+   "category": "indeterminate",
+   "status": "50e4a53d-f5bb-5441-9484-e6c4279d07f2"
+  },
+  {
+   "profile": "beheermelding",
+   "name": null,
+   "category": "new",
+   "status": "0afe1633-a030-5a0e-bd4e-ba9853ab035f"
+  },
+  {
+   "profile": "partnerbesluit",
+   "name": "Refinement",
+   "category": "new",
+   "status": "22afb08a-1531-572f-b333-c3a3eec3c4d3"
+  },
+  {
+   "profile": "partnerbesluit",
+   "name": "Selected for Development",
+   "category": "indeterminate",
+   "status": "ec194150-2258-5496-9cae-7d989b04691a"
+  },
+  {
+   "profile": "partnerbesluit",
+   "name": "Client approval",
+   "category": "indeterminate",
+   "status": "ec194150-2258-5496-9cae-7d989b04691a"
+  },
+  {
+   "profile": "partnerbesluit",
+   "name": "Rejected",
+   "category": "done",
+   "status": "cc969235-d6f6-50cf-9797-236430cd5ebc"
+  },
+  {
+   "profile": "partnerbesluit",
+   "name": "Done",
+   "category": "done",
+   "status": "082a9b80-7ced-56f7-bdaf-9bafe5660667"
+  },
+  {
+   "profile": "partnerbesluit",
+   "name": "Whatever",
+   "category": null,
+   "status": null
+  },
+  {
+   "profile": "partnerbesluit",
+   "name": "Beoordelen",
+   "category": "indeterminate",
+   "status": "ec194150-2258-5496-9cae-7d989b04691a"
+  },
+  {
+   "profile": "partnerbesluit",
+   "name": null,
+   "category": "new",
+   "status": "22afb08a-1531-572f-b333-c3a3eec3c4d3"
+  },
+  {
+   "profile": "iso-registratie",
+   "name": "Refinement",
+   "category": "new",
+   "status": "9cc13cfa-2d6b-5b8d-b861-b824716b43d3"
+  },
+  {
+   "profile": "iso-registratie",
+   "name": "Selected for Development",
+   "category": "indeterminate",
+   "status": "43312d56-9f00-56e2-ba6c-ed183ea86a7f"
+  },
+  {
+   "profile": "iso-registratie",
+   "name": "Client approval",
+   "category": "indeterminate",
+   "status": "43312d56-9f00-56e2-ba6c-ed183ea86a7f"
+  },
+  {
+   "profile": "iso-registratie",
+   "name": "Rejected",
+   "category": "done",
+   "status": "143ae370-6601-59b5-9e75-9b572174875a"
+  },
+  {
+   "profile": "iso-registratie",
+   "name": "Done",
+   "category": "done",
+   "status": "143ae370-6601-59b5-9e75-9b572174875a"
+  },
+  {
+   "profile": "iso-registratie",
+   "name": "Whatever",
+   "category": null,
+   "status": null
+  },
+  {
+   "profile": "iso-registratie",
+   "name": "Beoordelen",
+   "category": "indeterminate",
+   "status": "43312d56-9f00-56e2-ba6c-ed183ea86a7f"
+  },
+  {
+   "profile": "iso-registratie",
+   "name": null,
+   "category": "new",
+   "status": "9cc13cfa-2d6b-5b8d-b861-b824716b43d3"
+  }
+ ]
+}

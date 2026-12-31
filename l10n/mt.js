@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Qasam tad-data għall-perjodu",
+        "None: the widget does not follow the period": "Xejn: il-widget ma jsegwix il-perjodu",
+        "Report a bug": "Irrapporta bug",
+        "View": "Ara",
+        "The administrator has not set a start date field.": "L-amministratur ma ssettjax qasam għad-data tal-bidu.",
+        "Starts {weekday}": "Jibda {weekday}",
+        "Selection": "Għażla",
+        "People by filter": "Nies skont il-filtru",
+        "New colleagues": "Kollegi ġodda",
+        "Started in the last (days, 1–90)": "Bdew fl-aħħar (jiem, 1–90)",
+        "Starts within (days, 0–30)": "Jibdew fil-(jiem, 0–30) li ġejjin",
+        "Must be between {min} and {max}": "Għandu jkun bejn {min} u {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "sinkronizzazzjonijiet",
         "A signing secret is configured (hidden).": "Hemm sigriet tal-iffirmar ikkonfigurat (moħbi).",
         "Copied to clipboard": "Ikkupjat fil-clipboard",
@@ -488,7 +501,13 @@ OC.L10N.register(
         "What each synchronisation moved, skipped or refused.": "X'ċaqlaq, qabeż jew irrifjuta kull sinkronizzazzjoni.",
         "Events published and delivered, with their outcome.": "Avvenimenti ppubblikati u kkunsinnati, bir-riżultat tagħhom.",
         "Reports": "Rapporti",
-        "Pick a report to open it.": "Agħżel rapport biex tiftħu."
+        "Pick a report to open it.": "Agħżel rapport biex tiftħu.",
+        "New": "Ġdid",
+        "Unchanged": "Mhux mibdul",
+        "Created as a disabled draft. Publish it to use it.": "Maħluq bħala abbozz diżattivat. Ippubblikah biex tużah.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Verżjoni ġdida tal-abbozz {version}. Il-verżjoni ppubblikata tibqa' taħdem sakemm tippubblika l-abbozz.",
+        "Updates draft version {version}.": "Jaġġorna l-verżjoni tal-abbozz {version}.",
+        "Details updated. The version stays the same.": "Id-dettalji ġew aġġornati. Il-verżjoni tibqa' l-istess."
     },
     "nplurals=2; plural=(n != 1);"
 )

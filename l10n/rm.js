@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Champ da data per la perioda",
+        "None: the widget does not follow the period": "Nagin: il widget na suonda betg la perioda",
+        "Report a bug": "Annunziar in sbagl",
+        "View": "Mussar",
+        "The administrator has not set a start date field.": "L'administratur n'ha betg definì in champ per la data d'entrada.",
+        "Starts {weekday}": "Cumenza {weekday}",
+        "Selection": "Selecziun",
+        "People by filter": "Persunas tenor filter",
+        "New colleagues": "Novs collegas",
+        "Started in the last (days, 1–90)": "Cumenzà en ils ultims (dis, 1–90)",
+        "Starts within (days, 0–30)": "Cumenzan en ils proxims (dis, 0–30)",
+        "Must be between {min} and {max}": "Sto esser tranter {min} e {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "sincronisaziuns",
         "A signing secret is configured (hidden).": "In secret da signatura è configurà (zuppà).",
         "Copied to clipboard": "Copià en l'archiv provisoric",
@@ -488,7 +501,13 @@ OC.L10N.register(
         "What each synchronisation moved, skipped or refused.": "Tge che mintga sincronisaziun ha spustà, sursiglì u refusà.",
         "Events published and delivered, with their outcome.": "Eveniments publitgads e furnids, cun lur resultat.",
         "Reports": "Rapports",
-        "Pick a report to open it.": "Tscherni in rapport per l'avrir."
+        "Pick a report to open it.": "Tscherni in rapport per l'avrir.",
+        "New": "Nov",
+        "Unchanged": "Nunmidà",
+        "Created as a disabled draft. Publish it to use it.": "Creà sco sboz deactivà. Publitgescha el per al duvrar.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nova versiun da sboz {version}. La versiun publitgada funcziuna vinavant fin che ti publitgeschas il sboz.",
+        "Updates draft version {version}.": "Actualisescha la versiun da sboz {version}.",
+        "Details updated. The version stays the same.": "Detagls actualisads. La versiun resta la medema."
     },
     "nplurals=2; plural=(n != 1);"
 )

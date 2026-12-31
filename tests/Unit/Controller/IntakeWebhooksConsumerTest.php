@@ -111,6 +111,7 @@ class IntakeWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#scenario-an-account-without-the-create-right-answers-503
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-account-without-the-create-right-answers-503
 	 */
 	public function testAVerdictAccountWithoutCreateAnswers503(): void {
 		$this->addAccount(uid: 'channel-intake', grants: ['read']);
@@ -126,11 +127,35 @@ class IntakeWebhooksConsumerTest extends TestCase {
 	}//end testAVerdictAccountWithoutCreateAnswers503()
 
 	/**
+	 * A form-submission account that left the intake group (no create right) answers 503 and writes nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/intake-access/spec.md#requirement-intake-messages-and-verdicts-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-iac-002
+	 * @spec openspec/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
+	 */
+	public function testAFormSubmissionAccountWithoutCreateAnswers503(): void {
+		$this->addAccount(uid: 'channel-intake', grants: ['read']);
+		$this->addWebhookConsumer(profile: WebhookProfiles::intakeChannel(channelId: 'form-submission'), userId: 'channel-intake');
+		$body = '{"submissionId":"s-2","formId":"melding","data":{"omschrijving":"Losse tegel"},'
+			. '"submitter":{"bsn":"999999990","name":"Test","email":"t@example.invalid"},"summary":"Losse tegel"}';
+
+		$response = $this->channelsController(body: $body, signature: $this->signWebhook($body))->inbound(channel: 'form-submission');
+
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertSame('intakeformsubmission_account_lacks_rights', $response->getData()['error']);
+		$this->assertSame([], $this->worldWrites);
+
+	}//end testAFormSubmissionAccountWithoutCreateAnswers503()
+
+	/**
 	 * A signed form submission without a session is stored as the channel connection's account.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-channels-account
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-channels-account
+	 * @spec openspec/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
 	 */
 	public function testASignedFormSubmissionIsStoredAsTheConnectionsAccount(): void {
 		$this->addWebhookConsumer(profile: WebhookProfiles::intakeChannel(channelId: 'form-submission'), userId: 'channel-intake');
@@ -152,6 +177,7 @@ class IntakeWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#scenario-each-channel-has-its-own-connection
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-each-channel-has-its-own-connection
 	 */
 	public function testEachChannelHasItsOwnConnection(): void {
 		$this->addWebhookConsumer(profile: WebhookProfiles::intakeChannel(channelId: 'verdicts'), userId: 'channel-intake');
@@ -171,6 +197,7 @@ class IntakeWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#scenario-a-wrong-signature-answers-401
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-wrong-signature-answers-401
 	 */
 	public function testAWrongSignatureAnswers401(): void {
 		$this->addWebhookConsumer(profile: WebhookProfiles::intakeChannel(channelId: 'form-submission'), userId: 'channel-intake');

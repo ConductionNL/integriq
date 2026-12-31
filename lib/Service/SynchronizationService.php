@@ -31,6 +31,7 @@ use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Exception;
+use UnexpectedValueException;
 use InvalidArgumentException;
 use RuntimeException;
 use GuzzleHttp\Exception\GuzzleException;
@@ -71,6 +72,13 @@ use OCA\Integriq\Service\Synchronization\RelatedWriteBack;
 use OCA\Integriq\Service\Synchronization\RemoteFileTarget;
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileClient;
 use OCA\Integriq\Service\Synchronization\PagedFetch;
+use OCA\Integriq\Service\Synchronization\IncrementalCursor;
+use OCA\Integriq\Service\Synchronization\CursorHeaderPaging;
+use OCA\Integriq\Service\Synchronization\PageNavigation;
+use OCA\Integriq\Service\Synchronization\SourcePageCursor;
+use OCA\Integriq\Service\Synchronization\SourceReadScope;
+use OCA\Integriq\Service\Synchronization\IncrementalCursorLedger;
+use OCA\Integriq\Service\Call\SourceRelativeUrl;
 use OCA\Integriq\Service\Synchronization\ItemRun;
 use OCA\Integriq\Service\MessageValidation\SynchronizationMessageGate;
 use OCA\Integriq\Service\Synchronization\BrokerSigningGuard;
@@ -92,6 +100,7 @@ use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\Tables\TablesSyncAdapter;
 use OCA\Integriq\Service\Format\CsvCodec;
 use OCA\Integriq\Util\SafeXmlParser;
+use OCA\OpenRegister\Contract\RegisterSchemaSlugs;
 use OCA\OpenRegister\Db\Mapping as OrMapping;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
@@ -463,7 +472,32 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	public const EXTEND_BEFORE_CONDITIONS_FETCH_OBJECT = 'extendInputFetchObjectBeforeConditions';
 	public const FILE_TAG_TYPE = 'files';
 	public const VALID_MUTATION_TYPES = ['create', 'update', 'delete'];
-	public const DEFAULT_MAX_PAGES = 50;
+
+	/**
+	 * Synchronization lookups of the object-event path, by filter, with the time they were read.
+	 *
+	 * Every object write in any app fires integriq's object-event listeners, and a POST fires both
+	 * the created and the updated event, so without this each write ran the same synchronization
+	 * queries twice. Static because the listeners do not share one service instance; a lookup
+	 * expires after EVENT_LOOKUP_TTL_SECONDS so a long-running process (a cron job, an occ command)
+	 * still sees synchronizations saved elsewhere, and all are dropped as soon as an object that
+	 * may be a synchronization is written here.
+	 *
+	 * @var array<string, array{at: float, rows: array<int, mixed>}>
+	 */
+	private static array $eventLookups = [];
+
+	/**
+	 * How long one object-event synchronization lookup is reused, in seconds.
+	 */
+	private const EVENT_LOOKUP_TTL_SECONDS = 5.0;
+
+	/**
+	 * The most origin ids `{{ retryOriginIds }}` lists when the synchronization sets no `retryOriginIdsLimit`.
+	 *
+	 * @var int
+	 */
+	public const DEFAULT_RETRY_ORIGIN_IDS = 200;
 
 	/**
 	 * Records one run of a `format: "jsonl"` synchronization reads at most.
@@ -764,7 +798,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * from the container so the public constructor stays aligned with the
 	 * OpenRegister-based wiring.
 	 *
-	 * @param CallService $callService The call service.
+	 * @param CallServiceInterface $callService The call service.
 	 * @param MappingService $mappingService The mapping service.
 	 * @param ContainerInterface $containerInterface The PSR-11 container.
 	 * @param OrObjectService $orObjectService The OpenRegister object service.
@@ -777,7 +811,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param FormsSyncAdapter $formsSyncAdapter The `nextcloud-form` source adapter (nextcloud-forms-connector).
 	 */
 	public function __construct(
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly MappingService $mappingService,
 		private readonly ContainerInterface $containerInterface,
 		private readonly OrObjectService $orObjectService,
@@ -937,6 +971,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllSynchronizationObjects()
+
+	/**
+	 * Whether an object event can reach any synchronization at all.
+	 *
+	 * Both lookups are kept for the request, so an event for a register/schema that nothing
+	 * reads from or listens to costs no hydration and no further reads.
+	 *
+	 * @param string $sourceId The event object's register/schema.
+	 *
+	 * @return bool False when nothing reads from that register/schema and no synchronization has related-object triggers.
+	 */
+	private function eventReachesSynchronizations(string $sourceId): bool {
+		return $this->eventSynchronizationObjects(filters: ['sourceId' => $sourceId]) !== []
+			|| $this->eventSynchronizationObjects(filters: ['sourceType' => 'register/schema']) !== [];
+	}//end eventReachesSynchronizations()
 
 	/**
 	 * Find all synchronizations matching the given filters and hydrate them.
@@ -1324,10 +1373,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		?bool $justByOriginId = false,
 		?array &$allMatches = null,
 	): ?array {
+		$filters = ['synchronizationId' => $synchronizationId, 'originId' => $originId];
 		if ($justByOriginId === true) {
 			$filters = ['originId' => $originId];
-		} else {
-			$filters = ['synchronizationId' => $synchronizationId, 'originId' => $originId];
 		}
 
 		$matches = $this->findAllContractObjects(filters: $filters);
@@ -1751,6 +1799,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * adapter. Replaces the legacy `$this->sourceMapper->findObject($id)` and
 	 * `$this->sourceMapper->find($id)` calls.
 	 *
+	 * System context (ocon#147). The `source` schema is now admin-only, because it is
+	 * admin-owned configuration and — until the plaintext credential fields are removed — it
+	 * carries secrets. But a synchronisation is legitimately triggered by non-admins and by
+	 * cron, and it is the ENGINE that needs the source, not the user: the source never leaves
+	 * this method, and the user never sees it. Reading it as the acting user would either break
+	 * every non-admin sync or force the schema back open. Neither is acceptable, so the engine
+	 * reads as the system.
+	 *
 	 * @param string|int $id The OpenRegister id/uuid/slug of the source.
 	 *
 	 * @return ObjectEntity The OpenRegister source object.
@@ -1758,13 +1814,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @throws DoesNotExistException When no source matches the identifier.
 	 */
 	private function findSourceObject(string|int $id): ObjectEntity {
-		// System context (ocon#147). The `source` schema is now admin-only, because it
-		// is admin-owned configuration and — until the plaintext credential fields are
-		// removed — it carries secrets. But a synchronisation is legitimately triggered
-		// by non-admins and by cron, and it is the ENGINE that needs the source, not the
-		// user: the source never leaves this method, and the user never sees it. Reading
-		// it as the acting user would either break every non-admin sync or force the
-		// schema back open. Neither is acceptable, so the engine reads as the system.
 		$object = $this->orObjectService->find(
 			id: (string)$id,
 			options: new ObjectFindOptions(register: 'integriq', schema: 'source'),
@@ -1927,24 +1976,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$relatedSourceId = "$register/$schema";
-		$synchronizations = $this->findAllSynchronizations(filters: ['sourceType' => 'register/schema']);
+		$candidates = $this->eventSynchronizationObjects(filters: ['sourceType' => 'register/schema']);
 
-		return array_values(
-			array_filter(
-				$synchronizations,
-				function (array $synchronization) use ($relatedSourceId, $mutationType): bool {
-					$sourceConfig = ($synchronization['sourceConfig'] ?? []);
-					$triggerConfig = ($sourceConfig['triggerFromRelatedObjects'] ?? null);
-
-					if (is_array($triggerConfig) === false || isset($triggerConfig[$relatedSourceId]) === false) {
-						return false;
-					}
-
-					return $this->isRelatedTriggerConfigAllowed(triggerSourceConfig: $triggerConfig[$relatedSourceId], mutationType: $mutationType);
-				}
+		// Filter on the stored data and serialize only the matches: serializing every
+		// synchronization cost about 1.5 ms each, on every object write in every app.
+		$matches = array_filter(
+			$candidates,
+			fn (array|ObjectEntity $candidate): bool => $this->isRelatedTriggerConfigAllowed(
+				triggerSourceConfig: $this->relatedTriggerConfig(candidate: $candidate, relatedSourceId: $relatedSourceId),
+				mutationType: $mutationType
 			)
 		);
+
+		return array_values(
+			array_map(fn ($object): array => $this->toSynchronization(synchronization: $object), $matches)
+		);
 	}//end findAllByRelatedObjectTrigger()
+
+	/**
+	 * The related-object trigger config a synchronization holds for one register/schema, from its stored data.
+	 *
+	 * @param array|ObjectEntity $candidate The synchronization, as stored row or array.
+	 * @param string $relatedSourceId The related object's register/schema.
+	 *
+	 * @return mixed The trigger config for that register/schema, or null when there is none.
+	 */
+	private function relatedTriggerConfig(array|ObjectEntity $candidate, string $relatedSourceId): mixed {
+		$synchronization = $candidate;
+		if ($candidate instanceof ObjectEntity) {
+			$synchronization = ($candidate->getObject() ?? []);
+		}
+
+		return ($synchronization['sourceConfig']['triggerFromRelatedObjects'][$relatedSourceId] ?? null);
+	}//end relatedTriggerConfig()
 
 	/**
 	 * Validates trigger configuration for one related source entry.
@@ -2013,7 +2077,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * Calculates the used retention for created logs. Consists of the maximum of the retention from the
 	 * source, and the global retention, unless either of both is 0, in which case retention is indefinite.
 	 *
-	 * @param int[] ...$retentions The list of retentions in milliseconds to find the maximum duration for.
+	 * @param int ...$retentions The retentions in milliseconds to find the maximum duration for.
 	 *
 	 * @return DateTime|null The calculated expiry.
 	 *
@@ -2021,7 +2085,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @TODO: At a later point in time this should be changed to using the most specific source for expiration
 	 */
-	private function calculateExpires(...$retentions): ?\DateTime {
+	private function calculateExpires(int ...$retentions): ?\DateTime {
 		if (in_array(0, $retentions, true) === true) {
 			return null;
 		}
@@ -2064,6 +2128,98 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return JsonLogic::apply($conditions, $data) !== false;
 	}//end conditionsHold()
+
+	/**
+	 * The synchronization objects matching the filters, read once per request on the object-event path.
+	 *
+	 * @param array<string, string> $filters The filters on the synchronization schema.
+	 *
+	 * @return array<int, mixed> The synchronization objects.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function eventSynchronizationObjects(array $filters): array {
+		$key = (string) json_encode($filters);
+		$now = microtime(true);
+		$kept = (self::$eventLookups[$key] ?? null);
+		if ($kept === null || ($now - $kept['at']) > self::EVENT_LOOKUP_TTL_SECONDS) {
+			$kept = ['at' => $now, 'rows' => $this->storedSynchronizationObjects(filters: $filters)];
+			self::$eventLookups[$key] = $kept;
+		}
+
+		return $kept['rows'];
+	}//end eventSynchronizationObjects()
+
+	/**
+	 * The synchronization objects matching the filters, as stored rows without rendering.
+	 *
+	 * The event path only reads `sourceId` and `sourceConfig`, and rendering every synchronization
+	 * was most of integriq's cost on an object write. Falls back to the rendered read when the
+	 * slug search is not available.
+	 *
+	 * @param array<string, string> $filters The filters on the synchronization schema.
+	 *
+	 * @return array<int, mixed> The synchronization objects.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function storedSynchronizationObjects(array $filters): array {
+		try {
+			$found = $this->orObjectService->searchObjectsBySlug(
+				target: new RegisterSchemaSlugs(register: 'integriq', schema: 'synchronization'),
+				filters: $filters,
+				_rbac: false
+			);
+			if (is_array($found) === true) {
+				return array_values($found);
+			}
+		} catch (\Throwable $e) {
+			$this->logger->debug('integriq synchronization slug search failed; reading rendered: ' . $e->getMessage(), ['exception' => $e]);
+		}
+
+		return $this->findAllSynchronizationObjects(filters: $filters);
+	}//end storedSynchronizationObjects()
+
+	/**
+	 * Drop every kept object-event synchronization lookup, so the next event reads them again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	public static function forgetEventLookups(): void {
+		self::$eventLookups = [];
+	}//end forgetEventLookups()
+
+	/**
+	 * The event's object as an array; drops the kept lookups when it may be a synchronization.
+	 *
+	 * @param ObjectEntity $object The object from the event.
+	 *
+	 * @return array<string, mixed> The object as an array.
+	 */
+	private function eventObjectArray(ObjectEntity $object): array {
+		$objectArray = $object->jsonSerialize();
+		if ($this->mayBeSynchronization(objectArray: $objectArray) === true) {
+			self::forgetEventLookups();
+		}
+
+		return $objectArray;
+	}//end eventObjectArray()
+
+	/**
+	 * Whether the written object may be a synchronization, which makes the kept lookups stale.
+	 *
+	 * Errs towards yes: any object with a source id or a source type empties the lookups, which
+	 * only costs the next event a fresh read.
+	 *
+	 * @param array<string, mixed> $objectArray The written object.
+	 *
+	 * @return bool True when the lookups must be read again.
+	 */
+	private function mayBeSynchronization(array $objectArray): bool {
+		return array_key_exists('sourceId', $objectArray) === true || array_key_exists('sourceType', $objectArray) === true;
+	}//end mayBeSynchronization()
 
 	/**
 	 * Finds all synchronizations by the given source ID, which is a combination of register and schema.
@@ -2137,13 +2293,53 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		} catch (\Throwable $e) {
 			$this->logger->error(
 				'Failed to handle object event synchronization: ' . $e->getMessage(),
-				[
-					'exception' => $e,
-					'eventMutationType' => $eventMutationType,
-				]
+				['exception' => $e, 'eventMutationType' => $eventMutationType]
 			);
 		}
 	}//end handleObjectEventSynchronization()
+
+	/**
+	 * The event object as an array, or null when no synchronization can be reached from it.
+	 *
+	 * The object is read first: writing a synchronization drops the kept lookups, and the
+	 * reach check must see that write.
+	 *
+	 * @param ObjectEntity $object The object from the event.
+	 * @param string $eventMutationType The triggering mutation: create|update|delete
+	 *
+	 * @return array|null The object array, or null for an invalid event or an unreached register/schema.
+	 */
+	private function reachingEventObjectArray(ObjectEntity $object, string $eventMutationType): ?array {
+		$sourceId = $this->eventSourceId(object: $object, eventMutationType: $eventMutationType);
+		if ($sourceId === null) {
+			return null;
+		}
+
+		$objectArray = $this->eventObjectArray(object: $object);
+		if ($this->eventReachesSynchronizations(sourceId: $sourceId) === false) {
+			return null;
+		}
+
+		return $objectArray;
+	}//end reachingEventObjectArray()
+
+	/**
+	 * The event object's register/schema, or null for an invalid mutation or an unplaced object.
+	 *
+	 * @param ObjectEntity $object The object from the event.
+	 * @param string $eventMutationType The triggering mutation: create|update|delete
+	 *
+	 * @return string|null The register/schema source id.
+	 */
+	private function eventSourceId(ObjectEntity $object, string $eventMutationType): ?string {
+		$register = $object->getRegister();
+		$schema = $object->getSchema();
+		if (in_array($eventMutationType, self::VALID_MUTATION_TYPES, true) === false || $register === null || $schema === null) {
+			return null;
+		}
+
+		return "$register/$schema";
+	}//end eventSourceId()
 
 	/**
 	 * Run direct and related-object-trigger synchronizations for an object event.
@@ -2154,20 +2350,43 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 */
 	private function doHandleObjectEventSynchronization(ObjectEntity $object, string $eventMutationType): void {
-		if (in_array($eventMutationType, self::VALID_MUTATION_TYPES, true) === false) {
+		$objectArray = $this->reachingEventObjectArray(object: $object, eventMutationType: $eventMutationType);
+		if ($objectArray === null) {
 			return;
 		}
 
+		$processedSynchronizationIds = $this->pushDirectSynchronizations(
+			object: $object,
+			objectArray: $objectArray,
+			eventMutationType: $eventMutationType
+		);
+
+		$this->runRelatedObjectTriggers(
+			object: $object,
+			objectArray: $objectArray,
+			eventMutationType: $eventMutationType,
+			processedSynchronizationIds: $processedSynchronizationIds
+		);
+	}//end doHandleObjectEventSynchronization()
+
+	/**
+	 * Run the synchronizations whose source is the changed object's register and schema.
+	 *
+	 * @param ObjectEntity $object The changed object.
+	 * @param array $objectArray The changed object as an array.
+	 * @param string $eventMutationType The mutation type of the event.
+	 *
+	 * @return array The ids of the synchronizations that ran.
+	 */
+	private function pushDirectSynchronizations(
+		ObjectEntity $object,
+		array $objectArray,
+		string $eventMutationType
+	): array {
 		$register = $object->getRegister();
 		$schema = $object->getSchema();
-		if ($register === null || $schema === null) {
-			return;
-		}
-
-		$objectArray = $object->jsonSerialize();
 		$processedSynchronizationIds = [];
-
-		$directSynchronizations = $this->findAllBySourceId(register: $register, schema: $schema);
+		$directSynchronizations = $this->eventSynchronizationObjects(filters: ['sourceId' => "$register/$schema"]);
 		foreach ($directSynchronizations as $synchronizationObject) {
 			$synchronization = $this->toSynchronization(synchronization: $synchronizationObject);
 			if ($this->shouldTriggerOnEvent(synchronization: $synchronization, eventMutationType: $eventMutationType) === false) {
@@ -2183,7 +2402,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 						object: $eventObject,
 						mutationType: 'delete'
 					);
-				} else {
+				}
+
+				if ($eventMutationType !== 'delete') {
 					$this->pushOnObjectEvent(synchronization: $synchronization, object: $object, objectArray: $objectArray);
 				}
 
@@ -2203,6 +2424,27 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}//end try
 		}//end foreach
 
+		return $processedSynchronizationIds;
+	}//end pushDirectSynchronizations()
+
+	/**
+	 * Run the synchronizations triggered by a change to a related object, resolving the parent object per synchronization.
+	 *
+	 * @param ObjectEntity $object The changed object (its register and schema are the trigger's).
+	 * @param array $objectArray The changed object as an array.
+	 * @param string $eventMutationType The mutation type of the event.
+	 * @param array $processedSynchronizationIds The ids that already ran as a direct synchronization.
+	 *
+	 * @return void
+	 */
+	private function runRelatedObjectTriggers(
+		ObjectEntity $object,
+		array $objectArray,
+		string $eventMutationType,
+		array $processedSynchronizationIds
+	): void {
+		$register = $object->getRegister();
+		$schema = $object->getSchema();
 		$triggeredSynchronizations = $this->findAllByRelatedObjectTrigger(
 			register: $register,
 			schema: $schema,
@@ -2248,7 +2490,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				);
 			}//end try
 		}//end foreach
-	}//end doHandleObjectEventSynchronization()
+	}//end runRelatedObjectTriggers()
 
 	/**
 	 * Push a created or updated object, and clear a recorded conflict once the target accepts it.
@@ -2452,21 +2694,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$triggerSourceId = "$triggerRegister/$triggerSchema";
-		$relationKey = $this->relatedObjectRelationKey(synchronization: $synchronization, triggerSourceId: $triggerSourceId);
-		if ($relationKey === null) {
+		$reference = $this->relatedParentReference(
+			synchronization: $synchronization,
+			triggerObject: $triggerObject,
+			triggerSourceId: $triggerSourceId
+		);
+		if ($reference === null) {
 			return null;
 		}
 
-		$relationReference = (new Dot($triggerObject))->get($relationKey);
-		if (is_string($relationReference) === false || trim($relationReference) === '') {
-			return null;
-		}
-
-		$relationReference = trim($relationReference);
-		$parentObjectId = $this->parentObjectIdFromReference(reference: $relationReference);
-		if ($parentObjectId === null) {
-			return null;
-		}
+		['relationKey' => $relationKey, 'relationReference' => $relationReference, 'parentObjectId' => $parentObjectId] = $reference;
 
 		[$parentRegister, $parentSchema] = explode('/', $sourceId, 2);
 		$openRegisters = $this->objectService->getOpenRegisters();
@@ -2498,6 +2735,35 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return null;
 		}//end try
 	}//end resolveParentObjectForRelatedObjectTrigger()
+
+	/**
+	 * The relation key, reference and parent id a related object points its parent at.
+	 *
+	 * @param array  $synchronization The synchronization that should run.
+	 * @param array  $triggerObject   The related object that changed.
+	 * @param string $triggerSourceId The related object's source, as `<register>/<schema>`.
+	 *
+	 * @return array|null `relationKey`, `relationReference` and `parentObjectId`, or null when it names no parent.
+	 */
+	private function relatedParentReference(array $synchronization, array $triggerObject, string $triggerSourceId): ?array {
+		$relationKey = $this->relatedObjectRelationKey(synchronization: $synchronization, triggerSourceId: $triggerSourceId);
+		if ($relationKey === null) {
+			return null;
+		}
+
+		$relationReference = (new Dot($triggerObject))->get($relationKey);
+		if (is_string($relationReference) === false || trim($relationReference) === '') {
+			return null;
+		}
+
+		$relationReference = trim($relationReference);
+		$parentObjectId = $this->parentObjectIdFromReference(reference: $relationReference);
+		if ($parentObjectId === null) {
+			return null;
+		}
+
+		return ['relationKey' => $relationKey, 'relationReference' => $relationReference, 'parentObjectId' => $parentObjectId];
+	}//end relatedParentReference()
 
 	/**
 	 * The relation key a synchronization configures for objects of a related source.
@@ -2605,25 +2871,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$object = $this->embedRelatedObjects(synchronization: $synchronization, object: $serializedObject);
 		}
 
-		$originId = $this->internOriginId(object: $object);
-		if ($object instanceof \OCA\OpenRegister\Db\ObjectEntity === true && empty($object->getUuid()) === false) {
-			$originId = $object->getUuid();
-			$object = $object->getObject();
-		}
+		[$originId, $object] = $this->unwrapInternObject(object: $object);
 
 		$object = $this->extendInternForTarget(targetConfig: ($synchronization['targetConfig'] ?? []), object: $object);
 
-		$synchronizationContract = $this->findInternContract(synchronization: $synchronization, originId: $originId);
-		if (is_array($synchronizationContract) === false) {
-			$synchronizationContract = [
-				'synchronizationId' => ($synchronization['id'] ?? null),
-				'originId' => $originId,
-			];
-			// Only persist if not test.
-			if ($isTest === false) {
-				$synchronizationContract = $this->createContractFromArray(object: $synchronizationContract);
-			}
-		}
+		$synchronizationContract = $this->findOrCreateInternContract(
+			synchronization: $synchronization,
+			originId: $originId,
+			isTest: $isTest
+		);
 
 		$result = $this->synchronizeContract(
 			synchronizationContract: $synchronizationContract,
@@ -2639,6 +2895,49 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->internContractResult(result: $result, isTest: $isTest);
 	}//end synchronizeInternToExtern()
+
+	/**
+	 * Resolve the origin id of an intern object and unwrap an ObjectEntity to its data.
+	 *
+	 * @param \OCA\OpenRegister\Db\ObjectEntity|array $object The intern object.
+	 *
+	 * @return array The origin id and the object data, as [originId, object].
+	 */
+	private function unwrapInternObject(\OCA\OpenRegister\Db\ObjectEntity|array $object): array {
+		$originId = $this->internOriginId(object: $object);
+		if ($object instanceof \OCA\OpenRegister\Db\ObjectEntity === true && empty($object->getUuid()) === false) {
+			return [$object->getUuid(), $object->getObject()];
+		}
+
+		return [$originId, $object];
+	}//end unwrapInternObject()
+
+	/**
+	 * Find the contract of an intern object, or start one (persisted unless this is a test run).
+	 *
+	 * @param array  $synchronization The synchronization.
+	 * @param mixed  $originId        The origin id of the intern object.
+	 * @param ?bool  $isTest          Whether this is a test run, which persists nothing.
+	 *
+	 * @return array The synchronization contract.
+	 */
+	private function findOrCreateInternContract(array $synchronization, mixed $originId, ?bool $isTest): array {
+		$synchronizationContract = $this->findInternContract(synchronization: $synchronization, originId: $originId);
+		if (is_array($synchronizationContract) === true) {
+			return $synchronizationContract;
+		}
+
+		$synchronizationContract = [
+			'synchronizationId' => ($synchronization['id'] ?? null),
+			'originId' => $originId,
+		];
+		// Only persist if not test.
+		if ($isTest === false) {
+			$synchronizationContract = $this->createContractFromArray(object: $synchronizationContract);
+		}
+
+		return $synchronizationContract;
+	}//end findOrCreateInternContract()
 
 	/**
 	 * The pushed object with the objects its `sourceConfig.embedRelated` names (REQ-HRX-003).
@@ -2919,13 +3218,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $this->finishExternRun(run: $run, overallStartTime: $overallStartTime);
 		}
 
-		if ($isFilePickup === true) {
-			if ($this->runFilePickupIntoMapping(run: $run) === false) {
-				return $run->log;
-			}
-		} elseif ($run->data !== null && $run->mutationType === 'delete') {
-			$this->processExternDelete(run: $run);
-		} elseif ($this->runExternBatch(run: $run) === false) {
+		if ($this->runExternWritePhase(run: $run, isFilePickup: $isFilePickup) === false) {
 			return $run->log;
 		}
 
@@ -2940,6 +3233,27 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->finishExternRun(run: $run, overallStartTime: $overallStartTime);
 	}//end synchronizeExternToIntern()
+
+	/**
+	 * Run the write phase of a full or single-object extern-to-intern run.
+	 *
+	 * @param ExternSyncRun $run          The run.
+	 * @param bool          $isFilePickup Whether the source is an SFTP or FTPS file pickup.
+	 *
+	 * @return bool False when the run stops here (the gate refused, or the fetch failed).
+	 */
+	private function runExternWritePhase(ExternSyncRun $run, bool $isFilePickup): bool {
+		if ($isFilePickup === true) {
+			return $this->runFilePickupIntoMapping(run: $run) !== false;
+		}
+
+		if ($run->data !== null && $run->mutationType === 'delete') {
+			$this->processExternDelete(run: $run);
+			return true;
+		}
+
+		return $this->runExternBatch(run: $run) !== false;
+	}//end runExternWritePhase()
 
 	/**
 	 * Move the objects this run's written objects point at, once, after every write (REQ-HRX-004).
@@ -4129,7 +4443,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return ObjectEntity The pending request.
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function suspendGatedRun(array $synchronization, string $synchronizationId, array $changeSet): ObjectEntity {
 		$approvalConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig']['approval'] ?? []));
@@ -4160,7 +4474,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The change set (ChangeSetBuilder::build()).
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function buildGateChangeSet(array $synchronization, array $objectList, bool $removalsAllowed): array {
 		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
@@ -4230,7 +4544,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array<int, array{originId: string, targetId: string}>
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function gateRemovals(string $synchronizationId, array $seen): array {
 		$removed = [];
@@ -4255,7 +4569,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array|null The stored object, or null when it does not exist or cannot be read.
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function readGateTarget(array $synchronization, ?string $targetId): ?array {
 		$parts = explode('/', (string)($synchronization['targetId'] ?? ''));
@@ -4516,9 +4830,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$synchronization = $this->toSynchronization(synchronization: $synchronization);
 		$this->pendingValidationFindings = [];
 
-		if ($flowToken === null) {
-			$flowToken = new FlowToken();
-		}
+		$flowToken ??= new FlowToken();
 
 		// Execution-trace REQ-001: without a caller's trace this run mints and
 		// persists its own; a supplied trace (e.g. a `synchronization` rule in
@@ -4533,16 +4845,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$startTime = microtime(true);
 
-		$run = new ExternSyncRun();
-		$run->synchronization = $synchronization;
-		$run->flowToken = &$flowToken;
-		$run->isTest = $isTest;
-		$run->force = $force;
-		$run->data = $data;
-		$run->mutationType = $mutationType;
-		$run->forceDeletion = $forceDeletion;
-		$run->approvalRequestId = $approvalRequestId;
-		$run->trace = $trace;
+		$run = $this->newExternSyncRun(
+			synchronization: $synchronization,
+			flowToken: $flowToken,
+			options: ['isTest' => $isTest, 'force' => $force, 'forceDeletion' => $forceDeletion, 'approvalRequestId' => $approvalRequestId],
+			input: ['data' => $data, 'mutationType' => $mutationType, 'trace' => $trace]
+		);
 
 		// Shortcut for intern-to-extern sync.
 		if (($synchronization['sourceType'] ?? null) === 'register/schema' && $object !== null) {
@@ -4564,6 +4872,31 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->runExternToIntern(run: $run, source: $source, triggeredBy: $triggeredBy, startTime: $startTime, ownsTrace: $ownsTrace);
 	}//end synchronize()
+
+	/**
+	 * Build the run state of an extern-to-intern or intern-to-extern synchronization.
+	 *
+	 * @param array           $synchronization The synchronization.
+	 * @param FlowToken       $flowToken       The flow token, shared with the caller by reference.
+	 * @param array           $options         isTest, force, forceDeletion and approvalRequestId.
+	 * @param array           $input           data, mutationType and trace.
+	 *
+	 * @return ExternSyncRun The run.
+	 */
+	private function newExternSyncRun(array $synchronization, FlowToken &$flowToken, array $options, array $input): ExternSyncRun {
+		$run = new ExternSyncRun();
+		$run->synchronization = $synchronization;
+		$run->flowToken = &$flowToken;
+		$run->isTest = $options['isTest'];
+		$run->force = $options['force'];
+		$run->data = $input['data'];
+		$run->mutationType = $input['mutationType'];
+		$run->forceDeletion = $options['forceDeletion'];
+		$run->approvalRequestId = $options['approvalRequestId'];
+		$run->trace = $input['trace'];
+
+		return $run;
+	}//end newExternSyncRun()
 
 	/**
 	 * Run a full extern-to-intern synchronization under its run lock, and record it when it throws.
@@ -4605,21 +4938,32 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// `running` for ever; the trace was dropped. Record all three, then let
 			// the caller see the exception as before.
 			$this->recordFailedRun(log: $run->log, result: $run->result, exception: $exception, startTime: $startTime);
-			if ($ownsTrace === true) {
-				$this->persistOwnedTrace(trace: $run->trace, status: 'failed');
-			}
+			$this->persistIfOwned(ownsTrace: $ownsTrace, trace: $run->trace, status: 'failed');
 
 			throw $exception;
 		} finally {
 			$this->releaseRunLock(path: $runLockPath);
 		}//end try
 
-		if ($ownsTrace === true) {
-			$this->persistOwnedTrace(trace: $run->trace, status: $traceStatus);
-		}
+		$this->persistIfOwned(ownsTrace: $ownsTrace, trace: $run->trace, status: $traceStatus);
 
 		return $run->log->jsonSerialize();
 	}//end runExternToIntern()
+
+	/**
+	 * Persist the run's trace when this run opened it.
+	 *
+	 * @param bool                $ownsTrace Whether this run owns the trace.
+	 * @param ExecutionTraceContext $trace The trace of the run.
+	 * @param string              $status    The final trace status.
+	 *
+	 * @return void
+	 */
+	private function persistIfOwned(bool $ownsTrace, ExecutionTraceContext $trace, string $status): void {
+		if ($ownsTrace === true) {
+			$this->persistOwnedTrace(trace: $trace, status: $status);
+		}
+	}//end persistIfOwned()
 
 	/**
 	 * Take the run lock of a synchronization.
@@ -4644,7 +4988,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return null;
 		}
 
-		$path = LockPath::of(prefix: 'integriq/synchronization-run/', id: $synchronizationId);
+		$path = (new LockPath())->forId(prefix: 'integriq/synchronization-run/', id: $synchronizationId);
 		$this->lockingProvider->acquireLock(
 			$path,
 			ILockingProvider::LOCK_EXCLUSIVE,
@@ -5284,36 +5628,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-cursor-watermark-advances-only-after-a-complete-successful-fetch-req-017
 	 */
 	private function computeCursorWatermark(array $synchronization, array $objectList): ?string {
-		$sourceConfig = ($synchronization['sourceConfig'] ?? []);
-		$cursorField = ($sourceConfig['cursorField'] ?? null);
-
-		if (empty($cursorField) === true || empty($objectList) === true) {
-			return null;
+		try {
+			return IncrementalCursor::highWatermark(sourceConfig: (array)($synchronization['sourceConfig'] ?? []), records: $objectList);
+		} catch (UnexpectedValueException $missing) {
+			throw new Exception($missing->getMessage(), 0, $missing);
 		}
-
-		$maxCursor = null;
-		foreach ($objectList as $object) {
-			if (is_array($object) === false) {
-				continue;
-			}
-
-			$objectDot = new Dot($object);
-			$cursorValue = $objectDot->get($cursorField);
-
-			if ($cursorValue === null) {
-				throw new Exception('Could not find cursor field in object for key: ' . $cursorField);
-			}
-
-			if (is_scalar($cursorValue) === true) {
-				$cursorValue = (string)$cursorValue;
-			}
-
-			if ($maxCursor === null || $cursorValue > $maxCursor) {
-				$maxCursor = $cursorValue;
-			}
-		}
-
-		return $maxCursor;
 	}//end computeCursorWatermark()
 
 	/**
@@ -5387,7 +5706,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		// Make the initial API call, read denotes that we call an endpoint for a single object.
 		$response = $this->callLogResponse(
-			callLog: $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, read: true)
+			callLog: $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, options: ['read' => true])
 		);
 
 		return json_decode($response['body'], true);
@@ -5440,6 +5759,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$extraData = $this->getObjectFromSource(synchronization: $fetch->synchronization, endpoint: $fetch->endpoint, source: $source);
 		$extraData = $this->fetchExtraDataPerResult(fetch: $fetch, extraData: $extraData);
 
+		return $this->shapeExtraData(extraDataConfig: $extraDataConfig, object: $object, extraData: $extraData);
+	}//end fetchExtraDataForObject()
+
+	/**
+	 * Applies the configured key and merge behaviour to fetched extra data.
+	 *
+	 * @param array $extraDataConfig The extra data configuration.
+	 * @param array $object The earlier fetched object.
+	 * @param array $extraData The fetched extra data.
+	 *
+	 * @return array The extra data, keyed and merged with the object as configured.
+	 */
+	private function shapeExtraData(array $extraDataConfig, array $object, array $extraData): array {
 		// Set new key if configured.
 		if (isset($extraDataConfig[$this::KEY_FOR_EXTRA_DATA_LOCATION]) === true) {
 			$extraData = [$extraDataConfig[$this::KEY_FOR_EXTRA_DATA_LOCATION] => $extraData];
@@ -5452,7 +5784,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		return $extraData;
-	}//end fetchExtraDataForObject()
+	}//end shapeExtraData()
 
 	/**
 	 * Resolve the endpoint of an extra-data fetch: dynamic (read from the
@@ -5601,11 +5933,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			foreach ($sourceConfig[$this::EXTRA_DATA_CONFIGS_LOCATION] as $extraDataConfig) {
 				$object = array_merge(
 					$object,
-					$this->fetchExtraDataForObject(
-						synchronization: $synchronization,
-						extraDataConfig: $extraDataConfig,
-						object: $object
-					)
+					$this->fetchExtraDataForObject(synchronization: $synchronization, extraDataConfig: $extraDataConfig, object: $object)
 				);
 			}
 		}
@@ -6034,17 +6362,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		if ($run->policy !== DisappearancePolicy::DELETE) {
-			$this->applyDisappearancePolicy(
-				policy: $run->policy,
-				applier: $run->applier,
-				targetObject: $targetObject,
-				contract: $contract,
-				registerId: $run->registerId,
-				schemaId: $run->schemaId,
-				runAt: $run->runAt,
-				counts: $run->policyCounts,
-				values: $run->values
-			);
+			$this->applyDisappearancePolicy(run: $run, targetObject: $targetObject, contract: $contract);
 			return 0;
 		}
 
@@ -6100,32 +6418,25 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * values are left exactly as they are and only the absence is written,
 	 * with both timestamps.
 	 *
-	 * @param string $policy The declared policy.
-	 * @param DisappearanceApplier $applier The applier.
+	 * @param DeletionRun $run The pass: the declared `policy`, the `applier`, the target `registerId` and
+	 *                         `schemaId`, the `runAt` ISO timestamp, the declared retirement `values`
+	 *                         written onto the object, and the per-policy `policyCounts`, updated in place.
 	 * @param ObjectEntity $targetObject The object the source stopped carrying.
 	 * @param array<string,mixed> $contract The contract that maintains it.
-	 * @param string $registerId The target register.
-	 * @param string $schemaId The target schema.
-	 * @param string $runAt ISO timestamp of this run.
-	 * @param array<string,int> $counts Per-policy counts, updated in place.
-	 * @param array<string,scalar|null> $values Declared retirement values written onto the object.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/source-owned-records/spec.md#requirement-an-ended-record-keeps-its-history-and-says-when-the-source-dropped-it-req-sor-003
 	 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-withdrawn-course-is-retired-never-deleted-req-cmkt-003
 	 */
-	private function applyDisappearancePolicy(
-		string $policy,
-		DisappearanceApplier $applier,
-		ObjectEntity $targetObject,
-		array $contract,
-		string $registerId,
-		string $schemaId,
-		string $runAt,
-		array &$counts,
-		array $values=[],
-	): void {
+	private function applyDisappearancePolicy(DeletionRun $run, ObjectEntity $targetObject, array $contract): void {
+		$policy     = $run->policy;
+		$applier    = $run->applier;
+		$registerId = $run->registerId;
+		$schemaId   = $run->schemaId;
+		$runAt      = $run->runAt;
+		$values     = $run->values;
+
 		try {
 			$objectData = $applier->applyToObject(
 				policy: $policy,
@@ -6155,7 +6466,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return;
 		}//end try
 
-		$counts[$applier->countKey(policy: $policy)]++;
+		$run->policyCounts[$applier->countKey(policy: $policy)]++;
 	}//end applyDisappearancePolicy()
 
 	/**
@@ -6364,15 +6675,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$run->force = $force;
 		$run->object = &$object;
 		$run->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
-		$run->contractLog = $this->openContractLog(run: $run, synchronizationContract: $synchronizationContract);
-		if ($run->contractLog !== null) {
-			$run->contractLog['synchronizationLogId'] = $log?->getId();
-		}
+		$run->contractLog = $this->openLoggedContract(run: $run, contract: $synchronizationContract, log: $log);
 
 		$flowToken->setSyncInputOriginal($object);
-		if ($this->extraDataFetchedBeforeConditions(sourceConfig: $run->sourceConfig) === false) {
-			$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $run->sourceConfig, object: $object);
-		}
+		$object = $this->fetchExtraDataUnlessLater(run: $run, synchronization: $synchronization, object: $object);
 
 		$flowToken->setSyncOutputAmended($object);
 
@@ -6385,14 +6691,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $run->mapping;
 		}
 
-		if ($force === false && $this->contractIsCurrent(run: $run, contract: $synchronizationContract) === true) {
-			$synchronizationContract['sourceLastChecked'] = (new DateTime())->format(DateTime::ATOM);
-
-			return [
-				'log' => $this->closeContractLog(contractLog: $run->contractLog),
-				'contract' => $synchronizationContract,
-				'resultAction' => 'skip',
-			];
+		$skipped = $this->skipWhenCurrent(run: $run, contract: $synchronizationContract, force: $force);
+		if ($skipped !== null) {
+			return $skipped;
 		}
 
 		$synchronizationContract['originHash'] = $run->originHash;
@@ -6401,6 +6702,64 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->writeChangedContract(run: $run, contract: $synchronizationContract);
 	}//end synchronizeContract()
+
+	/**
+	 * Open the contract log of a run and stamp it with the synchronization log it belongs to.
+	 *
+	 * @param ContractRun               $run      The contract run.
+	 * @param array                     $contract The synchronization contract.
+	 * @param SynchronizationRunLog|null $log      The synchronization log of the whole run.
+	 *
+	 * @return array|null The contract log, or null when none is kept.
+	 */
+	private function openLoggedContract(ContractRun $run, array $contract, ?SynchronizationRunLog $log): ?array {
+		$contractLog = $this->openContractLog(run: $run, synchronizationContract: $contract);
+		if ($contractLog !== null) {
+			$contractLog['synchronizationLogId'] = $log?->getId();
+		}
+
+		return $contractLog;
+	}//end openLoggedContract()
+
+	/**
+	 * Fetch the extra data of an object now, unless the source config fetches it before the conditions.
+	 *
+	 * @param ContractRun $run             The contract run.
+	 * @param array|null  $synchronization The synchronization.
+	 * @param array       $object          The object.
+	 *
+	 * @return array The object, with its extra data when it was fetched here.
+	 */
+	private function fetchExtraDataUnlessLater(ContractRun $run, ?array $synchronization, array $object): array {
+		if ($this->extraDataFetchedBeforeConditions(sourceConfig: $run->sourceConfig) === false) {
+			return $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $run->sourceConfig, object: $object);
+		}
+
+		return $object;
+	}//end fetchExtraDataUnlessLater()
+
+	/**
+	 * The result of a contract whose object did not change, or null when it has to be written.
+	 *
+	 * @param ContractRun $run      The contract run.
+	 * @param array       $contract The synchronization contract.
+	 * @param bool|null   $force    Whether the run is forced.
+	 *
+	 * @return array|null The skip result, or null when the contract is not current or the run is forced.
+	 */
+	private function skipWhenCurrent(ContractRun $run, array $contract, ?bool $force): ?array {
+		if ($force !== false || $this->contractIsCurrent(run: $run, contract: $contract) !== true) {
+			return null;
+		}
+
+		$contract['sourceLastChecked'] = (new DateTime())->format(DateTime::ATOM);
+
+		return [
+			'log' => $this->closeContractLog(contractLog: $run->contractLog),
+			'contract' => $contract,
+			'resultAction' => 'skip',
+		];
+	}//end skipWhenCurrent()
 
 	/**
 	 * Map a changed object, write it to the target and record the contract.
@@ -6441,7 +6800,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// says so" can drift apart, so nothing else happens in between. A
 		// contract that cannot be saved fails this item with that reason.
 		$contract = $this->finalizeContract(contract: $contract);
-		$this->runAfterRules(run: $run, contract: $contract);
+		$afterFailure = $this->runAfterRules(run: $run, contract: $contract);
 
 		$contractLog = $this->closeContractLog(
 			contractLog: $run->contractLog,
@@ -6454,7 +6813,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		// The resultAction here represents an update/create.
-		return ['log' => $resultLog, 'contract' => $contract, 'resultAction' => 'update'];
+		// A failed after-rule keeps the written target and its contract, and counts the item as invalid (REQ-021).
+		$resultAction = 'update';
+		if ($afterFailure !== null) {
+			$resultAction = 'invalid';
+		}
+
+		return ['log' => $resultLog, 'contract' => $contract, 'resultAction' => $resultAction];
 	}//end writeChangedContract()
 
 	/**
@@ -6576,6 +6941,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Find the source-to-target mapping of a synchronization.
 	 *
+	 * Engine read (`_rbac: false`): a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+	 *
 	 * @param array|null $synchronization The synchronization configuration.
 	 *
 	 * @return mixed The mapping, null when none is configured, or an Exception when it does not exist.
@@ -6591,7 +6958,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $this->orObjectService->find(
 				id: (string)$synchronization['sourceTargetMapping'],
 				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
-				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
 				_rbac: false
 			);
 		} catch (DoesNotExistException $exception) {
@@ -6706,24 +7072,30 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param ContractRun $run      The contract run; its object and its object before mapping go to the rules.
 	 * @param array       $contract The synchronization contract.
 	 *
-	 * @return void
+	 * @return JSONResponse|null The failure of an after rule, or null when they all passed.
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md#task-5
 	 */
-	private function runAfterRules(ContractRun $run, array $contract): void {
+	private function runAfterRules(ContractRun $run, array $contract): ?JSONResponse {
 		$synchronization = $run->synchronization;
+		$registerSchema = null;
+		$objectId = null;
 		if (($synchronization['targetType'] ?? null) === 'register/schema') {
 			$registerSchema = ($synchronization['targetId'] ?? '');
 			$objectId = ($contract['targetId'] ?? null);
-		} elseif (($synchronization['targetType'] ?? null) === 'api' && ($synchronization['sourceType'] ?? null) === 'register/schema') {
+		}
+
+		if (($synchronization['targetType'] ?? null) === 'api' && ($synchronization['sourceType'] ?? null) === 'register/schema') {
 			$registerSchema = ($synchronization['sourceId'] ?? '');
 			$objectId = ($contract['sourceId'] ?? null);
-		} else {
-			return;
+		}
+
+		if ($registerSchema === null) {
+			return null;
 		}
 
 		[$registerId, $schemaId] = explode(separator: '/', string: (string)$registerSchema);
-		$this->processRules(
+		$outcome = $this->processRules(
 			synchronization: $synchronization,
 			data: array_merge($run->object, ['_objectBeforeMapping' => $run->objectBeforeMapping]),
 			timing: 'after',
@@ -6732,6 +7104,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			schemaId: (int)$schemaId,
 			flowToken: $run->flowToken
 		);
+		if ($outcome instanceof JSONResponse) {
+			return $outcome;
+		}
+
+		return null;
 	}//end runAfterRules()
 
 	/**
@@ -6830,18 +7207,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// an update.
 		$hadTargetId = $this->pointsAtWrittenTarget(contract: $synchronizationContract);
 
-		// If we already have an id, we need to get the object and update it.
-		if (isset($synchronizationContract['targetId']) === true) {
-			$targetObject['id'] = $synchronizationContract['targetId'];
-		}
-
-		if (isset($sourceConfig['subObjects']) === true) {
-			$targetObject = $this->updateIdsOnSubObjects(
-				subObjectsConfig: $sourceConfig['subObjects'],
-				synchronizationId: ($synchronization['id'] ?? null),
-				targetObject: $targetObject
-			);
-		}
+		$targetObject = $this->withTargetIds(
+			contract: $synchronizationContract,
+			synchronization: $synchronization,
+			sourceConfig: $sourceConfig,
+			targetObject: $targetObject
+		);
 
 		// The targetId names the target as {registerId}/{schemaId}, for example 1/1.
 		$targetId = ($synchronization['targetId'] ?? null);
@@ -6866,6 +7237,33 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $synchronizationContract;
 	}//end updateTargetOpenRegister()
+
+	/**
+	 * Put the known target id, and the ids of the sub-objects, on the object that is about to be written.
+	 *
+	 * @param array $contract        The synchronization contract.
+	 * @param array $synchronization The synchronization.
+	 * @param array $sourceConfig    The source configuration, possibly naming sub-objects.
+	 * @param array $targetObject    The object to write.
+	 *
+	 * @return array The object to write, with its ids set.
+	 */
+	private function withTargetIds(array $contract, array $synchronization, array $sourceConfig, array $targetObject): array {
+		// If we already have an id, we need to get the object and update it.
+		if (isset($contract['targetId']) === true) {
+			$targetObject['id'] = $contract['targetId'];
+		}
+
+		if (isset($sourceConfig['subObjects']) === true) {
+			$targetObject = $this->updateIdsOnSubObjects(
+				subObjectsConfig: $sourceConfig['subObjects'],
+				synchronizationId: ($synchronization['id'] ?? null),
+				targetObject: $targetObject
+			);
+		}
+
+		return $targetObject;
+	}//end withTargetIds()
 
 	/**
 	 * Whether a contract points at a target that has been written.
@@ -7028,7 +7426,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		);
 
 		if (($write->sourceConfig['events'] ?? true) === false) {
-			return SystemWrite::run(what: 'a synchronised target object', operation: $writeTarget);
+			return (new SystemWrite(container: $this->containerInterface))->run(what: 'a synchronised target object', operation: $writeTarget);
 		}
 
 		return $writeTarget();
@@ -7283,21 +7681,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$applier = new DisappearanceApplier();
-		$counts = ['ended' => 0, 'flagged' => 0];
-		$this->applyDisappearancePolicy(
-			policy: $action,
-			applier: $applier,
-			targetObject: $targetObject,
-			contract: $contract,
-			registerId: $registerId,
-			schemaId: $schemaId,
-			runAt: gmdate('c'),
-			counts: $counts,
-			values: $applier->valuesFrom(sourceConfig: $sourceConfig)
-		);
+		$run     = new DeletionRun();
+		$run->policy     = $action;
+		$run->applier    = $applier;
+		$run->registerId = $registerId;
+		$run->schemaId   = $schemaId;
+		$run->runAt      = gmdate('c');
+		$run->values     = $applier->valuesFrom(sourceConfig: $sourceConfig);
+		$this->applyDisappearancePolicy(run: $run, targetObject: $targetObject, contract: $contract);
 
 		$key = $applier->countKey(policy: $action);
-		if ($counts[$key] === 0) {
+		if ($run->policyCounts[$key] === 0) {
 			return ['outcome' => 'failed', 'reason' => 'the disappearance policy could not be applied'];
 		}
 
@@ -7584,11 +7978,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			)
 		);
 
+		// Without events the batch runs as a system write; either way it runs once.
+		$write = $writeBatch;
 		if ($group['events'] === false) {
-			$bulkResult = SystemWrite::run(what: 'a batch of synchronised target objects', operation: $writeBatch);
-		} else {
-			$bulkResult = $writeBatch();
+			$write = fn () => (new SystemWrite(container: $this->containerInterface))->run(
+				what: 'a batch of synchronised target objects',
+				operation: $writeBatch
+			);
 		}
+
+		$bulkResult = $write();
 
 		// A bulk save reports per-row rejections in its result instead of
 		// throwing, so a batch can come back "successful" having written
@@ -7715,31 +8114,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				continue;
 			}
 
-			if (is_array($object[$key]) === true
-				&& $this->isAssociativeArray(array: reset($object[$key])) === true
-				&& is_array($subConfig) === true
-			) {
-				// It's a list of associative objects.
-				foreach ($object[$key] as $i => $item) {
-					if (is_array($item) === true) {
-						$object[$key][$i] = $this->replaceRelatedOriginIds(
-							object: $item,
-							config: $subConfig,
-							replaceIdWithTargetId: $replaceIdWithTargetId
-						);
-					}
-				}
-			} elseif ($this->isAssociativeArray(array: $object[$key]) === true && is_array($subConfig) === true) {
-				// Single nested associative object.
-				$object[$key] = $this->replaceRelatedOriginIds(
-					object: $object[$key],
-					config: $subConfig,
-					replaceIdWithTargetId: $replaceIdWithTargetId
-				);
-			} elseif ($subConfig === 'true' && is_string($object[$key]) === true && $replaceIdWithTargetId === false) {
-				// Leaf: value is a string, marked for replacement.
-				$object[$key] = $this->replaceIdInString(value: $object[$key]);
-			}//end if
+			$object[$key] = $this->replaceRelatedOriginValue(
+				value: $object[$key],
+				subConfig: $subConfig,
+				replaceIdWithTargetId: $replaceIdWithTargetId
+			);
 
 			// Replace 'id' at this level if requested, demands originId to be set aswel.
 			if ($replaceIdWithTargetId === true && $key === 'id' && isset($object['originId']) === true && is_string($object['originId']) === true) {
@@ -7752,6 +8131,64 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $object;
 	}//end replaceRelatedOriginIds()
+
+	/**
+	 * Replace the origin ids inside one value of an object: a list of nested objects, one nested object, or a marked leaf string.
+	 *
+	 * @param mixed $value The value under one config key.
+	 * @param mixed $subConfig The config for that key: an array for nested objects, 'true' for a leaf.
+	 * @param bool $replaceIdWithTargetId Whether to replace ids by target ids.
+	 *
+	 * @return mixed The value with its origin ids replaced.
+	 */
+	private function replaceRelatedOriginValue(mixed $value, mixed $subConfig, bool $replaceIdWithTargetId): mixed {
+		if (is_array($value) === true
+			&& $this->isAssociativeArray(array: reset($value)) === true
+			&& is_array($subConfig) === true
+		) {
+			// It's a list of associative objects.
+			return $this->replaceRelatedOriginList(items: $value, config: $subConfig, replaceIdWithTargetId: $replaceIdWithTargetId);
+		}
+
+		if ($this->isAssociativeArray(array: $value) === true && is_array($subConfig) === true) {
+			// Single nested associative object.
+			return $this->replaceRelatedOriginIds(
+				object: $value,
+				config: $subConfig,
+				replaceIdWithTargetId: $replaceIdWithTargetId
+			);
+		}
+
+		if ($subConfig === 'true' && is_string($value) === true && $replaceIdWithTargetId === false) {
+			// Leaf: value is a string, marked for replacement.
+			return $this->replaceIdInString(value: $value);
+		}
+
+		return $value;
+	}//end replaceRelatedOriginValue()
+
+	/**
+	 * Replace the origin ids in each nested object of a list; items that are not arrays stay as they are.
+	 *
+	 * @param array $items The list of nested objects.
+	 * @param array $config The config for the nested objects.
+	 * @param bool $replaceIdWithTargetId Whether to replace ids by target ids.
+	 *
+	 * @return array The list with its origin ids replaced.
+	 */
+	private function replaceRelatedOriginList(array $items, array $config, bool $replaceIdWithTargetId): array {
+		foreach ($items as $i => $item) {
+			if (is_array($item) === true) {
+				$items[$i] = $this->replaceRelatedOriginIds(
+					object: $item,
+					config: $config,
+					replaceIdWithTargetId: $replaceIdWithTargetId
+				);
+			}
+		}
+
+		return $items;
+	}//end replaceRelatedOriginList()
 
 	/**
 	 * Replaces a UUID within a string with a mapped target ID using the synchronization mapper.
@@ -7811,43 +8248,71 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 			$propertyData = $targetObject[$propertyName];
 
-			// If property data is an array of subObjects, iterate and process.
-			if (is_array($propertyData) === true && $this->isAssociativeArray(array: $propertyData) === true) {
-				if (isset($propertyData['originId']) === true) {
-					$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $propertyData);
-				}
-
-				// Recursively process any nested subObjects within the associative array.
-				foreach ($propertyData as $key => $value) {
-					if (is_array($value) === true && isset($subObjectConfig['subObjects']) === true) {
-						$this->updateContractsForSubObjects(
-							subObjectsConfig: $subObjectConfig['subObjects'],
-							synchronizationId: $synchronizationId,
-							targetObject: [$key => $value]
-						);
-					}
-				}
+			if (is_array($propertyData) === false) {
+				continue;
 			}
 
-			// Process if it's an indexed array (list) of associative arrays.
-			if (is_array($propertyData) === true && $this->isAssociativeArray(array: $propertyData) === false) {
-				foreach ($propertyData as $subObjectData) {
-					if (is_array($subObjectData) === true && isset($subObjectData['originId']) === true) {
-						$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $subObjectData);
-					}
-
-					// Recursively process nested sub-objects.
-					if (is_array($subObjectData) === true && isset($subObjectConfig['subObjects']) === true) {
-						$this->updateContractsForSubObjects(
-							subObjectsConfig: $subObjectConfig['subObjects'],
-							synchronizationId: $synchronizationId,
-							targetObject: $subObjectData
-						);
-					}
-				}
+			if ($this->isAssociativeArray(array: $propertyData) === true) {
+				$this->updateContractsForSubObject(subObjectConfig: $subObjectConfig, synchronizationId: $synchronizationId, propertyData: $propertyData);
+				continue;
 			}
+
+			$this->updateContractsForSubObjectList(subObjectConfig: $subObjectConfig, synchronizationId: $synchronizationId, list: $propertyData);
 		}//end foreach
 	}//end updateContractsForSubObjects()
+
+	/**
+	 * Processes an indexed list of sub-objects: registers contracts and recurses into nested sub-objects.
+	 *
+	 * @param array $subObjectConfig The configuration of the sub-object property.
+	 * @param string $synchronizationId The ID of the synchronization.
+	 * @param array $list The indexed list of sub-object data.
+	 *
+	 * @return void
+	 */
+	private function updateContractsForSubObjectList(array $subObjectConfig, string $synchronizationId, array $list): void {
+		foreach ($list as $subObjectData) {
+			if (is_array($subObjectData) === true && isset($subObjectData['originId']) === true) {
+				$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $subObjectData);
+			}
+
+			// Recursively process nested sub-objects.
+			if (is_array($subObjectData) === true && isset($subObjectConfig['subObjects']) === true) {
+				$this->updateContractsForSubObjects(
+					subObjectsConfig: $subObjectConfig['subObjects'],
+					synchronizationId: $synchronizationId,
+					targetObject: $subObjectData
+				);
+			}
+		}
+	}//end updateContractsForSubObjectList()
+
+	/**
+	 * Process one associative sub-object: its own contract, then any nested sub-objects.
+	 *
+	 * @param array $subObjectConfig The config for this property.
+	 * @param string $synchronizationId The ID of the synchronization.
+	 * @param array $propertyData The sub-object data.
+	 *
+	 * @return void
+	 * @throws \OCP\DB\Exception
+	 */
+	private function updateContractsForSubObject(array $subObjectConfig, string $synchronizationId, array $propertyData): void {
+		if (isset($propertyData['originId']) === true) {
+			$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $propertyData);
+		}
+
+		// Recursively process any nested subObjects within the associative array.
+		foreach ($propertyData as $key => $value) {
+			if (is_array($value) === true && isset($subObjectConfig['subObjects']) === true) {
+				$this->updateContractsForSubObjects(
+					subObjectsConfig: $subObjectConfig['subObjects'],
+					synchronizationId: $synchronizationId,
+					targetObject: [$key => $value]
+				);
+			}
+		}
+	}//end updateContractsForSubObject()
 
 	/**
 	 * Processes a single synchronization contract for a subObject.
@@ -7863,8 +8328,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$idLevel3 = ($subObjectData['id']['id']['id'] ?? $idLevel2);
 		$id = ($subObjectData['id']['id']['id']['id'] ?? $idLevel3);
 		$subContract = $this->findContractByOriginId(originId: $subObjectData['originId']);
+		$isNew       = (empty($subContract) === true);
 
-		if (empty($subContract) === true) {
+		if ($isNew === true) {
 			$subContract = [
 				'synchronizationId' => $synchronizationId,
 				'originId' => $subObjectData['originId'],
@@ -7877,7 +8343,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			];
 
 			$subContract = $this->persistContract(contract: $subContract, ensureUuid: true);
-		} else {
+		}
+
+		if ($isNew === false) {
 			$subContract = $this->updateContractFromArray(
 				id: (string)($subContract['id'] ?? ''),
 				object: [
@@ -8051,9 +8519,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// value that cannot change during the run. On 374 records that is 374
 		// object reads whose only purpose was to reconstruct something the caller
 		// already had on the stack.
-		if ($synchronization === null) {
-			$synchronization = $this->findSynchronization(id: ((string)($synchronizationContract['synchronizationId'] ?? '')));
-		}
+		$synchronization = $this->synchronizationOfContract(contract: $synchronizationContract, synchronization: $synchronization);
 
 		$type = ($synchronization['targetType'] ?? null);
 
@@ -8064,10 +8530,41 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// contains no object for it.
 		$this->lastTargetWriteBuffered = false;
 
-		if ($mutationType === 'delete') {
-			$action = 'delete';
-		}
+		$action = $this->actionFor(mutationType: $mutationType, action: $action);
 
+		return $this->writeToTargetType(
+			type: $type,
+			synchronizationContract: $synchronizationContract,
+			synchronization: $synchronization,
+			targetObject: $targetObject,
+			action: $action,
+			mutationType: $mutationType,
+			trace: $trace
+		);
+	}//end updateTarget()
+
+	/**
+	 * Write an object through the writer of the synchronization's target type.
+	 *
+	 * @param mixed                 $type                    The target type of the synchronization.
+	 * @param array                 $synchronizationContract The synchronization contract.
+	 * @param array                 $synchronization         The synchronization.
+	 * @param array                 $targetObject            The object to write, updated by the writer.
+	 * @param string|null           $action                  The action: save or delete.
+	 * @param string|null           $mutationType            The mutation that triggered the write.
+	 * @param ExecutionTraceContext|null $trace              The execution trace.
+	 *
+	 * @return array The updated synchronization contract.
+	 */
+	private function writeToTargetType(
+		mixed $type,
+		array $synchronizationContract,
+		array $synchronization,
+		array &$targetObject,
+		?string $action,
+		?string $mutationType,
+		?ExecutionTraceContext $trace,
+	): array {
 		switch ($type) {
 			case 'register/schema':
 				$synchronizationContract = $this->updateTargetOpenRegister(
@@ -8078,11 +8575,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				);
 				break;
 			case 'api':
-				$targetConfig = ($synchronization['targetConfig'] ?? []);
-				$synchronizationContract = $this->writeObjectToTarget(
+				$synchronizationContract = $this->updateTargetApi(
+					synchronizationContract: $synchronizationContract,
 					synchronization: $synchronization,
-					contract: $synchronizationContract,
-					endpoint: $targetConfig['endpoint'] ?? '',
 					targetObject: $targetObject,
 					mutationType: $mutationType,
 					trace: $trace
@@ -8110,7 +8605,69 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}//end switch
 
 		return $synchronizationContract;
-	}//end updateTarget()
+	}//end writeToTargetType()
+
+	/**
+	 * Write an object to the endpoint of an `api` target.
+	 *
+	 * @param array                     $synchronizationContract The synchronization contract.
+	 * @param array                     $synchronization         The synchronization, naming the endpoint in its targetConfig.
+	 * @param array                     $targetObject            The object to write.
+	 * @param string|null               $mutationType            The mutation type, `delete` for a delete.
+	 * @param ExecutionTraceContext|null $trace                  The trace context.
+	 *
+	 * @return array The updated contract.
+	 */
+	private function updateTargetApi(
+		array $synchronizationContract,
+		array $synchronization,
+		array $targetObject,
+		?string $mutationType,
+		?ExecutionTraceContext $trace,
+	): array {
+		$targetConfig = ($synchronization['targetConfig'] ?? []);
+
+		return $this->writeObjectToTarget(
+			synchronization: $synchronization,
+			contract: $synchronizationContract,
+			endpoint: $targetConfig['endpoint'] ?? '',
+			targetObject: $targetObject,
+			mutationType: $mutationType,
+			trace: $trace
+		);
+	}//end updateTargetApi()
+
+	/**
+	 * The synchronization a contract belongs to: the one the caller holds, or else the one stored under the contract.
+	 *
+	 * @param array      $contract        The synchronization contract.
+	 * @param array|null $synchronization The synchronization the caller already has, if any.
+	 *
+	 * @return array The synchronization.
+	 */
+	private function synchronizationOfContract(array $contract, ?array $synchronization): array {
+		if ($synchronization !== null) {
+			return $synchronization;
+		}
+
+		return $this->findSynchronization(id: ((string)($contract['synchronizationId'] ?? '')));
+	}//end synchronizationOfContract()
+
+	/**
+	 * The action to run: a delete mutation always deletes.
+	 *
+	 * @param string|null $mutationType The mutation type.
+	 * @param string|null $action       The requested action.
+	 *
+	 * @return string|null The action to run.
+	 */
+	private function actionFor(?string $mutationType, ?string $action): ?string {
+		if ($mutationType === 'delete') {
+			return 'delete';
+		}
+
+		return $action;
+	}//end actionFor()
 
 	/**
 	 * Deliver an `sftp` or `ftps` target's mapped object as a file, and write the outcome back.
@@ -8213,23 +8770,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->tablesSyncAdapter->assertEnabled();
 
 		$targetConfig = ($synchronization['targetConfig'] ?? []);
-		$tableId = (int)($targetConfig['tableId'] ?? 0);
-		if ($tableId <= 0) {
-			throw new Exception('nextcloud-table target is missing a required targetConfig.tableId');
-		}
+		$tableId = $this->requireTableId(targetConfig: $targetConfig);
 
 		$target = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['targetId'] ?? null));
 		$targetId = ($synchronizationContract['targetId'] ?? null);
 
 		if ($action === 'delete') {
-			if ($targetId !== null) {
-				$this->tablesSyncAdapter->deleteRow(target: $target, rowId: (string)$targetId);
-			}
-
-			$synchronizationContract['targetId'] = null;
-			$synchronizationContract['targetHash'] = null;
-
-			return $synchronizationContract;
+			return $this->deleteTableRow(contract: $synchronizationContract, target: $target);
 		}
 
 		$columnMapping = ($targetConfig['columnMapping'] ?? []);
@@ -8267,6 +8814,44 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $synchronizationContract;
 	}//end updateTargetTable()
+
+	/**
+	 * The Nextcloud Tables table id of a target configuration.
+	 *
+	 * @param array $targetConfig The target configuration.
+	 *
+	 * @return int The table id.
+	 *
+	 * @throws Exception When the table id is missing or not positive.
+	 */
+	private function requireTableId(array $targetConfig): int {
+		$tableId = (int)($targetConfig['tableId'] ?? 0);
+		if ($tableId <= 0) {
+			throw new Exception('nextcloud-table target is missing a required targetConfig.tableId');
+		}
+
+		return $tableId;
+	}//end requireTableId()
+
+	/**
+	 * Delete the row a contract points at and clear the contract's target.
+	 *
+	 * @param array $contract The synchronization contract.
+	 * @param mixed $target   The target source.
+	 *
+	 * @return array The contract without a target.
+	 */
+	private function deleteTableRow(array $contract, mixed $target): array {
+		$targetId = ($contract['targetId'] ?? null);
+		if ($targetId !== null) {
+			$this->tablesSyncAdapter->deleteRow(target: $target, rowId: (string)$targetId);
+		}
+
+		$contract['targetId'] = null;
+		$contract['targetHash'] = null;
+
+		return $contract;
+	}//end deleteTableRow()
 
 	/**
 	 * Get all the object from a source.
@@ -8310,11 +8895,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$type = ($synchronization['sourceType'] ?? null);
 
 		switch ($type) {
-			case 'register/schema':
-				// Not an external fetch: synchronize() pushes a register/schema source's objects out (runInternToExternAll).
-				// Nothing was read, so nothing may be retired for not being seen (#1051).
-				$fetchInfo = self::noFetchInfo(type: $type);
-				break;
 			case 'api':
 				$objects = $this->getAllObjectsFromApi(
 					synchronization: $synchronization,
@@ -8339,7 +8919,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				$objects = $this->getAllObjectsFromForm(synchronization: $synchronization, isTest: $isTest);
 				break;
 			default:
-				// A source type without a fetch (`array`, a typo, none) read nothing (#1051).
+				// A register/schema source is pushed out by synchronize() (runInternToExternAll), and a source
+				// type without a fetch (`array`, a typo, none) reads nothing: nothing may be retired for not
+				// being seen (#1051).
 				$fetchInfo = self::noFetchInfo(type: $type);
 				break;
 		}//end switch
@@ -8403,10 +8985,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		[$statement, $parameters, $pageSize] = $this->databaseReadConfig(sourceConfig: ($synchronization['sourceConfig'] ?? []));
 
-		$source = $resolvedSource;
-		if ($source === null) {
-			$source = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null))->getObject();
-		}
+		$sourceId = ($synchronization['sourceId'] ?? null);
+		$source   = ($resolvedSource ?? $this->findSynchronizationSource(synchronization: $synchronization, id: $sourceId)->getObject());
 
 		$adapter = $this->databaseAdapter();
 		$rows = [];
@@ -8415,14 +8995,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			try {
 				$page = $adapter->read(source: $source, statement: $statement, parameters: $parameters, after: $after, limit: $pageSize);
 			} catch (DatabaseSourceException $exception) {
-				if ($fetchInfo['pagesFetched'] === 0) {
-					throw new Exception('The database source could not be read: ' . $exception->getMessage(), 0, $exception);
-				}
-
-				$fetchInfo['complete'] = false;
-				$fetchInfo['failureReason'] = $exception->getMessage();
-
-				return $rows;
+				return $this->partialDatabaseRead(rows: $rows, fetchInfo: $fetchInfo, exception: $exception);
 			}
 
 			$fetchInfo['pagesFetched']++;
@@ -8433,10 +9006,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 
 			if ($page['next'] !== null && $page['next'] === $after) {
-				$fetchInfo['complete'] = false;
-				$fetchInfo['failureReason'] = 'The page key did not advance; reading stopped.';
-
-				return $rows;
+				return $this->stalledDatabaseRead(rows: $rows, fetchInfo: $fetchInfo);
 			}
 
 			$after = $page['next'];
@@ -8444,6 +9014,43 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $rows;
 	}//end getAllObjectsFromDatabase()
+
+	/**
+	 * Handles a failed database page read: the first page throws, a later page ends the read as incomplete.
+	 *
+	 * @param array $rows The rows read so far.
+	 * @param array $fetchInfo The fetch bookkeeping (by reference).
+	 * @param DatabaseSourceException $exception The read failure.
+	 *
+	 * @return array The rows read before the failure.
+	 *
+	 * @throws Exception When the failure is on the first page.
+	 */
+	private function partialDatabaseRead(array $rows, array &$fetchInfo, DatabaseSourceException $exception): array {
+		if ($fetchInfo['pagesFetched'] === 0) {
+			throw new Exception('The database source could not be read: ' . $exception->getMessage(), 0, $exception);
+		}
+
+		$fetchInfo['complete'] = false;
+		$fetchInfo['failureReason'] = $exception->getMessage();
+
+		return $rows;
+	}//end partialDatabaseRead()
+
+	/**
+	 * Ends a database read whose page key stopped advancing, marking it incomplete.
+	 *
+	 * @param array $rows The rows read so far.
+	 * @param array $fetchInfo The fetch bookkeeping (by reference).
+	 *
+	 * @return array The rows read before the stall.
+	 */
+	private function stalledDatabaseRead(array $rows, array &$fetchInfo): array {
+		$fetchInfo['complete'] = false;
+		$fetchInfo['failureReason'] = 'The page key did not advance; reading stopped.';
+
+		return $rows;
+	}//end stalledDatabaseRead()
 
 	/**
 	 * The read statement, its parameters and the page size a database synchronization names.
@@ -8531,15 +9138,28 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return self::withoutDatabaseTarget(contract: $synchronizationContract);
 		}
 
+		return self::contractAfterDatabaseWrite(contract: $synchronizationContract, targetConfig: $targetConfig, mappedObject: $mappedObject);
+	}//end updateTargetDatabase()
+
+	/**
+	 * Records the written row on the contract: its target id (when the row carries one) and its hash.
+	 *
+	 * @param array $contract The synchronization contract.
+	 * @param array $targetConfig The target configuration.
+	 * @param array $mappedObject The row that was written.
+	 *
+	 * @return array The contract with targetId and targetHash set.
+	 */
+	private static function contractAfterDatabaseWrite(array $contract, array $targetConfig, array $mappedObject): array {
 		$idField = (string) ($targetConfig['idField'] ?? 'id');
 		if (isset($mappedObject[$idField]) === true && is_scalar($mappedObject[$idField]) === true) {
-			$synchronizationContract['targetId'] = (string) $mappedObject[$idField];
+			$contract['targetId'] = (string) $mappedObject[$idField];
 		}
 
-		$synchronizationContract['targetHash'] = md5(serialize($mappedObject));
+		$contract['targetHash'] = md5(serialize($mappedObject));
 
-		return $synchronizationContract;
-	}//end updateTargetDatabase()
+		return $contract;
+	}//end contractAfterDatabaseWrite()
 
 	/**
 	 * The write statement a database target names for this action: deleteStatement for a delete, statement otherwise.
@@ -8710,8 +9330,76 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	): array {
 		$fetchInfo = ['complete' => true, 'pagesFetched' => 0, 'failureReason' => null];
 
+		$fetch = $this->preparedApiFetch(synchronization: $synchronization, data: $data, isTest: $isTest, resolvedSource: $resolvedSource);
+
+		$pageResult = $this->fetchApiPages(fetch: $fetch);
+		$fetchInfo  = self::apiFetchInfo(pageResult: $pageResult);
+
+		$objects = $this->shapeApiFetchObjects(fetch: $fetch, objects: $pageResult['objects']);
+
+		// Reset the current page after synchronization if not a test, or keep
+		// the batch the next run resumes at.
+		if ($isTest === false) {
+			$this->persistApiFetchPosition(fetch: $fetch, fetchInfo: $fetchInfo);
+		}
+
+		return $objects;
+	}//end getAllObjectsFromApi()
+
+	/**
+	 * The fetch info a full read answers: completeness, the pages read and where the next run resumes.
+	 *
+	 * @param array $pageResult The fetchApiPages() result.
+	 *
+	 * @return array{complete: bool, pagesFetched: int, failureReason: ?string, failureStatus: ?int,
+	 *     resumePage: ?int, resumeCursor: ?string, sourceVersion: ?string, pageLog: array}
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	private static function apiFetchInfo(array $pageResult): array {
+		return [
+			'complete' => $pageResult['complete'],
+			'pagesFetched' => $pageResult['pagesFetched'],
+			'failureReason' => $pageResult['failureReason'],
+			'failureStatus' => ($pageResult['failureStatus'] ?? null),
+			'resumePage' => ($pageResult['resumePage'] ?? null),
+			'resumeCursor' => ($pageResult['resumeCursor'] ?? null),
+			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
+			'pageLog' => ($pageResult['pageLog'] ?? []),
+		];
+	}//end apiFetchInfo()
+
+	/**
+	 * An API fetch with its source resolved, its request rendered and its pagination settled.
+	 *
+	 * @param array      $synchronization The synchronization.
+	 * @param array|null $data            The data to synchronize, or null.
+	 * @param bool|null  $isTest          Whether only one object is read.
+	 * @param array|null $resolvedSource  The source to use as it is, or null to look it up by `sourceId`.
+	 * @param SourceReadScope|null $scope A flow read's variables and cursor key, or null to read as the synchronization says.
+	 * @param string|null $watermark      The watermark a scoped read renders, in place of the stored `cursorWatermark`.
+	 *
+	 * @return ApiFetch The fetch, ready to read.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-ad-hoc-source-resolution-does-not-persist-a-new-source-req-012
+	 */
+	private function preparedApiFetch(
+		array $synchronization,
+		?array $data,
+		?bool $isTest,
+		?array $resolvedSource,
+		?SourceReadScope $scope=null,
+		?string $watermark=null
+	): ApiFetch {
 		$fetch = new ApiFetch(synchronization: $synchronization, data: $data);
 		$fetch->isTest       = $isTest;
+		if ($scope !== null) {
+			$fetch->readCursor = ['watermark' => $watermark];
+			if ($scope->variables !== []) {
+				$fetch->twigContext['variables'] = $scope->variables;
+			}
+		}
+
 		$fetch->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
 
 		// A non-null $resolvedSource (possibly a transient, ad-hoc source that
@@ -8729,26 +9417,337 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->renderApiFetchRequest(fetch: $fetch);
 		$this->configureApiFetch(fetch: $fetch);
 
-		$pageResult = $this->fetchApiPages(fetch: $fetch);
-		$fetchInfo  = [
-			'complete' => $pageResult['complete'],
-			'pagesFetched' => $pageResult['pagesFetched'],
-			'failureReason' => $pageResult['failureReason'],
-			'failureStatus' => ($pageResult['failureStatus'] ?? null),
-			'resumePage' => ($pageResult['resumePage'] ?? null),
-			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
-		];
+		return $fetch;
+	}//end preparedApiFetch()
 
-		$objects = $this->shapeApiFetchObjects(fetch: $fetch, objects: $pageResult['objects']);
-
-		// Reset the current page after synchronization if not a test, or keep
-		// the batch the next run resumes at.
-		if ($isTest === false) {
-			$this->persistApiFetchPosition(fetch: $fetch, fetchInfo: $fetchInfo);
+	/**
+	 * Fetch ONE page of a synchronization's API source, from a cursor.
+	 *
+	 * The page-at-a-time counterpart of {@see self::getAllObjectsFromApi()}: it
+	 * reads the page the cursor points at (the first page for a null cursor)
+	 * and answers that page's objects with the cursor of the next page, so a
+	 * caller (a flow loop) reads, handles and records one page before it asks
+	 * for the next. Every paging style the full read speaks is spoken here:
+	 * page number and offset, `next` link, body token and `Link` header.
+	 *
+	 * A failed page answers `failed: true` with its status and no next page; an
+	 * empty page and the last page answer no next page. A JSONL batch, a source
+	 * without pagination and a mocked source are read as they are by the full
+	 * read, as one page.
+	 *
+	 * @param array      $synchronization The synchronization.
+	 * @param array|null $cursor          The `next` of the previous page, or null for the first page.
+	 * @param SourceReadScope|null $scope The template variables and the cursor key of a flow read, or null.
+	 *
+	 * @return array{objects: array, page: int, endpoint: string, failed: bool, status: int|null,
+	 *               complete: bool, failureReason: string|null, next: array<string, mixed>|null}
+	 *
+	 * @throws GuzzleException
+	 * @throws LoaderError
+	 * @throws SyntaxError
+	 * @throws \OCP\DB\Exception
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
+	 */
+	public function fetchSourcePage(array $synchronization, ?array $cursor=null, ?SourceReadScope $scope=null): array {
+		$at = SourcePageCursor::fromArray(cursor: $cursor);
+		$scope = ($scope ?? new SourceReadScope());
+		$watermark = IncrementalCursorLedger::watermarkOf(synchronization: $synchronization, key: $scope->cursorKey);
+		if ($at?->watermark !== null) {
+			// Every page of one read asks for the window the first page asked for.
+			$watermark = (string)$at->watermark;
 		}
 
-		return $objects;
-	}//end getAllObjectsFromApi()
+		$fetch = $this->preparedApiFetch(
+			synchronization: $synchronization,
+			data: null,
+			isTest: false,
+			resolvedSource: null,
+			scope: $scope,
+			watermark: $watermark
+		);
+		if ($this->readsSourceAsOnePage(fetch: $fetch) === true) {
+			return $this->wholeSourceAsOnePage(fetch: $fetch);
+		}
+
+		// Per-fetch state on a shared instance, see startPagedFetch(): this read
+		// starts from what the cursor carries, never from another read's state.
+		$this->lastPageFromLink = $at?->lastPage;
+		$this->pagePrefetch = [];
+		$this->predictedLastPage = null;
+		$this->positionApiFetch(fetch: $fetch, at: $at);
+
+		$this->callService->bufferCallLogs(enabled: true);
+		try {
+			$pageData = $this->fetchSinglePageData(
+				source: $fetch->source,
+				endpoint: $fetch->endpoint,
+				config: $fetch->config,
+				synchronization: $fetch->synchronization
+			);
+		} finally {
+			$this->callService->bufferCallLogs(enabled: false);
+			$this->callService->flushCallLogs();
+		}
+
+		$answer = $this->sourcePageAnswer(fetch: $fetch, at: $at, pageData: $pageData);
+		$restart = $this->restartCursorAfterRefusedToken(at: $at, answer: $answer);
+		if ($restart !== null) {
+			return $this->fetchSourcePage(synchronization: $synchronization, cursor: $restart->toArray(), scope: $scope);
+		}
+
+		return $answer;
+	}//end fetchSourcePage()
+
+	/**
+	 * The cursor that restarts a read whose page token the source refused, or null when it does not apply.
+	 *
+	 * A source that pages by body token stops accepting a token kept for hours
+	 * between slices and answers 400. The read then starts again from the
+	 * highest `cursorField` value it has read (the stored cursor's overlap
+	 * applies, so issues sharing that value are read again and skipped as
+	 * unchanged), instead of failing and starting over from the beginning.
+	 *
+	 * @param SourcePageCursor|null $at     The cursor the page was read from.
+	 * @param array                 $answer The page answer.
+	 *
+	 * @return SourcePageCursor|null The first page of the new window, or null.
+	 */
+	private function restartCursorAfterRefusedToken(?SourcePageCursor $at, array $answer): ?SourcePageCursor {
+		if ($answer['failed'] !== true || (int)($answer['status'] ?? 0) !== 400 || $at?->token === null || $at->resumeFrom() === null) {
+			return null;
+		}
+
+		return (new SourcePageCursor(page: 1, watermark: $at->resumeFrom()))->withResumeFrom(resumeFrom: $at->resumeFrom());
+	}//end restartCursorAfterRefusedToken()
+
+	/**
+	 * Whether a source is read whole by the full read: a JSONL batch, no pagination, or a mocked answer.
+	 *
+	 * @param ApiFetch $fetch The prepared fetch.
+	 *
+	 * @return bool
+	 */
+	private function readsSourceAsOnePage(ApiFetch $fetch): bool {
+		return ($fetch->sourceConfig['format'] ?? null) === 'jsonl'
+			|| $fetch->usesPagination === false
+			|| $this->mockedSourceAnswer(source: $fetch->source) !== null;
+	}//end readsSourceAsOnePage()
+
+	/**
+	 * Read a source the full read reads whole, and answer it as one page with no next page.
+	 *
+	 * @param ApiFetch $fetch The prepared fetch.
+	 *
+	 * @return array The page answer, see {@see self::fetchSourcePage()}.
+	 */
+	private function wholeSourceAsOnePage(ApiFetch $fetch): array {
+		$pageResult = $this->fetchApiPages(fetch: $fetch);
+		$this->persistApiFetchPosition(fetch: $fetch, fetchInfo: $pageResult);
+
+		return [
+			'objects' => $this->shapeApiFetchObjects(fetch: $fetch, objects: (array)$pageResult['objects']),
+			'page' => $fetch->currentPage,
+			'endpoint' => (string)$fetch->endpoint,
+			'failed' => (($pageResult['failureReason'] ?? null) === 'page_fetch_failed'),
+			'status' => ($pageResult['failureStatus'] ?? null),
+			'complete' => (bool)$pageResult['complete'],
+			'failureReason' => ($pageResult['failureReason'] ?? null),
+			'next' => null,
+		];
+	}//end wholeSourceAsOnePage()
+
+	/**
+	 * Point a prepared fetch at the page a cursor names; a null cursor is the first page.
+	 *
+	 * @param ApiFetch              $fetch The prepared fetch.
+	 * @param SourcePageCursor|null $at    The cursor.
+	 *
+	 * @return void
+	 */
+	private function positionApiFetch(ApiFetch $fetch, ?SourcePageCursor $at): void {
+		if ($at === null || $this->isTokenRestart(fetch: $fetch, at: $at) === true) {
+			// The flow carries the position, so a page cursor stored by an interrupted full read is not resumed.
+			$fetch->currentPage = 1;
+			return;
+		}
+
+		$fetch->currentPage = $at->page;
+		if ($at->token !== null) {
+			$fetch->config = (PageNavigation::withToken(config: $fetch->config, sourceConfig: $fetch->sourceConfig, token: $at->token) ?? $fetch->config);
+			return;
+		}
+
+		if ($at->endpoint !== null) {
+			$fetch->endpoint = $at->endpoint;
+			// A next-page URL carries its whole query; a `query` option would replace it and re-read the first page.
+			$byUrl = [PageNavigation::MODE_LINK_HEADER, PageNavigation::MODE_NEXT_LINK];
+			if (in_array(PageNavigation::mode(sourceConfig: $fetch->sourceConfig), $byUrl, true) === true) {
+				unset($fetch->config['query'], $fetch->config['pagination']);
+			}
+
+			return;
+		}
+
+		$fetch->config = $this->getNextPage(
+			config: $fetch->config,
+			sourceConfig: (array)($fetch->synchronization['sourceConfig'] ?? []),
+			currentPage: $at->page
+		);
+	}//end positionApiFetch()
+
+	/**
+	 * Whether a cursor is the first page of a body-token read that restarted without its token.
+	 *
+	 * @param ApiFetch         $fetch The prepared fetch.
+	 * @param SourcePageCursor $at    The cursor.
+	 *
+	 * @return bool
+	 */
+	private function isTokenRestart(ApiFetch $fetch, SourcePageCursor $at): bool {
+		if ($at->page !== 1 || $at->token !== null || $at->endpoint !== null) {
+			return false;
+		}
+
+		$byToken = [PageNavigation::MODE_BODY_TOKEN, PageNavigation::MODE_CURSOR_HEADER];
+
+		return in_array(PageNavigation::mode(sourceConfig: $fetch->sourceConfig), $byToken, true);
+	}//end isTokenRestart()
+
+	/**
+	 * The answer for one page read: its objects and, unless it was the last, the cursor of the next page.
+	 *
+	 * A failed page is checked before an empty one: a failure is never the end of the source (REQ-009).
+	 *
+	 * @param ApiFetch              $fetch    The fetch that read the page.
+	 * @param SourcePageCursor|null $at       The cursor the page was read from.
+	 * @param array                 $pageData The page as fetchSinglePageData() answered it.
+	 *
+	 * @return array The page answer, see {@see self::fetchSourcePage()}.
+	 */
+	private function sourcePageAnswer(ApiFetch $fetch, ?SourcePageCursor $at, array $pageData): array {
+		$answer = [
+			'objects' => $this->shapeApiFetchObjects(fetch: $fetch, objects: (array)($pageData['objects'] ?? [])),
+			'page' => $fetch->currentPage,
+			'endpoint' => (string)$fetch->endpoint,
+			'failed' => false,
+			'status' => null,
+			'complete' => true,
+			'failureReason' => null,
+			'next' => null,
+		];
+
+		if (($pageData['failed'] ?? false) === true) {
+			return array_merge(
+				$answer,
+				['failed' => true, 'status' => ($pageData['statusCode'] ?? null), 'complete' => false, 'failureReason' => 'page_fetch_failed']
+			);
+		}
+
+		if (empty($pageData['objects']) === true) {
+			return $answer;
+		}
+
+		$next = $this->nextSourcePageCursor(fetch: $fetch, at: $at, pageData: $pageData);
+		if (is_string($next) === true) {
+			return array_merge($answer, ['complete' => false, 'failureReason' => $next]);
+		}
+
+		$answer['next'] = $next?->toArray();
+
+		return $answer;
+	}//end sourcePageAnswer()
+
+	/**
+	 * The cursor of the page after this one, null after the last page, or why a next page must not be followed.
+	 *
+	 * @param ApiFetch              $fetch    The fetch that read the page.
+	 * @param SourcePageCursor|null $at       The cursor the page was read from.
+	 * @param array                 $pageData The page as fetchSinglePageData() answered it.
+	 *
+	 * @return SourcePageCursor|string|null
+	 */
+	private function nextSourcePageCursor(ApiFetch $fetch, ?SourcePageCursor $at, array $pageData): SourcePageCursor|string|null {
+		$sequential = PageNavigation::isSequential(sourceConfig: $fetch->sourceConfig);
+		if ($sequential === false && $this->lastPageFromLink !== null && $fetch->currentPage >= $this->lastPageFromLink) {
+			return null;
+		}
+
+		$result = (array)($pageData['result'] ?? []);
+		$paged = new PagedFetch(source: $fetch->source, synchronization: $fetch->synchronization);
+		$paged->endpoint = (string)$fetch->endpoint;
+		$paged->config = $fetch->config;
+		$paged->currentPage = $fetch->currentPage;
+		$paged->usesNextEndpoint = $at?->usesNextEndpoint;
+		$nextInfo = $this->getNextPageInfo(run: $paged, result: $result, headers: (array)($pageData['headers'] ?? []));
+		if ($nextInfo === null) {
+			return null;
+		}
+
+		if (isset($nextInfo['incomplete']) === true) {
+			return (string)$nextInfo['incomplete'];
+		}
+
+		$token = ($nextInfo['cursor'] ?? null);
+		if (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_BODY_TOKEN) {
+			$token = PageNavigation::nextBodyToken(result: $result, sourceConfig: $fetch->sourceConfig);
+		}
+
+		$endpoint = null;
+		if ($nextInfo['usesNextEndpoint'] === true) {
+			$endpoint = (string)$nextInfo['endpoint'];
+		}
+
+		return (new SourcePageCursor(
+			page: (int)$nextInfo['page'],
+			endpoint: $endpoint,
+			usesNextEndpoint: $nextInfo['usesNextEndpoint'],
+			token: $token,
+			lastPage: $this->lastPageFromLink,
+			watermark: $this->readWatermark(fetch: $fetch)
+		))->withResumeFrom(resumeFrom: $this->highestCursorValue(fetch: $fetch, at: $at, pageData: $pageData));
+	}//end nextSourcePageCursor()
+
+	/**
+	 * The highest `cursorField` value of the pages read so far, the one just read included.
+	 *
+	 * @param ApiFetch              $fetch    The fetch that read the page.
+	 * @param SourcePageCursor|null $at       The cursor the page was read from.
+	 * @param array                 $pageData The page as fetchSinglePageData() answered it.
+	 *
+	 * @return string|null The value, or null when the source declares no `cursorField` or a record lacks it.
+	 */
+	private function highestCursorValue(ApiFetch $fetch, ?SourcePageCursor $at, array $pageData): ?string {
+		$known = $at?->resumeFrom();
+		try {
+			$page = IncrementalCursor::highWatermark(sourceConfig: $fetch->sourceConfig, records: (array)($pageData['objects'] ?? []));
+		} catch (UnexpectedValueException) {
+			return $known;
+		}
+
+		if ($page === null || ($known !== null && $known >= $page)) {
+			return $known;
+		}
+
+		return $page;
+	}//end highestCursorValue()
+
+	/**
+	 * The watermark a fetch renders: its read cursor's, else the synchronization's stored one.
+	 *
+	 * @param ApiFetch $fetch The fetch.
+	 *
+	 * @return mixed The watermark, or null.
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 */
+	private function readWatermark(ApiFetch $fetch): mixed {
+		if ($fetch->readCursor !== null) {
+			return $fetch->readCursor['watermark'];
+		}
+
+		return ($fetch->synchronization['cursorWatermark'] ?? null);
+	}//end readWatermark()
 
 	/**
 	 * Render the endpoint and, on an incremental run, the query values that are Twig templates.
@@ -8769,7 +9768,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function renderApiFetchRequest(ApiFetch $fetch): void {
 		$incremental = ((string)($fetch->synchronization['syncMode'] ?? 'full') === 'incremental');
 		if ($incremental === true) {
-			$fetch->twigContext['cursor'] = (string)($fetch->synchronization['cursorWatermark'] ?? '');
+			$cursor = new IncrementalCursor(
+				watermark: $this->readWatermark(fetch: $fetch),
+				sourceConfig: $fetch->sourceConfig
+			);
+			$fetch->twigContext = array_merge($fetch->twigContext, $cursor->templateValues());
 		}
 
 		$fetch->endpoint = $fetch->sourceConfig['endpoint'] ?? '';
@@ -8778,12 +9781,31 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			throw new InvalidArgumentException('The synchronization sourceConfig.endpoint must be a string, ' . get_debug_type($fetch->endpoint) . ' given');
 		}
 
+		$fetch->query = $fetch->sourceConfig['query'] ?? [];
+		if ($this->templatesMention(values: [$fetch->endpoint, $fetch->query], name: 'retryOriginIds') === true) {
+			$fetch->twigContext['retryOriginIds'] = $this->retryOriginIds(synchronization: $fetch->synchronization);
+		}
+
 		if ($this->isTwigTemplate(value: $fetch->endpoint) === true) {
 			$fetch->endpoint = $this->renderApiFetchTemplate(fetch: $fetch, template: $fetch->endpoint);
 		}
 
-		$fetch->query = $fetch->sourceConfig['query'] ?? [];
-		if ($incremental === false || is_array($fetch->query) === false || empty($fetch->query) === true) {
+		if ($incremental === true || isset($fetch->twigContext['variables']) === true) {
+			$this->renderApiFetchQuery(fetch: $fetch);
+		}
+	}//end renderApiFetchRequest()
+
+	/**
+	 * Render every query value that is a Twig template: on an incremental run, or a flow read with variables.
+	 *
+	 * @param ApiFetch $fetch The fetch being built.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 */
+	private function renderApiFetchQuery(ApiFetch $fetch): void {
+		if (is_array($fetch->query) === false || empty($fetch->query) === true) {
 			return;
 		}
 
@@ -8792,7 +9814,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				$fetch->query[$queryKey] = $this->renderApiFetchTemplate(fetch: $fetch, template: $queryValue);
 			}
 		}
-	}//end renderApiFetchRequest()
+	}//end renderApiFetchQuery()
 
 	/**
 	 * Whether a value is a string holding a Twig expression.
@@ -8808,6 +9830,91 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			&& str_contains($value, '{{') === true
 			&& str_contains($value, '}}') === true;
 	}//end isTwigTemplate()
+
+	/**
+	 * Whether any template among the values names the variable.
+	 *
+	 * @param array  $values The endpoint and query values; nested lists are searched.
+	 * @param string $name   The variable name.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
+	 */
+	private function templatesMention(array $values, string $name): bool {
+		$found = false;
+		array_walk_recursive(
+			$values,
+			function (mixed $value) use ($name, &$found): void {
+				if ($this->isTwigTemplate(value: $value) === true && str_contains((string)$value, $name) === true) {
+					$found = true;
+				}
+			}
+		);
+
+		return $found;
+	}//end templatesMention()
+
+	/**
+	 * The origin ids whose contract on this synchronization carries an error, for `{{ retryOriginIds }}`.
+	 *
+	 * Capped at `sourceConfig.retryOriginIdsLimit` (default 200), so a source
+	 * that failed wholesale cannot grow the query without bound.
+	 *
+	 * @param array $synchronization The synchronization.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
+	 */
+	private function retryOriginIds(array $synchronization): array {
+		$references = array_values(
+			array_unique(
+				array_filter(
+					array_map('strval', [($synchronization['id'] ?? ''), ($synchronization['uuid'] ?? ''), ($synchronization['slug'] ?? '')]),
+					fn (string $reference): bool => $reference !== ''
+				)
+			)
+		);
+		if ($references === []) {
+			return [];
+		}
+
+		$limit = (int)($synchronization['sourceConfig']['retryOriginIdsLimit'] ?? self::DEFAULT_RETRY_ORIGIN_IDS);
+		if ($limit < 1) {
+			return [];
+		}
+
+		$matches = $this->orObjectService->findAll(
+			config: [
+				'filters' => [
+					'register' => 'integriq',
+					'schema' => 'synchronization_contract',
+					'synchronizationId' => $references,
+					'lastError' => 'IS NOT NULL',
+				],
+				'limit' => $limit,
+			],
+			// Contracts are engine bookkeeping, never organisation-scoped; see findAllContractObjects().
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		$ids = [];
+		foreach (($matches['results'] ?? $matches) as $contract) {
+			$data = $contract;
+			if ($contract instanceof ObjectEntity) {
+				$data = $contract->getObject();
+			}
+
+			$originId = (string)($data['originId'] ?? '');
+			if ($originId !== '' && trim((string)($data['lastError'] ?? '')) !== '') {
+				$ids[$originId] = true;
+			}
+		}
+
+		return array_slice(array_keys($ids), 0, $limit);
+	}//end retryOriginIds()
 
 	/**
 	 * Render a template against the fetch's data (its relations merged under it) and Twig context.
@@ -8868,10 +9975,30 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$fetch->config['body'] = json_encode((new Dot($fetch->data))->get($fetch->useDataAsRequestBody));
 		}
 
+		$this->resumeApiFetchPosition(fetch: $fetch);
+	}//end configureApiFetch()
+
+	/**
+	 * Start a fetch where the last run stopped: at its stored page for a rate-limited, paced or
+	 * JSONL source, and at its stored cursor for a cursor-header read that stopped early.
+	 *
+	 * @param ApiFetch $fetch The fetch being configured.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 * @SuppressWarnings(PHPMD.StaticAccess) PageNavigation is the stateless paging rules, as everywhere else in this class.
+	 */
+	private function resumeApiFetchPosition(ApiFetch $fetch): void {
 		if ($this->resumesFromPageCursor(source: $fetch->source) === true || ($fetch->sourceConfig['format'] ?? null) === 'jsonl') {
 			$fetch->currentPage = (int)(($fetch->synchronization['currentPage'] ?? null) ?? 1);
 		}
-	}//end configureApiFetch()
+
+		$cursor = trim((string)($fetch->synchronization['currentCursor'] ?? ''));
+		if ($cursor !== '' && PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_CURSOR_HEADER) {
+			$fetch->config = (PageNavigation::withToken(config: $fetch->config, sourceConfig: $fetch->sourceConfig, token: $cursor) ?? $fetch->config);
+		}
+	}//end resumeApiFetchPosition()
 
 	/**
 	 * Fetch all pages with the call logs buffered.
@@ -8896,15 +10023,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->callService->bufferCallLogs(enabled: true);
 
 		try {
-			return $this->fetchAllPages(
-				source: $fetch->source,
-				endpoint: $fetch->endpoint,
-				config: $fetch->config,
-				synchronization: $fetch->synchronization,
-				currentPage: $fetch->currentPage,
-				isTest: $fetch->isTest,
-				usesPagination: $fetch->usesPagination
-			);
+			return $this->fetchAllPages(fetch: $fetch);
 		} finally {
 			$this->callService->bufferCallLogs(enabled: false);
 			$this->callService->flushCallLogs();
@@ -8948,12 +10067,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PageNavigation is the stateless paging rules, as everywhere else in this class.
 	 */
 	private function persistApiFetchPosition(ApiFetch $fetch, array $fetchInfo): void {
 		$synchronization = $fetch->synchronization;
 		$synchronization['currentPage'] = ($fetchInfo['resumePage'] ?? 1);
 		if (($fetch->sourceConfig['format'] ?? null) === 'jsonl') {
 			$synchronization['currentPageVersion'] = ($fetchInfo['sourceVersion'] ?? '');
+		}
+
+		if (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_CURSOR_HEADER) {
+			// A read that stopped early resumes at its last cursor; a complete one starts over.
+			$synchronization['currentCursor'] = ($fetchInfo['resumeCursor'] ?? null);
 		}
 
 		$this->persistSynchronization(synchronization: $synchronization);
@@ -8984,14 +10110,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * This method uses an optimized approach to fetch paginated data more efficiently
 	 * than the original recursive implementation, reducing overhead and improving performance.
 	 *
-	 * @param array $source The data source configuration
-	 * @param string $endpoint The API endpoint to fetch from
-	 * @param array $config The request configuration
-	 * @param array $synchronization The synchronization context
-	 * @param int $currentPage The starting page number
-	 * @param bool $isTest Whether this is a test run (returns only first object)
+	 * @param ApiFetch $fetch The fetch to run: source, endpoint, request config, synchronization,
+	 *                        starting page, test-run flag (first object only) and whether pagination is enabled.
 	 * @param bool|null $usesNextEndpoint Whether the API uses next endpoint URLs
-	 * @param bool $usesPagination Whether pagination is enabled
 	 *
 	 * Returns the combined objects from all pages plus fetch-completeness
 	 * metadata. Private helper — only this class calls it, so its return shape
@@ -9003,16 +10124,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-reads-a-csv-source-response-req-mfl-001
 	 */
-	private function fetchAllPages(
-		array $source,
-		string $endpoint,
-		array $config,
-		array $synchronization,
-		int $currentPage,
-		bool $isTest = false,
-		?bool $usesNextEndpoint = null,
-		?bool $usesPagination = true,
-	): array {
+	private function fetchAllPages(ApiFetch $fetch, ?bool $usesNextEndpoint = null): array {
+		$source = $fetch->source;
+		$endpoint = $fetch->endpoint;
+		$config = $fetch->config;
+		$synchronization = $fetch->synchronization;
+		$currentPage = $fetch->currentPage;
+		$isTest = ($fetch->isTest ?? false);
+		$usesPagination = $fetch->usesPagination;
 		if (($synchronization['sourceConfig']['format'] ?? null) === 'jsonl') {
 			return $this->fetchJsonLinesBatch(
 				source: $source,
@@ -9048,15 +10167,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		// Use optimized sequential fetching (much faster than the original recursive approach).
-		return $this->fetchAllPagesOptimized(
-			source: $source,
-			endpoint: $endpoint,
-			config: $config,
-			synchronization: $synchronization,
-			currentPage: $currentPage,
-			isTest: $isTest,
-			usesNextEndpoint: $usesNextEndpoint
-		);
+		$run = new PagedFetch(source: $source, synchronization: $synchronization);
+		$run->endpoint = $endpoint;
+		$run->config = $config;
+		$run->currentPage = $currentPage;
+		$run->usesNextEndpoint = $usesNextEndpoint;
+		$run->isTest = $isTest;
+
+		return $this->fetchAllPagesOptimized(run: $run);
 	}//end fetchAllPages()
 
 	/**
@@ -9065,13 +10183,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * This method eliminates the recursive overhead of the original implementation
 	 * and uses a simple iterative approach that's much faster and more reliable.
 	 *
-	 * @param array $source The data source configuration
-	 * @param string $endpoint The API endpoint to fetch from
-	 * @param array $config The request configuration
-	 * @param array $synchronization The synchronization context
-	 * @param int $currentPage The starting page number
-	 * @param bool $isTest Whether this is a test run
-	 * @param bool|null $usesNextEndpoint Whether the API uses next endpoint URLs
+	 * @param PagedFetch $run The fetch: source, synchronization, endpoint, request configuration,
+	 *                        starting page, whether the API uses next endpoint URLs and whether
+	 *                        this is a test run.
 	 *
 	 * @return array{objects: array, complete: bool, failureReason: ?string, pagesFetched: int} Combined objects
 	 *                                                                                          from all pages plus fetch-completeness metadata.
@@ -9079,34 +10193,22 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 */
-	private function fetchAllPagesOptimized(
-		array $source,
-		string $endpoint,
-		array $config,
-		array $synchronization,
-		int $currentPage,
-		bool $isTest = false,
-		?bool $usesNextEndpoint = null,
-	): array {
-		$run = new PagedFetch(source: $source, synchronization: $synchronization);
-		$run->endpoint = $endpoint;
-		$run->config = $config;
-		$run->currentPage = $currentPage;
-		$run->usesNextEndpoint = $usesNextEndpoint;
-		$run->sourceConfig = ($synchronization['sourceConfig'] ?? []);
+	private function fetchAllPagesOptimized(PagedFetch $run): array {
+		$run->sourceConfig = ($run->synchronization['sourceConfig'] ?? []);
 		$run->maxPages = $run->sourceConfig['maxPages'] ?? $this::DEFAULT_MAX_PAGES;
 
 		$this->startPagedFetch(run: $run);
 
 		for ($i = 0; $i < $run->maxPages; $i++) {
 			$pageData = $this->fetchSinglePageData(
-				source: $source,
+				source: $run->source,
 				endpoint: $run->endpoint,
 				config: $run->config,
 				synchronization: $run->synchronization
 			);
 			$pageObjects = $pageData['objects'];
 			$run->pageCount++;
+			$run->recordPage(pageData: $pageData);
 
 			// A failed page (non-2xx/unclassifiable response, or a connect
 			// failure) must never be conflated with a natural end of
@@ -9117,7 +10219,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 
 			// If test mode is enabled, return only the first object from the first page.
-			if ($isTest === true && empty($pageObjects) === false) {
+			if ($run->isTest === true && empty($pageObjects) === false) {
 				return ['objects' => [$pageObjects[0]], 'complete' => true, 'failureReason' => null, 'pagesFetched' => $run->pageCount];
 			}
 
@@ -9127,7 +10229,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 
 			$run->objects = array_merge($run->objects, $pageObjects);
-			if ($this->advancePagedFetch(run: $run, result: $pageData['result']) === false) {
+			if ($this->advancePagedFetch(run: $run, result: $pageData['result'], headers: (array)($pageData['headers'] ?? [])) === false) {
 				break;
 			}
 
@@ -9175,7 +10277,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->pagePrefetch = [];
 		$this->predictedLastPage = null;
 
-		if ($run->usesNextEndpoint === true) {
+		if ($run->usesNextEndpoint === true || PageNavigation::isSequential(sourceConfig: $run->sourceConfig) === true) {
 			return;
 		}
 
@@ -9213,45 +10315,44 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * The page cursor is persisted only when something reads it back
 	 * ({@see self::persistPageCursor()}).
 	 *
-	 * @param PagedFetch $run    The fetch; its endpoint, config, page and cursor move on.
-	 * @param array      $result The decoded body of the page just read.
+	 * A page-token, Link-header or next-link source is read one page at a
+	 * time: nothing is fetched ahead and a `rel="last"` count does not stop it.
+	 *
+	 * @param PagedFetch $run     The fetch; its endpoint, config, page and cursor move on.
+	 * @param array      $result  The decoded body of the page just read.
+	 * @param array      $headers The response headers of the page just read.
 	 *
 	 * @return bool True when there is a next page, false when the fetch is done.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 */
-	private function advancePagedFetch(PagedFetch $run, array $result): bool {
-		if ($this->lastPageFromLink !== null && $run->pageCount >= $this->lastPageFromLink) {
+	private function advancePagedFetch(PagedFetch $run, array $result, array $headers = []): bool {
+		$sequential = PageNavigation::isSequential(sourceConfig: $run->sourceConfig);
+		if ($sequential === false && $this->lastPageFromLink !== null && $run->pageCount >= $this->lastPageFromLink) {
 			return false;
 		}
 
-		$this->prefetchRemainingPages(
-			source: $run->source,
-			endpoint: $run->endpoint,
-			config: $run->config,
-			synchronization: $run->synchronization,
-			fromPage: ($run->pageCount + 1)
-		);
+		if ($sequential === false) {
+			$this->prefetchRemainingPages(
+				source: $run->source,
+				endpoint: $run->endpoint,
+				config: $run->config,
+				synchronization: $run->synchronization,
+				fromPage: ($run->pageCount + 1)
+			);
+		}
 
-		$nextInfo = $this->getNextPageInfo(
-			source: $run->source,
-			currentEndpoint: $run->endpoint,
-			config: $run->config,
-			synchronization: $run->synchronization,
-			currentPage: $run->currentPage,
-			result: $result,
-			usesNextEndpoint: $run->usesNextEndpoint
-		);
+		$nextInfo = $this->getNextPageInfo(run: $run, result: $result, headers: $headers);
 		if ($nextInfo === null) {
 			return false;
 		}
 
-		$run->endpoint = $nextInfo['endpoint'];
-		$run->config = $nextInfo['config'];
-		$run->currentPage = $nextInfo['page'];
-		$run->usesNextEndpoint = $nextInfo['usesNextEndpoint'];
+		if (isset($nextInfo['incomplete']) === true) {
+			$run->markIncomplete(reason: (string)$nextInfo['incomplete']);
+			return false;
+		}
 
-		$run->synchronization['currentPage'] = $run->currentPage;
+		$run->advanceTo(next: $nextInfo);
 		$this->persistPageCursor(synchronization: $run->synchronization, source: $run->source);
 
 		return true;
@@ -9312,7 +10413,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return true;
 		}
 
-		return strtolower(trim((string)($synchronization['sourceConfig']['paginationMode'] ?? ''))) === 'nextlink';
+		return PageNavigation::mode(sourceConfig: (array)($synchronization['sourceConfig'] ?? [])) === PageNavigation::MODE_NEXT_LINK;
 	}//end pagesByNextLink()
 
 	/**
@@ -9321,28 +10422,60 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * This method determines the next page URL and configuration based on the current
 	 * page response and pagination pattern.
 	 *
-	 * @param array $source The data source configuration.
-	 * @param string $currentEndpoint The current page endpoint.
-	 * @param array $config The current request configuration.
-	 * @param array $synchronization The synchronization context.
-	 * @param int $currentPage The current page number.
+	 * @param PagedFetch $run The paged fetch: its source, current endpoint, request configuration,
+	 *                        synchronization, current page and whether the API uses next endpoint URLs.
 	 * @param array $result The decoded result of the current page.
-	 * @param bool|null $usesNextEndpoint Whether the API uses next endpoint URLs.
+	 * @param array $headers The response headers of the current page.
 	 *
-	 * @return array|null Next page information or null if no more pages.
+	 * @return array|null Next page information, null when there are no more pages, or
+	 *                    `['incomplete' => reason]` when a next page exists that must not be followed.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
 	 */
-	private function getNextPageInfo(
-		array $source,
-		string $currentEndpoint,
-		array $config,
-		array $synchronization,
-		int $currentPage,
-		array $result,
-		?bool $usesNextEndpoint = null,
-	): ?array {
+	private function getNextPageInfo(PagedFetch $run, array $result, array $headers = []): ?array {
 		if (empty($result) === true) {
 			return null;
 		}
+
+		$sourceConfig = (array)($run->synchronization['sourceConfig'] ?? []);
+		$mode = PageNavigation::mode(sourceConfig: $sourceConfig);
+		if ($mode === PageNavigation::MODE_BODY_TOKEN) {
+			return $this->nextBodyTokenPage(
+				currentEndpoint: $run->endpoint,
+				config: $run->config,
+				currentPage: $run->currentPage,
+				result: $result,
+				sourceConfig: $sourceConfig
+			);
+		}
+
+		if ($mode === PageNavigation::MODE_LINK_HEADER) {
+			return $this->nextLinkHeaderPage(source: $run->source, config: $run->config, currentPage: $run->currentPage, headers: $headers);
+		}
+
+		if ($mode === PageNavigation::MODE_CURSOR_HEADER) {
+			return self::nextCursorHeaderPage(run: $run, headers: $headers);
+		}
+
+		return $this->nextPlainPage(run: $run, result: $result, sourceConfig: $sourceConfig);
+	}//end getNextPageInfo()
+
+	/**
+	 * Next page for a source that pages by next-link in the body or by page number.
+	 *
+	 * @param PagedFetch $run The paged fetch run state.
+	 * @param array $result The decoded result of the current page.
+	 * @param array $sourceConfig The source configuration of the synchronization.
+	 *
+	 * @return array|null Next page information, or null when there are no more pages.
+	 */
+	private function nextPlainPage(PagedFetch $run, array $result, array $sourceConfig): ?array {
+		$source           = $run->source;
+		$currentEndpoint  = $run->endpoint;
+		$config           = $run->config;
+		$synchronization  = $run->synchronization;
+		$currentPage      = $run->currentPage;
+		$usesNextEndpoint = $run->usesNextEndpoint;
 
 		// Determine pagination method if not already known.
 		if ($usesNextEndpoint === null && $this->pagesByNextLink(result: $result, synchronization: $synchronization) === true) {
@@ -9351,7 +10484,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		if ($usesNextEndpoint === true) {
 			// Use next endpoint URL pagination.
-			$nextEndpoint = $this->getNextEndpoint(body: $result, url: (string)($source['location'] ?? ''), currentEndpoint: $currentEndpoint);
+			$nextEndpoint = $this->getNextEndpoint(
+				body: $result,
+				url: (string)($source['location'] ?? ''),
+				currentEndpoint: $currentEndpoint,
+				sourceConfig: $sourceConfig
+			);
 			if ($nextEndpoint === null || $nextEndpoint === $currentEndpoint) {
 				// No more pages.
 				return null;
@@ -9363,20 +10501,117 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				'page' => $currentPage + 1,
 				'usesNextEndpoint' => true,
 			];
-		} else {
-			// Use page number pagination.
-			$nextPage = $currentPage + 1;
-			$nextConfig = $this->getNextPage(config: $config, sourceConfig: ($synchronization['sourceConfig'] ?? []), currentPage: $nextPage);
-
-			// Base endpoint stays the same.
-			return [
-				'endpoint' => $currentEndpoint,
-				'config' => $nextConfig,
-				'page' => $nextPage,
-				'usesNextEndpoint' => false,
-			];
 		}//end if
-	}//end getNextPageInfo()
+
+		// Use page number pagination.
+		$nextPage = $currentPage + 1;
+		$nextConfig = $this->getNextPage(config: $config, sourceConfig: ($synchronization['sourceConfig'] ?? []), currentPage: $nextPage);
+
+		// Base endpoint stays the same.
+		return [
+			'endpoint' => $currentEndpoint,
+			'config' => $nextConfig,
+			'page' => $nextPage,
+			'usesNextEndpoint' => false,
+		];
+	}//end nextPlainPage()
+
+	/**
+	 * The page after a body-token page: the same endpoint, the token in the request.
+	 *
+	 * @param string $currentEndpoint The current page endpoint.
+	 * @param array  $config          The current request configuration.
+	 * @param int    $currentPage     The current page number.
+	 * @param array  $result          The decoded answer.
+	 * @param array  $sourceConfig    The synchronization's sourceConfig.
+	 *
+	 * @return array|null Next page information, or null after the last page.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
+	 */
+	private function nextBodyTokenPage(string $currentEndpoint, array $config, int $currentPage, array $result, array $sourceConfig): ?array {
+		$nextConfig = PageNavigation::bodyTokenConfig(result: $result, sourceConfig: $sourceConfig, config: $config);
+		if ($nextConfig === null) {
+			return null;
+		}
+
+		return [
+			'endpoint' => $currentEndpoint,
+			'config' => $nextConfig,
+			'page' => ($currentPage + 1),
+			'usesNextEndpoint' => false,
+		];
+	}//end nextBodyTokenPage()
+
+	/**
+	 * The page after a cursor-header page: the same endpoint, the header's cursor in the query.
+	 *
+	 * A cursor equal to the one just sent ends the read, so a source that keeps
+	 * answering its own cursor is not read forever.
+	 *
+	 * @param PagedFetch $run     The paged fetch.
+	 * @param array      $headers The response headers of the page just read.
+	 *
+	 * @return array|null Next page information with its `cursor`, or null after the last page.
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	private static function nextCursorHeaderPage(PagedFetch $run, array $headers): ?array {
+		$paging = new CursorHeaderPaging(sourceConfig: (array)($run->synchronization['sourceConfig'] ?? []));
+		$cursor = $paging->next(headers: $headers);
+		$config = null;
+		if ($cursor !== null) {
+			$config = $paging->apply(config: $run->config, cursor: $cursor);
+		}
+
+		if ($config === null) {
+			return null;
+		}
+
+		return ['endpoint' => $run->endpoint, 'config' => $config, 'page' => ($run->currentPage + 1), 'usesNextEndpoint' => false, 'cursor' => $cursor];
+	}//end nextCursorHeaderPage()
+
+	/**
+	 * The page a `Link: <...>; rel="next"` header points at, when it lies under the source location.
+	 *
+	 * The link replaces the endpoint and carries its own query, so the request
+	 * config's query is dropped. A link on another origin is never followed and
+	 * leaves the read incomplete.
+	 *
+	 * @param array $source      The source.
+	 * @param array $config      The current request configuration.
+	 * @param int   $currentPage The current page number.
+	 * @param array $headers     The response headers.
+	 *
+	 * @return array|null Next page information, null after the last page, or `['incomplete' => reason]`.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
+	 */
+	private function nextLinkHeaderPage(array $source, array $config, int $currentPage, array $headers): ?array {
+		$link = PageNavigation::linkHeaderNext(headers: $headers);
+		if ($link === null) {
+			return null;
+		}
+
+		$endpoint = SourceRelativeUrl::endpoint(link: $link, location: (string)($source['location'] ?? ''));
+		if ($endpoint === null) {
+			$this->logger->warning(
+				'Synchronization stopped paging: the Link header points at {link}, outside the source location. '
+				. 'The read is incomplete.',
+				['link' => $link]
+			);
+			return ['incomplete' => 'next_link_off_origin'];
+		}
+
+		unset($config['query'], $config['pagination']);
+
+		return [
+			'endpoint' => $endpoint,
+			'config' => $config,
+			'page' => ($currentPage + 1),
+			'usesNextEndpoint' => true,
+		];
+	}//end nextLinkHeaderPage()
 
 	/**
 	 * Fetches a single page synchronously.
@@ -9420,6 +10655,42 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'pagesFetched' => 1,
 		];
 	}//end fetchSinglePage()
+
+	/**
+	 * Resolves how many pages one prefetch round opens at once, clamped to 1..MAX_PREFETCH_WINDOW.
+	 *
+	 * @param array $sourceConfig The source configuration (reads prefetchConcurrency).
+	 *
+	 * @return int The window size.
+	 */
+	private function prefetchWindow(array $sourceConfig): int {
+		// Only a WINDOW of pages, never the whole remainder — see PREFETCH_WINDOW.
+		$window = (int)($sourceConfig['prefetchConcurrency'] ?? self::PREFETCH_WINDOW);
+		if ($window < 1) {
+			$window = 1;
+		}
+
+		// CLAMPED AT BOTH ENDS. This is a per-source number in hand-written JSON,
+		// and it decides how many HTTP connections one synchronization opens at
+		// once — a fat-fingered 500 is 500 sockets from one apache worker, against
+		// an upstream that did nothing to deserve it.
+		//
+		// The ceiling is not conservatism: measured 2026-08-14, wider windows are
+		// SLOWER well before this limit. data.overheid.nl over 40 pages took 14.0 s
+		// at a window of 5 and 28.8 s at 40, and against a source answering in
+		// 5.3 ms a window of 10 bought 1.24x rather than the ~10x it implies. There
+		// is no configuration above this worth having.
+		if ($window > self::MAX_PREFETCH_WINDOW) {
+			$this->logger->warning(
+				'prefetchConcurrency of {asked} is above the ceiling of {max} and has been '
+				. 'clamped. Wider windows measured SLOWER, not faster.',
+				['asked' => $window, 'max' => self::MAX_PREFETCH_WINDOW]
+			);
+			$window = self::MAX_PREFETCH_WINDOW;
+		}
+
+		return $window;
+	}//end prefetchWindow()
 
 	/**
 	 * Issue the remaining pages concurrently once the total count is known.
@@ -9482,30 +10753,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return;
 		}
 
-		// Only a WINDOW of pages, never the whole remainder — see PREFETCH_WINDOW.
-		$window = (int)($sourceConfig['prefetchConcurrency'] ?? self::PREFETCH_WINDOW);
-		if ($window < 1) {
-			$window = 1;
-		}
-
-		// CLAMPED AT BOTH ENDS. This is a per-source number in hand-written JSON,
-		// and it decides how many HTTP connections one synchronization opens at
-		// once — a fat-fingered 500 is 500 sockets from one apache worker, against
-		// an upstream that did nothing to deserve it.
-		//
-		// The ceiling is not conservatism: measured 2026-08-14, wider windows are
-		// SLOWER well before this limit. data.overheid.nl over 40 pages took 14.0 s
-		// at a window of 5 and 28.8 s at 40, and against a source answering in
-		// 5.3 ms a window of 10 bought 1.24x rather than the ~10x it implies. There
-		// is no configuration above this worth having.
-		if ($window > self::MAX_PREFETCH_WINDOW) {
-			$this->logger->warning(
-				'prefetchConcurrency of {asked} is above the ceiling of {max} and has been '
-				. 'clamped. Wider windows measured SLOWER, not faster.',
-				['asked' => $window, 'max' => self::MAX_PREFETCH_WINDOW]
-			);
-			$window = self::MAX_PREFETCH_WINDOW;
-		}
+		$window = $this->prefetchWindow(sourceConfig: $sourceConfig);
 
 		$until = min($last, ($fromPage + $window - 1));
 
@@ -9852,7 +11100,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $this->readZipPage(page: $page);
 		}
 
-		return $this->readDecodedPage(page: $page);
+		// The headers travel with the page: a Link-header source finds its next page there.
+		$read = $this->readDecodedPage(page: $page);
+		$headers = (array)($page->response['headers'] ?? []);
+		if ($headers !== []) {
+			$read['headers'] = $headers;
+		}
+
+		return $read;
 	}//end fetchSinglePageData()
 
 	/**
@@ -10131,6 +11386,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Records the page count a response's `Link` header gives, when it gives one.
 	 *
+	 * How many pages the source says it has, from the RFC 5988 `Link` header. The engine only
+	 * ever inspected the response BODY for a `next` key, so a source that advertises
+	 * `rel="last"` — GitHub does, and it is the conventional way to express this — was still
+	 * paged blindly until a page came back empty. That costs one whole extra request per
+	 * synchronization, and it is also the fact a parallel fetch needs: you cannot fan out pages
+	 * without knowing how many there are. Recorded only when a count was actually found, NEVER
+	 * overwritten with null. A paginated source stops advertising `rel="last"` on the last page
+	 * — there is no page after it, so the link is absent — and this used to assign that null
+	 * straight over the answer page one had given. The count therefore vanished on exactly the
+	 * page the "stop, this was the last one" check consults, and the loop went on to request one
+	 * more page and conclude from its empty body what the header had already said. Measured on
+	 * 374 GitHub repos: 5 requests for 4 pages of data, the whole saving this header was read
+	 * for.
+	 *
 	 * @param array $response The page's response.
 	 *
 	 * @return void
@@ -10138,23 +11407,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
 	private function recordLastPageFromLinkHeader(array $response): void {
-		// How many pages the source says it has, from the RFC 5988 `Link` header.
-		// The engine only ever inspected the response BODY for a `next` key, so a
-		// source that advertises `rel="last"` — GitHub does, and it is the
-		// conventional way to express this — was still paged blindly until a page
-		// came back empty. That costs one whole extra request per synchronization,
-		// and it is also the fact a parallel fetch needs: you cannot fan out pages
-		// without knowing how many there are.
-		//
-		// Recorded only when a count was actually found, NEVER overwritten with
-		// null. A paginated source stops advertising `rel="last"` on the last
-		// page — there is no page after it, so the link is absent — and this used
-		// to assign that null straight over the answer page one had given. The
-		// count therefore vanished on exactly the page the "stop, this was the
-		// last one" check consults, and the loop went on to request one more page
-		// and conclude from its empty body what the header had already said.
-		// Measured on 374 GitHub repos: 5 requests for 4 pages of data, the whole
-		// saving this header was read for.
 		$parsedLastPage = $this->parseLastPageFromLinkHeader(
 			headers: ($response['headers'] ?? [])
 		);
@@ -10689,7 +11941,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		try {
-			$callLog = $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, sink: $sinkPath);
+			$callLog = $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, options: ['sink' => $sinkPath]);
 			$statusCode = $this->callLogStatusCode(callLog: $callLog);
 			if ($statusCode === null || $statusCode >= 400) {
 				return $this->failedJsonLinesBatch(page: $page, version: $storedVersion);
@@ -10972,65 +12224,77 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$records = [];
 
 		foreach (preg_split('/\r\n|\r|\n/', $body) as $line) {
-			$trimmed = trim($line);
-			if ($trimmed === '') {
-				continue;
+			$record = $this->markdownRecordFromLine(trimmed: trim($line));
+			if ($record !== null) {
+				$records[] = $record;
 			}
-
-			// A top-level markdown list item carrying a `[Name](url)` link.
-			// Everything after the link (an optional ` - description` plus
-			// any number of `` `tag` `` fragments) is captured as `$rest` and
-			// decomposed separately below.
-			$matched = preg_match(
-				'/^[-*+]\s*\[(?P<name>[^\]]+)\]\((?P<url>[^)\s]+)[^)]*\)(?:\s*[-:—]?\s*(?P<rest>.*))?$/u',
-				$trimmed,
-				$matches
-			);
-
-			if ($matched !== 1 || trim($matches['name']) === '' || trim($matches['url']) === '') {
-				// Not a matching list item (heading, prose, non-link list
-				// item, malformed line) — skip gracefully, do not throw.
-				continue;
-			}
-
-			// Skip in-document anchors ("#section") and scheme-less/relative
-			// targets. Awesome-list style entries always carry an absolute URL
-			// ("https://..."); a table-of-contents or "back to top" link points
-			// at a fragment. Only absolute-URI links (carrying a scheme)
-			// describe an external-resource record — the rest is navigation
-			// noise, not data. Skip gracefully, do not throw.
-			if (preg_match('~^[a-z][a-z0-9+.\-]*:~i', trim($matches['url'])) !== 1) {
-				continue;
-			}
-
-			$rest = ($matches['rest'] ?? '');
-			$firstTagPos = strpos($rest, '`');
-			if ($firstTagPos === false) {
-				$description = trim($rest);
-			} else {
-				$description = trim(substr($rest, 0, $firstTagPos));
-			}
-
-			$tags = [];
-			if (preg_match_all('/`([^`]*)`/', $rest, $tagMatches) > 0) {
-				foreach ($tagMatches[1] as $tag) {
-					$tag = trim($tag);
-					if ($tag !== '') {
-						$tags[] = $tag;
-					}
-				}
-			}
-
-			$records[] = [
-				'name' => trim($matches['name']),
-				'url' => trim($matches['url']),
-				'description' => $description,
-				'tags' => $tags,
-			];
-		}//end foreach
+		}
 
 		return $records;
 	}//end parseMarkdownResponse()
+
+	/**
+	 * Turns one trimmed markdown line into a record, or null when it is not a list item with an absolute link.
+	 *
+	 * @param string $trimmed The trimmed line.
+	 *
+	 * @return array{name: string, url: string, description: string, tags: array<int, string>}|null
+	 */
+	private function markdownRecordFromLine(string $trimmed): ?array {
+		if ($trimmed === '') {
+			return null;
+		}
+
+		// A top-level markdown list item carrying a `[Name](url)` link.
+		// Everything after the link (an optional ` - description` plus
+		// any number of `` `tag` `` fragments) is captured as `$rest` and
+		// decomposed separately below.
+		$matched = preg_match(
+			'/^[-*+]\s*\[(?P<name>[^\]]+)\]\((?P<url>[^)\s]+)[^)]*\)(?:\s*[-:—]?\s*(?P<rest>.*))?$/u',
+			$trimmed,
+			$matches
+		);
+
+		// Not a matching list item (heading, prose, non-link list item,
+		// malformed line), or a scheme-less/in-document anchor target: those
+		// are navigation noise, not data. Skip gracefully, do not throw.
+		if ($matched !== 1 || trim($matches['name']) === '' || trim($matches['url']) === '') {
+			return null;
+		}
+
+		if (preg_match('~^[a-z][a-z0-9+.\-]*:~i', trim($matches['url'])) !== 1) {
+			return null;
+		}
+
+		$rest        = ($matches['rest'] ?? '');
+		$firstTagPos = strpos($rest, '`');
+		$description = trim($rest);
+		if ($firstTagPos !== false) {
+			$description = trim(substr($rest, 0, $firstTagPos));
+		}
+
+		return [
+			'name'        => trim($matches['name']),
+			'url'         => trim($matches['url']),
+			'description' => $description,
+			'tags'        => $this->markdownTags(rest: $rest),
+		];
+	}//end markdownRecordFromLine()
+
+	/**
+	 * Collects the non-empty `` `tag` `` fragments of a markdown list item tail.
+	 *
+	 * @param string $rest The text after the link.
+	 *
+	 * @return array<int, string> The trimmed tags in order.
+	 */
+	private function markdownTags(string $rest): array {
+		if (preg_match_all('/`([^`]*)`/', $rest, $tagMatches) === 0) {
+			return [];
+		}
+
+		return array_values(array_filter(array_map('trim', $tagMatches[1]), static fn (string $tag): bool => $tag !== ''));
+	}//end markdownTags()
 
 	/**
 	 * Parses an HTML response body into an array of records using CSS
@@ -11208,17 +12472,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param array $source The source value object to call with.
 	 * @param string $endpoint The endpoint to call.
-	 * @param string $method The HTTP method.
 	 * @param array $config The call configuration.
-	 * @param bool $read Whether this is a single-object read call.
-	 * @param mixed $sink Optional stream resource passed through to CallService::call() as its Guzzle
-	 *                    `sink` option so the response body streams into it (stream-file-content #110);
-	 *                    null = unchanged buffered behaviour.
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, forwarded to
-	 *                                          `CallService::call()` so the call is stamped
-	 *                                          with `traceId` and captured as a `call` step
-	 *                                          (execution-trace REQ-001/REQ-002,
-	 *                                          http-call-engine REQ-011).
+	 * @param array $options The call's options, each optional: `method` (the HTTP method,
+	 *                       default GET), `read` (true for a single-object read call),
+	 *                       `sink` (a stream resource or temp-file path passed through to
+	 *                       CallService::call() as its Guzzle `sink` option so the response
+	 *                       body streams into it, stream-file-content #110; absent = buffered)
+	 *                       and `trace` (the active ExecutionTraceContext, forwarded so the call
+	 *                       is stamped with `traceId` and captured as a `call` step,
+	 *                       execution-trace REQ-001/REQ-002, http-call-engine REQ-011).
 	 *
 	 * @return ObjectEntity The resulting call log (an OpenRegister object).
 	 *
@@ -11226,23 +12488,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-trace-scoped-call-correlation-via-call_logsessionid-req-011
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-binary-file-downloads-shall-stream-to-storage-without-full-in-memory-buffering
 	 */
-	private function callSourceObject(
-		array $source,
-		string $endpoint = '',
-		string $method = 'GET',
-		array $config = [],
-		bool $read = false,
-		mixed $sink = null,
-		?ExecutionTraceContext $trace = null,
-	): ObjectEntity {
+	private function callSourceObject(array $source, string $endpoint = '', array $config = [], array $options = []): ObjectEntity {
 		return $this->callService->call(
 			source: $this->resolveSourceObjectForCall(source: $source),
 			endpoint: $endpoint,
-			method: $method,
+			method: ($options['method'] ?? 'GET'),
 			config: $config,
-			read: $read,
-			sink: $sink,
-			trace: $trace
+			read: ($options['read'] ?? false),
+			sink: ($options['sink'] ?? null),
+			trace: ($options['trace'] ?? null)
 		);
 	}//end callSourceObject()
 
@@ -11266,11 +12520,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param string $endpoint The endpoint to call.
 	 * @param string $method The HTTP method.
 	 * @param array $config The call configuration.
-	 * @param bool $read Whether this is a single-object read call.
 	 * @param mixed $sink Optional temp-file PATH the response body streams into; null =
 	 *                    buffered. Never a stream resource.
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, forwarded so the call is
-	 *                                          stamped with `traceId` and captured as a `call` step.
 	 * @param callable|null $onHeaders Optional callback invoked with the PSR-7 response once its headers
 	 *                                 have arrived and before the body downloads, used to read
 	 *                                 `Content-Length` for the in-flight byte budget.
@@ -11285,9 +12536,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		string $endpoint = '',
 		string $method = 'GET',
 		array $config = [],
-		bool $read = false,
 		mixed $sink = null,
-		?ExecutionTraceContext $trace = null,
 		?callable $onHeaders = null,
 	): PromiseInterface {
 		return $this->callService->callAsync(
@@ -11295,9 +12544,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			endpoint: $endpoint,
 			method: $method,
 			config: $config,
-			read: $read,
 			sink: $sink,
-			trace: $trace,
 			onHeaders: $onHeaders
 		);
 	}//end callSourceObjectAsync()
@@ -11412,6 +12659,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * the query string. A source that omits `paginationIn` keeps today's
 	 * query-string substitution byte-for-byte.
 	 *
+	 * `page` is what the SOURCE is sent: a page index, or an offset.
+	 *
+	 * `index` is what WE call this page. Identical to `page` for an index-paginated source, and
+	 * deliberately separate for an offset one: the prefetch cache is keyed by page NUMBER, and
+	 * once `page` started carrying an offset the producer stored key 2 while the consumer looked
+	 * up key 100. Nothing matched, so every prefetched page was fetched a second time serially —
+	 * the fan-out did not merely fail to help, it added a wasted request per page, which is why
+	 * enabling it measured SLOWER.
+	 *
 	 * @param array $config The current request configuration.
 	 * @param array $sourceConfig The source configuration containing pagination settings.
 	 * @param int $currentPage The current page number for pagination.
@@ -11424,15 +12680,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$config['pagination'] = [
 			'paginationQuery' => $sourceConfig['paginationQuery'] ?? 'page',
 			'paginationIn' => $sourceConfig['paginationIn'] ?? 'query',
-			// What the SOURCE is sent: a page index, or an offset.
 			'page' => $this->paginationValueFor(sourceConfig: $sourceConfig, currentPage: $currentPage),
-			// What WE call this page. Identical to `page` for an index-paginated
-			// source, and deliberately separate for an offset one: the prefetch
-			// cache is keyed by page NUMBER, and once `page` started carrying an
-			// offset the producer stored key 2 while the consumer looked up key
-			// 100. Nothing matched, so every prefetched page was fetched a second
-			// time serially — the fan-out did not merely fail to help, it added a
-			// wasted request per page, which is why enabling it measured SLOWER.
 			'index' => $currentPage,
 		];
 
@@ -11500,48 +12748,66 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array $body The decoded JSON response body from the API.
 	 * @param string $url The base URL of the API source.
 	 * @param string|null $currentEndpoint The current endpoint whose query params should be preserved.
+	 * @param array $sourceConfig The synchronization's sourceConfig, for `nextPath`.
 	 *
 	 * @return string|null The next endpoint URL if available, or null if there is no next page.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
 	 */
-	private function getNextEndpoint(array $body, string $url, ?string $currentEndpoint = null): ?string {
-		$nextLink = $this->getNextlinkFromCall(body: $body);
-		if ($nextLink === null || $nextLink === '') {
+	private function getNextEndpoint(array $body, string $url, ?string $currentEndpoint = null, array $sourceConfig = []): ?string {
+		$nextLink = PageNavigation::nextLinkInBody(body: $body, sourceConfig: $sourceConfig);
+		if ($nextLink === null) {
 			return null;
 		}
 
-		if (str_starts_with($nextLink, $url) === true) {
+		// Relative to the location, so a link that repeats the location's own
+		// path (`/4/worklogs` under `https://api.tempo.io/4`) is not joined
+		// onto it a second time. A link off the location keeps the old
+		// reading: its path, followed on the source.
+		$relative = SourceRelativeUrl::endpoint(link: $nextLink, location: $url);
+		if ($relative !== null) {
+			$nextLink = $relative;
+		} elseif (str_starts_with($nextLink, $url) === true) {
 			$nextLink = substr($nextLink, strlen($url));
 		}
 
 		// Preserve missing query params from current endpoint (e.g. expand=...).
 		// when the API next link only contains paging information.
 		if ($currentEndpoint !== null) {
-			$nextParts = parse_url($nextLink);
-			$currentParts = parse_url($currentEndpoint);
-
-			$nextQuery = [];
-			parse_str($nextParts['query'] ?? '', $nextQuery);
-			$currentQuery = [];
-			parse_str($currentParts['query'] ?? '', $currentQuery);
-
-			foreach ($currentQuery as $key => $value) {
-				if (array_key_exists($key, $nextQuery) === false) {
-					$nextQuery[$key] = $value;
-				}
-			}
-
-			$path = $nextParts['path'] ?? $nextLink;
-			$query = http_build_query($nextQuery);
-
-			if ($query !== '') {
-				return $path . '?' . $query;
-			}
-
-			return $path;
-		}//end if
+			return $this->carryOverQuery(nextLink: $nextLink, currentEndpoint: $currentEndpoint);
+		}
 
 		return $nextLink;
 	}//end getNextEndpoint()
+
+	/**
+	 * Add the query params of the current endpoint that the next link lacks.
+	 *
+	 * @param string $nextLink        The next link, relative to the source location.
+	 * @param string $currentEndpoint The endpoint whose query params are carried over.
+	 *
+	 * @return string The next link's path with the merged query.
+	 */
+	private function carryOverQuery(string $nextLink, string $currentEndpoint): string {
+		$nextParts = parse_url($nextLink);
+		$currentParts = parse_url($currentEndpoint);
+
+		$nextQuery = [];
+		parse_str($nextParts['query'] ?? '', $nextQuery);
+		$currentQuery = [];
+		parse_str($currentParts['query'] ?? '', $currentQuery);
+
+		$nextQuery += $currentQuery;
+
+		$path = $nextParts['path'] ?? $nextLink;
+		$query = http_build_query($nextQuery);
+
+		if ($query !== '') {
+			return $path . '?' . $query;
+		}
+
+		return $path;
+	}//end carryOverQuery()
 
 	/**
 	 * Retrieves the next link for pagination from the API response body.
@@ -11590,12 +12856,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			if ($dot->has($position) === true) {
 				// Return the objects at the specified position.
 				return $dot->get($position);
-			} else {
-				// Throw an exception if the specified position doesn't exist.
-				return [];
-				// @todo log error
-				// throw new Exception("Cannot find the specified position of objects in the return body.").
 			}
+
+			// The specified position does not exist in the body.
+			return [];
 		}
 
 		// Define common keys to check for objects.
@@ -11864,9 +13128,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			callLog: $this->callSourceObject(
 				source: $write->target,
 				endpoint: $this->deleteEndpoint(write: $write),
-				method: $method,
 				config: $targetConfig,
-				trace: $write->trace
+				options: ['method' => $method, 'trace' => $write->trace]
 			)
 		);
 
@@ -12124,9 +13387,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			call: fn (): ObjectEntity => $this->callSourceObject(
 				source: $write->target,
 				endpoint: $write->endpoint,
-				method: $method,
 				config: $this->formattedTargetConfig(write: $write, method: $method),
-				trace: $write->trace
+				options: ['method' => $method, 'trace' => $write->trace]
 			)
 		);
 	}//end sendToTarget()
@@ -12653,14 +13915,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$synchronization = $synchronizations[0];
 
-		if (is_array($synchronizationContract) === false) {
-			$synchronizationContract = $this->createContractFromArray(
-				object: [
-					'synchronizationId' => ($synchronization['id'] ?? null),
-					'originId' => $objectId,
-				]
-			);
-		}
+		$synchronizationContract = $this->contractOrNew(contract: $synchronizationContract, synchronization: $synchronization, objectId: $objectId);
 
 		$serializedObject = $object->jsonSerialize();
 
@@ -12676,20 +13931,54 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			log: $log
 		);
 
-		if ($synchronizationContract instanceof Exception) {
+		return $this->persistedContractResult(result: $synchronizationContract);
+	}//end synchronizeToTarget()
+
+	/**
+	 * The contract to synchronize with: the given one, or a new one for the object.
+	 *
+	 * @param mixed  $contract        The contract found or given, if any.
+	 * @param array  $synchronization The synchronization the contract belongs to.
+	 * @param string $objectId        The uuid of the object (the contract's originId).
+	 *
+	 * @return mixed The given contract when it is an array, else a new contract.
+	 */
+	private function contractOrNew(mixed $contract, array $synchronization, string $objectId): mixed {
+		if (is_array($contract) === true) {
+			return $contract;
+		}
+
+		return $this->createContractFromArray(
+			object: [
+				'synchronizationId' => ($synchronization['id'] ?? null),
+				'originId' => $objectId,
+			]
+		);
+	}//end contractOrNew()
+
+	/**
+	 * Persist the contract out of a synchronizeContract result and return it in a list.
+	 *
+	 * The synchronizeContract call returns the
+	 * `['log' => ..., 'contract' => ..., 'resultAction' => ...]` result shape; the contract payload is
+	 * extracted before persisting. An exception result yields an empty list.
+	 *
+	 * @param mixed $result The synchronizeContract result.
+	 *
+	 * @return array The persisted contract in a list, or an empty list.
+	 */
+	private function persistedContractResult(mixed $result): array {
+		if ($result instanceof Exception) {
 			return [];
 		}
 
-		// The synchronizeContract call returns the
-		// `['log' => ..., 'contract' => ..., 'resultAction' => ...]` result
-		// shape; extract the contract payload before persisting.
-		$contract = ($synchronizationContract['contract'] ?? null);
+		$contract = ($result['contract'] ?? null);
 		if (is_array($contract) === true) {
 			$contract = $this->persistContract(contract: $contract);
 		}
 
 		return [$contract];
-	}//end synchronizeToTarget()
+	}//end persistedContractResult()
 
 	/**
 	 * Saves object to OpenRegister.
@@ -12747,7 +14036,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function processExtendInputRule(array $config, array $data): array {
 		$parameters = new Dot($data);
-		$extendedParameters = new Dot();
 
 		// If the extends are given as a comma separated string, separate them into an array.
 		if (is_string($config['extend_input']['properties']) === true) {
@@ -12773,7 +14061,22 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $object->jsonSerialize();
 		}
 
-		foreach ($config['extend_input']['properties'] as $property) {
+		$extendedParameters = $this->fetchExtendedProperties(properties: $config['extend_input']['properties'], parameters: $parameters);
+
+		return array_merge($data, $extendedParameters->all());
+	}//end processExtendInputRule()
+
+	/**
+	 * Fetch the objects the given properties point to (an id or a URL ending in one), skipping those that do not exist.
+	 *
+	 * @param array $properties The property names to extend.
+	 * @param Dot $parameters The data the properties are read from.
+	 *
+	 * @return Dot The fetched objects, keyed by property.
+	 */
+	private function fetchExtendedProperties(array $properties, Dot $parameters): Dot {
+		$extendedParameters = new Dot();
+		foreach ($properties as $property) {
 			$value = $parameters->get($property);
 
 			if (filter_var($value, FILTER_VALIDATE_URL) !== false) {
@@ -12790,8 +14093,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$extendedParameters->add($property, $object->jsonSerialize());
 		}
 
-		return array_merge($data, $extendedParameters->all());
-	}//end processExtendInputRule()
+		return $extendedParameters;
+	}//end fetchExtendedProperties()
 
 	/**
 	 * Processes rules for an endpoint request.
@@ -12834,74 +14137,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		try {
-			// Get all rules at once and sort by order.
-			$ruleEntities = array_filter(
-				array_map(
-					fn ($ruleId) => $this->getRuleById(id: $ruleId),
-					$rules
-				)
+			$ruleEntities = $this->orderedRuleEntities(rules: $rules);
+
+			return $this->runRules(
+				synchronization: $synchronization,
+				ruleEntities: $ruleEntities,
+				data: $data,
+				timing: $timing,
+				scope: ['objectId' => $objectId, 'registerId' => $registerId, 'schemaId' => $schemaId],
+				flowToken: $flowToken
 			);
-
-			// Sort rules by order.
-			usort($ruleEntities, fn ($a, $b) => ((int)($a['order'] ?? 0)) - ((int)($b['order'] ?? 0)));
-
-			// Process each rule in order.
-			foreach ($ruleEntities as $rule) {
-				if ($flowToken !== null) {
-					$data['flowToken'] = $flowToken->__serialize();
-				}
-
-				// Check rule conditions.
-				if ($this->checkRuleConditions(rule: $rule, data: $data) === false || ($rule['timing'] ?? null) !== $timing) {
-					$this->logger->info(
-						'Rule condition check failed for synchronization ' . ($synchronization['name'] ?? '')
-						. ' and rule ' . ($rule['name'] ?? '') . ' of type: ' . ($rule['type'] ?? '')
-					);
-					unset($data['flowToken']);
-					continue;
-				}
-
-				unset($data['flowToken']);
-
-				$this->logger->info(
-					'Applying rule for synchronization ' . ($synchronization['name'] ?? '')
-					. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
-				);
-
-				// Process rule based on type.
-				$result = match ($rule['type'] ?? null) {
-					'error' => $this->processErrorRule(rule: $rule),
-					'mapping' => $this->processMappingRule(rule: $rule, data: $data),
-					'synchronization' => $this->processSyncRule(rule: $rule, data: $data),
-					'save_object' => $this->processSaveObjectRule(rule: $rule, data: $data),
-					'fetch_file' => $this->processFetchFileRule(rule: $rule, data: $data, objectId: $objectId),
-					'write_file' => $this->processWriteFileRule(
-						rule: $rule,
-						data: $data,
-						objectId: $objectId,
-						registerId: $registerId,
-						schemaId: $schemaId
-					),
-					'extend_input' => $this->processExtendInputRule(config: ($rule['configuration'] ?? []), data: $data),
-					default => throw new Exception('Unsupported rule type: ' . ($rule['type'] ?? '')),
-				};
-
-				// If result is JSONResponse, return error immediately.
-				if ($result instanceof JSONResponse) {
-					return $result;
-				}
-
-				// Update data with rule result.
-				$data = $result;
-
-				$this->logger->info(
-					'Successfully applied rule for synchronization ' . ($synchronization['name'] ?? '')
-					. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
-					. $this->fetchFileRuleOutcome(rule: $rule, synchronization: $synchronization)
-				);
-			}//end foreach
-
-			return $data;
 		} catch (Exception $e) {
 			$this->logger->error(
 				'Error processing rules for synchronization ' . ($synchronization['name'] ?? '') . ': ' . $e->getMessage()
@@ -12909,6 +14154,179 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return new JSONResponse(['error' => 'Rule processing failed: ' . $e->getMessage()], 500);
 		}//end try
 	}//end processRules()
+
+	/**
+	 * Apply the rules that are due, in order, stopping at the first error response.
+	 *
+	 * @param array          $synchronization The synchronization the rules belong to.
+	 * @param array          $ruleEntities    The rules, in order.
+	 * @param array          $data            The data to apply the rules to.
+	 * @param string         $timing          The timing being processed.
+	 * @param array          $scope           The object, register and schema ids of the run.
+	 * @param FlowToken|null $flowToken       The flow token to expose to the rule conditions, if any.
+	 *
+	 * @return array|JSONResponse The data after the last rule, or the first error response.
+	 */
+	private function runRules(
+		array $synchronization,
+		array $ruleEntities,
+		array $data,
+		string $timing,
+		array $scope,
+		?FlowToken $flowToken,
+	): array|JSONResponse {
+		// Process each rule in order.
+		foreach ($ruleEntities as $rule) {
+			// Check rule conditions.
+			if ($this->ruleIsDue(rule: $rule, data: $data, timing: $timing, flowToken: $flowToken) === false) {
+				$this->logRuleSkipped(synchronization: $synchronization, rule: $rule);
+				unset($data['flowToken']);
+				continue;
+			}
+
+			unset($data['flowToken']);
+
+			$result = $this->applyDueRule(
+				synchronization: $synchronization,
+				rule: $rule,
+				data: $data,
+				scope: $scope
+			);
+
+			// If result is JSONResponse, return error immediately.
+			if ($result instanceof JSONResponse) {
+				return $result;
+			}
+
+			// Update data with rule result.
+			$data = $result;
+		}//end foreach
+
+		return $data;
+	}//end runRules()
+
+	/**
+	 * Log that a rule was skipped because its conditions or timing did not match.
+	 *
+	 * @param array $synchronization The synchronization the rule belongs to.
+	 * @param array $rule            The rule.
+	 *
+	 * @return void
+	 */
+	private function logRuleSkipped(array $synchronization, array $rule): void {
+		$this->logger->info(
+			'Rule condition check failed for synchronization ' . ($synchronization['name'] ?? '')
+			. ' and rule ' . ($rule['name'] ?? '') . ' of type: ' . ($rule['type'] ?? '')
+		);
+	}//end logRuleSkipped()
+
+	/**
+	 * Apply one rule that is due, logging before and after.
+	 *
+	 * @param array $synchronization The synchronization the rule belongs to.
+	 * @param array $rule            The rule.
+	 * @param array $data            The data to apply the rule to.
+	 * @param array $scope           The object, register and schema ids of the run.
+	 *
+	 * @return array|JSONResponse The data after the rule, or the error response.
+	 */
+	private function applyDueRule(array $synchronization, array $rule, array $data, array $scope): array|JSONResponse {
+		$this->logger->info(
+			'Applying rule for synchronization ' . ($synchronization['name'] ?? '')
+			. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
+		);
+
+		$result = $this->applyRule(rule: $rule, data: $data, scope: $scope);
+		if ($result instanceof JSONResponse) {
+			return $result;
+		}
+
+		$this->logger->info(
+			'Successfully applied rule for synchronization ' . ($synchronization['name'] ?? '')
+			. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
+			. $this->fetchFileRuleOutcome(rule: $rule, synchronization: $synchronization)
+		);
+
+		return $result;
+	}//end applyDueRule()
+
+	/**
+	 * Whether a rule applies now: its conditions hold, evaluated with the flow token in the data, and its timing matches.
+	 *
+	 * @param array          $rule      The rule.
+	 * @param array          $data      The data the conditions are checked against.
+	 * @param string         $timing    The timing being processed.
+	 * @param FlowToken|null $flowToken The flow token to expose to the conditions, if any.
+	 *
+	 * @return bool True when the rule is to be applied.
+	 */
+	private function ruleIsDue(array $rule, array $data, string $timing, ?FlowToken $flowToken): bool {
+		if ($flowToken !== null) {
+			$data['flowToken'] = $flowToken->__serialize();
+		}
+
+		if ($this->checkRuleConditions(rule: $rule, data: $data) === false) {
+			return false;
+		}
+
+		return ($rule['timing'] ?? null) === $timing;
+	}//end ruleIsDue()
+
+	/**
+	 * Resolve the rule ids of a synchronization to rule entities, sorted by order.
+	 *
+	 * @param array $rules The rule ids.
+	 *
+	 * @return array The rule entities in order.
+	 */
+	private function orderedRuleEntities(array $rules): array {
+		// Get all rules at once and sort by order.
+		$ruleEntities = array_filter(
+			array_map(
+				fn ($ruleId) => $this->getRuleById(id: $ruleId),
+				$rules
+			)
+		);
+
+		// Sort rules by order.
+		usort($ruleEntities, fn ($a, $b) => ((int)($a['order'] ?? 0)) - ((int)($b['order'] ?? 0)));
+
+		return $ruleEntities;
+	}//end orderedRuleEntities()
+
+	/**
+	 * Apply one rule to the data, by its type.
+	 *
+	 * @param array $rule The rule.
+	 * @param array $data The data.
+	 * @param array $scope The object the rule runs for: `objectId`, `registerId`, `schemaId` (each may be null).
+	 *
+	 * @return array|JSONResponse The new data, or an error response.
+	 *
+	 * @throws Exception When the rule type is unsupported.
+	 */
+	private function applyRule(array $rule, array $data, array $scope): array|JSONResponse {
+		$objectId = $scope['objectId'];
+		$registerId = $scope['registerId'];
+		$schemaId = $scope['schemaId'];
+
+		return match ($rule['type'] ?? null) {
+			'error' => $this->processErrorRule(rule: $rule),
+			'mapping' => $this->processMappingRule(rule: $rule, data: $data),
+			'synchronization' => $this->processSyncRule(rule: $rule, data: $data),
+			'save_object' => $this->processSaveObjectRule(rule: $rule, data: $data),
+			'fetch_file' => $this->processFetchFileRule(rule: $rule, data: $data, objectId: $objectId),
+			'write_file' => $this->processWriteFileRule(
+				rule: $rule,
+				data: $data,
+				objectId: $objectId,
+				registerId: $registerId,
+				schemaId: $schemaId
+			),
+			'extend_input' => $this->processExtendInputRule(config: ($rule['configuration'] ?? []), data: $data),
+			default => throw new Exception('Unsupported rule type: ' . ($rule['type'] ?? '')),
+		};
+	}//end applyRule()
 
 
 	/**
@@ -13070,10 +14488,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function getRuleById(string $id): ?array {
 		try {
-			$object = $this->orObjectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'rule')
-			);
+			$object = $this->orObjectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'rule'));
 		} catch (Exception $e) {
 			return null;
 		}
@@ -13109,19 +14524,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$callLog = $this->callSourceObject(
 				source: $request->source,
 				endpoint: $prepared['endpoint'],
-				method: $prepared['config']['method'] ?? 'GET',
 				config: $prepared['config']['sourceConfiguration'] ?? [],
-				sink: $prepared['sinkPath']
+				options: ['method' => ($prepared['config']['method'] ?? 'GET'), 'sink' => $prepared['sinkPath']]
 			);
 
 			return $this->saveFetchedFile(
 				prepared: $prepared,
 				callLog: $callLog,
-				objectId: $item->objectId,
-				tags: $item->tags,
-				filename: $filename,
-				published: $item->published,
-				registerId: $item->registerId
+				target: [
+					'objectId'   => $item->objectId,
+					'tags'       => $item->tags,
+					'published'  => $item->published,
+					'registerId' => $item->registerId,
+				],
+				filename: $filename
 			);
 		} finally {
 			$this->releaseFileFetch(prepared: $prepared);
@@ -13251,11 +14667,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param array $prepared The prepareFileFetch() descriptor for this file.
 	 * @param ObjectEntity $callLog The call log returned by the (synchronous or asynchronous) dispatch.
-	 * @param string $objectId The id of the object the file belongs to.
-	 * @param array|null $tags Tags to assign to the file.
+	 * @param array $target The object the file belongs to: `objectId` (string), `tags` (array|null, assigned to
+	 *                      the file), `published` (string|null, the status that decides whether the file is
+	 *                      published) and `registerId` (int|string|null, the register the object belongs to).
 	 * @param string|null $filename Filename to assign to the file; resolved here when null.
-	 * @param string|null $published The published status to determine if the file should be published.
-	 * @param int|string|null $registerId The id of the register the object belongs to.
 	 *
 	 * @return string If write is enabled: the url of the file, if write is disabled: the base64 encoded file.
 	 *
@@ -13270,19 +14685,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function saveFetchedFile(
 		array $prepared,
 		ObjectEntity $callLog,
-		string $objectId,
-		?array $tags = [],
+		array $target,
 		?string &$filename = null,
-		?string $published = null,
-		int|string|null $registerId = null,
 	): string {
 		$file = new FetchedFile(prepared: $prepared, callLog: $callLog);
 		$file->response   = $this->callLogResponse(callLog: $callLog);
-		$file->objectId   = $objectId;
-		$file->tags       = $tags;
+		$file->objectId   = $target['objectId'];
+		$file->tags       = ($target['tags'] ?? null);
 		$file->filename   = $filename;
-		$file->published  = $published;
-		$file->registerId = $registerId;
+		$file->published  = ($target['published'] ?? null);
+		$file->registerId = ($target['registerId'] ?? null);
 
 		try {
 			$this->readFetchedFile(file: $file);
@@ -13366,11 +14778,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$file->body = $file->response['body'];
 
 		$decodedJson = json_decode(json: $file->body, associative: true);
-		if ($decodedJson !== null
-			&& $this->getHeaderValue(headers: ($file->response['headers'] ?? []), name: 'Content-Disposition') === null
-		) {
+		$isJson      = ($decodedJson !== null
+			&& $this->getHeaderValue(headers: ($file->response['headers'] ?? []), name: 'Content-Disposition') === null);
+		if ($isJson === true) {
 			$file->body = $decodedJson;
-		} else {
+		}
+
+		if ($isJson === false) {
 			$decodedBase64 = base64_decode(string: $file->body, strict: true);
 			if ($decodedBase64 !== false) {
 				$file->body = $decodedBase64;
@@ -13401,6 +14815,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return base64_encode((string)stream_get_contents($file->sink));
 		}
 
+		// A JSON envelope's file is the decoded contentPath value; the body itself is
+		// then the decoded JSON array, which base64_encode() cannot take.
+		if ($file->content !== null) {
+			return base64_encode((string)$file->content);
+		}
+
+		if (is_string($file->body) === false) {
+			return base64_encode((string)json_encode($file->body));
+		}
+
 		return base64_encode($file->body);
 	}//end encodeFetchedFile()
 
@@ -13412,17 +14836,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws Exception When no file name can be determined or the object id is not a UUID.
+	 * @throws Exception When the object id is not a UUID.
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-saves-shall-be-pipelined-behind-the-fetch-window-and-remain-serialized
 	 */
 	private function resolveFetchedFileTarget(FetchedFile $file): void {
 		if ($file->filename === null) {
 			$file->filename = $this->getFilenameFromHeaders(response: $file->response, result: $file->callLog);
-		}
-
-		if ($file->filename === null) {
-			throw new Exception("Could not write file from endpoint {$file->originalEndpoint}: no filename could be determined");
 		}
 
 		if (empty($file->objectId) === true
@@ -13599,49 +15019,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		 * @var \OCA\OpenRegister\Service\FileService $fileService
 		 */
 
-		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
-		$filesToUpload = [];
-
-		if (isset($fileUploadConfig['fileId']) === true) {
-			// Direct lookup by Nextcloud node ID.
-			$file = $fileService->getFileById((int)$fileUploadConfig['fileId']);
-			if ($file !== null) {
-				$filesToUpload[] = $file;
-			}
-		} else {
-			// Resolve the OpenRegister object whose files we want.
-			$contractOriginId = $contract['originId'] ?? null;
-			$objectId = $fileUploadConfig['objectId'] ?? $contractOriginId;
-			if ($objectId !== null) {
-				$objectId = str_replace(
-					['{{ originId }}', '{{originId}}'],
-					(string)($contractOriginId ?? ''),
-					(string)$objectId
-				);
-			}
-
-			if (empty($objectId) === false) {
-				$objectService = $this->containerInterface->get('OCA\OpenRegister\Service\ObjectService');
-				$objectEntity = $objectService->find(id: $objectId);
-
-				if (isset($fileUploadConfig['fileName']) === true) {
-					// Single specific file by name.
-					$file = $fileService->getFile($objectEntity, $fileUploadConfig['fileName']);
-					if ($file !== null) {
-						$filesToUpload[] = $file;
-					}
-				} elseif (empty($fileUploadConfig['allFiles']) === false && (bool)$fileUploadConfig['allFiles'] === true) {
-					// All files attached to the object.
-					$filesToUpload = $fileService->getFiles($objectEntity);
-				} else {
-					// Default: first file only.
-					$files = $fileService->getFiles($objectEntity);
-					if (empty($files) === false) {
-						$filesToUpload[] = $files[0];
-					}
-				}
-			}//end if
-		}//end if
+		$filesToUpload = $this->resolveUploadFiles(fileUploadConfig: $fileUploadConfig, contract: $contract);
 
 		if (empty($filesToUpload) === true) {
 			$this->logger->warning(
@@ -13654,32 +15032,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return;
 		}
 
-		$multipart = [];
-
-		// Optionally include the object's own fields as individual parts before the file(s).
-		if (empty($fileUploadConfig['includeObject']) === false && (bool)$fileUploadConfig['includeObject'] === true) {
-			foreach ($targetConfig['json'] ?? [] as $key => $value) {
-				if (is_array($value) === true) {
-					$contents = json_encode($value);
-				} else {
-					$contents = (string)$value;
-				}
-
-				$multipart[] = [
-					'name' => $key,
-					'contents' => $contents,
-				];
-			}
-		}
-
-		foreach ($filesToUpload as $file) {
-			$multipart[] = [
-				'name' => $fieldName,
-				'contents' => $file->getContent(),
-				'filename' => $file->getName(),
-				'headers' => ['Content-Type' => $file->getMimeType()],
-			];
-		}
+		$multipart = $this->buildUploadMultipart(
+			fileUploadConfig: $fileUploadConfig,
+			json: ($targetConfig['json'] ?? []),
+			files: $filesToUpload,
+			fieldName: $fieldName
+		);
 
 		unset($targetConfig['json']);
 		$targetConfig['multipart'] = $multipart;
@@ -13690,14 +15048,130 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end applyFileUploadToTargetConfig()
 
 	/**
+	 * Resolve the files a fileUpload config points at: one by node id, one by name, all, or the first of an object.
+	 *
+	 * @param array $fileUploadConfig The fileUpload config of the target.
+	 * @param array $contract The synchronization contract (originId used for the object id).
+	 *
+	 * @return array The files to upload.
+	 */
+	private function resolveUploadFiles(array $fileUploadConfig, array $contract): array {
+		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
+
+		if (isset($fileUploadConfig['fileId']) === true) {
+			// Direct lookup by Nextcloud node ID.
+			$file = $fileService->getFileById((int)$fileUploadConfig['fileId']);
+			if ($file !== null) {
+				return [$file];
+			}
+
+			return [];
+		}
+
+		$objectId = $this->resolveUploadObjectId(fileUploadConfig: $fileUploadConfig, contract: $contract);
+		if (empty($objectId) === true) {
+			return [];
+		}
+
+		$objectService = $this->containerInterface->get('OCA\OpenRegister\Service\ObjectService');
+		$objectEntity = $objectService->find(id: $objectId);
+
+		if (isset($fileUploadConfig['fileName']) === true) {
+			// Single specific file by name.
+			$file = $fileService->getFile($objectEntity, $fileUploadConfig['fileName']);
+			if ($file !== null) {
+				return [$file];
+			}
+
+			return [];
+		}
+
+		$files = $fileService->getFiles($objectEntity);
+		if (empty($fileUploadConfig['allFiles']) === false && (bool)$fileUploadConfig['allFiles'] === true) {
+			// All files attached to the object.
+			return $files;
+		}
+
+		// Default: first file only.
+		if (empty($files) === false) {
+			return [$files[0]];
+		}
+
+		return [];
+	}//end resolveUploadFiles()
+
+	/**
+	 * The id of the OpenRegister object whose files are uploaded: the configured one, else the contract's origin id,
+	 * with the originId placeholders filled in.
+	 *
+	 * @param array $fileUploadConfig The fileUpload config of the target.
+	 * @param array $contract The synchronization contract.
+	 *
+	 * @return string|null The object id, null when there is none.
+	 */
+	private function resolveUploadObjectId(array $fileUploadConfig, array $contract): ?string {
+		$contractOriginId = ($contract['originId'] ?? null);
+		$objectId = ($fileUploadConfig['objectId'] ?? $contractOriginId);
+		if ($objectId === null) {
+			return null;
+		}
+
+		return str_replace(
+			['{{ originId }}', '{{originId}}'],
+			(string)($contractOriginId ?? ''),
+			(string)$objectId
+		);
+	}//end resolveUploadObjectId()
+
+	/**
+	 * Build the multipart parts: optionally the object's own fields, then each file.
+	 *
+	 * @param array $fileUploadConfig The fileUpload config of the target.
+	 * @param array $json The JSON body the fields are taken from.
+	 * @param array $files The files to upload.
+	 * @param string $fieldName The form field name of the files.
+	 *
+	 * @return array The multipart parts.
+	 */
+	private function buildUploadMultipart(array $fileUploadConfig, array $json, array $files, string $fieldName): array {
+		$multipart = [];
+
+		// Optionally include the object's own fields as individual parts before the file(s).
+		if (empty($fileUploadConfig['includeObject']) === false && (bool)$fileUploadConfig['includeObject'] === true) {
+			foreach ($json as $key => $value) {
+				$contents = json_encode($value);
+				if (is_array($value) === false) {
+					$contents = (string)$value;
+				}
+
+				$multipart[] = [
+					'name' => $key,
+					'contents' => $contents,
+				];
+			}
+		}
+
+		foreach ($files as $file) {
+			$multipart[] = [
+				'name' => $fieldName,
+				'contents' => $file->getContent(),
+				'filename' => $file->getName(),
+				'headers' => ['Content-Type' => $file->getMimeType()],
+			];
+		}
+
+		return $multipart;
+	}//end buildUploadMultipart()
+
+	/**
 	 * Determines a filename from the response headers.
 	 *
 	 * @param array $response The response array containing headers.
 	 * @param ObjectEntity $result The CallLog ObjectEntity holding the request data.
 	 *
-	 * @return string|null The resolved filename, or null when none could be determined.
+	 * @return string The resolved filename: the Content-Disposition name, else the last path segment of the request url.
 	 */
-	private function getFilenameFromHeaders(array $response, ObjectEntity $result): ?string {
+	private function getFilenameFromHeaders(array $response, ObjectEntity $result): string {
 		$filename = null;
 		// Get a filename from the response. First try to do this using the Content-Disposition header.
 		// Header names are case-insensitive and HTTP/2 sends them lowercase, so
@@ -13969,26 +15443,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array $config The configuration array, which may include 'subObjectFilepath',
 	 *                      'tags', 'useLabelsAsTags', and 'allowedLabels'.
 	 * @param mixed $endpoint The data containing the endpoint, which can be a string or an array.
-	 * @param string|null $filename A reference to the filename (if available) that will be updated.
-	 * @param array|null $tags A reference to an array of tags (if available) that will be updated.
-	 * @param string|null $objectId A reference to the object id (if available) the file is attached to.
-	 * @param string|null $published A reference to the published status (if available) that will be updated.
-	 * @param int|string|null $registerId A reference to the registerId (if available) that will be updated.
+	 * @param array $context A reference to the context the file is read into, with the keys
+	 *                       `filename`, `tags`, `objectId`, `published` and `registerId`; the
+	 *                       keys it already holds are the values kept when the endpoint has none.
 	 *
 	 * @return mixed The extracted endpoint from the data, or null if not found.
 	 */
 	private function getFileContext(
 		array $config,
 		mixed $endpoint,
-		?string &$filename = null,
-		?array &$tags = [],
-		?string &$objectId = null,
-		?string &$published = null,
-		int|string|null &$registerId = null,
+		array &$context,
 	): mixed {
 		$dataDot = new Dot($endpoint);
 		if (empty($config['objectIdPath']) === false) {
-			$objectId = $dataDot->get($config['objectIdPath']);
+			$context['objectId'] = $dataDot->get($config['objectIdPath']);
 		}
 
 		if (empty($config['subObjectFilepath']) === false) {
@@ -14001,15 +15469,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$labels = $this->fileLabels(file: $endpoint);
 		foreach ($this->labelsKeptAsTags(config: $config, labels: $labels) as $tagValue) {
-			$tags[] = $tagValue;
+			$context['tags'][] = $tagValue;
 		}
 
 		if (empty($endpoint['filename']) === false) {
-			$filename = $endpoint['filename'];
+			$context['filename'] = $endpoint['filename'];
 		}
 
-		$published  = ($endpoint['published'] ?? $published);
-		$registerId = ($endpoint['registerId'] ?? $registerId);
+		$context['published'] = ($endpoint['published'] ?? ($context['published'] ?? null));
+		$context['registerId'] = ($endpoint['registerId'] ?? ($context['registerId'] ?? null));
 
 		return ($endpoint['endpoint'] ?? null);
 	}//end getFileContext()
@@ -14153,36 +15621,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @phpstan-return array<string, mixed>
 	 */
 	private function processFetchFileRule(array $rule, array $data, ?string $objectId = null): array {
-		// Check if OpenRegister app is available.
-		$appManager = $this->containerInterface->get(IAppManager::class);
-		if (($appManager instanceof IAppManager) === false
-			|| $appManager->isEnabledForUser('openregister') === false
-		) {
-			throw new Exception('OpenRegister app is required for the fetch file rule and not installed');
-		}
-
-		// Validate rule configuration.
-		$ruleConfiguration = ($rule['configuration'] ?? []);
-		if (isset($ruleConfiguration['fetch_file']) === false) {
-			throw new Exception('No configuration found for fetch_file');
-		}
-
-		$config = $ruleConfiguration['fetch_file'];
+		$config = $this->fetchFileConfig(rule: $rule);
 
 		$dataDot = new Dot($data);
-		if (isset($config['filePath']) === true && $config['filePath'] !== '') {
-			$endpoint = $dataDot->get($config['filePath']);
-		} else {
-			$endpoint = $config['endpoint'];
-		}
-
-		if ($objectId === null && isset($config['objectIdPath']) === true) {
-			$objectId = $dataDot->get($config['objectIdPath']);
-		}
-
-		if (isset($config['originIdPath']) === true) {
-			$config['originId'] = $dataDot->get($config['originIdPath']);
-		}
+		[$endpoint, $objectId] = $this->fetchFileTargets(dataDot: $dataDot, config: $config, objectId: $objectId);
 
 		// If no endpoint is found, return data unchanged.
 		if ($endpoint === null) {
@@ -14198,41 +15640,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $dataDot->jsonSerialize();
 		}
 
-		// SYNC OR TRULY ASYNC, per source. `sync` (the default) is exactly the
-		// existing behaviour: fetch and save inline, inside the caller's
-		// request. `async` defers the whole thing to a QueuedJob so the
-		// synchronization returns as soon as its objects are written —
-		// measured, files more than DOUBLE a sync's wall clock even with the
-		// fetch window fully parallel (7,507 ms → 17,256 ms for 40 files),
-		// because the saves are serial by design.
-		//
-		// ⚠️ In `async` the files are NOT present when the sync finishes.
-		// Anything reasoning about a missing file — a deletion sweep above all
-		// — must treat "not fetched yet" and "gone from the source" as
-		// different facts.
-		$fetchMode = (string)(($source['configuration']['fileFetchMode'] ?? 'sync'));
-		if ($fetchMode === 'async') {
-			$this->enqueueFileFetch(
-				request: new FileFetchRequest(
-					source: $source,
-					config: $config,
-					endpoint: $endpoint,
-					objectId: (string)$objectId,
-					ruleId: (int)($rule['id'] ?? 0)
-				)
-			);
-		} else {
-			// Start fire-and-forget file fetching based on endpoint type.
-			$this->startAsyncFileFetching(
-				request: new FileFetchRequest(
-					source: $source,
-					config: $config,
-					endpoint: $endpoint,
-					objectId: $objectId,
-					ruleId: (int)($rule['id'] ?? 0)
-				)
-			);
+		$fetchObjectId = null;
+		if ($objectId !== null) {
+			$fetchObjectId = (string)$objectId;
 		}
+
+		$this->dispatchFileFetch(
+			request: new FileFetchRequest(
+				source: $source,
+				config: $config,
+				endpoint: $endpoint,
+				objectId: $fetchObjectId,
+				ruleId: (int)($rule['id'] ?? 0)
+			)
+		);
 
 		// Return data immediately with placeholder values.
 		if (isset($config['setPlaceholder']) === false || $config['setPlaceholder'] !== false) {
@@ -14241,6 +15662,96 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $dataDot->jsonSerialize();
 	}//end processFetchFileRule()
+
+	/**
+	 * Read the endpoint and object id a fetch_file rule works on, and the origin id, from the data.
+	 *
+	 * @param Dot         $dataDot  The rule data.
+	 * @param array       $config   The fetch_file configuration; its originId is set when originIdPath is configured.
+	 * @param string|null $objectId The object id the caller already knows.
+	 *
+	 * @return array{0: mixed, 1: mixed} The endpoint (null when there is none) and the object id.
+	 */
+	private function fetchFileTargets(Dot $dataDot, array &$config, ?string $objectId): array {
+		$fromFilePath = (isset($config['filePath']) === true && $config['filePath'] !== '');
+		$endpoint     = null;
+		if ($fromFilePath === true) {
+			$endpoint = $dataDot->get($config['filePath']);
+		}
+
+		if ($fromFilePath === false) {
+			$endpoint = $config['endpoint'];
+		}
+
+		if ($objectId === null && isset($config['objectIdPath']) === true) {
+			$objectId = $dataDot->get($config['objectIdPath']);
+		}
+
+		if (isset($config['originIdPath']) === true) {
+			$config['originId'] = $dataDot->get($config['originIdPath']);
+		}
+
+		return [$endpoint, $objectId];
+	}//end fetchFileTargets()
+
+	/**
+	 * Check that OpenRegister is available and return the fetch_file configuration of a rule.
+	 *
+	 * @param array $rule The rule being processed.
+	 *
+	 * @return array The fetch_file configuration.
+	 *
+	 * @throws Exception When OpenRegister is not enabled or the rule has no fetch_file configuration.
+	 */
+	private function fetchFileConfig(array $rule): array {
+		// Check if OpenRegister app is available.
+		$appManager = $this->containerInterface->get(IAppManager::class);
+		if (($appManager instanceof IAppManager) === false
+			|| $appManager->isEnabledForUser('openregister') === false
+		) {
+			throw new Exception('OpenRegister app is required for the fetch file rule and not installed');
+		}
+
+		// Validate rule configuration.
+		$ruleConfiguration = ($rule['configuration'] ?? []);
+		if (isset($ruleConfiguration['fetch_file']) === false) {
+			throw new Exception('No configuration found for fetch_file');
+		}
+
+		return $ruleConfiguration['fetch_file'];
+	}//end fetchFileConfig()
+
+	/**
+	 * Fetch the file inline (sync, the default) or defer it to a queued job (async), per source.
+	 *
+	 * SYNC OR TRULY ASYNC, per source. `sync` (the default) is exactly the
+	 * existing behaviour: fetch and save inline, inside the caller's
+	 * request. `async` defers the whole thing to a QueuedJob so the
+	 * synchronization returns as soon as its objects are written —
+	 * measured, files more than DOUBLE a sync's wall clock even with the
+	 * fetch window fully parallel (7,507 ms → 17,256 ms for 40 files),
+	 * because the saves are serial by design.
+	 *
+	 * ⚠️ In `async` the files are NOT present when the sync finishes.
+	 * Anything reasoning about a missing file — a deletion sweep above all
+	 * — must treat "not fetched yet" and "gone from the source" as
+	 * different facts.
+	 *
+	 * @param FileFetchRequest $request The source, rule configuration, endpoint, object and rule of the fetch.
+	 *
+	 * @return void
+	 */
+	private function dispatchFileFetch(FileFetchRequest $request): void {
+		$fetchMode = (string)(($request->source['configuration']['fileFetchMode'] ?? 'sync'));
+		if ($fetchMode === 'async') {
+			$this->enqueueFileFetch(request: $request);
+
+			return;
+		}
+
+		// Start fire-and-forget file fetching based on endpoint type.
+		$this->startAsyncFileFetching(request: $request);
+	}//end dispatchFileFetch()
 
 	/**
 	 * Starts asynchronous file fetching operations using ReactPHP promises.
@@ -14279,7 +15790,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				[
 					'config' => $request->config,
 					'endpoint' => $request->endpoint,
-					'objectId' => $request->objectId,
+					'objectId' => (string)$request->objectId,
 					'ruleId' => $request->ruleId,
 				]
 			);
@@ -14361,11 +15872,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function executeAsyncFileFetching(FileFetchRequest $request): void {
 		try {
-			$filename = null;
-			$tags = [];
-			$published = null;
-			$registerId = null;
-
 			switch ($this->getArrayType(array: $request->endpoint)) {
 				// Single file endpoint.
 				case 'Not array':
@@ -14377,32 +15883,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 					// Array of object that has file(s).
 				case 'Associative array':
-					$contextObjectId = null;
-					// Separate variable to avoid overwriting the original.
-					$actualEndpoint = $this->getFileContext(
-						config: $request->config,
-						endpoint: $request->endpoint,
-						filename: $filename,
-						tags: $tags,
-						objectId: $contextObjectId,
-						published: $published,
-						registerId: $registerId
-					);
-					// Use context object ID if specified, otherwise fall back to the original object ID.
-					$targetObjectId = $contextObjectId ?? $request->objectId;
-					if ($actualEndpoint !== null) {
-						$this->fetchFileSafely(
-							request: $request,
-							item: new FileFetchItem(
-								endpoint: $actualEndpoint,
-								objectId: $targetObjectId,
-								filename: $filename,
-								tags: $tags,
-								published: $published,
-								registerId: $registerId
-							)
-						);
-					}
+					$this->fetchAssociativeFile(request: $request);
 					break;
 
 					// Array is empty.
@@ -14419,6 +15900,33 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->logger->error("Async file fetching failed for rule {$request->ruleId}: " . $e->getMessage(), ['exception' => $e]);
 		}//end try
 	}//end executeAsyncFileFetching()
+
+	/**
+	 * Fetch the file an object-shaped endpoint describes.
+	 *
+	 * @param FileFetchRequest $request The fetch_file request whose endpoint is one file object.
+	 *
+	 * @return void
+	 */
+	private function fetchAssociativeFile(FileFetchRequest $request): void {
+		$resolved = $this->resolveEndpointContext(config: $request->config, endpoint: $request->endpoint);
+		if ($resolved['endpoint'] === null) {
+			return;
+		}
+
+		$this->fetchFileSafely(
+			request: $request,
+			item: new FileFetchItem(
+				endpoint: $resolved['endpoint'],
+				// Use context object ID if specified, otherwise fall back to the original object ID.
+				objectId: ($resolved['objectId'] ?? $request->objectId),
+				filename: $resolved['filename'],
+				tags: $resolved['tags'],
+				published: $resolved['published'],
+				registerId: $resolved['registerId']
+			)
+		);
+	}//end fetchAssociativeFile()
 
 	/**
 	 * Fetches a single file with comprehensive error handling.
@@ -14513,8 +16021,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * Reset and read the per-rule file tally.
 	 *
 	 * @return array{succeeded: int, failed: int, skipped: int} The tally since the last reset.
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
 	 */
-	private function takeFileFetchTally(): array {
+	public function takeFileFetchTally(): array {
 		$tally = [
 			'succeeded' => $this->fileFetchSucceeded,
 			'failed' => $this->fileFetchFailed,
@@ -14555,6 +16065,52 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end generatePlaceholderValues()
 
 	/**
+	 * The upload for one entry of a write_file rule's file list.
+	 *
+	 * @param array{key: int|string, value: mixed} $entry  The entry's key and value.
+	 * @param array                                $config The rule's configuration.
+	 *
+	 * @return FileUpload The upload.
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md
+	 */
+	private function ruleFileUpload(array $entry, array $config): FileUpload {
+		$value    = $entry['value'];
+		$content  = $value;
+		$fileName = "file_{$entry['key']}";
+		$tags     = [];
+		if (is_array($value) === true) {
+			$content  = $value['content'];
+			$fileName = ($value['filename'] ?? $fileName);
+			$tags     = self::ruleLabelTags(value: $value, config: $config);
+		}
+
+		// Merge with configured tags; share the file only when there are user-defined tags.
+		$allTags = array_unique(array_merge(($config['tags'] ?? []), $tags));
+		return new FileUpload(fileName: $fileName, content: $content, share: (empty($allTags) === false), tags: $allTags);
+	}//end ruleFileUpload()
+
+	/**
+	 * The entry's label as a tag, when the rule's configured tags name it.
+	 *
+	 * @param array $value  The entry's value.
+	 * @param array $config The rule's configuration.
+	 *
+	 * @return array<int, mixed> The tag, or none.
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md
+	 */
+	private static function ruleLabelTags(array $value, array $config): array {
+		if (isset($value['label']) === true && isset($config['tags']) === true
+			&& in_array(needle: $value['label'], haystack: $config['tags']) === true
+		) {
+			return [$value['label']];
+		}
+
+		return [];
+	}//end ruleLabelTags()
+
+	/**
 	 * Process a rule to write files.
 	 *
 	 * @param array $rule The OpenRegister rule payload array.
@@ -14579,7 +16135,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$config = $ruleConfiguration['write_file'];
 		$dataDot = new Dot($data);
 		$files = $dataDot[$config['filePath']];
-		if (isset($files) === false || empty($files) === true) {
+		if (empty($files) === true) {
 			return $dataDot->jsonSerialize();
 		}
 
@@ -14594,58 +16150,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$objectEntity = $objectService->find(id: $objectId);
 		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
 
-		// Check if associative array (multiple files with metadata).
 		// A file that could not be saved fails the rule (integriq#970a), after the
 		// others were tried, instead of reading as a success with a null path.
 		$failed = [];
-		if (is_array($files) === true && isset($files[0]) === true && array_keys($files[0]) !== range(0, count($files[0]) - 1)) {
-			$result = [];
-			foreach ($files as $key => $value) {
-				$content = '';
-				$fileName = '';
-				$tags = [];
-
-				// Extract file data.
-				if (is_array($value) === true) {
-					$content = $value['content'];
-					$fileName = $value['filename'] ?? "file_$key";
-
-					// Handle tags from config and value labels.
-					if (isset($value['label']) === true && isset($config['tags']) === true
-						&& in_array(needle: $value['label'], haystack: $config['tags']) === true
-					) {
-						$tags = [$value['label']];
-					}
-				} else {
-					$content = $value;
-					$fileName = "file_$key";
-				}
-
-				// Merge with configured tags.
-				$allTags = array_unique(array_merge(($config['tags'] ?? []), $tags));
-
-				// Determine if we should share the file - only if there are user-defined tags.
-				$shouldShare = (empty($allTags) === false);
-
-				$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $allTags);
-				$result[$key] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
-			}//end foreach
-
-			$dataDot[$config['filePath']] = $result;
-		} else {
-			// Single file case.
-			$content = $files;
-			$fileName = $dataDot[$config['fileNamePath']] ?? 'default_file';
-
-			// Get configured tags.
-			$tags = ($config['tags'] ?? []);
-
-			// Determine if we should share the file - only if there are user-defined tags.
-			$shouldShare = (empty($tags) === false);
-
-			$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags);
-			$dataDot[$config['filePath']] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
-		}//end if
+		$this->storeRuleFiles(dataDot: $dataDot, config: $config, files: $files, fileService: $fileService, objectEntity: $objectEntity, failed: $failed);
 
 		if ($failed !== []) {
 			throw new Exception(sprintf('%d file(s) could not be saved on object %s: %s', count($failed), $objectId, implode(', ', $failed)));
@@ -14653,6 +16161,45 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $dataDot->jsonSerialize();
 	}//end processWriteFileRule()
+
+	/**
+	 * Save the files of a write_file rule and put the saved paths back in the data.
+	 *
+	 * @param Dot    $dataDot      The rule data, changed in place.
+	 * @param array  $config       The write_file configuration.
+	 * @param mixed  $files        The files at the configured path: one content, or several with metadata.
+	 * @param object $fileService  OpenRegister's file service.
+	 * @param object $objectEntity The object the files belong to.
+	 * @param array  $failed       Collects the names of the files that could not be saved.
+	 *
+	 * @return void
+	 */
+	private function storeRuleFiles(Dot $dataDot, array $config, mixed $files, object $fileService, object $objectEntity, array &$failed): void {
+		// Check if associative array (multiple files with metadata).
+		if (is_array($files) === true && isset($files[0]) === true && array_keys($files[0]) !== range(0, count($files[0]) - 1)) {
+			$result = [];
+			foreach ($files as $key => $value) {
+				$upload = $this->ruleFileUpload(entry: ['key' => $key, 'value' => $value], config: $config);
+				$result[$key] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
+			}//end foreach
+
+			$dataDot[$config['filePath']] = $result;
+			return;
+		}//end if
+
+		// Single file case.
+		$content = $files;
+		$fileName = $dataDot[$config['fileNamePath']] ?? 'default_file';
+
+		// Get configured tags.
+		$tags = ($config['tags'] ?? []);
+
+		// Determine if we should share the file - only if there are user-defined tags.
+		$shouldShare = (empty($tags) === false);
+
+		$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags);
+		$dataDot[$config['filePath']] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
+	}//end storeRuleFiles()
 
 	/**
 	 * Save one file of a write_file rule; a failure is logged and its name collected.
@@ -14750,7 +16297,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// A rule type that is offered in the editor and silently does nothing is
 		// worse than one that is absent: the author sees their rule listed, in
 		// order, apparently applied. Say so instead.
-		if ($target === '' || is_array($target) === true) {
+		if ($target === '') {
 			throw new Exception(
 				'A "synchronization" rule must name the synchronization to run in '
 				. 'configuration.synchronization.synchronization.'
@@ -14825,11 +16372,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$newKey = str_replace($toReplace, $replacement, $key);
 
 			if (is_array($value) === true && $value !== []) {
-				$result[$newKey] = $this->encodeArrayKeys(
-					array: $value,
-					toReplace: $toReplace,
-					replacement: $replacement
-				);
+				$result[$newKey] = $this->encodeArrayKeys(array: $value, toReplace: $toReplace, replacement: $replacement);
 				continue;
 			}
 
@@ -14969,6 +16512,45 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end appendXmlChild()
 
 	/**
+	 * Claim a contract for a source object that has none yet, before anything is mapped.
+	 *
+	 * CONTRACT FIRST (REQ-021): whatever fails after this point, the mapping
+	 * X -> A can no longer be lost. A test run writes nothing (REQ-011), so the
+	 * caller does not claim for one.
+	 *
+	 * @param ItemRun $item     The item being processed.
+	 * @param array   $contract The contract built for the object.
+	 * @param array   $object   The source object.
+	 * @param string  $originId The origin id.
+	 *
+	 * @return array ['contract' => array, 'skipped' => array|null]; skipped holds the item result when another run claimed it.
+	 */
+	private function claimContractFirst(ItemRun $item, array $contract, array $object, string $originId): array {
+		$heldTargetId = null;
+		$claimed = $this->claimNewContract(synchronization: $item->synchronization, contract: $contract, heldTargetId: $heldTargetId);
+		if ($claimed === null) {
+			return [
+				'contract' => $contract,
+				'skipped' => $this->skipConcurrentlyClaimedItem(item: $item, object: $object, originId: $originId, targetId: $heldTargetId),
+			];
+		}
+
+		// Merged OVER the contract we built, never instead of it: whatever
+		// the save hands back, this object's synchronizationId and originId
+		// stay on the contract, because a contract without them is a lost
+		// mapping all the same.
+		$contract = array_merge($contract, $claimed);
+		if (is_string($contract['targetId'] ?? null) === true && $contract['targetId'] !== '') {
+			$this->claimedTargetIds[$originId] = $contract['targetId'];
+		}
+
+		// A contract the index missed but an earlier run finished is not new.
+		$item->isNewContract = (($claimed['originHash'] ?? null) === null);
+
+		return ['contract' => $contract, 'skipped' => null];
+	}//end claimContractFirst()
+
+	/**
 	 * Process a single object during synchronization.
 	 *
 	 * @param SourceItemRequest $request The run options: synchronization, result so far, flags, run log,
@@ -14982,17 +16564,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function processSynchronizationObject(SourceItemRequest $request, array $object): array {
 		$synchronization = $request->synchronization;
-		$flowToken = $request->flowToken;
-
-		// Execution-trace REQ-002: one ordered `synchronization` step per item processed.
-		$item = new ItemRun();
-		$item->stepStart = microtime(true);
-		$item->synchronization = $synchronization;
-		$item->flowToken = $flowToken;
-		$item->trace = $request->trace;
-		$item->contractIndex = $request->contractIndex;
-		$item->result = $request->result;
-		$item->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
+		$item = $this->startItemRun(request: $request);
 
 		$rejection = $this->screenItem(item: $item, object: $object);
 		if ($rejection !== null) {
@@ -15004,53 +16576,36 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$originId = $this->getOriginId(synchronization: $synchronization, object: $object);
 
-		// REQ-MSV-003: the source object is checked against its message schema before it is mapped.
-		$sourceFinding = $this->inspectMessage(
-			config: $item->sourceConfig, side: SynchronizationMessageGate::SOURCE, message: $object, originId: (string)$originId
-		);
-		if ($sourceFinding !== null) {
-			$item->result['validation'][] = $sourceFinding;
+		$this->inspectSourceItem(item: $item, object: $object, originId: $originId);
+
+		$claim = $this->resolveItemContract(item: $item, request: $request, object: $object, originId: $originId);
+		if ($claim['skipped'] !== null) {
+			return $claim['skipped'];
 		}
 
-		$contract = $this->findItemContract(item: $item, originId: $originId);
-		$item->isNewContract = is_array($contract) === false;
-		if ($item->isNewContract === true) {
-			$contract = ['synchronizationId' => ($synchronization['id'] ?? null), 'originId' => $originId];
+		$contractResult = $this->synchronizeItemContract(request: $request, contract: $claim['contract'], object: $object);
 
-			// CONTRACT FIRST (REQ-021): a source object that has no contract yet
-			// gets one BEFORE anything is mapped or written, so whatever fails after
-			// this point, the mapping X -> A can no longer be lost. A test run
-			// writes nothing (REQ-011), so it claims nothing either.
-			if ($request->isTest === false) {
-				$heldTargetId = null;
-				$claimed = $this->claimNewContract(synchronization: $synchronization, contract: $contract, heldTargetId: $heldTargetId);
-				if ($claimed === null) {
-					return $this->skipConcurrentlyClaimedItem(item: $item, object: $object, originId: (string)$originId, targetId: $heldTargetId);
-				}
+		return $this->finishItemRun(item: $item, contractResult: $contractResult, object: $object);
+	}//end processSynchronizationObject()
 
-				// Merged OVER the contract we built, never instead of it: whatever
-				// the save hands back, this object's synchronizationId and originId
-				// stay on the contract, because a contract without them is a lost
-				// mapping all the same.
-				$contract = array_merge($contract, $claimed);
-				if (is_string($contract['targetId'] ?? null) === true && $contract['targetId'] !== '') {
-					$this->claimedTargetIds[(string)$originId] = $contract['targetId'];
-				}
-				// A contract the index missed but an earlier run finished is not new.
-				$item->isNewContract = (($claimed['originHash'] ?? null) === null);
-			}
-		}
-
+	/**
+	 * Synchronize one item's contract.
+	 *
+	 * @param SourceItemRequest $request  The item request.
+	 * @param mixed             $contract The item's contract.
+	 * @param array             $object   The source object; synchronizeContract() may enrich it in place.
+	 *
+	 * @return array The synchronizeContract() result.
+	 *
+	 * @throws \Throwable When synchronizeContract() returns a failure instead of throwing it.
+	 */
+	private function synchronizeItemContract(SourceItemRequest $request, mixed $contract, array &$object): array {
+		// The request's token is readonly; synchronizeContract() takes it by reference, so pass a local copy.
+		$flowToken      = $request->flowToken;
 		$contractResult = $this->synchronizeContract(
-			synchronizationContract: $contract,
-			synchronization: $synchronization,
-			flowToken: $flowToken,
-			object: $object,
-			isTest: $request->isTest,
-			force: $request->force,
-			log: $request->log,
-			mutationType: $request->mutationType,
-			trace: $request->trace
+			synchronizationContract: $contract, synchronization: $request->synchronization,
+			flowToken: $flowToken, object: $object, isTest: $request->isTest, force: $request->force,
+			log: $request->log, mutationType: $request->mutationType, trace: $request->trace
 		);
 
 		// The synchronizeContract() call RETURNS an Exception for a missing mapping
@@ -15061,13 +16616,93 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			throw $contractResult;
 		}
 
+		return $contractResult;
+	}//end synchronizeItemContract()
+
+	/**
+	 * Check the source object against its message schema, recording a finding.
+	 *
+	 * REQ-MSV-003: done before the object is mapped.
+	 *
+	 * @param ItemRun $item     The run state.
+	 * @param array   $object   The source object.
+	 * @param mixed   $originId The origin id.
+	 *
+	 * @return void
+	 */
+	private function inspectSourceItem(ItemRun $item, array $object, mixed $originId): void {
+		$finding = $this->inspectMessage(
+			config: $item->sourceConfig, side: SynchronizationMessageGate::SOURCE, message: $object, originId: (string)$originId
+		);
+		if ($finding !== null) {
+			$item->result['validation'][] = $finding;
+		}
+	}//end inspectSourceItem()
+
+	/**
+	 * Record a synchronized contract on the item and build the item's result.
+	 *
+	 * @param ItemRun $item           The run state.
+	 * @param array   $contractResult The synchronizeContract() result.
+	 * @param array   $object         The source object.
+	 *
+	 * @return array{result: array, targetId: mixed} The item result and its target id.
+	 */
+	private function finishItemRun(ItemRun $item, array $contractResult, array $object): array {
 		$contract = $contractResult['contract'];
 		$this->recordItemResult(item: $item, contractResult: $contractResult);
 		$status = match ($item->resultAction) { null => 'skipped', default => 'success' };
 		$this->addItemStep(item: $item, step: ['status' => $status, 'input' => $object, 'output' => $contract]);
 
 		return ['result' => $item->result, 'targetId' => ($contract['targetId'] ?? null)];
-	}//end processSynchronizationObject()
+	}//end finishItemRun()
+
+	/**
+	 * Open the run state of one source item.
+	 *
+	 * Execution-trace REQ-002: one ordered `synchronization` step per item processed.
+	 *
+	 * @param SourceItemRequest $request The item request.
+	 *
+	 * @return ItemRun The run state, started now.
+	 */
+	private function startItemRun(SourceItemRequest $request): ItemRun {
+		$item = new ItemRun();
+		$item->stepStart = microtime(true);
+		$item->synchronization = $request->synchronization;
+		$item->flowToken = $request->flowToken;
+		$item->trace = $request->trace;
+		$item->contractIndex = $request->contractIndex;
+		$item->result = $request->result;
+		$item->sourceConfig = $this->callService->applyConfigDot(($request->synchronization['sourceConfig'] ?? []));
+
+		return $item;
+	}//end startItemRun()
+
+	/**
+	 * Find the item's contract, or claim a new one before the write (not in test mode).
+	 *
+	 * @param ItemRun           $item     The run state.
+	 * @param SourceItemRequest $request  The item request.
+	 * @param array             $object   The source object.
+	 * @param mixed             $originId The origin id.
+	 *
+	 * @return array{contract: mixed, skipped: array|null} The contract, or the skip result when the claim lost.
+	 */
+	private function resolveItemContract(ItemRun $item, SourceItemRequest $request, array $object, mixed $originId): array {
+		$contract = $this->findItemContract(item: $item, originId: $originId);
+		$item->isNewContract = is_array($contract) === false;
+		if ($item->isNewContract === false) {
+			return ['contract' => $contract, 'skipped' => null];
+		}
+
+		$contract = ['synchronizationId' => ($request->synchronization['id'] ?? null), 'originId' => $originId];
+		if ($request->isTest === true) {
+			return ['contract' => $contract, 'skipped' => null];
+		}
+
+		return $this->claimContractFirst(item: $item, contract: $contract, object: $object, originId: (string)$originId);
+	}//end resolveItemContract()
 
 	/**
 	 * Claim the contract of a source object that has none yet (REQ-021, contract first).
@@ -15228,17 +16863,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$this->logger->warning(
 			'Synchronization item skipped: its contract is held by a concurrent run',
-			[
-				'synchronization' => ($item->synchronization['name'] ?? ($item->synchronization['id'] ?? null)),
-				'originId' => $originId,
-			]
+			['synchronization' => ($item->synchronization['name'] ?? ($item->synchronization['id'] ?? null)), 'originId' => $originId]
 		);
 		$this->addItemStep(item: $item, step: ['status' => 'skipped', 'input' => $object]);
 
-		return [
-			'result' => $item->result,
-			'targetId' => $targetId,
-		];
+		return ['result' => $item->result, 'targetId' => $targetId];
 	}//end skipConcurrentlyClaimedItem()
 
 	/**
@@ -15282,6 +16911,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * Log a source item that is not an array, so the run log's `invalid` count can be
 	 * traced back to malformed source data rather than to a target-side rejection.
 	 *
+	 * Only a scalar can be previewed; get_debug_type() already names anything else.
+	 *
 	 * @param array $synchronization The synchronization.
 	 * @param mixed $object          The source item.
 	 *
@@ -15290,7 +16921,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md#task-5
 	 */
 	private function warnNonArrayItem(array $synchronization, mixed $object): void {
-		// Only a scalar can be previewed; get_debug_type() already names anything else.
 		$scalarPreview = '';
 		if (is_scalar($object) === true) {
 			$scalarPreview = (string)$object;
@@ -15336,13 +16966,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$item->trace->addStep(
-			...array_merge(
-				[
-					'type' => 'synchronization',
-					'name' => ($item->synchronization['name'] ?? ($item->synchronization['uuid'] ?? 'synchronization')),
-					'timing' => null,
-				],
-				$step,
+			type: 'synchronization',
+			name: ($step['name'] ?? ($item->synchronization['name'] ?? ($item->synchronization['uuid'] ?? 'synchronization'))),
+			status: $step['status'],
+			detail: array_merge(
+				['timing' => null],
+				array_diff_key($step, ['name' => true, 'status' => true]),
 				['startedAtMicrotime' => $item->stepStart, 'finishedAtMicrotime' => microtime(true)]
 			)
 		);
@@ -15391,10 +17020,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function findItemContract(ItemRun $item, mixed $originId): mixed {
 		$synchronizationId = (string)($item->synchronization['id'] ?? '');
 		$contractMatches = null;
+		$contract        = null;
 		if ($item->contractIndex !== null) {
 			$contractMatches = ($item->contractIndex[$originId] ?? []);
 			$contract = ($contractMatches[0] ?? null);
-		} else {
+		}
+
+		if ($item->contractIndex === null) {
 			$contract = $this->findContractBySyncAndOrigin(
 				synchronizationId: $synchronizationId,
 				originId: $originId,
@@ -15462,6 +17094,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				return;
 			case 'skip':
 				$item->result['objects']['skipped']++;
+				return;
+			case 'invalid':
+				$item->result['objects']['invalid']++;
+				$this->logger->warning('Synchronization item counted as invalid: an after rule failed');
 				return;
 		}
 
@@ -15765,35 +17401,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function resolveMultiFileWorkItems(FileFetchRequest $request): array {
 		$items = [];
 		$skipped = [];
-		$objectId = $request->objectId;
-		$lastObjectId = $objectId;
-
+		$lastObjectId = $request->objectId;
 		foreach ($request->endpoint as $endpoint) {
-			$filename = null;
-			$tags = [];
-			$contextObjectId = null;
-			$registerId = null;
-			$published = null;
-
-			// Handle different endpoint types.
-			if (is_array($endpoint) === true) {
-				// This is an object with file metadata (multidimensional array case).
-				$actualEndpoint = $this->getFileContext(
-					config: $request->config,
-					endpoint: $endpoint,
-					filename: $filename,
-					tags: $tags,
-					objectId: $contextObjectId,
-					published: $published,
-					registerId: $registerId
-				);
-			} else {
-				// This is a simple endpoint string (indexed array case).
-				$actualEndpoint = $endpoint;
-			}
+			$resolved = $this->resolveEndpointContext(config: $request->config, endpoint: $endpoint);
+			$actualEndpoint = $resolved['endpoint'];
 
 			// Use context object ID if specified, otherwise fall back to the original object ID.
-			$lastObjectId = ($contextObjectId ?? $objectId);
+			$lastObjectId = ($resolved['objectId'] ?? $request->objectId);
 
 			if ($actualEndpoint === null) {
 				continue;
@@ -15806,18 +17420,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			if (is_string($actualEndpoint) === true
 				&& $this->skipEmptyPathSegment(endpoint: $actualEndpoint, objectId: $lastObjectId) === true
 			) {
-				$skipped[] = ['endpoint' => $actualEndpoint, 'filename' => $filename];
+				$skipped[] = ['endpoint' => $actualEndpoint, 'filename' => $resolved['filename']];
 				continue;
 			}
 
-			$items[] = [
-				'endpoint' => $actualEndpoint,
-				'objectId' => $lastObjectId,
-				'filename' => $filename,
-				'tags' => $tags,
-				'published' => $published,
-				'registerId' => $registerId,
-			];
+			$items[] = ['endpoint' => $actualEndpoint, 'objectId' => $lastObjectId] + $resolved;
 		}//end foreach
 
 		return [
@@ -15826,6 +17433,34 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'lastObjectId' => $lastObjectId,
 		];
 	}//end resolveMultiFileWorkItems()
+
+	/**
+	 * Resolve one endpoint of a multi-file list into its endpoint and file context.
+	 *
+	 * An array endpoint is an object with file metadata; a string is a plain endpoint.
+	 *
+	 * @param array        $config   The synchronization's file configuration.
+	 * @param string|array $endpoint One entry of the endpoint list.
+	 *
+	 * @return array{endpoint: mixed, filename: mixed, tags: array, objectId: mixed, published: mixed, registerId: mixed}
+	 */
+	private function resolveEndpointContext(array $config, mixed $endpoint): array {
+		$fileContext = [
+			'filename'   => null,
+			'tags'       => [],
+			'objectId'   => null,
+			'published'  => null,
+			'registerId' => null,
+		];
+
+		if (is_array($endpoint) === false) {
+			return ['endpoint' => $endpoint] + $fileContext;
+		}
+
+		$actualEndpoint = $this->getFileContext(config: $config, endpoint: $endpoint, context: $fileContext);
+
+		return ['endpoint' => $actualEndpoint] + $fileContext;
+	}//end resolveEndpointContext()
 
 	/**
 	 * Resolve the per-source concurrency cap and in-flight byte budget.
@@ -16137,74 +17772,100 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}//end try
 
 		return $promise->then(
-			function ($callLog) use ($prepared, $item, $slot, $run) {
-				try {
-					// Runs on the single-threaded promise task queue, so this
-					// OpenRegister write is serialized against every sibling
-					// save even though the fetches overlapped.
-					$filename = $item['filename'];
-					$this->saveFetchedFile(
-						prepared: $prepared,
-						callLog: $callLog,
-						objectId: $item['objectId'],
-						tags: $item['tags'],
-						filename: $filename,
-						published: $item['published'],
-						registerId: $item['registerId']
-					);
-
-					// COUNTED HERE TOO. The concurrent path splits fetch from
-					// save and never goes through fetchFileSafely(), so a tally
-					// kept only there reported "saved: 0, failed: 0" for a run
-					// that had just written 6 files — a counter that is always
-					// zero is worse than none, because it reads as a finding.
-					$this->fileFetchSucceeded++;
-
-					$item['filename'] = $filename;
-					$this->trackFetchedFilename(item: $item, run: $run);
-				} catch (\Throwable $exception) {
-					// A failed SAVE is isolated exactly like a failed fetch: the
-					// remaining files and the object continue.
-					$this->fileFetchFailed++;
-					$this->logger->error(
-						'Failed to save file from endpoint ' . $item['endpoint'] . ': ' . $exception->getMessage(),
-						['exception' => $exception]
-					);
-
-					// The filename is still tracked: cleanup must not delete a
-					// file whose save merely failed this run.
-					$this->trackFetchedFilename(item: $item, run: $run);
-				} finally {
-					$this->releaseFetchSlot(run: $run, slot: $slot);
-				}//end try
-			},
-			function ($reason) use ($item, $slot, $run) {
-				$message = $reason;
-				$exception = null;
-				if ($reason instanceof \Throwable === true) {
-					$message = $reason->getMessage();
-					$exception = $reason;
-				}
-
-				// The REJECTION leg — a download that never arrived. Counted
-				// alongside failed saves so "failed" means "this file is not
-				// there", whichever half of the pipeline lost it.
-				$this->fileFetchFailed++;
-
-				$this->logger->error(
-					'Failed to fetch file from endpoint ' . $item['endpoint'] . ': ' . $message,
-					['exception' => $exception]
-				);
-
-				// Note: we still keep the filename in the tracking array even if
-				// the fetch fails. This prevents cleanup from deleting files that
-				// should exist.
-				$this->trackFetchedFilename(item: $item, run: $run);
-
-				$this->releaseFetchSlot(run: $run, slot: $slot);
-			}
+			fn ($callLog) => $this->settleFetchedFile(run: $run, item: $item, slot: $slot, fetched: ['prepared' => $prepared, 'callLog' => $callLog]),
+			fn ($reason) => $this->settleFailedFetch(run: $run, item: $item, slot: $slot, reason: $reason)
 		);
 	}//end fetchFileAsync()
+
+	/**
+	 * Save one fetched file on the promise task queue and release its slot.
+	 *
+	 * @param FileFetchRun $run      The file fetch run.
+	 * @param array        $item     The queued file.
+	 * @param int          $slot     The released slot.
+	 * @param array        $fetched  The fetch outcome: `prepared` (the prepared fetch) and `callLog` (its call log).
+	 *
+	 * @return void
+	 */
+	private function settleFetchedFile(FileFetchRun $run, array $item, int $slot, array $fetched): void {
+		try {
+			// Runs on the single-threaded promise task queue, so this
+			// OpenRegister write is serialized against every sibling
+			// save even though the fetches overlapped.
+			$filename = $item['filename'];
+			$this->saveFetchedFile(
+				prepared: $fetched['prepared'],
+				callLog: $fetched['callLog'],
+				target: [
+					'objectId'   => $item['objectId'],
+					'tags'       => $item['tags'],
+					'published'  => $item['published'],
+					'registerId' => $item['registerId'],
+				],
+				filename: $filename
+			);
+
+			// COUNTED HERE TOO. The concurrent path splits fetch from
+			// save and never goes through fetchFileSafely(), so a tally
+			// kept only there reported "saved: 0, failed: 0" for a run
+			// that had just written 6 files — a counter that is always
+			// zero is worse than none, because it reads as a finding.
+			$this->fileFetchSucceeded++;
+
+			$item['filename'] = $filename;
+			$this->trackFetchedFilename(item: $item, run: $run);
+		} catch (\Throwable $exception) {
+			// A failed SAVE is isolated exactly like a failed fetch: the
+			// remaining files and the object continue.
+			$this->fileFetchFailed++;
+			$this->logger->error(
+				'Failed to save file from endpoint ' . $item['endpoint'] . ': ' . $exception->getMessage(),
+				['exception' => $exception]
+			);
+
+			// The filename is still tracked: cleanup must not delete a
+			// file whose save merely failed this run.
+			$this->trackFetchedFilename(item: $item, run: $run);
+		} finally {
+			$this->releaseFetchSlot(run: $run, slot: $slot);
+		}//end try
+	}//end settleFetchedFile()
+
+	/**
+	 * Count and log one rejected download, then release its slot.
+	 *
+	 * @param FileFetchRun $run    The file fetch run.
+	 * @param array        $item   The queued file.
+	 * @param int          $slot   The released slot.
+	 * @param mixed        $reason The rejection.
+	 *
+	 * @return void
+	 */
+	private function settleFailedFetch(FileFetchRun $run, array $item, int $slot, mixed $reason): void {
+		$message = $reason;
+		$exception = null;
+		if ($reason instanceof \Throwable === true) {
+			$message = $reason->getMessage();
+			$exception = $reason;
+		}
+
+		// The REJECTION leg — a download that never arrived. Counted
+		// alongside failed saves so "failed" means "this file is not
+		// there", whichever half of the pipeline lost it.
+		$this->fileFetchFailed++;
+
+		$this->logger->error(
+			'Failed to fetch file from endpoint ' . $item['endpoint'] . ': ' . $message,
+			['exception' => $exception]
+		);
+
+		// Note: we still keep the filename in the tracking array even if
+		// the fetch fails. This prevents cleanup from deleting files that
+		// should exist.
+		$this->trackFetchedFilename(item: $item, run: $run);
+
+		$this->releaseFetchSlot(run: $run, slot: $slot);
+	}//end settleFailedFetch()
 
 	/**
 	 * Build the `on_headers` callback that records one in-flight download's
@@ -16426,36 +18087,35 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return false;
 		}
 
-		// Handle boolean true values.
-		if ($published === true || $published === 'true' || $published === '1') {
+		if (in_array($published, ['true', '1'], true) === true) {
 			return true;
 		}
 
-		// Handle boolean false values.
-		if ($published === false || $published === 'false' || $published === '0') {
+		if (in_array($published, ['false', '0', ''], true) === true) {
 			return false;
 		}
 
-		// Handle date strings - if it's a valid date string, consider it as published.
-		if (empty($published) === false) {
-			// Try to parse as a date.
-			$date = \DateTime::createFromFormat(\DateTime::ATOM, $published);
-			if ($date !== false) {
-				return true;
-			}
+		// A valid date string counts as published.
+		return $this->isDateString(value: $published);
+	}//end shouldPublishFile()
 
-			// Try other common date formats.
-			$formats = ['Y-m-d', 'Y-m-d H:i:s', 'Y-m-d\TH:i:s\Z', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s'];
-			foreach ($formats as $format) {
-				$date = \DateTime::createFromFormat($format, $published);
-				if ($date !== false) {
-					return true;
-				}
+	/**
+	 * Whether a string parses as an ATOM date or one of the other common date formats.
+	 *
+	 * @param string $value The string to parse.
+	 *
+	 * @return bool True when it is a date.
+	 */
+	private function isDateString(string $value): bool {
+		$formats = [\DateTime::ATOM, 'Y-m-d', 'Y-m-d H:i:s', 'Y-m-d\TH:i:s\Z', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s'];
+		foreach ($formats as $format) {
+			if (\DateTime::createFromFormat($format, $value) !== false) {
+				return true;
 			}
 		}
 
 		return false;
-	}//end shouldPublishFile()
+	}//end isDateString()
 
 	/*
 	 * Fetches a file from a given endpoint and saves it to the OpenRegister system.

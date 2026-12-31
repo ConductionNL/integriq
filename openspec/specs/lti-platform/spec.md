@@ -85,6 +85,7 @@ window) public keys as a JWKS document; `retired` keys MUST NOT appear.
   `previous` key
 - **AND** a token signed with the `previous` key before rotation SHALL still
   verify successfully against the published set
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiKeyServiceTest.php::testATokenSignedBeforeRotationVerifiesAgainstThePublishedSet` (phpunit); after rotation the published set holds both keys and a token signed with the old active key verifies (jose JWSVerifier) against its kid, not the new one
 
 #### Scenario: a retired key is removed from the published set
 
@@ -92,6 +93,7 @@ window) public keys as a JWKS document; `retired` keys MUST NOT appear.
   elapsed
 - **WHEN** its JWKS endpoint is fetched
 - **THEN** the retired key SHALL NOT appear in the response
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiKeyServiceTest.php::testRetiredKeyIsRemovedFromPublishedSet` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: External JWKS resolution with kid lookup, per-registration caching, and rate-limited refetch (REQ-LTI-003)
 
@@ -121,6 +123,7 @@ unlogged HTTP client call.
 - **THEN** the resolver SHALL issue exactly one outbound JWKS fetch
 - **AND** all three launches SHALL be rejected if the fetched set still does
   not contain that `kid`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiJwksResolverServiceTest.php::testUnknownKidTriggersExactlyOneRefetchWithinGuardWindow` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: two registrations sharing a jwks_uri do not share a cache entry
 
@@ -129,6 +132,7 @@ unlogged HTTP client call.
 - **WHEN** A's JWKS is resolved and cached
 - **THEN** B's cache lookup SHALL be a separate miss (namespaced by
   registration id, not by `jwks_uri`)
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiJwksResolverServiceTest.php::testTwoRegistrationsSharingJwksUriDoNotSharesCacheEntry` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: OIDC third-party-initiated login (Tool role) (REQ-LTI-004)
 
@@ -157,6 +161,7 @@ with HTTP 400 before any redirect is issued.
   `auth_login_url`
 - **AND** the redirect SHALL carry `state` and `nonce` query parameters
 - **AND** the `nonce` SHALL be persisted server-side with a 10-minute TTL
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testValidLoginInitiationRedirectsWithStateAndNonce` (phpunit); a registered issuer gets a redirect carrying a state and a nonce; backend behaviour with no browser surface
 
 #### Scenario: an unregistered issuer is rejected before any redirect
 
@@ -165,6 +170,7 @@ with HTTP 400 before any redirect is issued.
 - **WHEN** the login route runs
 - **THEN** the response SHALL be HTTP 400
 - **AND** no redirect SHALL be issued and no `nonce` SHALL be persisted
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testUnregisteredIssuerRejectedBeforeRedirect` (phpunit); an issuer that matches no platform is refused with no redirect; backend behaviour with no browser surface
 
 ### Requirement: Launch id_token validation and dispatch to the consuming app (Tool role) (REQ-LTI-005)
 
@@ -196,6 +202,7 @@ consuming app resolves server-side.
 - **THEN** the browser SHALL be redirected to `lti_deployment.launchTargetUrl`
   carrying a single-use launch reference
 - **AND** the `nonce` SHALL be removed from the replay cache
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testValidLaunchRedirectsAndConsumesNonce` (phpunit); a valid launch redirects and consumes its nonce; backend behaviour with no browser surface
 
 #### Scenario: a replayed nonce is rejected
 
@@ -204,6 +211,7 @@ consuming app resolves server-side.
 - **WHEN** the launch route runs again with the same `nonce`
 - **THEN** the response SHALL be HTTP 401
 - **AND** no redirect to the consuming app SHALL occur
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testReplayedNonceRejected` (phpunit); a second launch with the same nonce is refused; backend behaviour with no browser surface
 
 #### Scenario: a deployment_id not registered under the resolved platform is rejected
 
@@ -213,6 +221,7 @@ consuming app resolves server-side.
 - **WHEN** the launch route runs
 - **THEN** the response SHALL be HTTP 400
 - **AND** no launch reference SHALL be created
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testUnregisteredDeploymentIdRejected` (phpunit); an unregistered deployment_id is refused; backend behaviour with no browser surface
 
 ### Requirement: Platform-role launch initiation and Deep Linking 2.0 (both directions) (REQ-LTI-006)
 
@@ -241,6 +250,7 @@ the deep-linking flow.
 - **THEN** the resulting `id_token` SHALL be signed with that `lti_tool`
   registration's current `active` key
 - **AND** the auto-submit form SHALL target the tool's `launch_url`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testPlatformRoleLaunchSignedWithToolActiveKey` (phpunit); the launch token is signed with the tool's active key; backend behaviour with no browser surface
 
 #### Scenario: a Deep Linking response is verified before content items are handed to the consuming app
 
@@ -276,6 +286,7 @@ write the score directly into any consuming-app-owned register.
 - **WHEN** `POST /api/lti/token` runs
 - **THEN** an access token SHALL be issued scoped to that tool's specific
   `lti_deployment`(s) and the requested scope only
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testValidAssertionIssuesDeploymentScopedToken` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a received score is published as a CloudEvent, not written directly
 
@@ -287,6 +298,7 @@ write the score directly into any consuming-app-owned register.
   originating user/line-item identifiers
 - **AND** no direct write SHALL occur to the `lti_deployment.gradeSink`
   register/schema
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testReceivedScorePublishedAsCloudEvent` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an access token scoped to one deployment cannot read another deployment's line items
 
@@ -294,6 +306,7 @@ write the score directly into any consuming-app-owned register.
 - **WHEN** it is presented against a line-item endpoint under
   `lti_deployment` B (same `lti_tool` registration, different deployment)
 - **THEN** the request SHALL be rejected (HTTP 403)
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testCrossDeploymentAccessRejected` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: AGS outbound score publish and result read (Tool role) (REQ-LTI-008)
 
@@ -316,14 +329,17 @@ introduced for this flow.
   `client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer`
 - **AND** the resulting access token SHALL be used as the AGS score-POST's
   bearer token
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testPublishScoreReusesJwtBearerGrant` (phpunit); backend behaviour with no browser surface
 
-#### Scenario: a token-endpoint failure surfaces as a CallLog error, not a silent drop
+#### Scenario: a token-endpoint failure surfaces as an error, not a silent drop
 
 - **GIVEN** the `lti_platform`'s `auth_token_url` returns an error
 - **WHEN** the Tool-role score-publish flow runs
-- **THEN** the failure SHALL be recorded in the outbound call machinery's
-  observability surface (CallLog) and the score SHALL NOT be silently
-  discarded
+- **THEN** the failure SHALL be logged and `publishScore` SHALL refuse with
+  HTTP 502, no score request SHALL be sent, and the score SHALL NOT be
+  silently discarded
+
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testTokenEndpointFailureDuringPublishNotSilentlyDropped` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: NRPS inbound roster read (Platform role) via the ADR-008 register/schema dispatch, and outbound roster pull (Tool role) (REQ-LTI-009)
 
@@ -351,6 +367,7 @@ machinery.
 - **THEN** the response SHALL be built by reading register 20 / schema 111
   through the existing OR mapper read path
 - **AND** the response SHALL be synchronous (no CloudEvent published)
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiNrpsServiceTest.php::testRosterServedFromConfiguredRegisterSchema` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unauthorized NRPS request (missing/wrong scope) is rejected
 
@@ -358,6 +375,7 @@ machinery.
   `contextmembership.readonly` scope
 - **WHEN** it is presented against a roster endpoint
 - **THEN** the response SHALL be HTTP 403
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiNrpsServiceTest.php::testMissingScopeRejected` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Consuming-app placement contract (REQ-LTI-010)
 
@@ -398,6 +416,7 @@ and `source` matching its own deployment.
   behaviour: zero matching subscriptions produces zero messages, not an
   error) and the consuming app SHALL simply not have received it until it
   subscribes
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testScoreReceivedSucceedsWithZeroSubscribers` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Registration trust gate — a Platform/Tool is unusable until an admin approves it (REQ-LTI-011)
 
@@ -429,6 +448,7 @@ never reachable from the public protocol routes.
 - **THEN** the response SHALL be HTTP 400 with the same error shape as an
   unregistered issuer
 - **AND** no redirect SHALL be issued and no `nonce` SHALL be persisted
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testPendingPlatformLoginInitiationRejectedLikeUnregistered` (phpunit); a pending platform is refused as an unregistered one is; backend behaviour with no browser surface
 
 #### Scenario: an approved platform's launch succeeds; the same platform suspended afterward is rejected
 
@@ -476,6 +496,8 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
   identity
 - **THEN** the result SHALL indicate "unlinked"
 - **AND** no Nextcloud user SHALL be created or matched by email/name
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiIdentityLinkServiceTest.php::testUnlinkedSubjectUnderManualLinkOnlyReportsUnlinkedNoUserCreated` (phpunit); an unlinked subject is reported unlinked and no user is created; backend behaviour with no browser surface
+- @e2e exclude covered by LtiIdentityLinkServiceTest::testUnlinkedSubjectUnderManualLinkOnlyReportsUnlinkedNoUserCreated and LtiIdentityLinkServiceTest::testMissingIdentityPolicyDefaultsToManualLinkOnly (phpunit)
 
 #### Scenario: a first-seen subject under autoProvisionAsRole is provisioned into the configured group
 
@@ -488,6 +510,8 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
   `scholiq-lti-learners`
 - **AND** an `lti_identity_link` row SHALL be created with
   `provisioningMethod: auto`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiIdentityLinkServiceTest.php::testFirstSeenSubjectUnderAutoProvisionProvisionsUserIntoConfiguredGroup` (phpunit); a first-seen subject gets a user in the configured group; backend behaviour with no browser surface
+- @e2e exclude covered by LtiIdentityLinkServiceTest::testFirstSeenSubjectUnderAutoProvisionProvisionsUserIntoConfiguredGroup (phpunit)
 
 #### Scenario: the same subject from two different platforms never collides
 
@@ -496,6 +520,8 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
 - **WHEN** each is resolved by `LtiIdentityLinkService`
 - **THEN** they SHALL resolve against two independent `lti_identity_link`
   rows (keyed by `(ltiPlatformId, subject)`), never the same row
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiIdentityLinkServiceTest.php::testSameSubjectFromTwoDifferentPlatformsNeverCollides` (phpunit); the same `sub` on two platforms resolves to two separate links; backend behaviour with no browser surface
+- @e2e exclude covered by LtiIdentityLinkServiceTest::testSameSubjectFromTwoDifferentPlatformsNeverCollides (phpunit)
 
 #### Scenario: identity-link policy never relaxes launch validation
 
@@ -504,6 +530,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
   `lti_platform`'s `identityPolicy`
 - **THEN** `validateLaunch()` SHALL reject it per REQ-LTI-005 before any
   identity-linking logic runs
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testForgedSignatureRejectedRegardlessOfIdentityPolicy` (phpunit); a forged signature is refused whatever the identity policy; backend behaviour with no browser surface
 
 ### Requirement: Resource-link-to-consuming-app-object mapping seam (REQ-LTI-013)
 
@@ -533,6 +560,7 @@ don't own the write" posture (design.md D7 of the archived change).
 - **WHEN** a validated launch whose `resource_link.id` claim is `"course-101"`
   is resolved
 - **THEN** `resolveResourceMapping()` SHALL return `{targetType: "register/schema", targetId: "20/145"}`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testResolveResourceMappingExactMatch` (phpunit); an exact resource link id resolves to its configured target; backend behaviour with no browser surface
 
 #### Scenario: an unmapped resource_link falls back to the deployment default, then to null
 
@@ -544,6 +572,7 @@ don't own the write" posture (design.md D7 of the archived change).
 - **GIVEN** a deployment with no `resourceLinkMappings[]` configured at all
 - **WHEN** `resolveResourceMapping()` runs for any `resourceLinkId`
 - **THEN** it SHALL return `null`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testResolveResourceMappingFallsBackToDeploymentDefault` (phpunit); an unmapped id falls back to the default entry; `testResolveResourceMappingReturnsNullWhenUnconfigured` returns null when there is none; backend behaviour with no browser surface
 
 ### Requirement: A sibling app starts a platform launch with a typed event (REQ-LTIL-001)
 
@@ -585,17 +614,20 @@ check and MUST NOT post anything.
 - WHEN the endpoint runs
 - THEN the browser posts an id_token carrying that nonce, the placement as resource link and the learner role, with the tool's state, to the tool's redirect URI
 - e2e: `tests/e2e/lti-platform-launch.spec.ts`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiPlatformLaunchTest.php::testAuthorizePostsIdTokenWithToolNonceAndState` (phpunit); the auto-post form carries an id_token with the tool's nonce, the placement as resource link and the Learner role, and the tool's state, to the registered redirect URI
 
 #### Scenario: another user's hint is refused
 - GIVEN a hint issued for one learner
 - WHEN a different signed-in user's browser presents it
 - THEN the endpoint shows an error naming the user mismatch and posts nothing
 - e2e: `tests/e2e/lti-platform-launch.spec.ts`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiPlatformLaunchTest.php::testLaunchForAnotherUserIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unregistered redirect URI is refused
 - GIVEN a tool registration with one redirect URI
 - WHEN the authorization request names another
 - THEN the endpoint shows an error naming the redirect URI and posts nothing
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiPlatformLaunchTest.php::testAuthorizeRefusesUnregisteredRedirectUri` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A launched tool can send a grade back to the placement (REQ-LTIL-003)
 
@@ -609,6 +641,7 @@ tool then posts through the existing token and score routes MUST reach the
 - GIVEN a learner who completed a quiz in a tool launched from a placement
 - WHEN the tool gets a token and posts a score to the line item from the id_token
 - THEN a `nl.conduction.lti.ags.score.received` CloudEvent is emitted naming the placement as line item and the learner as user
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testReceivedScorePublishedAsCloudEvent` (phpunit); a tool that got a score-scoped token posts a score for learner-1 on lineitem-1 and one nl.conduction.lti.ags.score.received CloudEvent is emitted with lineitem-1 as subject and lineItemId and learner-1 as the score's userId; tool-to-platform call with no browser surface
 
 ### Requirement: An administrator can give a tool the platform details it needs (REQ-LTIL-004)
 

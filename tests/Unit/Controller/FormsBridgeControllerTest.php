@@ -93,6 +93,66 @@ class FormsBridgeControllerTest extends TestCase {
 	}//end setUp()
 
 	/**
+	 * With the Forms app disabled the status says so, so the editor never offers
+	 * `nextcloud-form` as a source type.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#requirement-feature-detection--forms-app-absence-hides-the-type-entirely-req-001
+	 */
+	public function testStatusReportsDisabledWhenTheFormsAppIsAbsent(): void {
+		$user = $this->createMock(IUser::class);
+		$this->userSession->method('getUser')->willReturn($user);
+		$this->formsSyncAdapter->expects($this->once())
+			->method('isEnabled')
+			->with($user)
+			->willReturn(false);
+
+		$response = $this->controller->status();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['enabled' => false], $response->getData());
+
+	}//end testStatusReportsDisabledWhenTheFormsAppIsAbsent()
+
+	/**
+	 * With the Forms app enabled for the caller the status offers the type.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#requirement-feature-detection--forms-app-absence-hides-the-type-entirely-req-001
+	 */
+	public function testStatusReportsEnabledWhenTheFormsAppIsAvailable(): void {
+		$user = $this->createMock(IUser::class);
+		$this->userSession->method('getUser')->willReturn($user);
+		$this->formsSyncAdapter->method('isEnabled')->willReturn(true);
+
+		$response = $this->controller->status();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['enabled' => true], $response->getData());
+
+	}//end testStatusReportsEnabledWhenTheFormsAppIsAvailable()
+
+	/**
+	 * An unauthenticated caller is 401 and the adapter is not asked.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#requirement-feature-detection--forms-app-absence-hides-the-type-entirely-req-001
+	 */
+	public function testStatusWithoutAUserIs401AndNeverAsksTheAdapter(): void {
+		$this->userSession->method('getUser')->willReturn(null);
+		$this->formsSyncAdapter->expects($this->never())->method('isEnabled');
+
+		$response = $this->controller->status();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame('Not authenticated', $response->getData()['error']);
+
+	}//end testStatusWithoutAUserIs401AndNeverAsksTheAdapter()
+
+	/**
 	 * An unauthenticated caller is 401 and the Forms adapter is never asked
 	 * anything — the discovery call runs against a Source's credentials, so it
 	 * must not begin before the caller is known.

@@ -22,15 +22,16 @@ namespace OCA\Integriq\Tests\Unit\Service\Format;
 
 use InvalidArgumentException;
 use OCA\Integriq\Service\Format\CsvCodec;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * CSV decode and encode.
  *
- * @covers \OCA\Integriq\Service\Format\CsvCodec
  *
  * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-reads-a-csv-source-response-req-mfl-001
  */
+#[CoversClass(\OCA\Integriq\Service\Format\CsvCodec::class)]
 class CsvCodecTest extends TestCase {
 
 	/**
@@ -39,6 +40,7 @@ class CsvCodecTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#scenario-a-quoted-line-break-survives
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-a-quoted-line-break-survives
 	 */
 	public function testAQuotedLineBreakStaysOneField(): void {
 		$rows = CsvCodec::decode("naam,adres\nJansen,\"Dorpsstraat 1\n1234 AB Ergens\"\nDe Vries,Kerkweg 2\n");

@@ -1,0 +1,153 @@
+{
+    "app": "integriq",
+    "cron": "*/15 * * * *",
+    "description": "Every 15 minutes: read the issues changed since each repository's cursor, one page at a time and one repository after the other, and hand each issue to `github-issue-inbound`, which on the poll also files the issue's comments. The read runs in slices of at most `pollPagesPerSlice` pages or 600 seconds: the run pauses after a slice and the flow worker goes on with it in a new process, so a backfill of any size holds one page at a time. A repository whose read fails (an empty repository, issues switched off, no access: 404, 409, 410, 422) is logged and skipped with its cursor held, and the other repositories still sync. Each repository's cursor moves only when the whole run completes. The safety net under the webhook, and the first backfill.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-scope",
+            "to": "scope"
+        },
+        {
+            "from": "scope",
+            "id": "scope-repositories",
+            "to": "repositories"
+        },
+        {
+            "from": "repositories",
+            "id": "repositories-pages",
+            "to": "pages"
+        }
+    ],
+    "enabled": false,
+    "name": "github-issues-poll",
+    "nodes": [
+        {
+            "config": {
+                "cron": "*/15 * * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "mapping": "github-issues-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "compute": {
+                    "repositoryList": {
+                        "var": "json.settings.repositories"
+                    },
+                    "pagesPerSlice": {
+                        "var": [
+                            "json.settings.pollPagesPerSlice",
+                            5
+                        ]
+                    }
+                }
+            },
+            "id": "scope",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "as": "repositoryName",
+                "keep": [
+                    "settings",
+                    "pagesPerSlice"
+                ],
+                "path": "repositoryList"
+            },
+            "id": "repositories",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "source": {
+                    "config": {
+                        "cursorKey": "{{ repositoryName }}",
+                        "output": "page",
+                        "synchronization": "github-issues",
+                        "variables": {
+                            "repository": "{{ repositoryName }}",
+                            "backfillClosed": "{{ settings.backfillClosed }}"
+                        }
+                    },
+                    "id": "read",
+                    "onError": "continue",
+                    "type": "openconnector.source-paginate"
+                },
+                "body": [
+                    {
+                        "config": {
+                            "as": "issue",
+                            "keep": [
+                                "repositoryName"
+                            ],
+                            "path": "page.results"
+                        },
+                        "id": "issues",
+                        "type": "openregister.explode"
+                    },
+                    {
+                        "config": {
+                            "condition": {
+                                "!": [
+                                    {
+                                        "var": "json.issue.pull_request"
+                                    }
+                                ]
+                            }
+                        },
+                        "id": "issues-only",
+                        "type": "openregister.filter"
+                    },
+                    {
+                        "config": {
+                            "compute": {
+                                "commentsBackfill": true
+                            }
+                        },
+                        "id": "backfill",
+                        "type": "openregister.set-fields"
+                    },
+                    {
+                        "config": {
+                            "fanOut": true,
+                            "flow": "github-issue-inbound",
+                            "wait": true
+                        },
+                        "id": "inbound",
+                        "type": "openregister.sub-flow",
+                        "exit": true
+                    }
+                ],
+                "paging": "cursor",
+                "collect": false,
+                "passesPerRun": "{{ pagesPerSlice }}",
+                "maxSecondsPerRun": 600,
+                "maxIterations": 100000,
+                "onLimit": "fail"
+            },
+            "id": "pages",
+            "type": "openregister.iterate",
+            "exit": true
+        }
+    ],
+    "slug": "github-issues-poll",
+    "trigger": "schedule"
+}

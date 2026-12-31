@@ -153,6 +153,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that testConnection returns success on HTTP 200.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-test-connection-to-ibabs
 	 */
 	public function testTestConnectionSuccess(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -182,6 +184,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that testConnection returns failure on HTTP 401.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-test-connection-to-ibabs
 	 */
 	public function testTestConnectionInvalidKey(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -260,6 +264,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that pushVoorstel succeeds on HTTP 201.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-push-voorstel-with-metadata
 	 */
 	public function testPushVoorstelSuccess(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -293,6 +299,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that pushVoorstel propagates geheimhouding flag.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-mark-geheimhouding-documents-as-vertrouwelijk
 	 */
 	public function testPushVoorstelGeheimhouding(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -346,6 +354,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that createAgendapunt returns pending when no vergadering available.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-no-upcoming-vergadering-available
 	 */
 	public function testCreateAgendapuntNoVergaderingAvailable(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -365,12 +375,121 @@ class IBabsConnectorServiceTest extends TestCase {
 			->method('call')
 			->willReturn($emptyListLog);
 
-		$result = $this->service->createAgendaItem($source, 'doc-123');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('iBabs: no upcoming vergadering found for agendapunt');
+		$service = new IBabsConnectorService($this->callService, $logger, $this->rootFolder);
+
+		$result = $service->createAgendaItem($source, 'doc-123');
 
 		$this->assertFalse($result['success']);
 		$this->assertStringContainsString('pending', $result['message']);
+		$this->assertNull($result['agendapuntId'], 'no agendapunt is created without a vergadering');
 
 	}//end testCreateAgendapuntNoVergaderingAvailable()
+
+	/**
+	 * Without a chosen vergadering, the upcoming ones are read and the next
+	 * future one carries the agendapunt that links the vergaderstuk.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-auto-select-next-collegevergadering
+	 */
+	public function testAgendaItemGoesToTheNextUpcomingVergadering(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-auto'
+		);
+
+		$listLog = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'statusCode' => 200,
+				'response' => [
+					'statusCode' => 200,
+					'body' => json_encode(
+						[
+							'items' => [
+								['id' => 'verg-past', 'datum' => '2000-01-01'],
+								['id' => 'verg-next', 'datum' => '2999-01-01'],
+							],
+						]
+					),
+				],
+			],
+			'call-log-list'
+		);
+		$createdLog = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 201, 'response' => ['statusCode' => 201, 'body' => json_encode(['agendapuntId' => 'ap-7'])]],
+			'call-log-created'
+		);
+
+		$calls = [];
+		$this->callService
+			->method('call')
+			->willReturnCallback(
+				static function (...$args) use (&$calls, $listLog, $createdLog) {
+					$calls[] = $args;
+					if (($args[2] ?? 'GET') === 'POST') {
+						return $createdLog;
+					}
+
+					return $listLog;
+				}
+			);
+
+		$result = $this->service->createAgendaItem($source, 'doc-123');
+
+		$this->assertTrue($result['success']);
+		$this->assertSame('ap-7', $result['agendapuntId']);
+		$this->assertCount(2, $calls);
+		$this->assertStringEndsWith('/org-123/vergaderingen', $calls[0][1]);
+		$this->assertStringEndsWith('/org-123/vergaderingen/verg-next/agendapunten', $calls[1][1]);
+		$this->assertSame(
+			['vergaderingId' => 'verg-next', 'vergaderstukId' => 'doc-123'],
+			$calls[1][3]['json']
+		);
+
+	}//end testAgendaItemGoesToTheNextUpcomingVergadering()
+
+	/**
+	 * A vergadering the behandelaar chose is used as given: no list read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-use-behandelaar-selected-vergadering
+	 */
+	public function testAChosenVergaderingIsUsedWithoutReadingTheList(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-chosen'
+		);
+		$createdLog = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['id' => 'ap-9'])]],
+			'call-log-chosen'
+		);
+
+		$this->callService
+			->expects($this->once())
+			->method('call')
+			->with(
+				$source,
+				$this->stringEndsWith('/org-123/vergaderingen/verg-chosen/agendapunten'),
+				'POST',
+				['json' => ['vergaderingId' => 'verg-chosen', 'vergaderstukId' => 'doc-5']]
+			)
+			->willReturn($createdLog);
+
+		$result = $this->service->createAgendaItem($source, 'doc-5', 'verg-chosen');
+
+		$this->assertTrue($result['success']);
+		$this->assertSame('ap-9', $result['agendapuntId']);
+
+	}//end testAChosenVergaderingIsUsedWithoutReadingTheList()
 
 	/**
 	 * Test that pollBesluiten returns empty array without organisatieId.
@@ -410,6 +529,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that pollBesluiten maps returned besluit status correctly.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-poll-finds-aangenomen-status
 	 */
 	public function testPollBesluitenMapsStatus(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -461,6 +582,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test retrieveBesluitenlijst returns pending when besluitenlijst not yet published.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-retry-until-besluitenlijst-published
 	 */
 	public function testRetrieveBesluitenlijstNotYetPublished(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -490,6 +613,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test retrieveBesluitenlijst stores file in correct path on success.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-download-and-link-besluitenlijst
 	 */
 	public function testRetrieveBesluitenlijstStoresFile(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -526,5 +651,240 @@ class IBabsConnectorServiceTest extends TestCase {
 		$this->assertStringContainsString('/RIS-besluiten/2026/2026-06-01', $result['filePath']);
 
 	}//end testRetrieveBesluitenlijstStoresFile()
+
+	/**
+	 * A besluitenlijst that is already stored is overwritten in place, not created again.
+	 *
+	 * @return void
+	 */
+	public function testRetrieveBesluitenlijstOverwritesAStoredFile(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-16'
+		);
+
+		$pdfContent = '%PDF-1.4 new';
+		$callLogEntity = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => $pdfContent]],
+			'call-log-8'
+		);
+
+		$this->callService
+			->method('call')
+			->willReturn($callLogEntity);
+
+		$storedFile = $this->createMock(\OCP\Files\File::class);
+		$storedFile->expects($this->once())->method('putContent')->with($pdfContent);
+
+		$mockUserFolder = $this->createMock(Folder::class);
+		$mockUserFolder->method('nodeExists')->willReturn(true);
+		$mockUserFolder->method('get')->willReturn($storedFile);
+		$mockUserFolder->expects($this->never())->method('newFile');
+
+		$this->rootFolder
+			->method('getUserFolder')
+			->willReturn($mockUserFolder);
+
+		$result = $this->service->retrieveBesluitenlijst($source, 'verg-1', '2026-06-01', 'admin');
+
+		$this->assertTrue($result['success']);
+		$this->assertSame('/RIS-besluiten/2026/2026-06-01/besluitenlijst.pdf', $result['filePath']);
+
+	}//end testRetrieveBesluitenlijstOverwritesAStoredFile()
+
+	/**
+	 * A poll that finds no besluit yet keeps the sync record as it is and asks again next run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-poll-finds-no-besluit-yet
+	 */
+	public function testPollDecisionsLeavesASyncedRecordWithoutBesluit(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-20'
+		);
+		$noDecision = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 404], 'call-log-20');
+
+		$this->callService
+			->expects($this->exactly(2))
+			->method('call')
+			->with(
+				$source,
+				'/api/v1/organisations/org-123/vergaderingen/verg-020/besluiten',
+				'GET'
+			)
+			->willReturn($noDecision);
+
+		$record = ['caseId' => 'zaak-020', 'risMeetingId' => 'verg-020', 'status' => 'synced'];
+		$syncItems = [$record];
+
+		$this->assertSame([], $this->service->pollDecisions($source, $syncItems));
+		$this->assertSame([$record], $syncItems);
+		$this->assertSame([], $this->service->pollDecisions($source, $syncItems));
+
+	}//end testPollDecisionsLeavesASyncedRecordWithoutBesluit()
+
+	/**
+	 * A 503 from the RIS during a poll is logged through CallService and the poll goes on next run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-ris-api-unavailable-during-poll
+	 */
+	public function testPollDecisionsSurvivesAnUnavailableRis(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-21'
+		);
+		$unavailable = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 503, 'response' => ['statusCode' => 503, 'body' => 'Service Unavailable']],
+			'call-log-21'
+		);
+		$decided = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['besluitStatus' => 'aangenomen'])]],
+			'call-log-22'
+		);
+
+		// CallService persists the CallLog of every call, the failed one included.
+		$this->callService
+			->expects($this->exactly(2))
+			->method('call')
+			->willReturnOnConsecutiveCalls($unavailable, $decided);
+
+		$syncItems = [['caseId' => 'zaak-021', 'risMeetingId' => 'verg-021']];
+
+		$this->assertSame([], $this->service->pollDecisions($source, $syncItems));
+		$retried = $this->service->pollDecisions($source, $syncItems);
+		$this->assertSame('Besluit: aangenomen', $retried[0]['zaakStatus']);
+
+	}//end testPollDecisionsSurvivesAnUnavailableRis()
+
+	/**
+	 * A retrieved aangenomen besluit carries the Procest zaak status and the besluitdatum.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-retrieve-aangenomen-besluit
+	 */
+	public function testRetrievedAangenomenBesluitCarriesStatusAndBesluitdatum(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-30'
+		);
+		$decided = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['besluitStatus' => 'aangenomen', 'besluitDatum' => '2026-06-01'])]],
+			'call-log-30'
+		);
+		$this->callService->method('call')->willReturn($decided);
+
+		$result = $this->service->pollDecisions($source, [['caseId' => 'zaak-030', 'risMeetingId' => 'verg-030']]);
+
+		$this->assertCount(1, $result);
+		$this->assertSame('zaak-030', $result[0]['caseId']);
+		$this->assertSame('Besluit: aangenomen', $result[0]['zaakStatus']);
+		$this->assertSame('2026-06-01', $result[0]['besluitdatum']);
+
+	}//end testRetrievedAangenomenBesluitCarriesStatusAndBesluitdatum()
+
+	/**
+	 * A verworpen and an aangehouden besluit each map to their own Procest zaak status.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-retrieve-aangehouden-besluit
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-retrieve-verworpen-besluit
+	 */
+	public function testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-31'
+		);
+		$verworpen = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['besluitStatus' => 'verworpen'])]],
+			'call-log-31'
+		);
+		$aangehouden = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['status' => 'aangehouden'])]],
+			'call-log-32'
+		);
+		$this->callService->method('call')->willReturnOnConsecutiveCalls($verworpen, $aangehouden);
+
+		$result = $this->service->pollDecisions(
+			$source,
+			[
+				['caseId' => 'zaak-031', 'risMeetingId' => 'verg-031'],
+				['caseId' => 'zaak-032', 'risMeetingId' => 'verg-032'],
+			]
+		);
+
+		$this->assertSame('Besluit: verworpen', $result[0]['zaakStatus']);
+		$this->assertSame('Besluit: aangehouden', $result[1]['zaakStatus']);
+
+	}//end testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus()
+
+	/**
+	 * A 413 on the proposal upload says the document is too large and gives no vergaderstuk id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-collegevoorstel-push-to-ibabs-req-ris-002
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-handle-payload-too-large-on-upload
+	 */
+	public function testPushProposalPayloadTooLargeAsksForCompression(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-33'
+		);
+		$tooLarge = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 413], 'call-log-33');
+		$this->callService->method('call')->willReturn($tooLarge);
+
+		$result = $this->service->pushProposal($source, ['onderwerp' => 'Groot voorstel']);
+
+		$this->assertFalse($result['success']);
+		$this->assertNull($result['vergaderstukId']);
+		$this->assertStringContainsString('compressing', $result['message']);
+
+	}//end testPushProposalPayloadTooLargeAsksForCompression()
+
+	/**
+	 * A 401 on the proposal upload names the key as invalid and gives no vergaderstuk id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-handle-expired-or-revoked-api-key
+	 */
+	public function testPushProposalWithAnExpiredKeyAnswersInvalidKey(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-34'
+		);
+		$unauthorised = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 401], 'call-log-34');
+		$this->callService->method('call')->willReturn($unauthorised);
+
+		$result = $this->service->pushProposal($source, ['onderwerp' => 'Voorstel met verlopen sleutel']);
+
+		$this->assertFalse($result['success']);
+		$this->assertNull($result['vergaderstukId']);
+		$this->assertSame('Invalid API key', $result['message']);
+
+	}//end testPushProposalWithAnExpiredKeyAnswersInvalidKey()
 
 }//end class

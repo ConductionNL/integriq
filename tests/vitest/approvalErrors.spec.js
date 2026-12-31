@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/specs/approval-workflow/spec.md
  */
+
 import { describe, expect, it } from 'vitest'
 import { failureSuffix, supersededBy } from '@/views/Approvals/approvalErrors.js'
 

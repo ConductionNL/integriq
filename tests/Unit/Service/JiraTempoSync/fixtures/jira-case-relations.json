@@ -1,0 +1,175 @@
+{
+ "issues": [
+  {
+   "id": "104",
+   "key": "ABC-4",
+   "fields": {
+    "summary": "ABC-4",
+    "issuelinks": [
+     {
+      "id": "9001",
+      "type": {
+       "name": "Blocks"
+      },
+      "inwardIssue": {
+       "id": "102"
+      }
+     },
+     {
+      "id": "9002",
+      "type": {
+       "name": "Relates"
+      },
+      "outwardIssue": {
+       "id": "103"
+      }
+     },
+     {
+      "id": "9005",
+      "type": {
+       "name": "Relates"
+      },
+      "outwardIssue": {
+       "id": "777"
+      }
+     }
+    ],
+    "parent": {
+     "id": "101"
+    }
+   }
+  },
+  {
+   "id": "102",
+   "key": "ABC-2",
+   "fields": {
+    "summary": "ABC-2",
+    "issuelinks": [
+     {
+      "id": "9001",
+      "type": {
+       "name": "Blocks"
+      },
+      "outwardIssue": {
+       "id": "104"
+      }
+     },
+     {
+      "id": "9003",
+      "type": {
+       "name": "Duplicate"
+      },
+      "inwardIssue": {
+       "id": "103"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "103",
+   "key": "ABC-3",
+   "fields": {
+    "summary": "ABC-3",
+    "issuelinks": [
+     {
+      "id": "9002",
+      "type": {
+       "name": "Relates"
+      },
+      "inwardIssue": {
+       "id": "104"
+      }
+     },
+     {
+      "id": "9003",
+      "type": {
+       "name": "Duplicate"
+      },
+      "outwardIssue": {
+       "id": "102"
+      }
+     },
+     {
+      "id": "9004",
+      "type": {
+       "name": "Blocks"
+      },
+      "outwardIssue": {
+       "id": "101"
+      }
+     }
+    ],
+    "parent": {
+     "id": "999"
+    }
+   }
+  },
+  {
+   "id": "101",
+   "key": "ABC-1",
+   "fields": {
+    "summary": "ABC-1",
+    "issuelinks": [
+     {
+      "id": "9004",
+      "type": {
+       "name": "Blocks"
+      },
+      "inwardIssue": {
+       "id": "103"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "105",
+   "key": "ABC-5",
+   "fields": {
+    "summary": "ABC-5",
+    "issuelinks": [],
+    "parent": {
+     "id": "104"
+    }
+   }
+  }
+ ],
+ "order": [
+  "e02f017f-c0bb-5007-8d14-fa1a2386b90a",
+  "070fc7a7-1533-5c88-8e6d-cb7c9238aca7",
+  "fcb6e51c-dee6-5373-bf45-d1e22fbd314f",
+  "1eaa5b05-2a4e-5680-bfe3-33c50de75ee8",
+  "abe23a97-9a6e-572b-b735-582a58308cfd"
+ ],
+ "relations": {
+  "e02f017f-c0bb-5007-8d14-fa1a2386b90a": {
+   "associatedCases": [
+    "070fc7a7-1533-5c88-8e6d-cb7c9238aca7"
+   ]
+  },
+  "070fc7a7-1533-5c88-8e6d-cb7c9238aca7": {
+   "associatedCases": [
+    "1eaa5b05-2a4e-5680-bfe3-33c50de75ee8",
+    "e02f017f-c0bb-5007-8d14-fa1a2386b90a"
+   ]
+  },
+  "fcb6e51c-dee6-5373-bf45-d1e22fbd314f": {
+   "blockingCases": [
+    "070fc7a7-1533-5c88-8e6d-cb7c9238aca7"
+   ]
+  },
+  "1eaa5b05-2a4e-5680-bfe3-33c50de75ee8": {
+   "parentCase": "fcb6e51c-dee6-5373-bf45-d1e22fbd314f",
+   "blockingCases": [
+    "e02f017f-c0bb-5007-8d14-fa1a2386b90a"
+   ],
+   "associatedCases": [
+    "070fc7a7-1533-5c88-8e6d-cb7c9238aca7"
+   ]
+  },
+  "abe23a97-9a6e-572b-b735-582a58308cfd": {
+   "parentCase": "1eaa5b05-2a4e-5680-bfe3-33c50de75ee8"
+  }
+ }
+}

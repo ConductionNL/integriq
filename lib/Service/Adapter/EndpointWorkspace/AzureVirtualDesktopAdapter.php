@@ -143,13 +143,7 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
 	 */
-	public function listSessions(
-		string $subscriptionId,
-		string $resourceGroup,
-		string $hostPool,
-		string $sessionHost,
-		array $filters = [],
-	): array {
+	public function listSessions(string $subscriptionId, string $resourceGroup, string $hostPool, string $sessionHost, array $filters = []): array {
 		return $this->listHostSessions(
 			host: new SessionHostRef(
 				subscriptionId: $subscriptionId,
@@ -268,9 +262,8 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 		$displayName = null;
 		if (is_string($upn) === true) {
 			$localPart = strstr($upn, '@', true);
-			if ($localPart === false) {
-				$displayName = $upn;
-			} else {
+			$displayName = $upn;
+			if ($localPart !== false) {
 				$displayName = $localPart;
 			}
 		}

@@ -100,12 +100,7 @@ final class PassworkSession {
 			return $response;
 		}
 
-		$fresh = $this->renew(
-			credentialId: $credentialId,
-			baseUrl: $baseUrl,
-			masterKeyHash: $masterKeyHash,
-			expiredAccessToken: $pair['accessToken']
-		);
+		$fresh = $this->renew(credentialId: $credentialId, baseUrl: $baseUrl, masterKeyHash: $masterKeyHash, expiredAccessToken: $pair['accessToken']);
 
 		return $send($fresh['accessToken']);
 	}//end call()
@@ -123,23 +118,41 @@ final class PassworkSession {
 	 * @throws PassworkSessionException When the refresh fails or the write is refused.
 	 */
 	private function renew(string $credentialId, string $baseUrl, string $masterKeyHash, string $expiredAccessToken): array {
-		$path = LockPath::of(prefix: self::LOCK_PREFIX, id: $credentialId);
+		$path = (new LockPath())->forId(prefix: self::LOCK_PREFIX, id: $credentialId);
 		$this->lockingProvider?->acquireLock($path, ILockingProvider::LOCK_EXCLUSIVE);
 		try {
-			// Re-read inside the lock: a call that held it before us may have refreshed already.
-			$current = $this->store->read(credentialId: $credentialId);
-			if ($current['accessToken'] !== $expiredAccessToken) {
-				return $current;
-			}
-
-			$fresh = $this->refresh(baseUrl: $baseUrl, masterKeyHash: $masterKeyHash, pair: $current);
-			$this->store->write(credentialId: $credentialId, pair: $fresh);
-
-			return $fresh;
+			return $this->renewHeld(credentialId: $credentialId, baseUrl: $baseUrl, masterKeyHash: $masterKeyHash, expiredAccessToken: $expiredAccessToken);
 		} finally {
 			$this->lockingProvider?->releaseLock($path, ILockingProvider::LOCK_EXCLUSIVE);
 		}
 	}//end renew()
+
+	/**
+	 * Renew the pair while the per-credential lock is held.
+	 *
+	 * Re-reads inside the lock: a call that held it before this one may have
+	 * refreshed already, and then that pair is the answer.
+	 *
+	 * @param string $credentialId       The credential id.
+	 * @param string $baseUrl            The Passwork base URL.
+	 * @param string $masterKeyHash      The master key hash.
+	 * @param string $expiredAccessToken The access token Passwork called expired.
+	 *
+	 * @return array{accessToken: string, refreshToken: string} The pair to repeat the call with.
+	 *
+	 * @throws PassworkSessionException When the refresh fails or the write is refused.
+	 */
+	private function renewHeld(string $credentialId, string $baseUrl, string $masterKeyHash, string $expiredAccessToken): array {
+		$current = $this->store->read(credentialId: $credentialId);
+		if ($current['accessToken'] !== $expiredAccessToken) {
+			return $current;
+		}
+
+		$fresh = $this->refresh(baseUrl: $baseUrl, masterKeyHash: $masterKeyHash, pair: $current);
+		$this->store->write(credentialId: $credentialId, pair: $fresh);
+
+		return $fresh;
+	}//end renewHeld()
 
 	/**
 	 * Ask Passwork for a new pair.
@@ -151,6 +164,8 @@ final class PassworkSession {
 	 * @return array{accessToken: string, refreshToken: string} The new pair.
 	 *
 	 * @throws PassworkSessionException When Passwork refuses or answers without a pair.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) BrokerPassworkCredentialStore::decode() is the one shared, pure parser of the stored token pair.
 	 */
 	private function refresh(string $baseUrl, string $masterKeyHash, array $pair): array {
 		try {

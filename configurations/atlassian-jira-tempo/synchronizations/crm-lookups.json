@@ -1,0 +1,30 @@
+{
+    "conditions": [],
+    "description": "The epics and sales channels of the lead and ticket projects, summary and type only, read in full every run: their titles become lead sources and labels. An organisation overlay sets the projects and types.",
+    "name": "CRM lookups",
+    "slug": "crm-lookups",
+    "sourceConfig": {
+        "endpoint": "/rest/api/3/search/jql",
+        "headers": [],
+        "idPosition": "id",
+        "lastPagePath": "isLast",
+        "maxPages": 100,
+        "method": "GET",
+        "pageTokenParam": "nextPageToken",
+        "pageTokenPath": "nextPageToken",
+        "paginationMode": "bodyToken",
+        "query": {
+            "fields": "summary,issuetype",
+            "jql": "issuetype = Epic ORDER BY key ASC",
+            "maxResults": 100
+        },
+        "resultsPosition": "issues"
+    },
+    "sourceId": "jira-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "pipelinq/lead",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

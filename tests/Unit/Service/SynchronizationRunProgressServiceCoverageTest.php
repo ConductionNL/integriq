@@ -24,6 +24,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\SynchronizationRunProgressService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,10 +36,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Covers the throttle, the no-op paths and the failure counter.
  *
- * @covers \OCA\Integriq\Service\SynchronizationRunProgressService
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-mid-run-progress-is-observable-without-slowing-the-run-req-022
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationRunProgressService::class)]
 final class SynchronizationRunProgressServiceCoverageTest extends TestCase {
 
 	private const RUN_UUID = '7f1c1d2e-0000-4000-8000-000000000001';
@@ -207,6 +208,43 @@ final class SynchronizationRunProgressServiceCoverageTest extends TestCase {
 
 		$this->assertSame(2, $service->writeCount());
 	}//end testTheTickWriteUsesTheCheapSavePathOnTheRunUuid()
+
+	/**
+	 * A run opens one record running with zeroed counters, and the final write
+	 * closes that same record with the terminal status, finishedAt and the final
+	 * counters, even straight after a write the throttle would have held back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-run-opens-a-progress-record-and-closes-it-with-a-terminal-status
+	 */
+	public function testARunOpensARunningRecordAndClosesTheSameOneUnthrottled(): void {
+		$this->recordSaves();
+		$service = $this->makeService();
+		$service->start(synchronizationId: 'sync-1');
+
+		$this->assertCount(1, $this->saved);
+		$opened = $this->saved[0];
+		$this->assertNull($opened['uuid'], 'the opening write creates the record');
+		$this->assertSame('running', $opened['object']['status']);
+		$this->assertNotEmpty($opened['object']['startedAt']);
+		foreach (['found', 'processed', 'created', 'updated', 'deleted', 'invalid'] as $counter) {
+			$this->assertSame(0, $opened['object'][$counter], $counter);
+		}
+
+		// Inside the throttle window: a tick is held back, the finish is not.
+		$service->tick(counters: ['processed' => 4]);
+		$service->finish(status: 'success', counters: ['found' => 5, 'created' => 4, 'invalid' => 1]);
+
+		$this->assertCount(2, $this->saved);
+		$closed = $this->saved[1];
+		$this->assertSame(self::RUN_UUID, $closed['uuid'], 'the final write updates the opened record');
+		$this->assertSame('success', $closed['object']['status']);
+		$this->assertNotEmpty($closed['object']['finishedAt']);
+		$this->assertSame($opened['object']['startedAt'], $closed['object']['startedAt']);
+		$this->assertSame([5, 4, 4, 1], [$closed['object']['found'], $closed['object']['processed'], $closed['object']['created'], $closed['object']['invalid']]);
+
+	}//end testARunOpensARunningRecordAndClosesTheSameOneUnthrottled()
 
 	/**
 	 * Finish after finish is a no-op: the run is closed once.

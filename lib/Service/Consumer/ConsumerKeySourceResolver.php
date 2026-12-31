@@ -27,15 +27,16 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Consumer;
 
+use InvalidArgumentException;
 use Jose\Component\Core\JWK;
-use Jose\Component\Core\Util\RSAKey;
 use OCA\Integriq\Exception\AuthenticationException;
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\Jwks\JwksLookup;
 use OCA\Integriq\Service\Jwks\JwksResolver;
 use OCA\Integriq\Service\Jwks\JwksResolverProfile;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use phpseclib3\Crypt\RSA;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -112,14 +113,14 @@ class ConsumerKeySourceResolver {
 	 * Constructor.
 	 *
 	 * @param ICacheFactory   $cacheFactory The cache factory.
-	 * @param CallService     $callService  The outbound call machinery.
+	 * @param CallServiceInterface     $callService  The outbound call machinery.
 	 * @param LoggerInterface $logger       The logger.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
 	public function __construct(
 		ICacheFactory $cacheFactory,
-		CallService $callService,
+		CallServiceInterface $callService,
 		LoggerInterface $logger,
 	) {
 		$this->cache = $cacheFactory->createDistributed(self::CACHE_NAMESPACE);
@@ -513,11 +514,32 @@ class ConsumerKeySourceResolver {
 		}
 
 		try {
-			return RSAKey::createFromJWK(jwk: $key->toPublic())->toPEM();
+			return self::rsaPem(key: $key->toPublic());
 		} catch (Throwable $exception) {
 			throw self::refused(reason: 'The published key could not be read');
 		}
 	}//end publicPem()
+
+	/**
+	 * The PKCS8 PEM of a public RSA JWK.
+	 *
+	 * An empty modulus or exponent is refused here, because not every phpseclib
+	 * release refuses it while loading.
+	 *
+	 * @param JWK $key The public RSA key.
+	 *
+	 * @return string The PEM.
+	 *
+	 * @throws InvalidArgumentException When the modulus or exponent is empty.
+	 */
+	private static function rsaPem(JWK $key): string {
+		$values = $key->all();
+		if (self::nonEmptyString(value: ($values['n'] ?? null)) === null || self::nonEmptyString(value: ($values['e'] ?? null)) === null) {
+			throw new InvalidArgumentException('The key has no modulus or exponent');
+		}
+
+		return RSA::loadFormat(type: 'JWK', key: json_encode(value: $key, flags: JSON_THROW_ON_ERROR))->toString(type: 'PKCS8');
+	}//end rsaPem()
 
 	/**
 	 * A refusal in the shape every inbound check answers.

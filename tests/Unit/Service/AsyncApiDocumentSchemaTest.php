@@ -77,6 +77,8 @@ class AsyncApiDocumentSchemaTest extends TestCase {
 	 * A product with two channels, several event types each, is a valid AsyncAPI 3.0.0 document.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-developer-reads-the-channels-of-a-public-product
 	 */
 	public function testAProductWithChannelsIsAValidAsyncApiDocument(): void {
 		$document = self::document(
@@ -93,6 +95,12 @@ class AsyncApiDocumentSchemaTest extends TestCase {
 
 		$this->assertSame([], self::errorsOf($document));
 		$this->assertCount(2, $document['channels']);
+		$this->assertSame(
+			'#/components/messages/nl.woo.publication.created',
+			$document['channels']['publications']['messages']['nl.woo.publication.created']['$ref'],
+			'channel publications lists message nl.woo.publication.created'
+		);
+		$this->assertArrayHasKey('nl.woo.publication.created', $document['components']['messages']);
 	}//end testAProductWithChannelsIsAValidAsyncApiDocument()
 
 	/**

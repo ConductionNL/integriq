@@ -92,6 +92,35 @@ describe('EndpointFormFields response cache', () => {
 		expect(wrapper.vm.cacheVaryText).toBe('Accept-Language')
 	})
 
+	it('writes the two cache switches through their own controls', async () => {
+		const { wrapper, updateField } = await mountWith({
+			cache: { enabled: true, ttlSeconds: 30 },
+		})
+		const switches = wrapper.findAllComponents({
+			name: 'NcCheckboxRadioSwitch',
+		})
+		const shared = switches.find((candidate) =>
+			candidate.text().includes('Same answer for every consumer'),
+		)
+		const maxAge = switches.find((candidate) =>
+			candidate.text().includes('max-age'),
+		)
+
+		shared.vm.$emit('update:modelValue', true)
+		maxAge.vm.$emit('update:modelValue', true)
+
+		expect(updateField).toHaveBeenCalledWith('cache', {
+			enabled: true,
+			ttlSeconds: 30,
+			sharedAcrossConsumers: true,
+		})
+		expect(updateField).toHaveBeenCalledWith('cache', {
+			enabled: true,
+			ttlSeconds: 30,
+			ignoreUpstreamMaxAge: true,
+		})
+	})
+
 	it('writes a whole lifetime within bounds and ignores a bad one', async () => {
 		const { wrapper, updateField } = await mountWith({
 			cache: { enabled: true },

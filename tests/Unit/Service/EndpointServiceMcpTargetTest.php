@@ -25,6 +25,7 @@ use OCA\Integriq\Rule\AvgBsnPolicyRule;
 use OCA\Integriq\Rule\CompositeFanoutRule;
 use OCA\Integriq\Rule\ReferenceNumberRule;
 use OCA\Integriq\Service\ApprovalService;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\ConsumerScopeService;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
@@ -97,10 +98,10 @@ class EndpointServiceMcpTargetTest extends TestCase {
 			}
 		);
 		$this->callService->method('relay')->willReturnCallback(
-			function ($source, string $endpoint, string $method, array $config, $sink, callable $onHeaders) {
-				$this->calls[] = ['relay', $endpoint, $method];
-				$onHeaders(new PsrResponse(200, ['Content-Type' => 'application/json', 'Mcp-Session-Id' => 'sess-9']));
-				$sink->write('{"jsonrpc":"2.0","id":1,"result":{}}');
+			function ($source, CallRequest $request) {
+				$this->calls[] = ['relay', $request->endpoint, $request->method];
+				($request->onHeaders)(new PsrResponse(200, ['Content-Type' => 'application/json', 'Mcp-Session-Id' => 'sess-9']));
+				$request->sink->write('{"jsonrpc":"2.0","id":1,"result":{}}');
 				return ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 200], 'call-2');
 			}
 		);
@@ -136,7 +137,7 @@ class EndpointServiceMcpTargetTest extends TestCase {
 	 */
 	public function testAnMcpEndpointReachesItsUpstreamPath(): void {
 		$response = $this->dispatch(targetType: 'mcp', ruleResult: [], endpointExtra: ['endpoint' => 'tools/documents', 'upstreamPath' => 'mcp']);
-		$response->callback($this->createMock(originalClassName: IOutput::class));
+		$response->callback($this->createMock(IOutput::class));
 
 		$this->assertSame(expected: [['relay', 'mcp', 'POST']], actual: $this->calls);
 	}//end testAnMcpEndpointReachesItsUpstreamPath()
@@ -145,6 +146,8 @@ class EndpointServiceMcpTargetTest extends TestCase {
 	 * An api endpoint still takes the buffered path.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-endpoint-enforcement-is-unchanged
 	 */
 	public function testAnApiEndpointIsUnchanged(): void {
 		$response = $this->dispatch(targetType: 'api', ruleResult: []);
@@ -193,7 +196,7 @@ class EndpointServiceMcpTargetTest extends TestCase {
 
 		$method = new ReflectionMethod(EndpointService::class, 'dispatchAfterBeforeRules');
 
-		return $method->invoke($this->service(), $endpoint, $request, 'mcp', $flowToken, $ruleResult, false, null, false, []);
+		return $method->invoke($this->service(), $endpoint, $request, 'mcp', $flowToken, new \OCA\Integriq\Service\Endpoint\RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false));
 	}//end dispatch()
 
 	private function service(): EndpointService {
@@ -228,7 +231,7 @@ class EndpointServiceMcpTargetTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->createMock(ConsumerScopeService::class),
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(FileService::class),

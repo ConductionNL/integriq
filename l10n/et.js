@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Perioodi kuupäevaväli",
+        "None: the widget does not follow the period": "Puudub: vidin ei järgi perioodi",
+        "Report a bug": "Teata veast",
+        "View": "Vaata",
+        "The administrator has not set a start date field.": "Administraator ei ole määranud alguskuupäeva välja.",
+        "Starts {weekday}": "Alustab {weekday}",
+        "Selection": "Valik",
+        "People by filter": "Inimesed filtri järgi",
+        "New colleagues": "Uued kolleegid",
+        "Started in the last (days, 1–90)": "Alustanud viimase (päeva, 1–90) jooksul",
+        "Starts within (days, 0–30)": "Alustab järgmise (päeva, 0–30) jooksul",
+        "Must be between {min} and {max}": "Peab olema vahemikus {min} kuni {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "sünkroonimised",
         "A signing secret is configured (hidden).": "Allkirjastamise saladus on seadistatud (peidetud).",
         "Copied to clipboard": "Kopeeritud lõikelauale",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Saada %n päring uuesti","Saada %n päringut uuesti"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} tegevus saabus ilma imow-id ja tegevuse id-ta ning seda ei saa vastendada.","{count} tegevust saabus ilma imow-id ja tegevuse id-ta ning neid ei saa vastendada."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenboxi kiri on oodanud Logiuse tulemust üle 24 tunni. Selle olek jääb saadetuks; kontrolli ebMS-adapterit ja Leveranciersportaali.","%n Berichtenboxi kirja on oodanud Logiuse tulemust üle 24 tunni. Nende olek jääb saadetuks; kontrolli ebMS-adapterit ja Leveranciersportaali."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["Selles grupis on {count} konto.","Selles grupis on {count} kontot."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["Selles grupis on {count} konto.","Selles grupis on {count} kontot."],
+        "New": "Uus",
+        "Unchanged": "Muutmata",
+        "Created as a disabled draft. Publish it to use it.": "Loodud keelatud mustandina. Kasutamiseks avaldage see.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Uus mustandversioon {version}. Avaldatud versioon töötab edasi, kuni avaldate mustandi.",
+        "Updates draft version {version}.": "Uuendab mustandversiooni {version}.",
+        "Details updated. The version stays the same.": "Andmed uuendatud. Versioon jääb samaks."
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -29,6 +29,7 @@ use OCA\OpenRegister\Service\Integration\IntegrationProvider;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -36,9 +37,8 @@ use Psr\Log\NullLogger;
 /**
  * Tests for CatalogRegistryService::collect() / resolveStatus() /
  * findSeedSourcePayload().
- *
- * @covers \OCA\Integriq\Service\CatalogRegistryService
  */
+#[CoversClass(\OCA\Integriq\Service\CatalogRegistryService::class)]
 class CatalogRegistryServiceTest extends TestCase {
 	/**
 	 * @var IntegrationRegistry
@@ -116,6 +116,8 @@ class CatalogRegistryServiceTest extends TestCase {
 	 * register.d seed fragment carrying a source object (REQ-003).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/psp-source-template/spec.md#scenario-the-template-appears-in-the-catalogs-assembled-entries
 	 */
 	public function testCollectAssemblesFromAllThreeSources(): void {
 		$this->registry->withProviders(
@@ -149,6 +151,8 @@ class CatalogRegistryServiceTest extends TestCase {
 		// ideal-ouderbijdrage-source: dormant/mock payment source template —
 		// @spec openspec/specs/psp-source-template/spec.md#requirement-a-seeded-mock-mode-ideal-payment-source-template-is-discoverable-in-the-catalog-req-001
 		$this->assertContains('source-template:ideal-ouderbijdrage', $slugs);
+		// The payment type's label is its category.
+		$this->assertSame('Payments / open banking', $entries[array_search('source-template:ideal-ouderbijdrage', $slugs, true)]['category']);
 		// slo-kerndoelen-import: dormant SLO curriculum source template:
 		// @spec openspec/specs/slo-curriculum-import/spec.md#requirement-a-dormant-slo-source-template-carries-the-set-profiles-and-the-attribution-req-001
 		$this->assertContains('source-template:slo-curriculum', $slugs);
@@ -283,6 +287,8 @@ class CatalogRegistryServiceTest extends TestCase {
 	 * The three service desk templates show under Service management.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-desk-connectors/spec.md#scenario-an-administrator-links-topdesk-for-stackiq
 	 */
 	public function testServiceDeskTemplatesAreServiceManagement(): void {
 		$bySlug = array_column($this->makeService()->collect(), null, 'slug');
@@ -593,6 +599,7 @@ class CatalogRegistryServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-platform-bookkeeping-catalogue-items/specs/connector-catalog/spec.md#requirement-bookkeeping-connectors-are-catalogue-templates-in-bookkeeping-categories-req-cat-bk-001
+	 * @spec openspec/specs/connector-catalog/spec.md#scenario-a-new-bookkeeping-template-has-no-bookkeeping-category
 	 */
 	public function testEveryBookkeepingTemplateHasABookkeepingCategory(): void {
 		$this->assertSame(['Bank', 'Payments', 'E-invoicing', 'Tax filing', 'Commerce', 'Payroll'], CatalogRegistryService::BOOKKEEPING_CATEGORIES);

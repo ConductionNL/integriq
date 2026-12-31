@@ -18,7 +18,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 /**
  * Stores and delivers SBR filings and sweeps their statuses.
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md
  */
 interface SbrFilingServiceInterface {
 	/**
@@ -47,7 +47,7 @@ interface SbrFilingServiceInterface {
 	 *
 	 * @return ObjectEntity|null The filing, or null when the request lacks a required field.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
 	 */
 	public function handleRequested(array $eventData): ?ObjectEntity;
 
@@ -56,7 +56,7 @@ interface SbrFilingServiceInterface {
 	 *
 	 * @return array{retried:int,polled:int,changed:int} What the sweep did.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
 	 */
 	public function sweep(): array;
 }//end interface

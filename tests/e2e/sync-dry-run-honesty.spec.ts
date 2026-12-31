@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * on a page (the manifest wires no Run now / Test row action to a
  * synchronizations index), so only the dialog half is driven here.
  */
+
 import type { Page } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 
@@ -66,12 +67,11 @@ test.describe('Synchronization dialog: the dry run is honest', () => {
 		await page.goto(`${root}/flows/${flowId}`, { waitUntil: 'domcontentloaded' })
 		const node = page.getByText('Run the sync', { exact: true }).first()
 		await expect(node).toBeVisible({ timeout: 30_000 })
-		const sidebar = page.locator('aside.cn-flow-sidebar')
-		if (await sidebar.isVisible()) {
-			await sidebar.getByRole('button', { name: 'Close' }).first().click()
-			await expect(sidebar).toBeHidden()
-		}
-		await node.dblclick()
+		// The flow page is the board look on the full canvas: a click selects
+		// the step into the side panel, whose Edit step opens the step's own
+		// dialog (here the Synchronization dialog).
+		await node.click()
+		await page.getByTestId('flow-board-edit-step').click()
 	}
 
 	test.beforeAll(async ({ browser, baseURL }) => {

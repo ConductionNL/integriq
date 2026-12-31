@@ -44,6 +44,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Repair;
 
 use OCA\Integriq\Service\Job\MovedJobClasses;
+use OCA\Integriq\Service\SystemWrite;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use Psr\Container\ContainerInterface;
@@ -77,6 +78,8 @@ class MigrateMovedJobClasses extends MigrateStoredJobClasses {
 	 * @param ContainerInterface $container The container used to resolve the OR object service
 	 * @param LoggerInterface $logger Logger for values that fail to migrate
 	 * @param IDBConnection $connection The connection holding `oc_jobs`
+	 * @param SystemWrite $systemWrite The declared-system-write runner, built by the container
+	 *                                 so it reaches OpenRegister's scope contract.
 	 *
 	 * @return void
 	 */
@@ -84,8 +87,9 @@ class MigrateMovedJobClasses extends MigrateStoredJobClasses {
 		ContainerInterface $container,
 		private LoggerInterface $logger,
 		private IDBConnection $connection,
+		SystemWrite $systemWrite = new SystemWrite(),
 	) {
-		parent::__construct(container: $container, logger: $logger);
+		parent::__construct(container: $container, logger: $logger, systemWrite: $systemWrite);
 	}//end __construct()
 
 	/**
@@ -155,11 +159,23 @@ class MigrateMovedJobClasses extends MigrateStoredJobClasses {
 
 			return $query->executeStatement();
 		} catch (Throwable $e) {
-			$this->logger->error(
-				'Integriq: could not rewrite queued background jobs of a moved class',
-				['class' => $oldName, 'exception' => $e->getMessage()]
-			);
+			$this->logRewriteFailure(oldName: $oldName, reason: $e->getMessage());
 			return 0;
 		}
 	}//end moveQueuedJobs()
+
+	/**
+	 * Log a failed rewrite of the queued jobs of a moved class.
+	 *
+	 * @param string $oldName The class the jobs were queued under.
+	 * @param string $reason The failure message.
+	 *
+	 * @return void
+	 */
+	private function logRewriteFailure(string $oldName, string $reason): void {
+		$this->logger->error(
+			'Integriq: could not rewrite queued background jobs of a moved class',
+			['class' => $oldName, 'exception' => $reason]
+		);
+	}//end logRewriteFailure()
 }//end class

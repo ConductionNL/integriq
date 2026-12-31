@@ -238,6 +238,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	/**
 	 * Issuing the credential reports the claim: one event and one signed callback (REQ-EUDI-010).
 	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-claimed-offer-is-reported-to-its-consumer
+	 *
 	 * @return void
 	 */
 	public function testIssuanceReportsTheClaimToTheConsumer(): void {
@@ -351,6 +353,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * A fresh offer resolves exactly once — the second fetch is unresolvable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-fresh-offer-resolves-exactly-once
 	 */
 	public function testOfferResolvesExactlyOnce(): void {
 		$service = $this->makeService();
@@ -372,6 +376,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * An expired (never-fetched) offer is unresolvable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-an-expired-offer-is-unresolvable-even-if-never-fetched
 	 */
 	public function testExpiredOfferIsUnresolvableEvenIfNeverFetched(): void {
 		$service = $this->makeService();
@@ -390,6 +396,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * A valid pre-authorized_code exchanges for exactly one access token; a
 	 * second exchange of the same code is rejected as invalid_grant (atomic
 	 * consume-on-read replay rejection, REQ-EUDI-006).
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-valid-pre-authorized-code-exchanges-for-exactly-one-access-token
 	 *
 	 * @return void
 	 */
@@ -465,13 +473,13 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * @return string The compact-serialized proof JWT.
 	 */
 	private function buildProofJwt(string $cNonce): string {
-		$walletKey = JWKFactory::createECKey('P-256', ['alg' => 'ES256', 'use' => 'sig']);
+		$walletKey = (new JWKFactory())->ec('P-256', ['alg' => 'ES256', 'use' => 'sig']);
 		$publicJwk = $walletKey->toPublic()->jsonSerialize();
 
 		$algorithmManager = new AlgorithmManager([new ES256()]);
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode(['nonce' => $cNonce, 'iat' => time()], JSON_UNESCAPED_SLASHES))
 			->addSignature($walletKey, ['alg' => 'ES256', 'typ' => 'openid4vci-proof+jwt', 'jwk' => $publicJwk])
 			->build();
@@ -484,6 +492,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * offer creation — never re-signed (design.md D-SIGN).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-jwt-vc-json-is-returned-verbatim-never-re-signed
 	 */
 	public function testJwtVcJsonIsReturnedVerbatim(): void {
 		$service = $this->makeService();
@@ -512,6 +522,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * `dc+sd-jwt` is minted and signed with the issuer's own active key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-dc-sd-jwt-is-minted-and-signed-with-the-issuer-s-active-key
 	 */
 	public function testDcSdJwtIsMintedAndSignedWithIssuerKey(): void {
 		$service = $this->makeService();
@@ -549,6 +561,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * issues no second credential.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-replayed-proof-is-rejected
 	 */
 	public function testReplayedProofIsRejected(): void {
 		$service = $this->makeService();
@@ -577,6 +591,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 
 	/**
 	 * Revocation flips the assigned status-list bit and fires a signed callback.
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-revocation-flips-the-bit-and-delivers-a-signed-callback
 	 *
 	 * @return void
 	 */
@@ -611,6 +627,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	/**
 	 * Revoking an already-revoked offer is idempotent (no double-toggle, no error).
 	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-revoking-twice-is-idempotent
+	 *
 	 * @return void
 	 */
 	public function testRevokeIsIdempotent(): void {
@@ -633,6 +651,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 
 	/**
 	 * A consumer cannot revoke another consumer's offer (403, bit unchanged).
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-consumer-cannot-revoke-another-consumers-offer
 	 *
 	 * @return void
 	 */

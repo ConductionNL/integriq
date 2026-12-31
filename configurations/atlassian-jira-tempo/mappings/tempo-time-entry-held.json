@@ -1,0 +1,18 @@
+{
+    "cast": {
+        "changed": "bool",
+        "gone": "bool"
+    },
+    "description": "Whether Tempo still holds the worklog of one synchronization contract, by its `originId` against this page's Tempo id lookup (`held.body.results[].tempoWorklogId`). Gives the uuid of the time entry the contract targets, the status it should have and whether there is an entry to mark. A contract without a Tempo worklog id or a target changes nothing; the write that marks an entry compares semantically, so an entry already holding the status is not written. Reads `contract` and `held`.",
+    "mapping": {
+        "changed": "{% set _r = (contract.originId ?? '') ~ '' %}{% set _t = (contract.targetId ?? '') ~ '' %}{{ (_r matches '/^[0-9]+$/' and _t != '') ? 'true' : 'false' }}",
+        "entryUuid": "{{ contract.targetId ?? '' }}",
+        "gone": "{% set _r = (contract.originId ?? '') ~ '' %}{% set _held = _r != '' and (_r + 0) in ((held.body.results ?? [])|column('tempoWorklogId')) %}{{ (_r != '' and not _held) ? 'true' : 'false' }}"
+    },
+    "name": "Time entry still held in Tempo",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-time-entry-held",
+    "slug": "tempo-time-entry-held",
+    "unset": [],
+    "version": "1.1.0"
+}

@@ -6,6 +6,74 @@
   },
   "item": [
     {
+      "name": "app password for the admin",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"an app password is issued for the admin\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const pw = pm.response.json().ocs.data.apppassword;",
+              "    pm.expect(pw).to.be.a(\"string\").and.not.empty;",
+              "    pm.collectionVariables.set(\"admin_token\", pw);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "ocs",
+            "v2.php",
+            "core",
+            "getapppassword"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{admin_user}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{admin_password}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "01 empty body as admin",
       "item": [
         {
@@ -57,7 +125,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -136,7 +204,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -216,7 +284,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -295,7 +363,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -373,7 +441,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -453,7 +521,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -532,7 +600,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -611,7 +679,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -690,7 +758,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -769,7 +837,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -848,7 +916,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -927,7 +995,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1006,7 +1074,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1085,7 +1153,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1164,7 +1232,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1243,7 +1311,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1322,7 +1390,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1401,7 +1469,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1480,7 +1548,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1558,7 +1626,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1637,7 +1705,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1716,7 +1784,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1795,7 +1863,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1874,7 +1942,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -1953,7 +2021,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2032,7 +2100,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2112,7 +2180,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2191,7 +2259,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2270,7 +2338,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2349,7 +2417,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2429,7 +2497,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2508,7 +2576,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2586,7 +2654,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2665,7 +2733,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2743,7 +2811,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2823,7 +2891,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2902,7 +2970,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -2989,7 +3057,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3067,7 +3135,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3145,7 +3213,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3219,7 +3287,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3293,7 +3361,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3367,7 +3435,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3441,7 +3509,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3520,7 +3588,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3594,7 +3662,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3668,7 +3736,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3742,7 +3810,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3816,7 +3884,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3890,7 +3958,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -3970,7 +4038,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -4050,7 +4118,7 @@
                     },
                     {
                       "key": "password",
-                      "value": "{{admin_password}}",
+                      "value": "{{admin_token}}",
                       "type": "string"
                     }
                   ]
@@ -4084,6 +4152,77 @@
           ]
         }
       ]
+    },
+    {
+      "name": "revoke the app password of the admin",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/ocs/v2.php/core/apppassword?format=json",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "ocs",
+            "v2.php",
+            "core",
+            "apppassword"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{admin_user}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "admin_token",
+      "value": ""
     }
   ]
 }

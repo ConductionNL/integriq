@@ -75,9 +75,9 @@ class PaymentIntentServiceReviewTest extends TestCase {
 		parent::setUp();
 
 		$this->objectService = ObjectServiceMockBuilder::make($this);
-		$this->mollieProvider = $this->createMock(originalClassName: MolliePaymentProvider::class);
-		$this->eventService = $this->createMock(originalClassName: EventService::class);
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$this->mollieProvider = $this->createMock(MolliePaymentProvider::class);
+		$this->eventService = $this->createMock(EventService::class);
+		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 
 		$this->service = new PaymentIntentService(
@@ -86,7 +86,7 @@ class PaymentIntentServiceReviewTest extends TestCase {
 			mollieProvider: $this->mollieProvider,
 			eventService: $this->eventService,
 			l: $l,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 
 	}//end setUp()
@@ -151,6 +151,8 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * A mistyped provider stops the payment with its name, and nothing is stored (REQ-PRV-004).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-mistyped-provider-stops-a-payment-instead-of-faking-it
 	 */
 	public function testCreatePaymentRefusesAnUnknownProviderAndStoresNothing(): void {
 		$source = $this->entity(data: ['slug' => 'ideal', 'type' => 'payment', 'configuration' => ['provider' => 'Mollie']], uuid: 'src-1');
@@ -170,6 +172,8 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * A source with no provider value keeps running on the log binding (REQ-PRV-004).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-the-log-provider-creates-a-payment-without-a-network-call-or-secret
 	 */
 	public function testCreatePaymentWithoutProviderRunsTheLogBinding(): void {
 		$source = $this->entity(data: ['slug' => 'ideal', 'type' => 'payment', 'configuration' => []], uuid: 'src-1');
@@ -251,6 +255,8 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * A second refresh of an already captured payment emits nothing (REQ-PRV-002).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-second-refresh-changes-nothing
 	 */
 	public function testASecondRefreshEmitsNothing(): void {
 		$record = $this->entity(
@@ -351,6 +357,8 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * the probe gets the binding and the bare credentialRef only (REQ-PRV-003).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-refused-key-is-reported-before-going-live
 	 */
 	public function testCheckProviderPinsTheTargetAndPassesOnlyTheCredentialRef(): void {
 		$configuration = [
@@ -410,9 +418,9 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * @return void
 	 */
 	public function testCheckProviderOfABindingWithoutAProbeSaysSo(): void {
-		$buckaroo = $this->createMock(originalClassName: PaymentProviderInterface::class);
+		$buckaroo = $this->createMock(PaymentProviderInterface::class);
 		$buckaroo->method('getProviderId')->willReturn('buckaroo');
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 		$service = new PaymentIntentService(
 			objectService: $this->objectService,
@@ -420,7 +428,7 @@ class PaymentIntentServiceReviewTest extends TestCase {
 			mollieProvider: $this->mollieProvider,
 			eventService: $this->eventService,
 			l: $l,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			providers: new PaymentProviderRegistry(providers: [$buckaroo])
 		);
 

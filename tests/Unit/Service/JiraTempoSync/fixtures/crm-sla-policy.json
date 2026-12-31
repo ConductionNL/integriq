@@ -1,0 +1,19 @@
+{
+  "@self": {
+    "id": "d6ef1dd9-b120-59ef-a140-adcb82566421"
+  },
+  "name": "SLA BKISS (uit Jira)",
+  "description": "De SLA-afspraak achter de tickets van Jira-project BKISS. De termijnen staan niet in Jira: de oplostermijn hieronder is een plaatshouder. Vul de afgesproken termijnen in voordat je het beleid activeert.",
+  "appliesTo": "request",
+  "customerTier": "*",
+  "targets": [
+    {
+      "kind": "resolution",
+      "duration": "P5D",
+      "calendar": "business-hours"
+    }
+  ],
+  "status": "draft",
+  "active": false,
+  "justification": "Aangemaakt door de Jira-migratie op 2026-12-20."
+}

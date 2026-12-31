@@ -69,6 +69,30 @@ name changes on another instance. Give it a slug.
    The import goes through the same path as the import on the configuration screen. Enter the
    credentials the preview listed afterwards.
 
+## Flows travel through the screen and the API, not through occ
+
+The flows that drive a configuration's synchronizations are not written by
+`integriq:config:export` and are skipped by `integriq:config:import`; both commands say so.
+occ has no signed-in user and no organisation, and a flow is always read and written as a user
+in an organisation. Move a configuration with its flows through the configuration screen or
+the API instead:
+
+- `POST /api/configurations/{id}/export` writes the configuration with its flows. A flow
+  belongs to the configuration when it is a member of it (OpenRegister stores the
+  configuration's id on the flow as `configuration`); nothing is inferred from what its steps
+  reference. Each flow keeps its uuid, slug and configuration, and its step references to
+  sources, mappings and synchronizations are written as slugs.
+- `POST /api/configurations/import/preview` shows per flow whether it is new, changed or
+  unchanged, and which version it ends up on. `POST /api/configurations/import` then imports it.
+
+On import a flow is matched by uuid, then by app and slug, in your active organisation. A new
+flow arrives disabled, as a draft. A flow that is published and whose steps changed gets a new
+draft version next to the published one, which keeps running until you publish the draft on the
+flow's page. Nothing is published by an import.
+
+Flows alone move through OpenRegister's flow list (Import flows, and Export on selected flows)
+or its API (`GET /api/flows/export`, `POST /api/flows/import/preview`, `POST /api/flows/import`).
+
 Import accepts `--output=json` for scripts. Export exits with 0 when it wrote the
 directory, 1 when it failed and 2 when the configuration holds nothing; import exits with 0 after
 a preview or an import and 1 when `--user` is missing or names no account, the directory cannot

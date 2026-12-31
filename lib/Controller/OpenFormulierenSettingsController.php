@@ -29,14 +29,10 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
-use OCA\Integriq\Kernel\AppIdentity;
-use OCA\Integriq\Exception\DsoConnectionUnavailableException;
+use OCA\Integriq\Service\Intake\IntakeGroupsInterface;
 use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
 use OCA\Integriq\Service\WebhookSignatureServiceInterface;
-use OCA\Integriq\Service\Intake\IntakeGroupsInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
-use OCA\OpenRegister\Db\ObjectEntity;
-use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
@@ -44,18 +40,13 @@ use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Admin-only controller for the Open Formulieren connection (`open-formulieren` consumer).
  *
  * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-connections-account-is-chosen-and-checked-by-an-administrator-req-007
- *
- * @SuppressWarnings(PHPMD.CouplingBetweenObjects) the connection, its signature or group helpers, the
- * admin check, l10n, logger and the HTTP and OpenRegister types it answers with; splitting would
- * spread one admin form over several classes.
  */
-class OpenFormulierenSettingsController extends Controller {
+class OpenFormulierenSettingsController extends IntakeConnectionSettingsController {
 
 	/**
 	 * The signature schemes WebhookSignatureService verifies.
@@ -70,7 +61,7 @@ class OpenFormulierenSettingsController extends Controller {
 	 * @param IRequest                  $request      The request.
 	 * @param OpenFormulierenConnection $connection   Finds, checks and saves the consumer.
 	 * @param IGroupManager             $groupManager Tells an administrator account apart.
-	 * @param IntakeGroupsInterface              $groups       Puts the chosen account in the openformulieren-intake group.
+	 * @param IntakeGroupsInterface     $groups       Puts the chosen account in the openformulieren-intake group.
 	 * @param IL10N                     $l            Field errors and warnings.
 	 * @param LoggerInterface           $logger       Diagnostics.
 	 *
@@ -78,33 +69,26 @@ class OpenFormulierenSettingsController extends Controller {
 	 */
 	public function __construct(
 		IRequest $request,
-		private readonly OpenFormulierenConnection $connection,
-		private readonly IGroupManager $groupManager,
-		private readonly IntakeGroupsInterface $groups,
-		private readonly IL10N $l,
-		private readonly LoggerInterface $logger,
+		OpenFormulierenConnection $connection,
+		IGroupManager $groupManager,
+		IntakeGroupsInterface $groups,
+		IL10N $l,
+		LoggerInterface $logger,
 	) {
-		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
+		parent::__construct(request: $request, connection: $connection, groupManager: $groupManager, groups: $groups, l: $l, logger: $logger);
 
 	}//end __construct()
 
 	/**
-	 * Read the Open Formulieren connection. Never returns the secret.
+	 * Read the connection. Never returns the secret.
 	 *
-	 * @return JSONResponse The connection state.
+	 * @return JSONResponse The connection state, or the 409 answer when more than one consumer exists.
 	 *
-	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-connections-account-is-chosen-and-checked-by-an-administrator-req-007
-	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function getConfig(): JSONResponse {
-		try {
-			$consumer = $this->connection->findConsumer();
-		} catch (DsoConnectionUnavailableException) {
-			return $this->ambiguous();
-		}
-
-		return $this->configResponse(stored: new StoredConsumer(consumer: $consumer), configured: ($consumer !== null));
+		return $this->readConfig();
 
 	}//end getConfig()
 
@@ -134,12 +118,7 @@ class OpenFormulierenSettingsController extends Controller {
 			return $refusal;
 		}
 
-		$failure = $this->save(submitted: $submitted);
-		if ($failure !== null) {
-			return $failure;
-		}
-
-		return $this->saved(submitted: $submitted, warnings: $warnings);
+		return $this->store(submitted: $submitted, warnings: $warnings, answer: ['scheme' => $submitted->trust['scheme']]);
 
 	}//end setConfig()
 
@@ -150,8 +129,10 @@ class OpenFormulierenSettingsController extends Controller {
 	 * @param bool           $configured Whether the consumer exists.
 	 *
 	 * @return JSONResponse The connection state.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
-	private function configResponse(StoredConsumer $stored, bool $configured): JSONResponse {
+	protected function configResponse(StoredConsumer $stored, bool $configured): JSONResponse {
 		$trust = $stored->trust;
 
 		return new JSONResponse(
@@ -167,6 +148,55 @@ class OpenFormulierenSettingsController extends Controller {
 			]
 		);
 	}//end configResponse()
+
+	/**
+	 * The intake group the chosen account is put in.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+	 */
+	protected function intakeGroup(): string {
+		return IntakeGroupsInterface::OPEN_FORMULIEREN_INTAKE;
+
+	}//end intakeGroup()
+
+	/**
+	 * The `open-formulieren` consumer type, and its name and description when it is new.
+	 *
+	 * @return array{authorizationType: string, name: string, description: string, secretKey: string}
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+	 */
+	protected function consumerIdentity(): array {
+		return [
+			'authorizationType' => OpenFormulierenConnection::AUTHORIZATION_TYPE,
+			'name' => 'Open Formulieren',
+			'description' => 'Signed submissions of Open Formulieren. Every submission is stored as the account in userId.',
+			'secretKey' => 'secret',
+		];
+
+	}//end consumerIdentity()
+
+	/**
+	 * The translated texts of the Open Formulieren form.
+	 *
+	 * @param string       $key  Which text.
+	 * @param list<string> $args Its arguments.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+	 */
+	protected function text(string $key, array $args=[]): string {
+		return match ($key) {
+			'saveFailed' => $this->l->t('The Open Formulieren connection was not saved: %s', $args),
+			'ambiguous' => $this->l->t('More than one Open Formulieren connection exists. Remove all but one on the Consumers page.'),
+			'uncheckedRights' => $this->l->t('The rights of account %s could not be checked. Submissions are refused until they can be.', $args),
+			default => $this->l->t('Account %1$s lacks %2$s, which the enabled form mappings write.', $args),
+		};
+
+	}//end text()
 
 	/**
 	 * The trust and account the request submits, or the 400 answer for an unknown scheme.
@@ -209,177 +239,4 @@ class OpenFormulierenSettingsController extends Controller {
 			'toleranceSeconds' => max(1, (int)$this->request->getParam('toleranceSeconds', WebhookSignatureServiceInterface::DEFAULT_TOLERANCE_SECONDS)),
 		];
 	}//end submittedTrust()
-
-	/**
-	 * The 400 answer for a chosen account that may not be the intake account, or null.
-	 *
-	 * @param SubmittedConnection $submitted The submitted trust and account.
-	 * @param list<string>        $warnings  Collects non-blocking warnings.
-	 *
-	 * @return JSONResponse|null
-	 */
-	private function accountRefusal(SubmittedConnection $submitted, array &$warnings): ?JSONResponse {
-		if ($submitted->userId === '') {
-			return null;
-		}
-
-		return $this->accountCheck()->refusal(fieldError: $this->accountError(userId: $submitted->userId, warnings: $warnings));
-	}//end accountRefusal()
-
-	/**
-	 * Save the consumer, creating it when there is none, and release the previous account.
-	 *
-	 * @param SubmittedConnection $submitted The submitted trust and account.
-	 *
-	 * @return JSONResponse|null The 409 or 400 answer when it was not saved, or null.
-	 */
-	private function save(SubmittedConnection $submitted): ?JSONResponse {
-		try {
-			$consumer = $this->connection->findConsumer();
-		} catch (DsoConnectionUnavailableException) {
-			return $this->ambiguous();
-		}
-
-		try {
-			$this->connection->saveConsumer(data: $this->consumerData(consumer: $consumer, submitted: $submitted), uuid: $consumer?->getUuid());
-		} catch (Throwable $exception) {
-			return $this->saveFailed(exception: $exception);
-		}
-
-		$this->accountCheck()->withdrawPrevious(consumer: $consumer, userId: $submitted->userId);
-		return null;
-	}//end save()
-
-	/**
-	 * The 400 answer, logged, when the consumer could not be saved.
-	 *
-	 * @param Throwable $exception Why.
-	 *
-	 * @return JSONResponse
-	 */
-	private function saveFailed(Throwable $exception): JSONResponse {
-		$this->logger->error(
-			'[OpenFormulierenSettingsController] the Open Formulieren connection was not saved',
-			['exception' => $exception->getMessage()]
-		);
-		return new JSONResponse(
-			['errors' => [$this->l->t('The Open Formulieren connection was not saved: %s', [$exception->getMessage()])]],
-			Http::STATUS_BAD_REQUEST
-		);
-	}//end saveFailed()
-
-	/**
-	 * The answer to a saved connection: the scheme and account, with warnings.
-	 *
-	 * @param SubmittedConnection $submitted The saved trust and account.
-	 * @param list<string>        $warnings  The warnings.
-	 *
-	 * @return JSONResponse
-	 */
-	private function saved(SubmittedConnection $submitted, array $warnings): JSONResponse {
-		return new JSONResponse(
-			[
-				'scheme' => $submitted->trust['scheme'],
-				'userId' => $submitted->userId,
-				'account' => $this->accountState()->describe(userId: $submitted->userId),
-				'warnings' => $warnings,
-			]
-		);
-	}//end saved()
-
-	/**
-	 * The state of the connection's account.
-	 *
-	 * @return IntakeAccountState
-	 */
-	private function accountState(): IntakeAccountState {
-		return new IntakeAccountState(connection: $this->connection, l: $this->l);
-	}//end accountState()
-
-	/**
-	 * The checks on the connection's account.
-	 *
-	 * @return IntakeAccountCheck
-	 */
-	private function accountCheck(): IntakeAccountCheck {
-		return new IntakeAccountCheck(
-			connection: $this->connection,
-			groups: $this->groups,
-			groupManager: $this->groupManager,
-			l: $this->l,
-			intakeGroup: IntakeGroupsInterface::OPEN_FORMULIEREN_INTAKE
-		);
-	}//end accountCheck()
-
-	/**
-	 * The consumer data to save, keeping the stored secret when none was sent.
-	 *
-	 * @param ObjectEntity|null   $consumer  The existing consumer, or null.
-	 * @param SubmittedConnection $submitted The submitted trust and account.
-	 *
-	 * @return array<string, mixed> The consumer data.
-	 */
-	private function consumerData(?ObjectEntity $consumer, SubmittedConnection $submitted): array {
-		$trust = $submitted->trust;
-		$data = [
-			'name' => 'Open Formulieren',
-			'description' => 'Signed submissions of Open Formulieren. Every submission is stored as the account in userId.',
-		];
-		if ($consumer !== null) {
-			$data = $consumer->getObject();
-		}
-
-		if ($trust['secret'] === '') {
-			$trust['secret'] = (string)(((array)($data['authorizationConfiguration'] ?? []))['secret'] ?? '');
-		}
-
-		$data['authorizationType'] = OpenFormulierenConnection::AUTHORIZATION_TYPE;
-		$data['authorizationConfiguration'] = $trust;
-		$data['userId'] = $submitted->userId;
-
-		return $data;
-
-	}//end consumerData()
-
-	/**
-	 * The 409 answer when more than one connection exists.
-	 *
-	 * @return JSONResponse The answer.
-	 */
-	private function ambiguous(): JSONResponse {
-		return new JSONResponse(
-			['errors' => [$this->l->t('More than one Open Formulieren connection exists. Remove all but one on the Consumers page.')]],
-			Http::STATUS_CONFLICT
-		);
-
-	}//end ambiguous()
-
-	/**
-	 * Why the account cannot be the intake account, or null when it can.
-	 *
-	 * @param string       $userId   The chosen uid.
-	 * @param list<string> $warnings Collects non-blocking warnings.
-	 *
-	 * @return string|null The field error, or null.
-	 */
-	private function accountError(string $userId, array &$warnings): ?string {
-		$unresolvable = $this->accountState()->unresolvable(userId: $userId);
-		if ($unresolvable !== null) {
-			return $unresolvable;
-		}
-
-		$missing = $this->accountCheck()->missingRights(userId: $userId);
-
-		if ($missing === null) {
-			$warnings[] = $this->l->t('The rights of account %s could not be checked. Submissions are refused until they can be.', [$userId]);
-		} elseif ($missing !== []) {
-			return $this->l->t('Account %1$s lacks %2$s, which the enabled form mappings write.', [$userId, implode(', ', $missing)]);
-		}
-
-		$this->accountCheck()->warnAdministrator(userId: $userId, warnings: $warnings);
-
-		return null;
-
-	}//end accountError()
-
 }//end class

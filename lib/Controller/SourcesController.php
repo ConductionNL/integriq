@@ -258,6 +258,41 @@ class SourcesController extends Controller {
 	}//end callLogStatusCodes()
 
 	/**
+	 * Build the call configuration for a source test from the request.
+	 *
+	 * @param array $requestData The request parameters.
+	 *
+	 * @return array The call configuration: headers, query, body.
+	 */
+	private function testCallConfig(array $requestData): array {
+		$config = [];
+
+		if (isset($requestData['headers']) === true && is_array($requestData['headers']) === true) {
+			$config['headers'] = $requestData['headers'];
+		}
+
+		if (isset($requestData['query']) === true && is_array($requestData['query']) === true) {
+			$config['query'] = $requestData['query'];
+		}
+
+		if (isset($requestData['body']) === true) {
+			$config['body'] = $requestData['body'];
+		}
+
+		// Set content type based on the type parameter.
+		$contentTypes = [
+			'json' => 'application/json',
+			'xml' => 'application/xml',
+			'yaml' => 'application/x-yaml',
+		];
+		if (is_string($requestData['type'] ?? null) === true && isset($contentTypes[$requestData['type']]) === true) {
+			$config['headers']['Content-Type'] = $contentTypes[$requestData['type']];
+		}
+
+		return $config;
+	}//end testCallConfig()
+
+	/**
 	 * Test a source.
 	 *
 	 * This method fires a test call to the source and returns the response.
@@ -294,44 +329,13 @@ class SourcesController extends Controller {
 		// Get the request data.
 		$requestData = $this->request->getParams();
 
-		// Build Guzzle call configuration array.
-		$config = [];
+		$config = $this->testCallConfig(requestData: $requestData);
 
-		// Add headers if present.
-		if (isset($requestData['headers']) === true && is_array($requestData['headers']) === true) {
-			$config['headers'] = $requestData['headers'];
-		}
-
-		// Add query parameters if present.
-		if (isset($requestData['query']) === true && is_array($requestData['query']) === true) {
-			$config['query'] = $requestData['query'];
-		}
-
-		// Set method, default to POST if not provided.
+		// Set method, default to GET if not provided.
 		$method = ($requestData['method'] ?? 'GET');
 
-		// Set endpoint.
+		// An empty endpoint probes the source: its probeEndpoint and probeExpect.
 		$endpoint = ($requestData['endpoint'] ?? '');
-
-		// Set body if present.
-		if (isset($requestData['body']) === true) {
-			$config['body'] = $requestData['body'];
-		}
-
-		// Set content type based on the type parameter.
-		if (isset($requestData['type']) === true) {
-			switch ($requestData['type']) {
-				case 'json':
-					$config['headers']['Content-Type'] = 'application/json';
-					break;
-				case 'xml':
-					$config['headers']['Content-Type'] = 'application/xml';
-					break;
-				case 'yaml':
-					$config['headers']['Content-Type'] = 'application/x-yaml';
-					break;
-			}
-		}
 
 		// The call itself lives in SourceTestService, shared with the
 		// connection health job, so a probe and this button test a source the
@@ -347,10 +351,12 @@ class SourcesController extends Controller {
 		}
 
 		if ($test['outcome'] === SourceTestServiceInterface::OUTCOME_NO_RESPONSE) {
-			// The engine returned without a usable response (e.g. an early-exit CallLog).
-			// Give the UI an explicit error rather than an empty/opaque body.
+			return $this->noResponse(test: $test);
+		}
+
+		if ($test['outcome'] === SourceTestServiceInterface::OUTCOME_REFUSED) {
 			return new JSONResponse(
-				data: ['error' => $this->l->t('The source test returned no response data.')],
+				data: ['error' => $this->l->t('The source test was refused: %s', [$test['error']])],
 				statusCode: \OCP\AppFramework\Http::STATUS_BAD_GATEWAY
 			);
 		}
@@ -359,6 +365,27 @@ class SourcesController extends Controller {
 
 		return new JSONResponse($result);
 	}//end test()
+
+	/**
+	 * The answer to a test that ended without a response: the early-exit CallLog's reason when it has one.
+	 *
+	 * An early exit (a disabled source, an exhausted rate limit, a refused credential) records its code
+	 * and message at the top level of the CallLog; the modal shows them instead of a generic line (F8).
+	 *
+	 * @param array $test The test outcome, with the CallLog under `result` when there is one.
+	 *
+	 * @return JSONResponse Always 502.
+	 */
+	private function noResponse(array $test): JSONResponse {
+		$early   = (array) ($test['result'] ?? []);
+		$message = trim((string) ($early['statusMessage'] ?? ''));
+		$error   = $this->l->t('The source test returned no response data.');
+		if ($message !== '') {
+			$error = $this->l->t('The source test stopped before the call (%1$s): %2$s', [(string) ($early['statusCode'] ?? ''), $message]);
+		}
+
+		return new JSONResponse(data: ['error' => $error], statusCode: \OCP\AppFramework\Http::STATUS_BAD_GATEWAY);
+	}//end noResponse()
 
 	/**
 	 * Manually trips the circuit breaker for a Source (REQ-009).

@@ -74,11 +74,7 @@ class BrokerTransportRegistry implements BrokerTransportRegistryInterface {
 		if (isset($this->transports[$brokerId]) === true) {
 			$this->logger->warning(
 				'Integriq broker: a second transport claimed an existing broker id and was refused.',
-				[
-					'broker' => $brokerId,
-					'kept' => $this->transports[$brokerId]::class,
-					'refused' => $transport::class,
-				]
+				['broker' => $brokerId, 'kept' => $this->transports[$brokerId]::class, 'refused' => $transport::class]
 			);
 			return false;
 		}

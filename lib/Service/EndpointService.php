@@ -55,17 +55,20 @@ use OCA\Integriq\Service\Consumer\ConsumerScopeCheck;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Observability\Otel\TraceParent;
 use OCA\Integriq\Service\Endpoint\EndpointResponseCache;
+use OCA\Integriq\Service\Endpoint\ForwardedRequest;
 use OCA\Integriq\Service\Endpoint\GraphqlHttpRequest;
 use OCA\Integriq\Service\Endpoint\GraphqlOperation;
 use OCA\Integriq\Service\Endpoint\GraphqlOperationLimiter;
 use OCA\Integriq\Service\Endpoint\GraphqlProxyHandler;
 use OCA\Integriq\Service\Endpoint\McpProxyCall;
 use OCA\Integriq\Service\Endpoint\McpProxyHandler;
+use OCA\Integriq\Service\Endpoint\RuleOutcome;
 use OCA\Integriq\Service\Endpoint\UpstreamPathTemplate;
 use OCA\Integriq\Service\Endpoint\UpstreamRequest;
 use OCA\Integriq\Service\Endpoint\UpstreamRouter;
 use OCA\Integriq\Service\Endpoint\UpstreamSelector;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Helper\TraceEnding;
 use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\MessageValidation\EndpointMessageGate;
@@ -84,6 +87,7 @@ use OCP\AppFramework\Db\Entity;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Db\QBMapper;
 use OCP\AppFramework\Http\DataDownloadResponse;
+use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IConfig;
@@ -171,7 +175,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * Constructor for EndpointService.
 	 *
 	 * @param ObjectService $objectService Service for handling object operations.
-	 * @param CallService $callService Service for making external API calls.
+	 * @param CallServiceInterface $callService Service for making external API calls.
 	 * @param LoggerInterface $logger Logger interface for error logging.
 	 * @param IURLGenerator $urlGenerator Nextcloud URL generator used for absolute links.
 	 * @param MappingService $mappingService Service used to apply request/response mappings.
@@ -234,7 +238,7 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly MappingService $mappingService,
@@ -467,6 +471,24 @@ class EndpointService implements EndpointServiceInterface {
 	private array $deprecationHeaders = [];
 
 	/**
+	 * The api_product each endpoint (by uuid) resolved to in the current
+	 * request, null for none. An authenticated gateway call asks for it twice
+	 * (deprecation headers and the tier rate limit); each lookup loads up to
+	 * 500 products, so the second answer comes from here. Cleared at the
+	 * start of every handleRequest().
+	 *
+	 * @var array<string, ObjectEntity|null>
+	 */
+	private array $productByEndpoint = [];
+
+	/**
+	 * The GET endpoint per "<register>/<schema>" target, looked up once per service instance.
+	 *
+	 * @var array<string, ObjectEntity|null>
+	 */
+	private array $getEndpointByTarget = [];
+
+	/**
 	 * Parse the error message from the validation service for ZGW format.
 	 *
 	 * @param array $response The response that is build.
@@ -477,55 +499,94 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md
 	 */
 	private function parseMessage(array $response, array $responseData): array {
-		if (isset($responseData['message']) === true
-			&& $responseData['message'] === 'Validation failed'
-			&& isset($responseData['errors']) === true
-			&& str_contains(haystack: $responseData['errors'][0]['message'], needle: 'missing') === true
-		) {
-			$startChar = strpos($responseData['errors'][0]['message'], '(') + 1;
-			$endChar = strpos($responseData['errors'][0]['message'], ')');
+		$validationFailed = $this->isValidationFailure(responseData: $responseData);
 
-			$keys = explode(
-				separator: ',',
-				string: substr(
-					string: $responseData['errors'][0]['message'],
-					offset: $startChar,
-					length: ($endChar - $startChar)
-				)
-			);
+		if ($validationFailed === true && str_contains(haystack: $responseData['errors'][0]['message'], needle: 'missing') === true) {
+			return $this->withMissingParams(response: $response, message: $responseData['errors'][0]['message']);
+		}
 
-			$response['detail'] = $responseData['errors'][0]['message'];
-			$response['invalidParams'] = array_map(
-				function (string $key) {
-					return ['property' => trim($key), 'code' => 'required', 'reason' => 'The required property is missing'];
-				},
-				$keys
-			);
-		} elseif (isset($responseData['message']) === true
-			&& $responseData['message'] === 'Validation failed'
-			&& isset($responseData['errors']) === true
-			&& isset($responseData['errors'][0]['errors']) === true
-		) {
-			$response['detail'] = $responseData['errors'][0]['message'];
-			$response['invalidParams'] = array_map(
-				function (string $key, array $message) {
-					if (str_contains(haystack: $message[0], needle: 'type') === true) {
-						$code = 'invalid type';
-					} else {
-						$code = 'invalid value';
-					}
+		if ($validationFailed === true && isset($responseData['errors'][0]['errors']) === true) {
+			return $this->withInvalidParams(response: $response, firstError: $responseData['errors'][0]);
+		}
 
-					return ['property' => $key, 'code' => $code, 'reason' => $message[0]];
-				},
-				array_keys($responseData['errors'][0]['errors']),
-				array_values($responseData['errors'][0]['errors'])
-			);
-		} elseif (isset($responseData['errors']) === true) {
+		if (isset($responseData['errors']) === true) {
 			$response['invalidParams'] = $responseData['errors'];
-		}//end if
+		}
 
 		return $response;
 	}//end parseMessage()
+
+	/**
+	 * Whether a response body is a validation failure that lists its errors.
+	 *
+	 * @param array $responseData The data from the responses found in the rules and openregister.
+	 *
+	 * @return bool True for a 'Validation failed' body with an errors key.
+	 */
+	private function isValidationFailure(array $responseData): bool {
+		return isset($responseData['message']) === true
+			&& $responseData['message'] === 'Validation failed'
+			&& isset($responseData['errors']) === true;
+	}//end isValidationFailure()
+
+	/**
+	 * Adds the properties named in a 'missing (a, b)' message as required-property problems.
+	 *
+	 * @param array $response The response that is build.
+	 * @param string $message The first validation error message.
+	 *
+	 * @return array The response with detail and invalidParams set.
+	 */
+	private function withMissingParams(array $response, string $message): array {
+		$startChar = strpos($message, '(') + 1;
+		$endChar = strpos($message, ')');
+
+		$keys = explode(
+			separator: ',',
+			string: substr(
+				string: $message,
+				offset: $startChar,
+				length: ($endChar - $startChar)
+			)
+		);
+
+		$response['detail'] = $message;
+		$response['invalidParams'] = array_map(
+			function (string $key) {
+				return ['property' => trim($key), 'code' => 'required', 'reason' => 'The required property is missing'];
+			},
+			$keys
+		);
+
+		return $response;
+	}//end withMissingParams()
+
+	/**
+	 * Adds one problem per invalid property of the first validation error.
+	 *
+	 * @param array $response The response that is build.
+	 * @param array $firstError The first validation error, with a nested errors map.
+	 *
+	 * @return array The response with detail and invalidParams set.
+	 */
+	private function withInvalidParams(array $response, array $firstError): array {
+		$response['detail'] = $firstError['message'];
+		$response['invalidParams'] = array_map(
+			function (string $key, array $message) {
+				if (str_contains(haystack: $message[0], needle: 'type') === true) {
+					$code = 'invalid type';
+				} else {
+					$code = 'invalid value';
+				}
+
+				return ['property' => $key, 'code' => $code, 'reason' => $message[0]];
+			},
+			array_keys($firstError['errors']),
+			array_values($firstError['errors'])
+		);
+
+		return $response;
+	}//end withInvalidParams()
 
 	/**
 	 * Transform outgoing errors according to a specified format
@@ -540,10 +601,7 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	private function transformError(Response $result, IRequest $request): Response {
 		if ($result->getStatus() < 200 || $result->getStatus() >= 300) {
-			$resultData = $result->getData();
-			if (is_array($resultData) === false) {
-				$resultData = [];
-			}
+			$resultData = self::errorDataOf(result: $result);
 
 			$legacy = $this->parseMessage(response: ['code' => $result->getStatus()], responseData: $resultData);
 			$detail = ($legacy['detail'] ?? null);
@@ -567,6 +625,26 @@ class EndpointService implements EndpointServiceInterface {
 
 		return $result;
 	}//end transformError()
+
+	/**
+	 * The array body of an error answer, or an empty array when it carries none.
+	 *
+	 * @param Response $result The answer.
+	 *
+	 * @return array The body.
+	 */
+	private static function errorDataOf(Response $result): array {
+		$data = null;
+		if ($result instanceof DataResponse || $result instanceof JSONResponse) {
+			$data = $result->getData();
+		}
+
+		if (is_array($data) === false) {
+			return [];
+		}
+
+		return $data;
+	}//end errorDataOf()
 
 	/**
 	 * An answer's headers, without its Content-Type, for the problem document that replaces it.
@@ -658,11 +736,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md#requirement-inbound-observability-logging-for-api-product-scoped-endpoints-req-ep-009
 	 */
 	public function handleRequest(ObjectEntity $endpoint, IRequest $request, string $path): Response {
-		$this->rateLimitHeaders = [];
-		$this->deprecationHeaders = [];
-		$this->proxiedAnswer = false;
-		$this->callerAuthenticated = false;
-		$this->flowRuleRan = false;
+		$this->resetCallState();
 		$startTime = microtime(true);
 
 		// Resolve the endpoint's api_product (if any) once, up front, so both
@@ -841,24 +915,17 @@ class EndpointService implements EndpointServiceInterface {
 			);
 
 			// Process rules before handling the request.
-			$ruleResult = $this->processRules(
-				endpoint: $endpoint,
-				request: $request,
-				data: $data,
-				timing: 'before',
-				flowToken: $flowToken,
-				trace: $trace,
-			);
+			$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $request, timing: 'before');
+			$rulesRun->flowToken = $flowToken;
+			$rulesRun->trace = $trace;
+			$ruleResult = $this->processRules(context: $rulesRun, data: $data);
 
 			$response = $this->dispatchAfterBeforeRules(
 				endpoint: $endpoint,
 				request: $request,
 				path: $path,
 				flowToken: $flowToken,
-				ruleResult: $ruleResult,
-				enforceRateLimit: true,
-				trace: $trace,
-				validationFindings: $validationFindings
+				outcome: new RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: true, trace: $trace, validationFindings: $validationFindings)
 			);
 
 			$this->finalizeTrace(trace: $trace, response: $response);
@@ -883,7 +950,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return Response The page, or the refusal.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
 	 */
 	private function handleFeedRequest(ObjectEntity $endpoint, IRequest $request, bool $enforceRateLimit): Response {
 		$feed    = ($endpoint->getObject()['feed'] ?? null);
@@ -925,7 +992,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return FeedRequestHandler|null
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
 	 */
 	private function feedRequestHandler(): ?FeedRequestHandler {
 		try {
@@ -950,7 +1017,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return ObjectEntity|JSONResponse|null The consumer, null when the request names none, or the 401.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
 	 */
 	private function feedConsumer(IRequest $request): ObjectEntity|JSONResponse|null {
 		$consumer = $this->authorizationService->getResolvedConsumer();
@@ -1101,19 +1168,12 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md
 	 */
 	private function failedRequest(Exception $exception, ExecutionTraceContext $trace, ?IRequest $request=null): JSONResponse {
-		$this->logger->error(
-			'Error handling endpoint request: ' . $exception->getMessage(),
-			['exception' => $exception]
-		);
+		$this->logger->error('Error handling endpoint request: ' . $exception->getMessage(), ['exception' => $exception]);
 
 		$this->finalizeTrace(
 			trace: $trace,
 			response: null,
-			error: [
-				'message' => $exception->getMessage(),
-				'ruleType' => null,
-				'ruleName' => null,
-			]
+			error: ['message' => $exception->getMessage(), 'ruleType' => null, 'ruleName' => null]
 		);
 
 		return $this->internalProblem(detail: 'Internal server error', request: $request);
@@ -1145,33 +1205,105 @@ class EndpointService implements EndpointServiceInterface {
 			return;
 		}
 
-		if ($error !== null) {
-			$status = 'failed';
-		} elseif ($response !== null) {
-			$statusCode = $response->getStatus();
-			if ($statusCode === 202) {
-				$status = 'running';
-			} elseif ($statusCode >= 200 && $statusCode < 300) {
-				$status = 'success';
-			} elseif ($statusCode >= 400) {
-				$status = 'failed';
-			} else {
-				$status = 'short_circuited';
-			}
-		} else {
-			$status = 'short_circuited';
-		}
+		$error ??= $this->failedRuleError(trace: $trace, response: $response);
+		$status   = $this->traceStatus(response: $response, error: $error);
 
 		try {
-			$this->executionTraceService->persist(trace: $trace, status: $status, error: $error, resume: $resume);
+			// A finished trace is written by a background job (integriq#5842).
+			$ending = new TraceEnding(status: $status, error: $error, kind: TraceEnding::kindOf(resume: $resume));
+			$this->executionTraceService->persistLater(trace: $trace, ending: $ending);
 		} catch (\Throwable $exception) {
-			$this->logger->warning(
-				'EndpointService: failed to persist execution_trace.',
-				['traceId' => $trace->getTraceId(), 'exception' => $exception->getMessage()]
-			);
+			$context = ['traceId' => $trace->getTraceId(), 'exception' => $exception->getMessage()];
+			$this->logger->warning('EndpointService: failed to persist execution_trace.', $context);
 		}
 
 	}//end finalizeTrace()
+
+	/**
+	 * The error of the rule that ended a request with a 5xx, read from its `error` step.
+	 *
+	 * A throwing rule is caught in the pipeline, which answers the 500 itself, so
+	 * no exception reaches finalizeTrace(). The rule's `error` step holds the same
+	 * endpoint, rule, rule type and message the log line names (execution-trace
+	 * REQ-004, rule-pipeline REQ-RULE-001).
+	 *
+	 * @param ExecutionTraceContext $trace    The trace of the request.
+	 * @param Response|null         $response The final response.
+	 *
+	 * @return array{message: string, ruleType: string|null, ruleName: string|null, endpoint: string|null}|null
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-uncaught-rule-exception-still-produces-a-completed-trace
+	 */
+	private function failedRuleError(ExecutionTraceContext $trace, ?Response $response): ?array {
+		if ($response === null || $response->getStatus() < 500) {
+			return null;
+		}
+
+		foreach (array_reverse($trace->getSteps()) as $step) {
+			$error = self::ruleStepError(step: $step);
+			if ($error !== null) {
+				return $error;
+			}
+		}
+
+		return null;
+	}//end failedRuleError()
+
+	/**
+	 * The error object of a failed rule's `error` step, or null for any other step.
+	 *
+	 * @param array<string, mixed> $step One trace step.
+	 *
+	 * @return array{message: string, ruleType: string|null, ruleName: string|null, endpoint: string|null}|null
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-uncaught-rule-exception-still-produces-a-completed-trace
+	 */
+	private static function ruleStepError(array $step): ?array {
+		$output = ($step['output'] ?? []);
+		if (($step['type'] ?? '') !== 'rule' || ($step['status'] ?? '') !== 'error' || isset($output['message']) === false) {
+			return null;
+		}
+
+		return [
+			'message' => (string) $output['message'],
+			'ruleType' => ($output['ruleType'] ?? null),
+			'ruleName' => ($output['rule'] ?? null),
+			'endpoint' => ($output['endpoint'] ?? null),
+		];
+	}//end ruleStepError()
+
+	/**
+	 * Maps the outcome of an execution to the status stored on its trace.
+	 *
+	 * @param Response|null $response The final response, when the execution completed without throwing.
+	 * @param array|null $error The terminal error, when set via the uncaught-exception path.
+	 *
+	 * @return string One of failed, running, success or short_circuited.
+	 */
+	private function traceStatus(?Response $response, ?array $error): string {
+		if ($error !== null) {
+			return 'failed';
+		}
+
+		if ($response === null) {
+			return 'short_circuited';
+		}
+
+		$statusCode = $response->getStatus();
+		if ($statusCode === 202) {
+			return 'running';
+		}
+
+		if ($statusCode >= 200 && $statusCode < 300) {
+			return 'success';
+		}
+
+		if ($statusCode >= 400) {
+			return 'failed';
+		}
+
+		return 'short_circuited';
+	}//end traceStatus()
 
 	/**
 	 * Continue an endpoint request after the `before`-phase rule pipeline
@@ -1187,18 +1319,10 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param IRequest $request The current request (approver's own request on resume).
 	 * @param string $path The endpoint sub-path.
 	 * @param FlowToken $flowToken The (possibly rehydrated) FlowToken.
-	 * @param array|Response $ruleResult The before-phase `processRules()` result.
-	 * @param boolean $enforceRateLimit Whether to (re-)apply the inbound rate limit —
-	 *                                  false on resume, since the original request already
-	 *                                  passed it before suspending (design.md
-	 *                                  `resumeFromApproval` notes).
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, threaded into the
-	 *                                          `after`-phase `processRules()` call and the
-	 *                                          source-proxy dispatch (execution-trace REQ-001).
-	 * @param boolean $dryRun Whether write-shaped rule dispatch is suppressed
-	 *                        (rule-pipeline REQ-RULE-011) — threaded into the
-	 *                        `after`-phase `processRules()` call.
-	 * @param array $validationFindings Record mode's request finding (REQ-MSV-002), carried to the call log.
+	 * @param RuleOutcome $outcome The before-phase rule result, rate-limit flag, trace, dry-run flag and
+	 *                            record-mode findings (execution-trace REQ-001, rule-pipeline REQ-RULE-011,
+	 *                            REQ-MSV-002); enforceRateLimit is false on resume, since the original
+	 *                            request already passed it before suspending.
 	 *
 	 * @return Response
 	 *
@@ -1212,44 +1336,90 @@ class EndpointService implements EndpointServiceInterface {
 		IRequest $request,
 		string $path,
 		FlowToken $flowToken,
-		array|Response $ruleResult,
-		bool $enforceRateLimit,
-		?ExecutionTraceContext $trace = null,
-		bool $dryRun = false,
-		array $validationFindings = [],
+		RuleOutcome $outcome,
 	): Response {
-		$endpointData = $endpoint->getObject();
+		$targetType = ($endpoint->getObject()['targetType'] ?? '');
 
-		$early = $this->answerBeforeTarget(endpoint: $endpoint, request: $request, ruleResult: $ruleResult, enforceRateLimit: $enforceRateLimit);
+		$early = $this->answerBeforeTarget(
+			endpoint: $endpoint,
+			request: $request,
+			ruleResult: $outcome->ruleResult,
+			enforceRateLimit: $outcome->enforceRateLimit
+		);
 		if ($early !== null) {
 			return $early;
 		}
 
 		// Update request data with rule processing results.
-		$flowToken = $this->updateRequestWithRuleData(flowToken: $flowToken, ruleData: $ruleResult);
-		$targetType = ($endpointData['targetType'] ?? '');
-
-		// A register schema target makes no call log: record mode's findings
-		// go to the server log (REQ-MSV-002).
-		if ($validationFindings !== [] && $this->isSourceTarget(targetType: $targetType) === false) {
-			$this->messageGate?->record(callLog: null, findings: $validationFindings, endpoint: (string)$endpoint->getUuid());
-		}
+		$flowToken = $this->updateRequestWithRuleData(flowToken: $flowToken, ruleData: $outcome->ruleResult);
+		$this->recordFindingsWithoutCallLog(endpoint: $endpoint, targetType: $targetType, findings: $outcome->validationFindings);
 
 		if ($targetType === 'register/schema') {
-			// Handle CRUD operations via ObjectService.
-			$result = $this->handleSchemaRequest(endpoint: $endpoint, flowToken: $flowToken, path: $path);
-
-			$run = new EndpointRuleDispatch();
-			$run->endpoint = $endpoint;
-			$run->endpointData = $endpointData;
-			$run->request = $request;
-			$run->timing = 'after';
-			$run->flowToken = $flowToken;
-			$run->trace = $trace;
-			$run->dryRun = $dryRun;
-
-			return $this->answerSchemaRequest(run: $run, result: $result);
+			return $this->dispatchSchemaTarget(incoming: [$endpoint, $request, $path], flowToken: $flowToken, outcome: $outcome);
 		}
+
+		return $this->dispatchOtherTarget(incoming: [$endpoint, $request, $path], targetType: $targetType, outcome: $outcome);
+	}//end dispatchAfterBeforeRules()
+
+	/**
+	 * A register schema target makes no call log: record mode's findings go to the server log (REQ-MSV-002).
+	 *
+	 * @param ObjectEntity $endpoint   The endpoint.
+	 * @param string       $targetType The endpoint's target type.
+	 * @param array        $findings   The request's validation findings.
+	 *
+	 * @return void
+	 */
+	private function recordFindingsWithoutCallLog(ObjectEntity $endpoint, string $targetType, array $findings): void {
+		if ($findings !== [] && $this->isSourceTarget(targetType: $targetType) === false) {
+			$this->messageGate?->record(callLog: null, findings: $findings, endpoint: (string)$endpoint->getUuid());
+		}
+
+	}//end recordFindingsWithoutCallLog()
+
+	/**
+	 * Handle CRUD operations on a register schema target via ObjectService.
+	 *
+	 * @param array       $incoming  The endpoint, the current request and the endpoint sub-path.
+	 * @param FlowToken   $flowToken The flow token with the rule data applied.
+	 * @param RuleOutcome $outcome   The before-phase rule result, trace and dry-run flag.
+	 *
+	 * @return Response
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-trace-step-emission-during-rule-pipeline-execution-req-rule-010
+	 */
+	private function dispatchSchemaTarget(array $incoming, FlowToken $flowToken, RuleOutcome $outcome): Response {
+		[$endpoint, $request, $path] = $incoming;
+		$result = $this->handleSchemaRequest(endpoint: $endpoint, flowToken: $flowToken, path: $path);
+
+		$run = new EndpointRuleDispatch();
+		$run->endpoint = $endpoint;
+		$run->endpointData = $endpoint->getObject();
+		$run->request = $request;
+		$run->timing = 'after';
+		$run->flowToken = $flowToken;
+		$run->trace = $outcome->trace;
+		$run->dryRun = $outcome->dryRun;
+
+		return $this->answerSchemaRequest(run: $run, result: $result);
+
+	}//end dispatchSchemaTarget()
+
+	/**
+	 * Relay the request to an MCP tool server or a source, answer a flow-only webhook, or refuse an unconfigured endpoint.
+	 *
+	 * @param array       $incoming   The endpoint, the current request and the endpoint sub-path.
+	 * @param string      $targetType The endpoint's target type.
+	 * @param RuleOutcome $outcome    The before-phase rule result, trace and record-mode findings.
+	 *
+	 * @return Response
+	 *
+	 * @throws Exception When endpoint configuration is invalid.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-trace-step-emission-during-rule-pipeline-execution-req-rule-010
+	 */
+	private function dispatchOtherTarget(array $incoming, string $targetType, RuleOutcome $outcome): Response {
+		[$endpoint, $request, $path] = $incoming;
 
 		if ($targetType === McpProxyHandler::TARGET_TYPE) {
 			// An outside MCP tool server, relayed as streamable HTTP (gateway-mcp-proxy REQ-MCPX-001).
@@ -1264,8 +1434,8 @@ class EndpointService implements EndpointServiceInterface {
 				endpoint: $endpoint,
 				request: $request,
 				path: $path,
-				trace: $trace,
-				validationFindings: $validationFindings
+				trace: $outcome->trace,
+				validationFindings: $outcome->validationFindings
 			);
 		}
 
@@ -1276,7 +1446,8 @@ class EndpointService implements EndpointServiceInterface {
 
 		// Invalid endpoint configuration.
 		throw new Exception('Endpoint must specify either a schema or source connection');
-	}//end dispatchAfterBeforeRules()
+
+	}//end dispatchOtherTarget()
 
 	/**
 	 * The answer a request gets before its target is called: a rule's error, a
@@ -1359,16 +1530,12 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md#requirement-an-endpoints-output-mapping-reshapes-its-answer-req-gtp-001
 	 */
 	private function answerSchemaRequest(EndpointRuleDispatch $run, JSONResponse $result): Response {
-		$ruleResult = $this->processRules(
-			endpoint: $run->endpoint,
-			request: $run->request,
-			data: $this->afterRuleData(flowToken: $run->flowToken),
-			timing: 'after',
-			objectId: $result->getData()['id'] ?? null,
-			flowToken: $run->flowToken,
-			trace: $run->trace,
-			dryRun: $run->dryRun
-		);
+		$afterRun = EndpointRuleDispatch::forRun(endpoint: $run->endpoint, request: $run->request, timing: 'after');
+		$afterRun->objectId = $result->getData()['id'] ?? null;
+		$afterRun->flowToken = $run->flowToken;
+		$afterRun->trace = $run->trace;
+		$afterRun->dryRun = $run->dryRun;
+		$ruleResult = $this->processRules(context: $afterRun, data: $this->afterRuleData(flowToken: $run->flowToken));
 
 		if ($ruleResult instanceof Response === true && $ruleResult->getStatus() >= 200 && $ruleResult->getStatus() < 300) {
 			return $ruleResult;
@@ -1516,61 +1683,84 @@ class EndpointService implements EndpointServiceInterface {
 		?ExecutionTraceContext $trace = null,
 	): Response {
 		try {
-			$data = [
-				'utility' => [
-					'currentDate' => (new DateTime())->format('c'),
-				],
-				'parameters' => $flowToken->getRequestAmended()['parameters'] ?? [],
-				'headers' => $flowToken->getRequestAmended()['headers'] ?? [],
-				'path' => $flowToken->getRequestAmended()['path'] ?? $path,
-				'method' => $flowToken->getRequestAmended()['method'] ?? $request->getMethod(),
-				'body' => $flowToken->getRequestAmended()['parameters'] ?? [],
-			];
-
-			$ruleResult = $this->processRules(
-				endpoint: $endpoint,
-				request: $request,
-				data: $data,
-				timing: 'before',
-				flowToken: $flowToken,
-				resumeAfterOrder: $resumeAfterOrder,
-				trace: $trace
-			);
+			$ruleResult = $this->resumeRuleResult(incoming: [$endpoint, $request, $flowToken], resume: [$resumeAfterOrder, $path, $trace]);
 
 			$response = $this->dispatchAfterBeforeRules(
 				endpoint: $endpoint,
 				request: $request,
 				path: $path,
 				flowToken: $flowToken,
-				ruleResult: $ruleResult,
-				enforceRateLimit: false,
-				trace: $trace
+				outcome: new RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false, trace: $trace)
 			);
 
 			$this->finalizeTrace(trace: $trace, response: $response, resume: true);
 
 			return $this->asProblem(response: $response, request: $request);
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error resuming endpoint request after approval: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-
-			$this->finalizeTrace(
-				trace: $trace,
-				response: null,
-				error: [
-					'message' => $e->getMessage(),
-					'ruleType' => null,
-					'ruleName' => null,
-				],
-				resume: true
-			);
-
-			return $this->internalProblem(detail: 'Internal server error', request: $request);
-		}//end try
+			return $this->failResume(exception: $e, request: $request, trace: $trace);
+		}
 
 	}//end resumeFromApproval()
+
+	/**
+	 * Run the before-phase rules strictly after the approval rule, over the request the suspended run amended.
+	 *
+	 * @param array $incoming The suspended endpoint, the approver's own request and the rehydrated FlowToken.
+	 * @param array $resume   The approval rule's `order`, the sub-path recorded at suspension and the rehydrated trace (or null).
+	 *
+	 * @return array|Response What the rules made of the data.
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#requirement-resume-on-approval-req-003
+	 */
+	private function resumeRuleResult(array $incoming, array $resume): array|Response {
+		[$endpoint, $request, $flowToken] = $incoming;
+		[$resumeAfterOrder, $path, $trace] = $resume;
+		$amended = $flowToken->getRequestAmended();
+
+		$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $request, timing: 'before');
+		$rulesRun->flowToken = $flowToken;
+		$rulesRun->resumeAfterOrder = $resumeAfterOrder;
+		$rulesRun->trace = $trace;
+
+		return $this->processRules(
+			context: $rulesRun,
+			data: [
+				'utility' => ['currentDate' => (new DateTime())->format('c')],
+				'parameters' => $amended['parameters'] ?? [],
+				'headers' => $amended['headers'] ?? [],
+				'path' => $amended['path'] ?? $path,
+				'method' => $amended['method'] ?? $request->getMethod(),
+				'body' => $amended['parameters'] ?? [],
+			]
+		);
+
+	}//end resumeRuleResult()
+
+	/**
+	 * Log a failed resume, close its trace as failed and answer an internal problem document.
+	 *
+	 * @param Exception                  $exception The failure.
+	 * @param IRequest                   $request   The approver's own request.
+	 * @param ExecutionTraceContext|null $trace     The rehydrated trace.
+	 *
+	 * @return Response
+	 */
+	private function failResume(Exception $exception, IRequest $request, ?ExecutionTraceContext $trace): Response {
+		$this->logger->error(
+			'Error resuming endpoint request after approval: ' . $exception->getMessage(),
+			['exception' => $exception]
+		);
+
+		$this->finalizeTrace(
+			trace: $trace,
+			response: null,
+			error: ['message' => $exception->getMessage(), 'ruleType' => null, 'ruleName' => null],
+			resume: true
+		);
+
+		return $this->internalProblem(detail: 'Internal server error', request: $request);
+
+	}//end failResume()
 
 	/**
 	 * Replay an `endpoint`-entryPoint execution_trace against the same
@@ -1621,25 +1811,18 @@ class EndpointService implements EndpointServiceInterface {
 				'body' => ($requestSnapshot['parameters'] ?? []),
 			];
 
-			$ruleResult = $this->processRules(
-				endpoint: $endpoint,
-				request: $syntheticRequest,
-				data: $data,
-				timing: 'before',
-				flowToken: $flowToken,
-				trace: $trace,
-				dryRun: $dryRun
-			);
+			$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $syntheticRequest, timing: 'before');
+			$rulesRun->flowToken = $flowToken;
+			$rulesRun->trace = $trace;
+			$rulesRun->dryRun = $dryRun;
+			$ruleResult = $this->processRules(context: $rulesRun, data: $data);
 
 			$response = $this->dispatchAfterBeforeRules(
 				endpoint: $endpoint,
 				request: $syntheticRequest,
 				path: $path,
 				flowToken: $flowToken,
-				ruleResult: $ruleResult,
-				enforceRateLimit: false,
-				trace: $trace,
-				dryRun: $dryRun
+				outcome: new RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false, trace: $trace, dryRun: $dryRun)
 			);
 
 			return $this->asProblem(response: $response, request: $syntheticRequest);
@@ -1715,58 +1898,9 @@ class EndpointService implements EndpointServiceInterface {
 
 		$product = $this->resolveProductForEndpoint(endpoint: $endpoint);
 		if ($product !== null) {
-			if ($this->productPolicy()->isRetired(product: $product) === true) {
-				// REQ-DEVP-004: a retired product is gone for its subscribers.
-				return new JSONResponse(
-					[
-						'error' => 'product_retired',
-						'message' => 'This API product is retired: ' . (string)($product->getObject()['name'] ?? $product->getUuid()),
-					],
-					Http::STATUS_GONE
-				);
-			}
-
-			$subscription = $this->productPolicy()->resolveActiveSubscription(
-				consumerUuid: $consumerKey,
-				productUuid: (string)$product->getUuid()
-			);
-
-			if ($subscription === null) {
-				// REQ-APG-004 / design.md Decision 2: pending/rejected/revoked
-				// (or entirely absent) subscription blocks access outright.
-				return new JSONResponse(
-					[
-						'error' => 'subscription_required',
-						'message' => 'No active subscription to this API product',
-					],
-					Http::STATUS_FORBIDDEN
-				);
-			}
-
-			$endedOn = $this->productPolicy()->expiredOn(subscription: $subscription);
-			if ($endedOn !== null) {
-				// REQ-DEVP-005: refused from the end date on, before the daily
-				// job has marked it expired, naming the date.
-				return new JSONResponse(
-					[
-						'error' => 'subscription_expired',
-						'message' => 'Your subscription to this API product ended on ' . $endedOn,
-						'expiresAt' => $endedOn,
-					],
-					Http::STATUS_FORBIDDEN
-				);
-			}
-
-			$tierPolicy = $this->productPolicy()->resolveTierPolicy(product: $product, subscription: $subscription);
-			if ($tierPolicy !== null) {
-				$key = $this->productPolicy()->counterKey(product: $product, consumerUuid: $consumerKey);
-
-				return $this->applyRateLimitDecision(
-					key: $key,
-					rateLimit: $tierPolicy['rateLimit'],
-					quota: $tierPolicy['quota'],
-					consumer: $consumer
-				);
+			$decision = $this->enforceProductRateLimit(product: $product, consumer: $consumer, consumerKey: $consumerKey);
+			if ($decision !== null) {
+				return $decision['response'];
 			}
 		}//end if
 
@@ -1789,6 +1923,103 @@ class EndpointService implements EndpointServiceInterface {
 		);
 
 	}//end enforceInboundRateLimit()
+
+	/**
+	 * Refuse access to a retired product or an absent or ended subscription.
+	 *
+	 * @param ObjectEntity $product The api_product the endpoint belongs to.
+	 * @param string $consumerKey The consumer identity key.
+	 *
+	 * @return array{refusal: JSONResponse|null, subscription: mixed} The refusal, or the active subscription.
+	 */
+	private function resolveProductAccess(ObjectEntity $product, string $consumerKey): array {
+		if ($this->productPolicy()->isRetired(product: $product) === true) {
+			// REQ-DEVP-004: a retired product is gone for its subscribers.
+			return $this->productRefusal(response: new JSONResponse(
+				[
+					'error' => 'product_retired',
+					'message' => 'This API product is retired: ' . (string)($product->getObject()['name'] ?? $product->getUuid()),
+				],
+				Http::STATUS_GONE
+			));
+		}
+
+		$subscription = $this->productPolicy()->resolveActiveSubscription(
+			consumerUuid: $consumerKey,
+			productUuid: (string)$product->getUuid()
+		);
+
+		if ($subscription === null) {
+			// REQ-APG-004 / design.md Decision 2: pending/rejected/revoked
+			// (or entirely absent) subscription blocks access outright.
+			return $this->productRefusal(response: new JSONResponse(
+				[
+					'error' => 'subscription_required',
+					'message' => 'No active subscription to this API product',
+				],
+				Http::STATUS_FORBIDDEN
+			));
+		}
+
+		$endedOn = $this->productPolicy()->expiredOn(subscription: $subscription);
+		if ($endedOn !== null) {
+			// REQ-DEVP-005: refused from the end date on, before the daily
+			// job has marked it expired, naming the date.
+			return $this->productRefusal(response: new JSONResponse(
+				[
+					'error' => 'subscription_expired',
+					'message' => 'Your subscription to this API product ended on ' . $endedOn,
+					'expiresAt' => $endedOn,
+				],
+				Http::STATUS_FORBIDDEN
+			));
+		}
+
+		return ['refusal' => null, 'subscription' => $subscription];
+	}//end resolveProductAccess()
+
+	/**
+	 * Wrap a refusal response in the product access result shape.
+	 *
+	 * @param JSONResponse $response The refusal.
+	 *
+	 * @return array{refusal: JSONResponse, subscription: null} The result.
+	 */
+	private function productRefusal(JSONResponse $response): array {
+		return ['refusal' => $response, 'subscription' => null];
+	}//end productRefusal()
+
+	/**
+	 * Enforce the product policy on a consumer's request.
+	 *
+	 * @param ObjectEntity $product The api_product the endpoint belongs to.
+	 * @param ObjectEntity $consumer The resolved consumer.
+	 * @param string $consumerKey The consumer identity key.
+	 *
+	 * @return array{response: JSONResponse|null}|null The decision, or null to fall back to the consumer-level limit.
+	 */
+	private function enforceProductRateLimit(ObjectEntity $product, ObjectEntity $consumer, string $consumerKey): ?array {
+		$access = $this->resolveProductAccess(product: $product, consumerKey: $consumerKey);
+		if ($access['refusal'] !== null) {
+			return ['response' => $access['refusal']];
+		}
+
+		$tierPolicy = $this->productPolicy()->resolveTierPolicy(product: $product, subscription: $access['subscription']);
+		if ($tierPolicy === null) {
+			return null;
+		}
+
+		$key = $this->productPolicy()->counterKey(product: $product, consumerUuid: $consumerKey);
+
+		return [
+			'response' => $this->applyRateLimitDecision(
+				key: $key,
+				rateLimit: $tierPolicy['rateLimit'],
+				quota: $tierPolicy['quota'],
+				consumer: $consumer
+			),
+		];
+	}//end enforceProductRateLimit()
 
 	/**
 	 * Apply an endpoint's `anonymousRateLimit` to a caller no consumer identifies.
@@ -1957,6 +2188,10 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
+		if (array_key_exists($endpointUuid, $this->productByEndpoint) === true) {
+			return $this->productByEndpoint[$endpointUuid];
+		}
+
 		try {
 			$matches = $this->orObjectService->findAll(
 				config: [
@@ -1974,25 +2209,67 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
+		$this->productByEndpoint[$endpointUuid] = $this->productListing(matches: $matches, endpointUuid: $endpointUuid);
+
+		return $this->productByEndpoint[$endpointUuid];
+	}//end resolveProductForEndpoint()
+
+	/**
+	 * The first api_product in a findAll() answer whose `endpoints` lists the uuid.
+	 *
+	 * @param mixed  $matches      The findAll() answer.
+	 * @param string $endpointUuid The endpoint's uuid.
+	 *
+	 * @return ObjectEntity|null The product, or null when none lists it.
+	 */
+	private function productListing(mixed $matches, string $endpointUuid): ?ObjectEntity {
 		$results = ($matches['results'] ?? $matches);
 		if (is_array($results) === false) {
 			return null;
 		}
 
 		foreach ($results as $product) {
-			if (($product instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$data = $product->getObject();
-			$endpoints = ($data['endpoints'] ?? []);
-			if (is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true) {
+			if ($this->productLists(product: $product, endpointUuid: $endpointUuid) === true) {
 				return $product;
 			}
 		}
 
 		return null;
-	}//end resolveProductForEndpoint()
+	}//end productListing()
+
+	/**
+	 * Whether an entry of a findAll() answer is a product whose `endpoints` lists the uuid.
+	 *
+	 * @param mixed  $product      The entry.
+	 * @param string $endpointUuid The endpoint's uuid.
+	 *
+	 * @return bool True when it is such a product.
+	 *
+	 * @psalm-assert-if-true ObjectEntity $product
+	 */
+	private function productLists(mixed $product, string $endpointUuid): bool {
+		if (($product instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$endpoints = ($product->getObject()['endpoints'] ?? []);
+
+		return is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true;
+	}//end productLists()
+
+	/**
+	 * Clears the state one handleRequest() call keeps for its own response.
+	 *
+	 * @return void
+	 */
+	private function resetCallState(): void {
+		$this->rateLimitHeaders = [];
+		$this->deprecationHeaders = [];
+		$this->productByEndpoint = [];
+		$this->proxiedAnswer = false;
+		$this->callerAuthenticated = false;
+		$this->flowRuleRan = false;
+	}//end resetCallState()
 
 	/**
 	 * Build the RFC 8594 `Deprecation`/`Sunset` header pair for a product's
@@ -2163,6 +2440,88 @@ class EndpointService implements EndpointServiceInterface {
 	}//end getPathParameters()
 
 	/**
+	 * The names of the schema properties that hold a uri.
+	 *
+	 * @param array $properties The schema properties.
+	 *
+	 * @return array The property names.
+	 */
+	private function uriPropertyNames(array $properties): array {
+		return array_keys(array_filter($properties, fn ($property) => $this->holdsUri(property: $property)));
+	}//end uriPropertyNames()
+
+	/**
+	 * Whether a schema property holds a uri: handled as one, or formatted as one.
+	 *
+	 * @param mixed $property The schema property.
+	 *
+	 * @return bool True when the property holds a uri.
+	 */
+	private function holdsUri(mixed $property): bool {
+		if (($property['objectConfiguration']['handling'] ?? null) === 'uri') {
+			return true;
+		}
+
+		return ($property['format'] ?? null) === 'uri';
+	}//end holdsUri()
+
+	/**
+	 * The id an internal reference points at, or null when it points elsewhere.
+	 *
+	 * @param mixed $use The flattened property value.
+	 *
+	 * @return string|null The referenced id.
+	 */
+	private function referencedId(mixed $use): ?string {
+		if (Uuid::isValid(uuid: $use) === true) {
+			return $use;
+		}
+
+		if (str_contains(haystack: $use, needle: 'localhost') === true
+			|| str_contains(haystack: $use, needle: 'nextcloud.local') === true
+			|| str_contains(haystack: $use, needle: $this->urlGenerator->getBaseUrl()) === true
+		) {
+			$explodedUrl = explode(separator: '/', string: $use);
+			return end($explodedUrl);
+		}
+
+		return null;
+	}//end referencedId()
+
+	/**
+	 * Map the ids an object's uri properties refer to onto their endpoint urls.
+	 *
+	 * @param array $uses The flattened object.
+	 * @param array $validUriProperties The names of the uri properties.
+	 * @param ObjectEntity $object The object the references belong to.
+	 *
+	 * @return array The id to url map.
+	 */
+	private function referencedUrlMap(array $uses, array $validUriProperties, ObjectEntity $object): array {
+		$uuidToUrlMap = [];
+		foreach ($uses as $key => $use) {
+			$baseKey = explode('.', $key, 2)[0];
+			// Skip if the key (or its base form) is not in the valid URI properties.
+			if (in_array(needle: $baseKey, haystack: $validUriProperties) === false || empty($use) === true) {
+				continue;
+			}
+
+			$useId = $this->referencedId(use: $use);
+			if ($useId === null) {
+				continue;
+			}
+
+			try {
+				$uuidToUrlMap[$useId] = $this->generateEndpointUrl(id: $useId, parentIds: [$object->getUuid()], schemaMapper: $this->schemaMapper);
+			} catch (Exception $exception) {
+				continue;
+			}
+		}
+
+		return $uuidToUrlMap;
+	}//end referencedUrlMap()
+
+	/**
 	 * Replaces internal pointers with urls and ids by endpoint urls.
 	 *
 	 * @param QBMapper|ORObjectService|ObjectServiceMapperAdapter $mapper The mapper used to find objects.
@@ -2191,69 +2550,21 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		$uses = (new Dot($object->jsonSerialize()))->flatten();
-		// If(isset($serializedObject) === true && !empty($serializedObject['@self']['relations'])) {
-		// $uses = $serializedObject['@self']['relations'];
-		// }.
-		$useUrls = [];
-
-		$uuidToUrlMap = [];
 		$schema = $this->schemaMapper->find($object->getSchema());
-
-		// Find property names that are uris.
-		$validUriProperties = [];
-		foreach ($schema->getProperties() as $propertyName => $property) {
-			if (isset($property['objectConfiguration']['handling']) === true && $property['objectConfiguration']['handling'] === 'uri') {
-				$validUriProperties[] = $propertyName;
-			}
-
-			if (isset($property['format']) === true && $property['format'] === 'uri') {
-				$validUriProperties[] = $propertyName;
-			}
-		}
-
-		foreach ($uses as $key => $use) {
-			$baseKey = explode('.', $key, 2)[0];
-			// Skip if the key (or its base form) is not in the valid URI properties.
-			if (in_array(needle: $baseKey, haystack: $validUriProperties) === false) {
-				continue;
-			}
-
-			if (empty($use) === true) {
-				continue;
-			}
-
-			if (Uuid::isValid(uuid: $use) === true) {
-				$useId = $use;
-			} elseif (str_contains(haystack: $use, needle: 'localhost') === true
-				|| str_contains(haystack: $use, needle: 'nextcloud.local') === true
-				|| str_contains(haystack: $use, needle: $this->urlGenerator->getBaseUrl()) === true
-			) {
-				$explodedUrl = explode(separator: '/', string: $use);
-				$useId = end($explodedUrl);
-			} else {
-				unset($uses[$key]);
-				continue;
-			}
-
-			try {
-				$generatedUrl = $this->generateEndpointUrl(id: $useId, parentIds: [$object->getUuid()], schemaMapper: $this->schemaMapper);
-				$uuidToUrlMap[$useId] = $generatedUrl;
-				$useUrls[] = $generatedUrl;
-			} catch (Exception $exception) {
-				continue;
-			}
-		}//end foreach
+		$uuidToUrlMap = $this->referencedUrlMap(
+			uses: $uses,
+			validUriProperties: $this->uriPropertyNames(properties: (array)$schema->getProperties()),
+			object: $object
+		);
 
 		// @TODO: correct rewriting self url. This has to be fixed with issue CONNECTOR-314.
 		// Add self object URI mapping.
 		// $uuidToUrlMap[$object->getUuid()] = $this->generateEndpointUrl(id: $object->getUuid(), schemaMapper: $this->schemaMapper);.
-		$uuidToUrlMap[$object->getUri()] = $this->generateEndpointUrl(id: $object->getUuid(), schemaMapper: $this->schemaMapper);
+		$selfUrl = $this->selfEndpointUrl(object: $object);
+		$uuidToUrlMap[$object->getUri()] = $selfUrl;
 
 		// @TODO: temporary fix for download endpoints. This has to be fixed with issue CONNECTOR-314.
-		$uuidToUrlMap[$object->getUri() . '/download'] = $this->generateEndpointUrl(
-			id: $object->getUuid(),
-			schemaMapper: $this->schemaMapper
-		) . '/download';
+		$uuidToUrlMap[$object->getUri() . '/download'] = $selfUrl . '/download';
 
 		// Replace UUIDs in serializedObject recursively.
 		$serializedObject = $this->replaceUuidsInArray(
@@ -2336,55 +2647,107 @@ class EndpointService implements EndpointServiceInterface {
 				continue;
 			}
 
-			// If in array of multiple objects and has id.
-			if (is_array($value) === true
-				&& isset($value['id']) === true
-				&& isset($uuidToUrlMap[$value['id']]) === true
-				&& key_exists(key: $key, array: $extend) === false
-			) {
-				$data[$key] = $uuidToUrlMap[$value['id']];
-				continue;
-			}
-
-			// If related object and has id.
-			if ($isRelatedObject === true
-				&& $key === 'id'
-				&& isset($uuidToUrlMap[$value]) === true
-				&& key_exists(key: $key, array: $extend) === false
-			) {
-				$data[$key] = $uuidToUrlMap[$value];
-				continue;
-			}
-
-			// Never replace 'id' or 'uuid' fields but only in previous checks.
-			if ($key === 'id' || $key === 'uuid') {
-				continue;
-			}
-
-			if (is_array($value) === true && array_is_list($value) === true && isset($extend[$key]) === true) {
-				$extend[$key] = array_fill(0, count($value), $extend[$key]);
-			}
-
-			if (is_array($value) === true && empty($value) === false) {
-				if (isset($extend[$key]) === true && is_array($extend[$key]) === true) {
-					$nestedExtend = $extend[$key];
-				} else {
-					$nestedExtend = $extend;
-				}
-
-				$data[$key] = $this->replaceUuidsInArray(
-					data: $value,
-					uuidToUrlMap: $uuidToUrlMap,
-					isRelatedObject: true,
-					extend: $nestedExtend
-				);
-			} elseif (is_string($value) === true && isset($uuidToUrlMap[$value]) === true) {
-				$data[$key] = $uuidToUrlMap[$value];
-			}
-		}//end foreach
+			$data[$key] = $this->rewriteEntry(
+				key: $key,
+				value: $value,
+				uuidToUrlMap: $uuidToUrlMap,
+				isRelatedObject: $isRelatedObject === true,
+				extend: $extend
+			);
+		}
 
 		return $data;
 	}//end replaceUuidsInArray()
+
+	/**
+	 * Rewrites one entry: a mapped reference becomes its URL, a nested array is descended into.
+	 *
+	 * @param string|int $key The entry key.
+	 * @param mixed $value The entry value.
+	 * @param array $uuidToUrlMap An associative array mapping UUIDs to URLs.
+	 * @param bool $isRelatedObject Whether the entry belongs to a related object.
+	 * @param array $extend The extend specification.
+	 *
+	 * @return mixed The rewritten value, or the value itself when nothing applies.
+	 */
+	private function rewriteEntry(string|int $key, mixed $value, array $uuidToUrlMap, bool $isRelatedObject, array $extend): mixed {
+		$url = $this->urlForReference(key: $key, value: $value, uuidToUrlMap: $uuidToUrlMap, isRelatedObject: $isRelatedObject, extend: $extend);
+		if ($url !== null) {
+			return $url;
+		}
+
+		// Never replace 'id' or 'uuid' fields but only in previous checks.
+		if ($key === 'id' || $key === 'uuid') {
+			return $value;
+		}
+
+		if (is_array($value) === true && empty($value) === false) {
+			return $this->replaceUuidsInArray(
+				data: $value,
+				uuidToUrlMap: $uuidToUrlMap,
+				isRelatedObject: true,
+				extend: $this->nestedExtend(key: $key, value: $value, extend: $extend)
+			);
+		}
+
+		if (is_string($value) === true && isset($uuidToUrlMap[$value]) === true) {
+			return $uuidToUrlMap[$value];
+		}
+
+		return $value;
+	}//end rewriteEntry()
+
+	/**
+	 * Finds the URL that replaces a whole entry: an object carrying a mapped id, or the id of a related object.
+	 *
+	 * @param string|int $key The entry key.
+	 * @param mixed $value The entry value.
+	 * @param array $uuidToUrlMap An associative array mapping UUIDs to URLs.
+	 * @param bool $isRelatedObject Whether the entry belongs to a related object.
+	 * @param array $extend The extend specification; an extended key is never replaced.
+	 *
+	 * @return string|null The URL, or null when the entry stays as it is.
+	 */
+	private function urlForReference(string|int $key, mixed $value, array $uuidToUrlMap, bool $isRelatedObject, array $extend): ?string {
+		if (key_exists(key: $key, array: $extend) === true) {
+			return null;
+		}
+
+		if (is_array($value) === true && isset($value['id']) === true && isset($uuidToUrlMap[$value['id']]) === true) {
+			return $uuidToUrlMap[$value['id']];
+		}
+
+		if ($isRelatedObject === true && $key === 'id' && isset($uuidToUrlMap[$value]) === true) {
+			return $uuidToUrlMap[$value];
+		}
+
+		return null;
+	}//end urlForReference()
+
+	/**
+	 * Picks the extend specification that applies below one key.
+	 *
+	 * @param string|int $key The key being descended into.
+	 * @param array $value The nested value.
+	 * @param array $extend The current extend specification.
+	 *
+	 * @return array The extend specification for the nested value.
+	 */
+	private function nestedExtend(string|int $key, array $value, array $extend): array {
+		if (isset($extend[$key]) === false) {
+			return $extend;
+		}
+
+		if (array_is_list($value) === true) {
+			return array_fill(0, count($value), $extend[$key]);
+		}
+
+		if (is_array($extend[$key]) === true) {
+			return $extend[$key];
+		}
+
+		return $extend;
+	}//end nestedExtend()
 
 	/**
 	 * Inverse of replaceInternalReferences, rewriting external references to internal references for query parameters.
@@ -2517,11 +2880,30 @@ class EndpointService implements EndpointServiceInterface {
 			return $returnArray;
 		}
 
-		if (isset($id) === true && in_array(needle: $id, haystack: $ids) === true) {
-			$object = $mapper->find($id);
+		return $this->readSubObjects(mapper: $mapper, ids: $ids, id: ($id ?? null), status: $status);
+	}//end getSubResource()
 
-			return $this->replaceInternalReferences(mapper: $mapper, object: $object);
-		} elseif (isset($id) === true) {
+	/**
+	 * Reads one sub-object, or the whole sub-collection, named by the ids on the main object.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper to read through.
+	 * @param array $ids The ids the main object lists for the property.
+	 * @param mixed $id The requested sub-object id, or null for the whole collection.
+	 * @param int $status The HTTP status, set to 404 when the requested id is not listed.
+	 *
+	 * @return array The sub-object, the collection with its count, or an error body.
+	 */
+	private function readSubObjects(
+		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
+		array $ids,
+		mixed $id,
+		int &$status,
+	): array {
+		if (isset($id) === true && in_array(needle: $id, haystack: $ids) === true) {
+			return $this->replaceInternalReferences(mapper: $mapper, object: $mapper->find($id));
+		}
+
+		if (isset($id) === true) {
 			$status = 404;
 			return ['error' => 'not found', 'message' => "the subobject with id $id does not exist"];
 		}
@@ -2531,13 +2913,11 @@ class EndpointService implements EndpointServiceInterface {
 			$results[$key] = $this->replaceInternalReferences(mapper: $mapper, object: $result);
 		}
 
-		$returnArray = [
+		return [
 			'count' => count($results),
 			'results' => $results,
 		];
-
-		return $returnArray;
-	}//end getSubResource()
+	}//end readSubObjects()
 
 	/**
 	 * Fetch objects for the endpoint.
@@ -2548,7 +2928,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param int $status The HTTP status to return.
 	 * @param array $fixedFilters The endpoint's fixed filters: a single object that fails them is not found (REQ-EP-010).
 	 *
-	 * @return Entity|array The object(s) confirming to the request.
+	 * @return array The object(s) confirming to the request.
 	 *
 	 * @throws Exception
 	 *
@@ -2561,39 +2941,44 @@ class EndpointService implements EndpointServiceInterface {
 		array $pathParams,
 		int &$status = 200,
 		array $fixedFilters = [],
-	): Entity|array {
+	): array {
 		if (isset($pathParams['id']) === true && $pathParams['id'] === end($pathParams)) {
-			try {
-				$serializedObject = $mapper->find(
-					$pathParams['id'],
-					extend: ($parameters['extend'] ?? $parameters['_extend'] ?? null)
-				)->jsonSerialize();
-			} catch (DoesNotExistException $e) {
-				$status = 404;
-				return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
-			}
-
-			// REQ-EP-010: the collection path is narrowed by the filters the
-			// endpoint's inputMapping injects; the single-object path fetched by
-			// id with none, so /motions/{id} answered an amendment. An object
-			// that fails the endpoint's declared fixed filters gets the SAME 404
-			// as a missing one, so the answer says nothing about what it is.
-			if ($this->fixedFiltersRefuse(object: $serializedObject, fixedFilters: $fixedFilters) === true) {
-				$status = 404;
-				return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
-			}
-
-			$result = $this->replaceInternalReferences(
+			return $this->getSingleObject(
 				mapper: $mapper,
-				serializedObject: $serializedObject,
-				extend: $parameters['extend'] ?? $parameters['_extend'] ?? []
+				lookup: ['id' => $pathParams['id'], 'parameters' => $parameters],
+				status: $status,
+				fixedFilters: $fixedFilters
 			);
-
-			return $result;
 		} elseif (isset($pathParams['id']) === true) {
 			return $this->getSubResource(mapper: $mapper, pathParams: $pathParams, status: $status, fixedFilters: $fixedFilters);
 		}//end if
 
+		return $this->getCollection(
+			mapper: $mapper,
+			parameters: $parameters,
+			pathParams: $pathParams,
+			fixedFilters: $fixedFilters
+		);
+	}//end getObjects()
+
+	/**
+	 * Fetch the paginated collection of an endpoint with its references resolved.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper for the object type.
+	 * @param array $parameters The parameters from the request.
+	 * @param array $pathParams The parameters in the path.
+	 * @param array $fixedFilters The endpoint's fixed filters, applied over the caller's parameters.
+	 *
+	 * @return array The count, the pagination links and the results.
+	 *
+	 * @throws Exception
+	 */
+	private function getCollection(
+		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
+		array $parameters,
+		array $pathParams,
+		array $fixedFilters,
+	): array {
 		// REQ-EP-012: the endpoint's fixed filters narrow the collection too,
 		// over whatever the caller sent for the same field, so a list and the
 		// single objects in it are gated by one declaration and cannot drift.
@@ -2608,9 +2993,35 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		$result = $mapper->findAllPaginated(requestParams: $parameters);
+		$result['results'] = $this->resolveInternalReferences(mapper: $mapper, objects: $result['results']);
+
+		$returnArray = array_merge(
+			['count' => $result['total']],
+			$this->paginationLinks(result: $result, parameters: $parameters, pathParams: $pathParams)
+		);
+
+		$returnArray['results'] = $result['results'];
+
+		return $returnArray;
+	}//end getCollection()
+
+	/**
+	 * Replace the internal references of every object, resolving them as promises.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper for the object type.
+	 * @param array $objects The objects of the page.
+	 *
+	 * @return array The objects with their internal references replaced.
+	 *
+	 * @throws Exception
+	 */
+	private function resolveInternalReferences(
+		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
+		array $objects,
+	): array {
 		$promises = [];
 
-		foreach ($result['results'] as $index => $object) {
+		foreach ($objects as $index => $object) {
 			$promises[$index] = new Promise(
 				function ($resolve, $reject) use ($object, $mapper) {
 					try {
@@ -2623,11 +3034,86 @@ class EndpointService implements EndpointServiceInterface {
 			);
 		}
 
-		$result['results'] = await(all($promises));
+		return await(all($promises));
+	}//end resolveInternalReferences()
 
-		$returnArray = [
-			'count' => $result['total'],
-		];
+	/**
+	 * Find one object by id through the mapper, passing the extend list the way that mapper takes it.
+	 *
+	 * OpenRegister's service takes the extend list in its find options; the mapper adapter takes it directly.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper.
+	 * @param array $lookup The object to read: `id` and `parameters` (whose `extend` or `_extend` is passed on).
+	 *
+	 * @return Entity The object.
+	 *
+	 * @throws DoesNotExistException When the object does not exist.
+	 */
+	private static function findWith(ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper, array $lookup): Entity {
+		$extend = ($lookup['parameters']['extend'] ?? $lookup['parameters']['_extend'] ?? null);
+		if ($mapper instanceof ORObjectService) {
+			return $mapper->find($lookup['id'], options: new ObjectFindOptions(extend: $extend));
+		}
+
+		return $mapper->find($lookup['id'], extend: $extend);
+	}//end findWith()
+
+	/**
+	 * Read one object of an endpoint by id, or answer 404.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper.
+	 * @param array $lookup The object to read: `id` (the path id) and `parameters` (the request parameters).
+	 * @param int $status The HTTP status, set to 404 when the object is refused.
+	 * @param array $fixedFilters The endpoint's fixed filters.
+	 *
+	 * @return array The object, or the error body.
+	 */
+	private function getSingleObject(
+		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
+		array $lookup,
+		int &$status,
+		array $fixedFilters,
+	): array {
+		$parameters = $lookup['parameters'];
+		$pathParams = ['id' => $lookup['id']];
+
+		try {
+			$serializedObject = self::findWith(mapper: $mapper, lookup: $lookup)->jsonSerialize();
+		} catch (DoesNotExistException $e) {
+			$status = 404;
+			return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
+		}
+
+		// REQ-EP-010: the collection path is narrowed by the filters the
+		// endpoint's inputMapping injects; the single-object path fetched by
+		// id with none, so /motions/{id} answered an amendment. An object
+		// that fails the endpoint's declared fixed filters gets the SAME 404
+		// as a missing one, so the answer says nothing about what it is.
+		if ($this->fixedFiltersRefuse(object: $serializedObject, fixedFilters: $fixedFilters) === true) {
+			$status = 404;
+			return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
+		}
+
+		$result = $this->replaceInternalReferences(
+			mapper: $mapper,
+			serializedObject: $serializedObject,
+			extend: $parameters['extend'] ?? $parameters['_extend'] ?? []
+		);
+
+		return $result;
+	}//end getSingleObject()
+
+	/**
+	 * Build the next and previous links of a paginated read.
+	 *
+	 * @param array $result The paginated result.
+	 * @param array $parameters The request parameters.
+	 * @param array $pathParams The path parameters.
+	 *
+	 * @return array The `next` and `previous` links that apply.
+	 */
+	private function paginationLinks(array $result, array $parameters, array $pathParams): array {
+		$links = [];
 
 		// OpenRegister pages on `_page`; a plain `page` is read as a property
 		// filter, so a link carrying it answered an empty page (integriq#1075).
@@ -2637,7 +3123,7 @@ class EndpointService implements EndpointServiceInterface {
 			$parameters['_page'] = $result['page'] + 1;
 			$parameters['_path'] = implode('/', $pathParams);
 
-			$returnArray['next'] = $this->urlGenerator->getAbsoluteURL(
+			$links['next'] = $this->urlGenerator->getAbsoluteURL(
 				$this->urlGenerator->linkToRoute(
 					routeName: 'integriq.endpoints.handlePathRead',
 					arguments: $parameters
@@ -2649,7 +3135,7 @@ class EndpointService implements EndpointServiceInterface {
 			$parameters['_page'] = $result['page'] - 1;
 			$parameters['_path'] = implode('/', $pathParams);
 
-			$returnArray['previous'] = $this->urlGenerator->getAbsoluteURL(
+			$links['previous'] = $this->urlGenerator->getAbsoluteURL(
 				$this->urlGenerator->linkToRoute(
 					routeName: 'integriq.endpoints.handlePathRead',
 					arguments: $parameters
@@ -2657,10 +3143,8 @@ class EndpointService implements EndpointServiceInterface {
 			);
 		}
 
-		$returnArray['results'] = $result['results'];
-
-		return $returnArray;
-	}//end getObjects()
+		return $links;
+	}//end paginationLinks()
 
 	/**
 	 * Resolve an endpoint's `targetId` to its register and schema ids.
@@ -2919,13 +3403,7 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
-		return new JSONResponse(
-			data: [
-				'error' => 'PUT requires all mandatory fields',
-				'fields' => $missingFields,
-			],
-			statusCode: 400
-		);
+		return new JSONResponse(data: [ 'error' => 'PUT requires all mandatory fields', 'fields' => $missingFields, ], statusCode: 400);
 	}//end missingPutFieldsResponse()
 
 	/**
@@ -3202,10 +3680,108 @@ class EndpointService implements EndpointServiceInterface {
 		?ExecutionTraceContext $trace = null,
 		array $validationFindings = [],
 	): JSONResponse {
-		$endpointData = $endpoint->getObject();
-		$headers = self::forwardableHeaders(headers: $this->getHeaders(server: $_SERVER));
 		$rawBody = $this->getRawContent();
+		$prepared = $this->prepareSourceRequest(endpoint: $endpoint, request: $request, path: $path, rawBody: $rawBody);
+		if ($prepared instanceof JSONResponse === true) {
+			return $prepared;
+		}
 
+		return $this->proxyAndAnswer(
+			prepared: $prepared,
+			endpoint: $endpoint,
+			request: $request,
+			path: $path,
+			context: ['rawBody' => $rawBody, 'trace' => $trace, 'validationFindings' => $validationFindings]
+		);
+	}//end handleSourceRequest()
+
+	/**
+	 * Proxy a prepared source request and turn the call into the endpoint's answer.
+	 *
+	 * @param array        $prepared The routing context from prepareSourceRequest().
+	 * @param ObjectEntity $endpoint The endpoint object.
+	 * @param IRequest     $request  The inbound request.
+	 * @param string       $path     The path after the endpoint.
+	 * @param array        $context  The `rawBody`, `trace` and `validationFindings` of the request.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function proxyAndAnswer(array $prepared, ObjectEntity $endpoint, IRequest $request, string $path, array $context): JSONResponse {
+		$source = $prepared['source'];
+		$callLog = $this->proxyOrPrompt(
+			prepared: $prepared,
+			endpoint: $endpoint,
+			request: $request,
+			rawBody: $context['rawBody'],
+			trace: $context['trace']
+		);
+
+		if ($callLog instanceof JSONResponse === true) {
+			return $callLog;
+		}
+
+		return $this->answerProxiedCall(
+			call: new EndpointProxiedCall(
+				endpoint: $endpoint,
+				source: $source,
+				request: $request,
+				path: $path,
+				callLog: $callLog,
+				graphql: $prepared['graphql'],
+				cache: $prepared['cache'],
+				validationFindings: $context['validationFindings']
+			)
+		);
+	}//end proxyAndAnswer()
+
+	/**
+	 * Proxy the request to the source, or to the target the router picks.
+	 *
+	 * Gateway-upstream-routing REQ-UPRT-001/002. A per-user source whose caller has
+	 * not connected their account answers the connect prompt (sources-per-user-oauth REQ-PUOA-002).
+	 *
+	 * @param array                $prepared The routing context from prepareSourceRequest().
+	 * @param ObjectEntity         $endpoint The endpoint object.
+	 * @param IRequest             $request  The inbound request.
+	 * @param string               $rawBody  The raw request body to forward.
+	 * @param ExecutionTraceContext|null $trace The active trace.
+	 *
+	 * @return mixed The call log, or the response that answers the request instead.
+	 */
+	private function proxyOrPrompt(array $prepared, ObjectEntity $endpoint, IRequest $request, string $rawBody, ?ExecutionTraceContext $trace): mixed {
+		try {
+			return $this->proxyCall(
+				routed: $prepared['routed'],
+				endpoint: $endpoint,
+				source: $prepared['source'],
+				request: $request,
+				forwarded: new ForwardedRequest(
+					upstreamPath: $prepared['upstreamPath'],
+					headers: self::forwardableHeaders(headers: $this->getHeaders(server: $_SERVER)),
+					rawBody: $rawBody
+				),
+				trace: $trace
+			);
+		} catch (PerUserAccountNotConnectedException $exception) {
+			return $this->connectPrompt->respond(
+				exception: $exception,
+				returnUrl: (string)$request->getHeader('Referer'),
+				instance: $this->requestId->getId()
+			);
+		}
+	}//end proxyOrPrompt()
+
+	/**
+	 * Run every check that answers a source request before it is proxied.
+	 *
+	 * @param ObjectEntity $endpoint The endpoint object.
+	 * @param IRequest     $request  The inbound request.
+	 * @param string       $path     The path after the endpoint.
+	 * @param string       $rawBody  The raw request body.
+	 *
+	 * @return array|JSONResponse The routing context, or the refusal or cached answer.
+	 */
+	private function prepareSourceRequest(ObjectEntity $endpoint, IRequest $request, string $path, string $rawBody): array|JSONResponse {
 		// A graphql endpoint reads the operation and refuses it here, before
 		// any source is loaded or called (gateway-graphql-and-streaming-protocols REQ-GQLP-001).
 		$graphql = $this->governGraphql(endpoint: $endpoint, request: $request, rawBody: $rawBody);
@@ -3223,7 +3799,7 @@ class EndpointService implements EndpointServiceInterface {
 		// own organisation bounds which source it may use (REQ-TEN-001).
 		// An endpoint with `targets` routes over several sources (gateway-upstream-routing
 		// REQ-UPRT-001); the router loads and checks each candidate itself.
-		$routed = $this->upstreamRouter()->routes(endpointData: $endpointData);
+		$routed = $this->upstreamRouter()->routes(endpointData: $endpoint->getObject());
 		$source = $this->proxiedSource(endpoint: $endpoint);
 		if ($source instanceof JSONResponse === true) {
 			return $source;
@@ -3235,8 +3811,62 @@ class EndpointService implements EndpointServiceInterface {
 		// the braces literally. CallService owns both the rendering and the
 		// post-substitution SSRF containment check; a refusal is a 400 here and
 		// never a dispatched request.
+		$upstreamPath = $this->renderUpstreamPath(endpoint: $endpoint, request: $request, path: $path, rawBody: $rawBody);
+		if ($upstreamPath instanceof JSONResponse === true) {
+			return $upstreamPath;
+		}
+
+		// A cached answer is served without reaching the source
+		// (REQ-RCPE-001). The authentication and rate limit rules ran before
+		// this point, so a hit never reaches a caller that could not have
+		// made the call.
+		$cache = $this->responseCacheOf(endpointData: $endpoint->getObject(), request: $request, path: $path);
+		$cached = $this->cachedAnswer(endpoint: $endpoint, source: $source, cache: $cache);
+		if ($cached !== null) {
+			return $cached;
+		}
+
+		return ['routed' => $routed, 'source' => $source, 'upstreamPath' => $upstreamPath, 'graphql' => $graphql, 'cache' => $cache];
+	}//end prepareSourceRequest()
+
+	/**
+	 * The answer a cached response gives, or null when the cache holds none.
+	 *
+	 * @param ObjectEntity $endpoint The endpoint.
+	 * @param ObjectEntity|null $source The endpoint source.
+	 * @param array|null   $cache    The response cache settings and request, or null when not cached.
+	 *
+	 * @return JSONResponse|null The cached answer, or null on a miss.
+	 */
+	private function cachedAnswer(ObjectEntity $endpoint, ?ObjectEntity $source, ?array $cache): ?JSONResponse {
+		if ($cache === null) {
+			return null;
+		}
+
+		$hit = $this->responseCache?->lookup(endpointId: (string)$endpoint->getUuid(), settings: $cache['settings'], request: $cache['request']);
+		if ($hit === null) {
+			return null;
+		}
+
+		return $this->answerFromCache(endpoint: $endpoint, source: $source, hit: $hit);
+	}//end cachedAnswer()
+
+	/**
+	 * Render the upstream path of an endpoint from the inbound request, or refuse it with a 400.
+	 *
+	 * @param ObjectEntity $endpoint The endpoint.
+	 * @param IRequest     $request  The incoming request.
+	 * @param string       $path     The inbound sub-path.
+	 * @param string       $rawBody  The raw request body.
+	 *
+	 * @return string|JSONResponse The rendered path, or the refusal.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function renderUpstreamPath(ObjectEntity $endpoint, IRequest $request, string $path, string $rawBody): string|JSONResponse {
+		$endpointData = $endpoint->getObject();
 		try {
-			$upstreamPath = $this->callService->renderEndpointPath(
+			return $this->callService->renderEndpointPath(
 				endpoint: (new UpstreamPathTemplate())->forEndpoint(endpointData: $endpointData),
 				context: $this->buildUpstreamPathContext(
 					endpointData: $endpointData,
@@ -3259,47 +3889,21 @@ class EndpointService implements EndpointServiceInterface {
 			);
 		}//end try
 
-		// A cached answer is served without reaching the source
-		// (REQ-RCPE-001). The authentication and rate limit rules ran before
-		// this point, so a hit never reaches a caller that could not have
-		// made the call.
-		$cache = $this->responseCacheOf(endpointData: $endpointData, request: $request, path: $path);
-		if ($cache !== null) {
-			$hit = $this->responseCache?->lookup(endpointId: (string)$endpoint->getUuid(), settings: $cache['settings'], request: $cache['request']);
-			if ($hit !== null) {
-				return $this->answerFromCache(endpoint: $endpoint, source: $source, hit: $hit);
-			}
-		}
+	}//end renderUpstreamPath()
 
-		// Proxy the request to the source via CallService, or to the target the
-		// router picks (gateway-upstream-routing REQ-UPRT-001/002). A per-user
-		// source whose caller has not connected their account answers the
-		// connect prompt (sources-per-user-oauth REQ-PUOA-002).
-		try {
-			$callLog = $this->proxyCall(
-				routed: $routed,
-				endpoint: $endpoint,
-				source: $source,
-				request: $request,
-				upstreamPath: $upstreamPath,
-				headers: $headers,
-				rawBody: $rawBody,
-				trace: $trace
-			);
-		} catch (PerUserAccountNotConnectedException $exception) {
-			return $this->connectPrompt->respond(
-				exception: $exception,
-				returnUrl: (string)$request->getHeader('Referer'),
-				instance: $this->requestId->getId()
-			);
-		}
-
-		if ($callLog instanceof JSONResponse === true) {
-			return $callLog;
-		}
-
-		$callLogData = $callLog->getObject();
-		$this->recordGraphqlOperation(callLog: $callLog, operation: $graphql);
+	/**
+	 * Turn the call log of a proxied call into the answer: pacing refusal, answer validation, the cache store and the headers.
+	 *
+	 * @param EndpointProxiedCall $call The proxied call: endpoint, source, request, path, call log, graphql operation, cache and validation findings.
+	 *
+	 * @return JSONResponse The answer for the caller.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function answerProxiedCall(EndpointProxiedCall $call): JSONResponse {
+		$endpointData = $call->endpoint->getObject();
+		$callLogData  = $call->callLog->getObject();
+		$this->recordGraphqlOperation(callLog: $call->callLog, operation: $call->graphql);
 
 		// REQ-RLPC-002: the source's paced turn was further away than a live
 		// call may wait, so nothing was sent. Tell the consumer when to come back.
@@ -3307,13 +3911,40 @@ class EndpointService implements EndpointServiceInterface {
 			return $this->pacedRefusal(retryAfter: (int)$callLogData['retryAfter']);
 		}
 
-		// REQ-MSV-002: the proxied answer is checked against the endpoint's
-		// answer schema. Mode refuse answers 502, the fault being upstream.
-		$answerCheck = $this->validateMessage(
-			endpointData: $endpointData,
+		$refusal = $this->checkProxiedAnswer(call: $call, callLogData: $callLogData);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$this->proxiedAnswer = true;
+
+		$answer = (new EndpointProxiedAnswer())->forCaller(response: (array)($callLogData['response'] ?? []));
+		if (($endpointData['targetType'] ?? '') === A2aAgentCardRewriter::TARGET_TYPE) {
+			$answer = $this->pointAgentCardAtGateway(answer: $answer, source: $call->source, path: $call->path);
+		}
+
+		return $this->storedAnswer(call: $call, answer: $answer, status: ($callLogData['statusCode'] ?? 200));
+	}//end answerProxiedCall()
+
+	/**
+	 * Check the proxied answer against the endpoint's answer schema and record the findings (REQ-MSV-002).
+	 *
+	 * Mode refuse answers 502, the fault being upstream.
+	 *
+	 * @param EndpointProxiedCall $call        The proxied call.
+	 * @param array               $callLogData The call log's object.
+	 *
+	 * @return JSONResponse|null The refusal, or null to answer the caller.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function checkProxiedAnswer(EndpointProxiedCall $call, array $callLogData): ?JSONResponse {
+		$validationFindings = $call->validationFindings;
+		$answerCheck        = $this->validateMessage(
+			endpointData: $call->endpoint->getObject(),
 			direction: EndpointMessageGate::RESPONSE,
 			body: ($callLogData['response']['body'] ?? ($callLogData['response'] ?? null)),
-			context: ['method' => $request->getMethod(), 'path' => $path, 'status' => (int)($callLogData['statusCode'] ?? 200)]
+			context: ['method' => $call->request->getMethod(), 'path' => $call->path, 'status' => (int)($callLogData['statusCode'] ?? 200)]
 		);
 		if ($answerCheck instanceof JSONResponse === true) {
 			return $answerCheck;
@@ -3324,30 +3955,38 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		if ($validationFindings !== []) {
-			$this->messageGate?->record(callLog: $callLog, findings: $validationFindings, endpoint: (string)$endpoint->getUuid());
+			$this->messageGate?->record(callLog: $call->callLog, findings: $validationFindings, endpoint: (string)$call->endpoint->getUuid());
 		}
 
-		$this->proxiedAnswer = true;
+		return null;
 
-		$answer = (new EndpointProxiedAnswer())->forCaller(response: (array)($callLogData['response'] ?? []));
-		if (($endpointData['targetType'] ?? '') === A2aAgentCardRewriter::TARGET_TYPE) {
-			$answer = $this->pointAgentCardAtGateway(answer: $answer, source: $source, path: $path);
-		}
+	}//end checkProxiedAnswer()
 
-		$response = new JSONResponse($answer, $callLogData['statusCode'] ?? 200);
-		if ($cache !== null) {
+	/**
+	 * The caller's response, with the answer stored in the response cache when the endpoint caches this request.
+	 *
+	 * @param EndpointProxiedCall $call   The proxied call.
+	 * @param array               $answer The answer for the caller.
+	 * @param mixed               $status The upstream status code.
+	 *
+	 * @return JSONResponse
+	 */
+	private function storedAnswer(EndpointProxiedCall $call, array $answer, mixed $status): JSONResponse {
+		$headers = [];
+		if ($call->cache !== null) {
 			$this->responseCache?->store(
-				endpointId: (string)$endpoint->getUuid(),
-				settings: $cache['settings'],
-				request: $cache['request'],
-				status: (int)($callLogData['statusCode'] ?? 200),
+				endpointId: (string)$call->endpoint->getUuid(),
+				settings: $call->cache['settings'],
+				request: $call->cache['request'],
+				status: (int)$status,
 				answer: $answer
 			);
-			$response->addHeader(EndpointResponseCache::HEADER, 'MISS');
+			$headers[EndpointResponseCache::HEADER] = 'MISS';
 		}
 
-		return $response;
-	}//end handleSourceRequest()
+		return new JSONResponse($answer, $status, $headers);
+
+	}//end storedAnswer()
 
 	/**
 	 * The endpoint's cache settings and the request as the cache keys it, or
@@ -3659,13 +4298,11 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-sources-outbound-rate-limit-pacing/specs/http-call-engine/spec.md#requirement-a-live-call-waits-briefly-background-work-waits-for-the-window-req-rlpc-002
 	 */
 	private function pacedRefusal(int $retryAfter): JSONResponse {
-		$response = new JSONResponse(
+		return new JSONResponse(
 			['error' => 'The source behind this endpoint is busy. Try again later.'],
-			Http::STATUS_TOO_MANY_REQUESTS
+			Http::STATUS_TOO_MANY_REQUESTS,
+			['Retry-After' => (string)max(1, $retryAfter)]
 		);
-		$response->addHeader('Retry-After', (string)max(1, $retryAfter));
-
-		return $response;
 	}//end pacedRefusal()
 
 	/**
@@ -3675,9 +4312,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param ObjectEntity               $endpoint     The endpoint.
 	 * @param mixed                      $source       The source, when not routed.
 	 * @param IRequest                   $request      The incoming request.
-	 * @param string                     $upstreamPath The path at the upstream.
-	 * @param array                      $headers      The forwarded headers.
-	 * @param mixed                      $rawBody      The raw body.
+	 * @param ForwardedRequest           $forwarded    The upstream path, forwarded headers and raw body.
 	 * @param ExecutionTraceContext|null $trace        The active execution trace.
 	 *
 	 * @return mixed The call log, or the router's own answer.
@@ -3691,9 +4326,7 @@ class EndpointService implements EndpointServiceInterface {
 		ObjectEntity $endpoint,
 		mixed $source,
 		IRequest $request,
-		string $upstreamPath,
-		array $headers,
-		mixed $rawBody,
+		ForwardedRequest $forwarded,
 		?ExecutionTraceContext $trace,
 	): mixed {
 		if ($routed === true) {
@@ -3701,10 +4334,10 @@ class EndpointService implements EndpointServiceInterface {
 				request: new UpstreamRequest(
 					endpoint: $endpoint,
 					method: $request->getMethod(),
-					upstreamPath: $upstreamPath,
+					upstreamPath: $forwarded->upstreamPath,
 					parameters: $request->getParams(),
-					headers: $headers,
-					rawBody: $rawBody,
+					headers: $forwarded->headers,
+					rawBody: $forwarded->rawBody,
 					consumer: $this->authorizationService->getResolvedConsumer()?->getUuid()
 				),
 				trace: $trace
@@ -3713,15 +4346,15 @@ class EndpointService implements EndpointServiceInterface {
 
 		return $this->callService->call(
 			source: $source,
-			endpoint: $upstreamPath,
+			endpoint: $forwarded->upstreamPath,
 			method: $request->getMethod(),
 			config: [
 				// Caller input travels unrendered (iq-a-f2): the call config is
 				// a Twig template rendered with the source's secrets in context.
 				CallServiceInterface::CALLER_INPUT => [
 					'query' => $request->getParams(),
-					'headers' => $headers,
-					'body' => $rawBody,
+					'headers' => $forwarded->headers,
+					'body' => $forwarded->rawBody,
 				],
 				// A gateway call is live: it waits only briefly for a paced turn (REQ-RLPC-002).
 				'pacing' => 'live',
@@ -3913,7 +4546,7 @@ class EndpointService implements EndpointServiceInterface {
 			$schema = $object->getSchema();
 		}
 
-		$epEntity = $this->findGetEndpointFor(target: "$register/$schema");
+		$epEntity = $this->getEndpointFor(target: "$register/$schema");
 		if ($epEntity === null) {
 			return $id;
 		}
@@ -3944,6 +4577,47 @@ class EndpointService implements EndpointServiceInterface {
 		$path = implode(separator: '/', array: $location);
 		return $this->urlGenerator->getBaseUrl() . '/apps/integriq/api/endpoint/' . $path;
 	}//end generateEndpointUrl()
+
+	/**
+	 * The endpoint url of an object already loaded, without loading it again to read its register and schema.
+	 *
+	 * @param ObjectEntity $object The object.
+	 *
+	 * @return string The endpoint url, or the object's id when no GET endpoint serves its schema.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 */
+	private function selfEndpointUrl(ObjectEntity $object): string {
+		$register = $object->getRegister();
+		$schema = $object->getSchema();
+		if (is_numeric($register) === false || is_numeric($schema) === false) {
+			return $this->generateEndpointUrl(id: $object->getUuid(), schemaMapper: $this->schemaMapper);
+		}
+
+		return $this->generateEndpointUrl(
+			id: $object->getUuid(),
+			schemaMapper: $this->schemaMapper,
+			register: (int)$register,
+			schema: (int)$schema
+		);
+	}//end selfEndpointUrl()
+
+	/**
+	 * The GET endpoint serving one register/schema target, read once per service instance.
+	 *
+	 * @param string $target The "<register>/<schema>" target id.
+	 *
+	 * @return ObjectEntity|null The endpoint, or null when no GET endpoint serves the target.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 */
+	private function getEndpointFor(string $target): ?ObjectEntity {
+		if (array_key_exists($target, $this->getEndpointByTarget) === false) {
+			$this->getEndpointByTarget[$target] = $this->findGetEndpointFor(target: $target);
+		}
+
+		return $this->getEndpointByTarget[$target];
+	}//end getEndpointFor()
 
 	/**
 	 * The GET endpoint serving one register/schema target, preferring one whose path has an {{id}} part.
@@ -4033,29 +4707,15 @@ class EndpointService implements EndpointServiceInterface {
 	/**
 	 * Processes rules for an endpoint request.
 	 *
-	 * @param ObjectEntity $endpoint The endpoint being processed.
-	 * @param IRequest $request The incoming request.
-	 * @param array $data Current request data envelope.
-	 * @param string $timing Rule timing to filter by ("before" or "after").
-	 * @param string|null $objectId Optional object id (for rules scoped to a single object).
-	 * @param FlowToken|null $flowToken Optional flow token threaded through the rule chain.
-	 * @param integer|null $resumeAfterOrder When resuming a suspended `approval` rule (design.md
-	 *                                       Decision 3), skip every rule whose `order` is not
-	 *                                       strictly greater than this value — they already
-	 *                                       ran before the pipeline suspended. Null for a normal
-	 *                                       (non-resumed) run.
-	 * @param ExecutionTraceContext|null $trace The active execution trace context. When non-null, one ordered
-	 *                                          step is appended per evaluated rule (execution-trace REQ-002,
-	 *                                          rule-pipeline REQ-RULE-010). When null, behaviour is
-	 *                                          byte-for-byte identical to the pre-existing, untraced
-	 *                                          pipeline.
-	 * @param boolean $dryRun When true, write-shaped rule types (`save_object`, `override`,
-	 *                        `locking`, `write_file`, `fileparts_create`,
-	 *                        `filepart_upload`, `composite_fanout`) do not perform their
-	 *                        write — a `skipped_dry_run` step is recorded instead and
-	 *                        evaluation continues against the pre-rule data envelope
-	 *                        (rule-pipeline REQ-RULE-011). Defaults to false, preserving
-	 *                        existing behaviour.
+	 * The run carries the endpoint, request and timing, and optionally the object id, the
+	 * flow token, the resume order of a suspended `approval` rule (design.md Decision 3:
+	 * rules up to it already ran), the active execution trace (one step per evaluated rule,
+	 * execution-trace REQ-002, rule-pipeline REQ-RULE-010; without one the pipeline runs
+	 * untraced) and the dry-run flag (write-shaped rule types record a `skipped_dry_run`
+	 * step instead of writing, rule-pipeline REQ-RULE-011).
+	 *
+	 * @param EndpointRuleDispatch $context The rule pipeline run.
+	 * @param array                $data    Current request data envelope.
 	 *
 	 * @return array|JSONResponse Returns modified data or error response if rule fails.
 	 *
@@ -4064,33 +4724,11 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-trace-step-emission-during-rule-pipeline-execution-req-rule-010
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-dry-run-mode-suppresses-write-shaped-rule-dispatch-req-rule-011
 	 */
-	private function processRules(
-		ObjectEntity $endpoint,
-		IRequest $request,
-		array $data,
-		string $timing,
-		?string $objectId = null,
-		?FlowToken $flowToken = null,
-		?int $resumeAfterOrder = null,
-		?ExecutionTraceContext $trace = null,
-		bool $dryRun = false,
-	): array|Response {
-		$endpointData = $endpoint->getObject();
-		$rules = $endpointData['rules'] ?? [];
+	private function processRules(EndpointRuleDispatch $context, array $data): array|Response {
+		$rules = $context->endpointData['rules'] ?? [];
 		if (empty($rules) === true) {
 			return $data;
 		}
-
-		$context = new EndpointRuleDispatch();
-		$context->endpoint = $endpoint;
-		$context->endpointData = $endpointData;
-		$context->request = $request;
-		$context->timing = $timing;
-		$context->objectId = $objectId;
-		$context->flowToken = $flowToken;
-		$context->resumeAfterOrder = $resumeAfterOrder;
-		$context->trace = $trace;
-		$context->dryRun = $dryRun;
 
 		try {
 			// Get all rules at once and sort by order.
@@ -4110,14 +4748,30 @@ class EndpointService implements EndpointServiceInterface {
 				}
 			}
 
-			unset($data['body']['_extendedInput']);
-
-			return $data;
+			return $this->withoutExtendedInput(data: $data);
 		} catch (Exception $e) {
 			$this->logger->error('Error processing rules: ' . $e->getMessage());
 			return new JSONResponse(['error' => 'Rule processing failed'], 500);
 		}//end try
 	}//end processRules()
+
+	/**
+	 * Drop the extended input from the request body once the rules have run.
+	 *
+	 * A save_object rule leaves an ObjectEntity as body, which is not an array, so only an
+	 * array body is touched.
+	 *
+	 * @param array $data Request data envelope after the rule pipeline.
+	 *
+	 * @return array The envelope without the extended input.
+	 */
+	private function withoutExtendedInput(array $data): array {
+		if (isset($data['body']) === true && is_array($data['body']) === true) {
+			unset($data['body']['_extendedInput']);
+		}
+
+		return $data;
+	}//end withoutExtendedInput()
 
 	/**
 	 * Apply one rule of an endpoint's rule pipeline, unless it is skipped.
@@ -4377,7 +5031,10 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		$context->trace->addStep(
-			...array_merge(['type' => 'rule', 'timing' => $context->timing], $step)
+			type: 'rule',
+			name: $step['name'],
+			status: $step['status'],
+			detail: array_merge(['timing' => $context->timing], array_diff_key($step, ['name' => true, 'status' => true]))
 		);
 	}//end addRuleStep()
 
@@ -4678,6 +5335,16 @@ class EndpointService implements EndpointServiceInterface {
 	/**
 	 * Get a rule by its ID using OR ObjectService
 	 *
+	 * SECURITY (ocon#147 / openregister#459 / #463): an `authentication`-type rule stores its
+	 * inbound apiKey => userId impersonation map at `configuration.authentication.keys`, now
+	 * declared write-only (99-rule-nested-auth-writeonly.json). The write-only strip is
+	 * SCHEMA-gated (RenderObject::schemaHasWriteOnlyRule), NOT `_rbac`-gated — so `_rbac: false`
+	 * alone still comes back stripped and `processAuthenticationRule()` would call
+	 * authorizeApiKey() with an EMPTY keys map, refusing every inbound apiKey. Only `_render:
+	 * false` returns the raw entity BEFORE renderEntity()'s strip, so the engine keeps seeing
+	 * the keys. This mirrors CallService::resolveSourceForDispatch()'s raw source re-resolve
+	 * (ocon#215/#236).
+	 *
 	 * @param string $id The unique identifier of the rule
 	 *
 	 * @return ObjectEntity|null The rule entity if found, or null if not found
@@ -4686,14 +5353,6 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	private function getRuleById(string $id): ?ObjectEntity {
 		try {
-			// SECURITY (ocon#147 / openregister#459 / #463): an `authentication`-type rule stores
-			// its inbound apiKey => userId impersonation map at `configuration.authentication.keys`,
-			// now declared write-only (99-rule-nested-auth-writeonly.json). The write-only strip is
-			// SCHEMA-gated (RenderObject::schemaHasWriteOnlyRule), NOT `_rbac`-gated — so `_rbac: false`
-			// alone still comes back stripped and `processAuthenticationRule()` would call
-			// authorizeApiKey() with an EMPTY keys map, refusing every inbound apiKey. Only `_render: false`
-			// returns the raw entity BEFORE renderEntity()'s strip, so the engine keeps seeing the keys.
-			// This mirrors CallService::resolveSourceForDispatch()'s raw source re-resolve (ocon#215/#236).
 			return $this->orObjectService->find(
 				id: $id,
 				options: new ObjectFindOptions(register: 'integriq', schema: 'rule', render: false),
@@ -4926,49 +5585,9 @@ class EndpointService implements EndpointServiceInterface {
 
 		$authenticationType = (string)($authentication['type'] ?? '');
 
-		// The `nc-session` type authorises the CURRENT Nextcloud session user
-		// (ocon#1068). It is dispatched BEFORE the header-presence guard below
-		// because it is the one type presenting no `Authorization` header — a
-		// browser calling from inside a Nextcloud page carries a session cookie
-		// and a `requesttoken`, nothing more. Running it after the guard would
-		// 403 every such request before the session was ever consulted, which
-		// is exactly the defect being fixed. CSRF is verified inside
-		// {@see OpenRegisterCredentialBridge::authorizeNcSession()}, because the
-		// dispatch route is #[NoCSRFRequired] and NC has therefore already
-		// skipped its own check by this point.
-		if ($authenticationType === 'nc-session') {
-			try {
-				$this->authorizationService->authorizeNcSession(
-					users: ($authentication['users'] ?? []),
-					groups: ($authentication['groups'] ?? [])
-				);
-			} catch (AuthenticationException $exception) {
-				return $this->unauthenticated(exception: $exception);
-			}
-
-			return null;
-		}//end if
-
-		// The `mtls` type presents no header either: the web server verified a
-		// client certificate, which the reader takes from the server
-		// environment or, only from a trusted proxy, its forwarding header.
-		if ($authenticationType === 'mtls') {
-			try {
-				$this->authorizationService->authorizeClientCertificate(
-					certificate: $this->certificateReader?->fromRequest(),
-					consumers: (array)($authentication['consumers'] ?? [])
-				);
-			} catch (AuthenticationException $exception) {
-				return $this->unauthenticated(exception: $exception);
-			}
-
-			return $this->refuseMissingScopes(
-				authentication: $authentication,
-				authenticationType: $authenticationType,
-				header: '',
-				method: $method
-			);
-		}//end if
+		if ($authenticationType === 'nc-session' || $authenticationType === 'mtls') {
+			return $this->authenticateHeaderless(authentication: $authentication, authenticationType: $authenticationType, method: $method);
+		}
 
 		if (isset($authentication['header']) === true) {
 			// Convert configured header name to lowercase + underscore variant
@@ -4992,47 +5611,15 @@ class EndpointService implements EndpointServiceInterface {
 			);
 		}
 
-		switch ($authenticationType) {
-			case 'apikey':
-				try {
-					$this->authorizationService->authorizeApiKey(header: $header, keys: $authentication['keys']);
-				} catch (AuthenticationException $exception) {
-					return $this->unauthenticated(exception: $exception);
-				}
-				break;
-			case 'jwt':
-			case 'jwt-zgw':
-				try {
-					$this->authorizationService->authorizeJwt(authorization: $header);
-				} catch (AuthenticationException $exception) {
-					return $this->unauthenticated(exception: $exception, challenge: $challenge);
-				}
-				break;
-			case 'basic':
-				try {
-					$this->authorizationService->authorizeBasic(
-						$header,
-						$authentication['users'],
-						$authentication['groups']
-					);
-				} catch (AuthenticationException $exception) {
-					return $this->unauthenticated(exception: $exception);
-				}
-				break;
-			case 'oauth':
-				try {
-					$this->authorizationService->authorizeOAuth(
-						$header,
-						$authentication['users'],
-						$authentication['groups']
-					);
-				} catch (AuthenticationException $exception) {
-					return $this->unauthenticated(exception: $exception);
-				}
-				break;
-			default:
-				return new JSONResponse(data: ['error' => 'The authentication method is not supported'], statusCode: Http::STATUS_NOT_IMPLEMENTED);
-		}//end switch
+		$refusal = $this->authorizeHeaderMethod(
+			authentication: $authentication,
+			authenticationType: $authenticationType,
+			header: $header,
+			challenge: $challenge
+		);
+		if ($refusal !== null) {
+			return $refusal;
+		}
 
 		return $this->refuseMissingScopes(
 			authentication: $authentication,
@@ -5041,6 +5628,100 @@ class EndpointService implements EndpointServiceInterface {
 			method: $method
 		);
 	}//end authenticateOne()
+
+	/**
+	 * Check a method that presents no Authorization header: the Nextcloud session (`nc-session`) or a client certificate (`mtls`).
+	 *
+	 * @param array  $authentication     The method configuration.
+	 * @param string $authenticationType `nc-session` or `mtls`.
+	 * @param string $method             The request's HTTP method, for `requiredScopes`.
+	 *
+	 * @return JSONResponse|null Null when the call passes, else the refusal.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function authenticateHeaderless(array $authentication, string $authenticationType, string $method): ?JSONResponse {
+		// The `nc-session` type authorises the CURRENT Nextcloud session user
+		// (ocon#1068). It is dispatched BEFORE the header-presence guard below
+		// because it is the one type presenting no `Authorization` header — a
+		// browser calling from inside a Nextcloud page carries a session cookie
+		// and a `requesttoken`, nothing more. Running it after the guard would
+		// 403 every such request before the session was ever consulted, which
+		// is exactly the defect being fixed. CSRF is verified inside
+		// {@see OpenRegisterCredentialBridge::authorizeNcSession()}, because the
+		// dispatch route is #[NoCSRFRequired] and NC has therefore already
+		// skipped its own check by this point.
+		if ($authenticationType === 'nc-session') {
+			try {
+				$this->authorizationService->authorizeNcSession(
+					users: ($authentication['users'] ?? []),
+					groups: ($authentication['groups'] ?? [])
+				);
+			} catch (AuthenticationException $exception) {
+				return $this->unauthenticated(exception: $exception);
+			}
+
+			return null;
+		}//end if
+
+		// The `mtls` type (the only other caller value) presents no header
+		// either: the web server verified a client certificate, which the
+		// reader takes from the server environment or, only from a trusted
+		// proxy, its forwarding header.
+		try {
+			$this->authorizationService->authorizeClientCertificate(
+				certificate: $this->certificateReader?->fromRequest(),
+				consumers: (array)($authentication['consumers'] ?? [])
+			);
+		} catch (AuthenticationException $exception) {
+			return $this->unauthenticated(exception: $exception);
+		}
+
+		return $this->refuseMissingScopes(
+			authentication: $authentication,
+			authenticationType: $authenticationType,
+			header: '',
+			method: $method
+		);
+	}//end authenticateHeaderless()
+
+	/**
+	 * Authorise a header-based method (apikey, jwt, jwt-zgw, basic, oauth).
+	 *
+	 * @param array       $authentication     The method configuration.
+	 * @param string      $authenticationType The method type.
+	 * @param mixed       $header             The presented header value.
+	 * @param string|null $challenge          The WWW-Authenticate challenge of a token-protected endpoint.
+	 *
+	 * @return JSONResponse|null Null when the header authorises the call, else the refusal.
+	 */
+	private function authorizeHeaderMethod(array $authentication, string $authenticationType, mixed $header, ?string $challenge): ?JSONResponse {
+		$authorize = match ($authenticationType) {
+			'apikey' => fn () => $this->authorizationService->authorizeApiKey(header: $header, keys: $authentication['keys']),
+			'jwt', 'jwt-zgw' => fn () => $this->authorizationService->authorizeJwt(authorization: $header),
+			'basic' => fn () => $this->authorizationService->authorizeBasic($header, $authentication['users'], $authentication['groups']),
+			'oauth' => fn () => $this->authorizationService->authorizeOAuth($header, $authentication['users'], $authentication['groups']),
+			default => null,
+		};
+
+		if ($authorize === null) {
+			return new JSONResponse(data: ['error' => 'The authentication method is not supported'], statusCode: Http::STATUS_NOT_IMPLEMENTED);
+		}
+
+		try {
+			$authorize();
+		} catch (AuthenticationException $exception) {
+			// Only the token methods advertise where to get a token.
+			$tokenChallenge = null;
+			if ($authenticationType === 'jwt' || $authenticationType === 'jwt-zgw') {
+				$tokenChallenge = $challenge;
+			}
+
+			return $this->unauthenticated(exception: $exception, challenge: $tokenChallenge);
+		}
+
+		return null;
+	}//end authorizeHeaderMethod()
 
 	/**
 	 * The 401 of a token-protected endpoint called without a token, or null when a token was sent or none is required.
@@ -5059,13 +5740,11 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
-		$response = new JSONResponse(
+		return new JSONResponse(
 			['error' => 'unauthorized', 'details' => 'This endpoint requires a bearer token'],
-			Http::STATUS_UNAUTHORIZED
+			Http::STATUS_UNAUTHORIZED,
+			['WWW-Authenticate' => $challenge]
 		);
-		$response->addHeader('WWW-Authenticate', $challenge);
-
-		return $response;
 	}//end missingTokenResponse()
 
 	/**
@@ -5172,10 +5851,7 @@ class EndpointService implements EndpointServiceInterface {
 	private function processErrorRule(ObjectEntity $rule, array $data = []): JSONResponse {
 		$config = $rule->getObject()['configuration'] ?? [];
 
-		$response = [
-			'error' => $config['error']['name'],
-			'message' => $config['error']['message'],
-		];
+		$response = ['error' => $config['error']['name'], 'message' => $config['error']['message']];
 
 		// Include the json logic result as errors array.
 		if ($config['error']['includeJsonLogicResult'] === true) {
@@ -5669,58 +6345,104 @@ class EndpointService implements EndpointServiceInterface {
 
 		$synchronization = $this->syncRuleSynchronization(rule: $rule, config: $config);
 
-		// Rule-pipeline REQ-RULE-011: a dry-run replay forwards isTest: true
-		// unconditionally, reusing synchronization-engine REQ-011's existing
-		// no-write guarantee rather than a second mechanism.
-		$test = true;
-		if ($dryRun === false) {
-			$test = $this->syncRuleFlag(sources: [($data['body'] ?? null), $config], key: 'isTest');
-		}
-
-		$force = $this->syncRuleFlag(sources: [($data['body'] ?? null), $config], key: 'force');
-
-		$object = ($data['body'] ?? null);
-		// Kept apart because $object might be updated by reference, and the sent object must survive.
-		$sendObject = $object;
-
 		$this->syncRuleDelay(config: $config, key: 'preDelay');
-		$fetchedObject = $this->syncRuleFetchedObject(config: $config, data: $data);
-
-		// The sourceConfig lives in the synchronization object's BODY: it is not
-		// an Entity column, so there is no getSourceConfig().
-		$mutationType = null;
-		$sourceConfig = ($synchronization->getObject()['sourceConfig'] ?? []);
-		if (isset($sourceConfig['synchronizationType']) === true && $sourceConfig['synchronizationType'] === 'delete') {
-			$mutationType = 'delete';
-		}
-
-		$this->logger->debug(
-			'[EndpointService] processSyncRule calling synchronize syncId=' . $synchronization->getUuid()
-			. ' isTest=' . var_export($test, true)
-			. ' force=' . var_export($force, true)
-			. ' mutationType=' . var_export($mutationType, true)
-		);
-		$log = $this->synchronizationService->synchronize(
-			synchronization: $synchronization,
-			isTest: $test,
-			force: $force,
-			object: $fetchedObject,
-			mutationType: $mutationType,
-			data: $object,
-			flowToken: $flowToken,
-			trace: $trace
-		);
-		$this->logger->debug(
-			'[EndpointService] processSyncRule synchronize complete syncId=' . $synchronization->getUuid()
-		);
+		$call = $this->syncRuleCall(config: $config, data: $data, dryRun: $dryRun);
+		$log  = $this->runSynchronization(synchronization: $synchronization, call: $call, flow: [$flowToken, $trace]);
 
 		$this->syncRuleDelay(config: $config, key: 'postDelay');
 
 		return $this->applySyncRuleResult(
 			config: $config,
-			result: ['data' => $data, 'sent' => $sendObject, 'returned' => $object, 'log' => $log]
+			result: ['data' => $data, 'sent' => ($data['body'] ?? null), 'returned' => ($data['body'] ?? null), 'log' => $log]
 		);
 	}//end processSyncRule()
+
+	/**
+	 * What one rule hands its synchronization: the test and force flags, the fetched object and the sent body.
+	 *
+	 * @param array $config The rule's configuration.
+	 * @param array $data   The request data, its body an object.
+	 * @param bool  $dryRun Whether this is a dry-run replay (rule-pipeline REQ-RULE-011).
+	 *
+	 * @return array The `isTest` and `force` flags, the fetched `object` and the sent `data`.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-dry-run-mode-suppresses-write-shaped-rule-dispatch-req-rule-011
+	 */
+	private function syncRuleCall(array $config, array $data, bool $dryRun): array {
+		$sources = [($data['body'] ?? null), $config];
+		$isTest  = true;
+		if ($dryRun === false) {
+			$isTest = $this->syncRuleFlag(sources: $sources, key: 'isTest');
+		}
+
+		// Rule-pipeline REQ-RULE-011: a dry-run replay forwards isTest: true
+		// unconditionally, reusing synchronization-engine REQ-011's existing
+		// no-write guarantee rather than a second mechanism.
+		return [
+			'isTest' => $isTest,
+			'force'  => $this->syncRuleFlag(sources: $sources, key: 'force'),
+			'object' => $this->syncRuleFetchedObject(config: $config, data: $data),
+			'data'   => ($data['body'] ?? null),
+		];
+
+	}//end syncRuleCall()
+
+	/**
+	 * Synchronize one rule's synchronization, logging the call and its completion.
+	 *
+	 * @param ObjectEntity $synchronization The synchronization the rule names.
+	 * @param array  $call            The `isTest` and `force` flags, the fetched `object` and the sent `data`.
+	 * @param array  $flow            The flow token and the active execution trace context (or null).
+	 *
+	 * @return mixed The synchronization log.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function runSynchronization(ObjectEntity $synchronization, array $call, array $flow): mixed {
+		$mutationType = $this->syncRuleMutationType(synchronization: $synchronization);
+
+		$this->logger->debug(
+			'[EndpointService] processSyncRule calling synchronize syncId=' . $synchronization->getUuid()
+			. ' isTest=' . var_export($call['isTest'], true)
+			. ' force=' . var_export($call['force'], true)
+			. ' mutationType=' . var_export($mutationType, true)
+		);
+		$log = $this->synchronizationService->synchronize(
+			synchronization: $synchronization,
+			isTest: $call['isTest'],
+			force: $call['force'],
+			object: $call['object'],
+			mutationType: $mutationType,
+			data: $call['data'],
+			flowToken: $flow[0],
+			trace: $flow[1]
+		);
+		$this->logger->debug(
+			'[EndpointService] processSyncRule synchronize complete syncId=' . $synchronization->getUuid()
+		);
+
+		return $log;
+
+	}//end runSynchronization()
+
+	/**
+	 * The mutation type a synchronization is configured for: `delete`, or null for an ordinary run.
+	 *
+	 * @param ObjectEntity $synchronization The synchronization the rule names.
+	 *
+	 * @return string|null
+	 */
+	private function syncRuleMutationType(ObjectEntity $synchronization): ?string {
+		// The sourceConfig lives in the synchronization object's BODY: it is not
+		// an Entity column, so there is no getSourceConfig().
+		$sourceConfig = ($synchronization->getObject()['sourceConfig'] ?? []);
+		if (isset($sourceConfig['synchronizationType']) === true && $sourceConfig['synchronizationType'] === 'delete') {
+			return 'delete';
+		}
+
+		return null;
+
+	}//end syncRuleMutationType()
 
 	/**
 	 * The request data with its body as an object.
@@ -6056,41 +6778,42 @@ class EndpointService implements EndpointServiceInterface {
 			throw new Exception(sprintf("The script rule '%s' was not run: the script runtime is not wired.", $name));
 		}
 
-		$ceilings = $this->scriptRule->ceilings();
-		$refusal = ScriptRule::refuseLimits(
-			timeoutMs: $timeoutMs,
-			memoryMb: $memoryMb,
-			ceilingTimeout: $ceilings['timeoutMs'],
-			ceilingMemory: $ceilings['memoryMb']
+		$this->assertScriptLimits(name: $name, timeoutMs: $timeoutMs, memoryMb: $memoryMb);
+		$request = $this->scriptRequest(timing: $context->timing, data: $data);
+
+		$result = $this->runScript(
+			context: $context,
+			name: $name,
+			script: ['source' => $source, 'timeoutMs' => $timeoutMs, 'memoryMb' => $memoryMb],
+			request: $request
 		);
-		if ($refusal !== null) {
-			throw new Exception(sprintf("The script rule '%s' was not run: %s", $name, $refusal));
-		}
 
-		$request = [
-			'timing'  => $context->timing,
-			'method'  => (string)($data['method'] ?? ''),
-			'path'    => (string)($data['path'] ?? ''),
-			'query'   => (array)($data['parameters'] ?? []),
-			'headers' => (array)($data['headers'] ?? []),
-			'body'    => $data['body'] ?? null,
-		];
+		$data['parameters'] = $result['request']['query'];
+		$data['headers'] = $result['request']['headers'];
+		$data['body'] = $result['request']['body'];
 
+		return $data;
+	}//end processScriptRule()
+
+	/**
+	 * Run a script in the runner and record the run, whether it succeeded or failed.
+	 *
+	 * @param EndpointRuleDispatch $context The rule being dispatched.
+	 * @param string               $name    The rule's name.
+	 * @param array                $script  The script: `source`, `timeoutMs` and `memoryMb`.
+	 * @param array                $request The request handed to the runner.
+	 *
+	 * @return array The runner's result.
+	 *
+	 * @throws Exception When the run fails.
+	 */
+	private function runScript(EndpointRuleDispatch $context, string $name, array $script, array $request): array {
+		$source = $script['source'];
 		$started = microtime(true);
 		try {
-			$result = $this->scriptRule->run(source: $source, request: $request, timeoutMs: $timeoutMs, memoryMb: $memoryMb);
+			$result = $this->scriptRule->run(source: $source, request: $request, timeoutMs: $script['timeoutMs'], memoryMb: $script['memoryMb']);
 		} catch (ScriptRunFailedException $e) {
-			$this->recordScriptRun(
-				context: $context,
-				name: $name,
-				run: [
-					'statusCode' => Http::STATUS_INTERNAL_SERVER_ERROR,
-					'message'    => $e->getMessage(),
-					'durationMs' => (int)round((microtime(true) - $started) * 1000),
-					'sourceHash' => hash('sha256', $source),
-					'logs'       => [],
-				]
-			);
+			$this->recordFailedScriptRun(context: $context, name: $name, source: $source, failure: ['error' => $e, 'started' => $started]);
 			throw new Exception(sprintf("The script rule '%s' failed: %s", $name, $e->getMessage()), 0, $e);
 		}
 
@@ -6106,12 +6829,75 @@ class EndpointService implements EndpointServiceInterface {
 			]
 		);
 
-		$data['parameters'] = $result['request']['query'];
-		$data['headers'] = $result['request']['headers'];
-		$data['body'] = $result['request']['body'];
+		return $result;
+	}//end runScript()
 
-		return $data;
-	}//end processScriptRule()
+	/**
+	 * Record a script run that failed in the runner.
+	 *
+	 * @param EndpointRuleDispatch $context The rule being dispatched.
+	 * @param string               $name    The rule's name.
+	 * @param string               $source  The script source.
+	 * @param array                $failure The `error` thrown and the `started` microtime.
+	 *
+	 * @return void
+	 */
+	private function recordFailedScriptRun(EndpointRuleDispatch $context, string $name, string $source, array $failure): void {
+		$this->recordScriptRun(
+			context: $context,
+			name: $name,
+			run: [
+				'statusCode' => Http::STATUS_INTERNAL_SERVER_ERROR,
+				'message'    => $failure['error']->getMessage(),
+				'durationMs' => (int)round((microtime(true) - $failure['started']) * 1000),
+				'sourceHash' => hash('sha256', $source),
+				'logs'       => [],
+			]
+		);
+	}//end recordFailedScriptRun()
+
+	/**
+	 * Refuse a script rule whose limits exceed the runner's ceilings.
+	 *
+	 * @param string $name      The rule's name.
+	 * @param int    $timeoutMs The rule's timeout.
+	 * @param int    $memoryMb  The rule's memory limit.
+	 *
+	 * @return void
+	 *
+	 * @throws Exception When a limit exceeds its ceiling.
+	 */
+	private function assertScriptLimits(string $name, int $timeoutMs, int $memoryMb): void {
+		$ceilings = $this->scriptRule->ceilings();
+		$refusal = ScriptRule::refuseLimits(
+			timeoutMs: $timeoutMs,
+			memoryMb: $memoryMb,
+			ceilingTimeout: $ceilings['timeoutMs'],
+			ceilingMemory: $ceilings['memoryMb']
+		);
+		if ($refusal !== null) {
+			throw new Exception(sprintf("The script rule '%s' was not run: %s", $name, $refusal));
+		}
+	}//end assertScriptLimits()
+
+	/**
+	 * The request parts a script sees, without credential headers.
+	 *
+	 * @param string $timing The rule timing, "before" or "after".
+	 * @param array $data   The pipeline data.
+	 *
+	 * @return array The request handed to the runner.
+	 */
+	private function scriptRequest(string $timing, array $data): array {
+		return [
+			'timing'  => $timing,
+			'method'  => (string)($data['method'] ?? ''),
+			'path'    => (string)($data['path'] ?? ''),
+			'query'   => (array)($data['parameters'] ?? []),
+			'headers' => (array)($data['headers'] ?? []),
+			'body'    => $data['body'] ?? null,
+		];
+	}//end scriptRequest()
 
 	/**
 	 * Leave a call log row for one script run: duration, outcome, source hash
@@ -6223,6 +7009,8 @@ class EndpointService implements EndpointServiceInterface {
 	/**
 	 * Updates request object with processed rule data.
 	 *
+	 * Return the overridden request.
+	 *
 	 * @param FlowToken $flowToken The current flow token to be amended.
 	 * @param array $ruleData The processed rule data to update the request with.
 	 *
@@ -6244,6 +7032,5 @@ class EndpointService implements EndpointServiceInterface {
 		$flowToken->setRequestAmended($requestAmended);
 
 		return $flowToken;
-		// Return the overridden request.
 	}//end updateRequestWithRuleData()
 }//end class

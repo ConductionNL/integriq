@@ -38,6 +38,7 @@ source detail page MUST show this table and a list of the source's runs.
 - GIVEN an administrator's browser requesting a summary from January to June
 - WHEN the route is called
 - THEN the answer is 400 naming the 31-day limit
+- @e2e exclude covered by `tests/Unit/Controller/RunSummaryControllerTest.php::testJanuaryToJuneIsRefusedNamingTheLimit` and `tests/Unit/Service/RunSummaryServiceTest.php::testAWindowLongerThanThirtyOneDaysIsRefused` (phpunit); 400 whose error names 31
 
 ### Requirement: A failed pull restarts with one click (REQ-CRUN-003)
 
@@ -94,6 +95,7 @@ The alerts page MUST list alerts with their state.
 - GIVEN a fresh install where no group is named for connection alerts
 - WHEN an alert opens
 - THEN the members of the `admin` group are notified and the alerts page lists the alert as open
+- @e2e exclude covered by `tests/Unit/Notification/ConnectionAlertRecipientResolverTest.php::testWithNoSettingTheAdminGroupIsTold` (phpunit); with connection_alert_group unset the threshold-passed rule's resolver hands OpenRegister the admin group's members (the alert itself opens as ConnectionAlertServiceTest::testElevenFailedCallsOpenOneAlert shows, the alerts page is the named-group Playwright test's surface)
 
 ### Requirement: A source shows how it performed in the last 24 hours (REQ-CRUN-006)
 
@@ -122,6 +124,7 @@ When a source's mTLS certificate is a keepiq reference, the source page and the 
 - **GIVEN** keepiq is not installed
 - **WHEN** an administrator opens the connection monitor
 - **THEN** the certificate block SHALL say the expiry is unknown because keepiq did not answer
+- @e2e exclude covered by `tests/Unit/Service/ConnectionCertificateReaderTest.php::testAnUnparseableKeepiqExpiryIsUnknown` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An expiring certificate opens an alert (REQ-CRUN-008)
 

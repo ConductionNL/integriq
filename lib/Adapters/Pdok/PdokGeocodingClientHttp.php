@@ -74,10 +74,9 @@ final class PdokGeocodingClientHttp extends PdokGeocodingClient {
 		private readonly LoggerInterface $logger,
 		?string $baseUri = null,
 	) {
+		$resolvedUri = self::DEFAULT_BASE_URI;
 		if ($baseUri !== null && $baseUri !== '') {
 			$resolvedUri = $baseUri;
-		} else {
-			$resolvedUri = self::DEFAULT_BASE_URI;
 		}
 
 		$this->baseUri = rtrim($resolvedUri, '/') . '/';
@@ -274,13 +273,7 @@ final class PdokGeocodingClientHttp extends PdokGeocodingClient {
 		$decoded = json_decode($body, true);
 
 		if (is_array($decoded) === false) {
-			$this->logger->warning(
-				'pdok-geocoding.http.decode',
-				[
-					'uri' => $uri,
-					'bodySize' => strlen($body),
-				]
-			);
+			$this->logger->warning('pdok-geocoding.http.decode', [ 'uri' => $uri, 'bodySize' => strlen($body), ]);
 			return null;
 		}
 

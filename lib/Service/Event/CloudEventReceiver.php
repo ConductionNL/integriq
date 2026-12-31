@@ -139,6 +139,9 @@ class CloudEventReceiver implements CloudEventReceiverInterface {
 	/**
 	 * The `event` object for a received CloudEvent.
 	 *
+	 * The receiver routes the event itself, so the object listener must not route it a second
+	 * time.
+	 *
 	 * @param array<string,mixed> $cloudEvent The decoded event.
 	 *
 	 * @return array<string,mixed> The object to store.
@@ -154,8 +157,6 @@ class CloudEventReceiver implements CloudEventReceiverInterface {
 			'subject' => $this->optionalString(value: ($cloudEvent['subject'] ?? null)),
 			'data' => $this->data(cloudEvent: $cloudEvent),
 			'userId' => null,
-			// The receiver routes the event itself, so the object listener must
-			// not route it a second time.
 			EventLoopGuard::MARKER_KEY => EventLoopGuard::MARKER_VALUE,
 		];
 

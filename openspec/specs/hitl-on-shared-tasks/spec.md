@@ -19,12 +19,14 @@ as `taskUuid`. A mirror failure SHALL NOT fail the suspension.
 - **GIVEN** an endpoint rule pipeline suspending on an approval rule
 - **WHEN** the approval_request is persisted
 - **THEN** a shared task is created with the approver group, expiry and behaviours, and the record carries its uuid
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceSharedTaskTest.php::testSuspendForSynchronizationMirrorsOneLinkedSharedTask` (phpunit); a suspension imports one shared task with the approver group, expiry, onReject/onTimeout and the record link, then writes taskUuid onto the record (the endpoint and synchronization paths share ApprovalService::mirrorIntoSharedTask)
 
 #### Scenario: a failing shared service does not block the suspension
 
 - **GIVEN** a shared task service that throws on import
 - **WHEN** the pipeline suspends
 - **THEN** the approval_request is created and pending, without a `taskUuid`, and the failure is logged
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceSharedTaskTest.php::testAMirrorFailureNeverGatesTheSuspension` (phpunit); an import that throws leaves the record pending without taskUuid and logs 'could not mirror'
 
 ### Requirement: A decision closes the mirrored task
 
@@ -38,12 +40,14 @@ missing or already-closed mirror SHALL NOT fail the decision.
 - **GIVEN** a pending approval_request carrying a `taskUuid`
 - **WHEN** an authorized approver approves it
 - **THEN** the mirrored task is closed with outcome `approved`, attributed to the deciding user
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceSharedTaskTest.php::testAnApprovalClosesTheMirrorAsApproved` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a dead-letter rejection routes the mirror the same way
 
 - **GIVEN** a pending approval_request with `onReject: dead_letter` and a `taskUuid`
 - **WHEN** an authorized approver rejects it with a comment
 - **THEN** the record and the mirrored task both end dead-lettered
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceSharedTaskTest.php::testADeadLetterRejectionDeadLettersTheMirror` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The shared sweep owns the mirror's expiry
 
@@ -85,12 +89,14 @@ cancelled mirror SHALL change nothing.
 - **GIVEN** a pending approval_request with a mirrored task
 - **WHEN** a member of its approver group claims the task and completes it as `approved`
 - **THEN** the suspended run resumes and the record is `approved`, attributed to that member
+- @e2e exclude covered by `tests/Unit/EventListener/SharedApprovalTaskListenerTest.php::testAnApprovalInTheSharedInboxResumesTheRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a completer outside the approver group decides nothing
 
 - **GIVEN** a pending approval_request with a mirrored task
 - **WHEN** the task is completed by a user who is not in the approver group, or whom the action matrix refuses
 - **THEN** the record stays pending and the refusal is logged
+- @e2e exclude covered by `tests/Unit/EventListener/SharedApprovalTaskListenerTest.php::testAnUnauthorizedCompleterChangesNothing` (phpunit); a completer outside the group, refused by the matrix or unknown neither approves nor rejects, and each refusal logs that the request stays pending
 
 ### Requirement: The approver group is notified once
 
@@ -105,12 +111,14 @@ left unnotified and never notified twice.
 - **GIVEN** a suspension whose mirror is created and offered to the approver group
 - **WHEN** the approval_request is announced
 - **THEN** integriq sends no notification of its own
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTaskFirstTest.php::testTheMirrorIsOfferedToThePoolAndTheImperativeNotificationIsSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a refused offer falls back to integriq's notification
 
 - **GIVEN** a shared task service that refuses the offer
 - **WHEN** the approval_request is announced
 - **THEN** integriq notifies every member of the approver group itself
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTaskFirstTest.php::testARefusedOfferFallsBackToTheImperativeNotification` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The mirror speaks the user's language
 
@@ -122,3 +130,5 @@ integriq's catalogue, in every locale the app ships.
 - **GIVEN** a suspension created in a Dutch session
 - **WHEN** the mirror is created
 - **THEN** its title and description are the Dutch catalogue entries
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTaskFirstTest.php::testTheMirrorTextIsTranslated` (phpunit); the mirror's title and description come from the translator (the fake prefixes NL:)
+

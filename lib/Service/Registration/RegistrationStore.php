@@ -58,11 +58,13 @@ class RegistrationStore implements RegistrationStoreInterface {
 	 * Constructor.
 	 *
 	 * @param OrObjectService $objectService OpenRegister's object service.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 *
 	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 	 */
 	public function __construct(
 		private readonly OrObjectService $objectService,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 	}//end __construct()
 
@@ -148,13 +150,13 @@ class RegistrationStore implements RegistrationStoreInterface {
 	 *
 	 * @return string The record's uuid.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite is integriq's static elevation guard; there is no instance API.
+	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared, pure save-options builder.
 	 *
 	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function saveRecord(array $data, ?string $uuid = null): string {
 		$payload = array_filter($data, static fn (mixed $value): bool => $value !== null);
-		$saved   = SystemWrite::run(
+		$saved   = $this->systemWrite->run(
 			what: 'a registration record write',
 			operation: fn () => $this->objectService->saveObject(
 				object: $payload,
@@ -172,11 +174,9 @@ class RegistrationStore implements RegistrationStoreInterface {
 	 * @param array<string,mixed> $filters Property filters.
 	 *
 	 * @return array<int,array{uuid:string,data:array<string,mixed>}>
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite is integriq's static elevation guard; there is no instance API.
 	 */
 	private function rows(string $schema, array $filters): array {
-		$result = SystemWrite::run(
+		$result = $this->systemWrite->run(
 			what: 'a registration target read',
 			operation: fn () => $this->objectService->findAll(
 				config: ['filters' => ['register' => self::REGISTER, 'schema' => $schema] + $filters, 'limit' => self::READ_LIMIT],

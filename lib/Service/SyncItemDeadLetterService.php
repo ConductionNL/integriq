@@ -32,7 +32,6 @@ namespace OCA\Integriq\Service;
 
 use DateTime;
 use OCA\Integriq\Exception\InvalidMessageStateException;
-use OCA\Integriq\Service\Exchange\ExchangeRejectionService;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -46,6 +45,13 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
  */
 class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
+	private const PHASE_ITEM_PROCESSING = 'item-processing';
+
+	/**
+	 * Most attempts kept on one dead letter.
+	 */
+	private const MAX_ATTEMPTS = 50;
+
 	/**
 	 * Constructor.
 	 *
@@ -65,28 +71,6 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	}//end __construct()
 
 	/**
-	 * Resolve SynchronizationService lazily from the container. Resolved
-	 * lazily (not constructor-injected) because SynchronizationService
-	 * itself lazily resolves THIS class for failure capture — a direct
-	 * two-way constructor dependency would be circular.
-	 *
-	 * @return SynchronizationService|null
-	 */
-	private function getSynchronizationService(): ?SynchronizationService {
-		try {
-			$service = $this->containerInterface->get(SynchronizationService::class);
-		} catch (\Throwable $e) {
-			return null;
-		}
-
-		if ($service instanceof SynchronizationService) {
-			return $service;
-		}
-
-		return null;
-	}//end getSynchronizationService()
-
-	/**
 	 * Append a single attempt entry to the audit trail.
 	 *
 	 * @param array $attempts The existing attempts array.
@@ -103,6 +87,104 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 
 		return $attempts;
 	}//end appendAttempt()
+
+	/**
+	 * Find the open (`failed`) dead letter of one item of one synchronization.
+	 *
+	 * @param string      $synchronizationId The synchronization uuid.
+	 * @param string|null $originId          The item's origin id; none means no lookup.
+	 *
+	 * @return ObjectEntity|null The open entry, or null when there is none.
+	 */
+	private function findOpenEntry(string $synchronizationId, ?string $originId): ?ObjectEntity {
+		if ($originId === null || $originId === '' || $synchronizationId === '') {
+			return null;
+		}
+
+		return $this->firstEntity(matches: $this->queryOpenEntries(synchronizationId: $synchronizationId, originId: $originId));
+
+	}//end findOpenEntry()
+
+	/**
+	 * Ask the register for the open entry of one item; a failed lookup answers nothing.
+	 *
+	 * @param string $synchronizationId The synchronization uuid.
+	 * @param string $originId          The item's origin id.
+	 *
+	 * @return mixed What findAll returned, or null when the lookup failed.
+	 */
+	private function queryOpenEntries(string $synchronizationId, string $originId): mixed {
+		try {
+			return $this->objectService->findAll(
+				config: $this->openEntryQuery(synchronizationId: $synchronizationId, originId: $originId),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $exception) {
+			// A failed lookup must not lose the failure: fall back to a new entry.
+			$this->logger->warning('SyncItemDeadLetterService: open entry lookup failed.', ['exception' => $exception->getMessage()]);
+			return null;
+		}
+
+	}//end queryOpenEntries()
+
+	/**
+	 * The query for the open dead letter of one item.
+	 *
+	 * @param string $synchronizationId The synchronization uuid.
+	 * @param string $originId          The item's origin id.
+	 *
+	 * @return array<string,mixed> The findAll configuration.
+	 */
+	private function openEntryQuery(string $synchronizationId, string $originId): array {
+		return [
+			'filters' => [
+				'register' => 'integriq',
+				'schema' => 'sync_item_dead_letter',
+				'synchronization' => $synchronizationId,
+				'originId' => $originId,
+				'phase' => self::PHASE_ITEM_PROCESSING,
+				'status' => 'failed',
+			],
+			'limit' => 1,
+		];
+
+	}//end openEntryQuery()
+
+	/**
+	 * The first object entity of a findAll answer.
+	 *
+	 * @param mixed $matches What findAll returned.
+	 *
+	 * @return ObjectEntity|null The entity, or null when there is none.
+	 */
+	private function firstEntity(mixed $matches): ?ObjectEntity {
+		$rows = [];
+		if (is_array($matches) === true) {
+			$rows = ($matches['results'] ?? $matches);
+		}
+
+		foreach ($rows as $row) {
+			if ($row instanceof ObjectEntity) {
+				return $row;
+			}
+		}
+
+		return null;
+
+	}//end firstEntity()
+
+	/**
+	 * Keep only the newest attempts so a long-lived entry stays small.
+	 *
+	 * @param array $attempts The attempts, oldest first.
+	 *
+	 * @return array The newest MAX_ATTEMPTS attempts.
+	 */
+	private function boundAttempts(array $attempts): array {
+		return array_values(array_slice($attempts, -self::MAX_ATTEMPTS));
+
+	}//end boundAttempts()
 
 	/**
 	 * Captures a per-object synchronization failure as a `sync_item_dead_letter`
@@ -125,28 +207,81 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		string $error,
 		?string $originId = null,
 	): ObjectEntity {
-		$nowIso = (new DateTime())->format('c');
-
-		$entry = [
+		$failure = [
 			'synchronization' => (string)($synchronization['uuid'] ?? $synchronization['id'] ?? ''),
 			'originId' => $originId,
-			'phase' => 'item-processing',
 			'payload' => $payload,
 			'error' => $error,
-			'status' => 'failed',
-			'retryCount' => 0,
-			'attempts' => $this->appendAttempt(attempts: [], at: $nowIso, error: $error),
 		];
 
+		$open = $this->findOpenEntry(synchronizationId: $failure['synchronization'], originId: $originId);
+		if ($open !== null) {
+			return $this->saveEntry(entry: $this->repeatedFailure(entry: $open->getObject(), failure: $failure), uuid: $open->getUuid());
+		}
+
+		return $this->saveEntry(entry: $this->firstFailure(failure: $failure), uuid: null);
+
+	}//end recordFailure()
+
+	/**
+	 * The data of a dead letter for an item that has no open one.
+	 *
+	 * @param array $failure The failure: synchronization, originId, payload and error.
+	 *
+	 * @return array The entry data.
+	 */
+	private function firstFailure(array $failure): array {
+		return [
+			'synchronization' => $failure['synchronization'],
+			'originId' => $failure['originId'],
+			'phase' => self::PHASE_ITEM_PROCESSING,
+			'payload' => $failure['payload'],
+			'error' => $failure['error'],
+			'status' => 'failed',
+			'retryCount' => 0,
+			'attempts' => $this->appendAttempt(attempts: [], at: (new DateTime())->format('c'), error: $failure['error']),
+		];
+
+	}//end firstFailure()
+
+	/**
+	 * An open entry's data after the same item failed again.
+	 *
+	 * @param array $entry   The open entry's data.
+	 * @param array $failure The failure: synchronization, originId, payload and error.
+	 *
+	 * @return array The updated data.
+	 */
+	private function repeatedFailure(array $entry, array $failure): array {
+		$entry['payload'] = $failure['payload'];
+		$entry['error'] = $failure['error'];
+		$entry['retryCount'] = ((int)($entry['retryCount'] ?? 0) + 1);
+		$entry['attempts'] = $this->boundAttempts(
+			attempts: $this->appendAttempt(attempts: (array)($entry['attempts'] ?? []), at: (new DateTime())->format('c'), error: $failure['error'])
+		);
+
+		return $entry;
+
+	}//end repeatedFailure()
+
+	/**
+	 * Persist a dead-letter entry, as a new one or over an existing uuid.
+	 *
+	 * @param array       $entry The entry data.
+	 * @param string|null $uuid  The existing entry's uuid, or null for a new one.
+	 *
+	 * @return ObjectEntity The saved entry.
+	 */
+	private function saveEntry(array $entry, ?string $uuid): ObjectEntity {
 		return $this->objectService->saveObject(
 			object: $entry,
-			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter'),
+			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $uuid),
 			// Engine-written record; the schema is admin-only to write through the
 			// object API (99-audit-records-lockdown, integriq#2145).
 			_rbac: false
 		);
 
-	}//end recordFailure()
+	}//end saveEntry()
 
 	/**
 	 * Replay a dead-lettered sync item back through
@@ -173,59 +308,23 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	public function replayMessage(string $id, string $actorUid): ObjectEntity {
 		$entry = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'), _rbac: false);
 		$data = $entry->getObject();
-		$status = ($data['status'] ?? '');
-
-		if ($status !== 'failed') {
-			throw new InvalidMessageStateException(
-				message: 'Cannot replay a sync item dead letter in state "' . $status . '"; only failed entries are replayable.'
-			);
-		}
+		$this->requireReplayable(data: $data);
 
 		// An exchange rejection has no synchronization to re-run: replaying it
 		// resubmits the record as a single-record exchange job
 		// (learniq-exchange-jobs-native design D6).
 		if (empty($data['exchangeJob']) === false) {
-			$resubmitter = $this->containerInterface->get(ExchangeRejectionService::class);
-			if ($resubmitter instanceof ExchangeRejectionService) {
-				return $resubmitter->resubmit(rejectionId: $entry->getUuid(), actor: $actorUid)['rejection'];
+			$resubmitted = $this->replayDispatch()->resubmitRejection(rejectionId: $entry->getUuid(), actor: $actorUid);
+			if ($resubmitted !== null) {
+				return $resubmitted;
 			}
 		}
 
 		$nowIso = (new DateTime())->format('c');
-		$synchronizationId = ($data['synchronization'] ?? null);
-		$synchronizationSvc = $this->getSynchronizationService();
-		$replaySucceeded = false;
-		$replayErrorMessage = null;
+		$replayErrorMessage = $this->replayDispatch()->attempt(data: $data, id: $id);
 
-		if ($synchronizationSvc === null || empty($synchronizationId) === true) {
-			$replayErrorMessage = 'Replay unavailable: SynchronizationService could not be resolved.';
-		} else {
-			try {
-				$synchronization = $synchronizationSvc->getSynchronization(id: $synchronizationId)->jsonSerialize();
-				$synchronizationSvc->replaySynchronizationItem(
-					synchronization: $synchronization,
-					payload: (array)($data['payload'] ?? [])
-				);
-				$replaySucceeded = true;
-			} catch (\Throwable $exception) {
-				$replayErrorMessage = $exception->getMessage();
-				$this->logger->warning(
-					'SyncItemDeadLetterService: replay attempt failed.',
-					['id' => $id, 'exception' => $exception->getMessage()]
-				);
-			}
-		}//end if
-
-		if ($replaySucceeded === true) {
-			$data['status'] = 'replayed';
-			$data['replayedBy'] = $actorUid;
-			$data['replayedAt'] = $nowIso;
-			// The attempts[] history is deliberately preserved on a successful replay.
-		} else {
-			$data['retryCount'] = ((int)($data['retryCount'] ?? 0) + 1);
-			$data['attempts'] = $this->appendAttempt(attempts: (array)($data['attempts'] ?? []), at: $nowIso, error: $replayErrorMessage);
-			// Status remains 'failed'.
-		}
+		// On failure the status remains 'failed' and the attempt is recorded.
+		$data = $this->withReplayOutcome(data: $data, actorUid: $actorUid, nowIso: $nowIso, errorMessage: $replayErrorMessage);
 
 		return $this->objectService->saveObject(
 			object: $data,
@@ -236,6 +335,59 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		);
 
 	}//end replayMessage()
+
+	/**
+	 * Apply the outcome of a replay attempt to an entry's data.
+	 *
+	 * @param array       $data         The entry's object data.
+	 * @param string      $actorUid     The user who triggered the replay.
+	 * @param string      $nowIso       The attempt time, ISO 8601.
+	 * @param string|null $errorMessage The replay error, or null when it succeeded.
+	 *
+	 * @return array The entry's data after the attempt.
+	 */
+	private function withReplayOutcome(array $data, string $actorUid, string $nowIso, ?string $errorMessage): array {
+		if ($errorMessage === null) {
+			$data['status'] = 'replayed';
+			$data['replayedBy'] = $actorUid;
+			$data['replayedAt'] = $nowIso;
+			// The attempts[] history is deliberately preserved on a successful replay.
+			return $data;
+		}
+
+		$data['retryCount'] = ((int)($data['retryCount'] ?? 0) + 1);
+		$data['attempts'] = $this->appendAttempt(attempts: (array)($data['attempts'] ?? []), at: $nowIso, error: $errorMessage);
+
+		return $data;
+	}//end withReplayOutcome()
+
+	/**
+	 * The replay targets, resolved through the container on use.
+	 *
+	 * @return DeadLetterReplayDispatch
+	 */
+	private function replayDispatch(): DeadLetterReplayDispatch {
+		return new DeadLetterReplayDispatch(container: $this->containerInterface, logger: $this->logger);
+	}//end replayDispatch()
+
+	/**
+	 * Refuse to replay a dead-letter entry that is not in the `failed` state.
+	 *
+	 * @param array $data The entry's object data.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidMessageStateException When the entry is not in `failed` state.
+	 */
+	private function requireReplayable(array $data): void {
+		$status = ($data['status'] ?? '');
+		if ($status !== 'failed') {
+			throw new InvalidMessageStateException(
+				message: 'Cannot replay a sync item dead letter in state "' . $status . '"; only failed entries are replayable.'
+			);
+		}
+
+	}//end requireReplayable()
 
 	/**
 	 * Discard a dead-lettered sync item into the terminal `discarded` state
@@ -256,13 +408,7 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	public function discardMessage(string $id, string $actorUid): ObjectEntity {
 		$entry = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'), _rbac: false);
 		$data = $entry->getObject();
-		$status = ($data['status'] ?? '');
-
-		if ($status !== 'failed') {
-			throw new InvalidMessageStateException(
-				message: 'Cannot discard a sync item dead letter in state "' . $status . '"; only failed entries are discardable.'
-			);
-		}
+		$this->requireFailed(data: $data);
 
 		$data['status'] = 'discarded';
 		$data['discardedBy'] = $actorUid;
@@ -277,4 +423,23 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		);
 
 	}//end discardMessage()
+
+	/**
+	 * Refuse an entry that is not in the failed state.
+	 *
+	 * @param array<string,mixed> $data The dead letter data.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidMessageStateException When the entry is not failed.
+	 */
+	private function requireFailed(array $data): void {
+		$status = ($data['status'] ?? '');
+		if ($status !== 'failed') {
+			throw new InvalidMessageStateException(
+				message: 'Cannot discard a sync item dead letter in state "' . $status . '"; only failed entries are discardable.'
+			);
+		}
+
+	}//end requireFailed()
 }//end class

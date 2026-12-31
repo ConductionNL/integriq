@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+ * @spec openspec/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use OCA\Integriq\Adapters\Support\SupplierSourceCall;
  * part of a school: a class missing from a partial read would read as a
  * class whose pupils all left. Pupil names stay out of the call log.
  *
- * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+ * @spec openspec/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
  */
 class OneRosterClassRosterRead {
 
@@ -85,7 +85,7 @@ class OneRosterClassRosterRead {
 	 *
 	 * @throws SupplierCallException When the source is missing, refuses, answers no collection or has too many pages.
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
 	 */
 	public function records(string $sourceSlug, string $externalSource): array {
 		$classes     = $this->collection(sourceSlug: $sourceSlug, name: 'classes');

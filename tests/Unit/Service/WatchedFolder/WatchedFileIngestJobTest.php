@@ -51,22 +51,22 @@ use OCP\Files\Folder;
 use OCP\SystemTag\ISystemTag;
 use OCP\SystemTag\ISystemTagManager;
 use OCP\SystemTag\ISystemTagObjectMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFileIngestJob
- * @covers \OCA\Integriq\Service\WatchedFolderService
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFileWriter
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFileMarker
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFileDelivery
- * @covers \OCA\Integriq\Event\WatchedFileHandOver
- * @uses   \OCA\Integriq\Event\WatchedFileArrivedEvent
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFolder
- */
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFileIngestJob::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolderService::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFileWriter::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFileMarker::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFileDelivery::class)]
+#[CoversClass(\OCA\Integriq\Event\WatchedFileHandOver::class)]
+#[UsesClass(\OCA\Integriq\Event\WatchedFileArrivedEvent::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolder::class)]
 final class WatchedFileIngestJobTest extends TestCase {
 
 	/**
@@ -140,6 +140,13 @@ final class WatchedFileIngestJobTest extends TestCase {
 	private bool $saveFails = false;
 
 	/**
+	 * Info lines the writer and marker logged.
+	 *
+	 * @var string[]
+	 */
+	private array $infoLogged = [];
+
+	/**
 	 * Whether attaching the file fails.
 	 *
 	 * @var boolean
@@ -210,11 +217,16 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * A mapping that sets `published` and `publicatiedatum` saves a draft without either.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-a-mapping-that-sets-a-publication-date-still-makes-a-draft
 	 */
 	public function testThePublicationDateIsStripped(): void {
 		$this->assertSame(expected: 'ingested', actual: $this->service()->ingest(synchronizationId: 'sync-1', fileId: 42, now: self::NOW));
 
 		$this->assertSame(expected: [['title' => 'Besluit 12']], actual: $this->saved);
+		$this->assertCount(expectedCount: 2, haystack: $this->infoLogged, message: 'Each removed key is logged once.');
+		$this->assertStringContainsString(needle: '"published"', haystack: $this->infoLogged[0]);
+		$this->assertStringContainsString(needle: '"publicatiedatum"', haystack: $this->infoLogged[1]);
 	}//end testThePublicationDateIsStripped()
 
 	/**
@@ -237,6 +249,8 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * A save or an attach that throws moves the file to `failedPath` and makes no contract.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-a-failed-save-leaves-the-file-unmarked
 	 */
 	public function testAFailedSaveMovesTheFileToFailed(): void {
 		$this->saveFails = true;
@@ -299,6 +313,8 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * A hand-over nobody accepts leaves the file in place, unmarked, with no contract, and counts as unclaimed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-nobody-takes-the-file
 	 */
 	public function testAnUnclaimedHandOverLeavesTheFile(): void {
 		$this->sourceConfig += ['target' => 'intake', 'intakeApp' => 'filinq', 'after' => 'tag'];
@@ -313,6 +329,8 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * Another app accepting is refused, and the file is left as unclaimed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-another-app-cannot-accept-the-file
 	 */
 	public function testAnAcceptanceByAnotherAppLeavesTheFile(): void {
 		$this->sourceConfig += ['target' => 'intake', 'intakeApp' => 'filinq'];
@@ -382,11 +400,11 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheJobRunsTheIngestAndDropsABadArgument(): void {
-		$service = $this->createMock(originalClassName: WatchedFolderService::class);
+		$service = $this->createMock(WatchedFolderService::class);
 		$service->expects($this->once())->method('ingest')->with('sync-1', 42)->willReturn('ingested');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
-		$job = new WatchedFileIngestJob(time: $this->createMock(originalClassName: ITimeFactory::class), service: $service, logger: $logger);
+		$job = new WatchedFileIngestJob(time: $this->createMock(ITimeFactory::class), service: $service, logger: $logger);
 		$run = new ReflectionMethod(objectOrMethod: $job, method: 'run');
 
 		$run->invoke($job, ['fileId' => 42, 'synchronizationId' => 'sync-1']);
@@ -413,14 +431,19 @@ final class WatchedFileIngestJobTest extends TestCase {
 			source: ['id' => 'source-1', 'type' => 'nextcloud-folder', 'configuration' => ['ownerUid' => 'alice', 'rootPath' => '/Inbox']]
 		);
 		$inbox   = $this->inbox();
-		$folders = $this->createMock(originalClassName: WatchedFolders::class);
+		$folders = $this->createMock(WatchedFolders::class);
 		$folders->method('byId')->willReturn($watched);
 		$folders->method('fileIn')->willReturnCallback(static fn (WatchedFolder $folder, int $fileId): ?File => ($inbox->getById($fileId)[0] ?? null));
 
-		$files = $this->createMock(originalClassName: NextcloudFolderFiles::class);
+		$files = $this->createMock(NextcloudFolderFiles::class);
 		$files->method('folder')->willReturn($inbox);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('info')->willReturnCallback(
+			function (string|\Stringable $message): void {
+				$this->infoLogged[] = (string)$message;
+			}
+		);
 
 		return new WatchedFolderService(
 			folders: $folders,
@@ -439,20 +462,20 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return Folder&MockObject
 	 */
 	private function inbox(): Folder {
-		$inbox = $this->createMock(originalClassName: Folder::class);
+		$inbox = $this->createMock(Folder::class);
 		$inbox->method('getId')->willReturn(7);
 		$inbox->method('getPath')->willReturn('/alice/files/Inbox');
 		$inbox->method('nodeExists')->willReturn(false);
 		$inbox->method('newFolder')->willReturnCallback(
 			function (string $name): Folder {
-				$made = $this->createMock(originalClassName: Folder::class);
+				$made = $this->createMock(Folder::class);
 				$made->method('getPath')->willReturn('/alice/files/Inbox/' . $name);
 				$made->method('nodeExists')->willReturn(false);
 				return $made;
 			}
 		);
 
-		$file = $this->createMock(originalClassName: File::class);
+		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(42);
 		$file->method('getName')->willReturn('besluit.pdf');
 		$file->method('getPath')->willReturn('/alice/files/Inbox/besluit.pdf');
@@ -478,7 +501,7 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return SynchronizationContractServiceInterface&MockObject
 	 */
 	private function contracts(): SynchronizationContractServiceInterface {
-		$contracts = $this->createMock(originalClassName: SynchronizationContractServiceInterface::class);
+		$contracts = $this->createMock(SynchronizationContractServiceInterface::class);
 		$contracts->method('findBySyncAndOrigin')->willReturnCallback(fn (): ?array => $this->contract);
 		$contracts->method('createFromArray')->willReturnCallback(
 			function (array $object): array {
@@ -496,7 +519,7 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return MappingService&MockObject
 	 */
 	private function mappings(): MappingService {
-		$mappings = $this->createMock(originalClassName: MappingService::class);
+		$mappings = $this->createMock(MappingService::class);
 		$mappings->method('executeMapping')->willReturnCallback(
 			function (mixed $mapping, array $input): array {
 				$this->assertSame(expected: 'map-1', actual: $mapping);
@@ -515,7 +538,7 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return ObjectService&MockObject
 	 */
 	private function objects(): ObjectService {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options): ObjectEntity {
 				$this->assertSame(expected: ['opencatalogi', 'publication'], actual: [$options->target->register, $options->target->schema]);
@@ -548,7 +571,7 @@ final class WatchedFileIngestJobTest extends TestCase {
 				}
 
 				$this->attached[] = $upload;
-				return $this->createMock(originalClassName: File::class);
+				return $this->createMock(File::class);
 			}
 		);
 
@@ -561,10 +584,10 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return ISystemTagManager&MockObject
 	 */
 	private function tags(): ISystemTagManager {
-		$tags = $this->createMock(originalClassName: ISystemTagManager::class);
+		$tags = $this->createMock(ISystemTagManager::class);
 		$tags->method('getTag')->willReturnCallback(
 			function (string $name): ISystemTag {
-				$tag = $this->createMock(originalClassName: ISystemTag::class);
+				$tag = $this->createMock(ISystemTag::class);
 				$tag->method('getId')->willReturn('tag-' . $name);
 				return $tag;
 			}
@@ -579,7 +602,7 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return ISystemTagObjectMapper&MockObject
 	 */
 	private function tagMapper(): ISystemTagObjectMapper {
-		$mapper = $this->createMock(originalClassName: ISystemTagObjectMapper::class);
+		$mapper = $this->createMock(ISystemTagObjectMapper::class);
 		$mapper->method('assignTags')->willReturnCallback(
 			function (string $objectId, string $type, array $tagIds): void {
 				$this->assertSame(expected: 'files', actual: $type);

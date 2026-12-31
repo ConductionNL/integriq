@@ -83,6 +83,34 @@ class DsoActivityTableTest extends TestCase {
 	}//end testActiveRowsIsAnEngineReadThatSkipsInactiveRows()
 
 	/**
+	 * A fresh install has an empty table: it reads empty with no write, and the shipped register and fragment seed no mapping rows.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-empty-mapping-table-seeds-defaults
+	 */
+	public function testAnEmptyMappingTableLoadsNoDefaultRows(): void {
+		$objectService = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();
+		$objectService->method('findAll')->willReturn(['results' => []]);
+		$objectService->expects($this->never())->method('saveObject');
+
+		$table = new DsoActivityTable($objectService);
+
+		$this->assertSame([], $table->activeRows());
+		$this->assertSame([], $table->allRows());
+
+		$settings = dirname(__DIR__, 4) . '/lib/Settings';
+		foreach (['/integriq_register.json', '/register.d/dso-activity-mapping.json'] as $file) {
+			$register = json_decode((string)file_get_contents($settings . $file), true, 512, JSON_THROW_ON_ERROR);
+			$seeded = array_filter(
+				(array)($register['components']['objects'] ?? []),
+				static fn (array $object): bool => (($object['@self']['schema'] ?? '') === 'dso_activity_mapping')
+			);
+			$this->assertSame([], array_values($seeded), $file . ' seeds DSO activity mapping rows.');
+		}
+	}//end testAnEmptyMappingTableLoadsNoDefaultRows()
+
+	/**
 	 * A full page is followed by the next one.
 	 *
 	 * @return void

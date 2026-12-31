@@ -21,10 +21,13 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Controller;
 
+use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
 use OCA\Integriq\Controller\ConfigurationController;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
+use OCA\Integriq\Service\Configuration\ConfigurationUpload;
 use OCA\Integriq\Service\ConfigurationImportPreviewServiceInterface;
 use OCA\Integriq\Service\ConfigurationServiceInterface;
+use OCA\Integriq\Service\Security\SecretRedactorInterface;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\IL10N;
@@ -92,7 +95,7 @@ class ConfigurationControllerGoldenTest extends TestCase {
 			}
 		);
 
-		return new ConfigurationController('integriq', $request, $this->configService, $this->previewService, $l10n, $session, $this->actionAuth);
+		return new ConfigurationController('integriq', $request, $this->configService, $this->previewService, $l10n, $session, $this->actionAuth, new ConfigurationUpload(new ConfigurationDirectoryCodec($this->createMock(SecretRedactorInterface::class))));
 
 	}//end controller()
 

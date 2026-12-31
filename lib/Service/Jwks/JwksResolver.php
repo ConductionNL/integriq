@@ -29,7 +29,7 @@ namespace OCA\Integriq\Service\Jwks;
 
 use Jose\Component\Core\JWK;
 use Jose\Component\Core\JWKSet;
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\ICache;
 use Psr\Log\LoggerInterface;
@@ -38,7 +38,7 @@ use Throwable;
 /**
  * Fetch-and-cache key set resolution.
  *
- * The outbound fetch goes through {@see CallService} against an ephemeral,
+ * The outbound fetch goes through {@see CallServiceInterface} against an ephemeral,
  * never-persisted source, so no source row is created per owner. The cache
  * namespace is the caller's (it hands in its own ICache), the cache keys are
  * per owner, and a refused or failed fetch answers null: the caller refuses
@@ -67,7 +67,7 @@ class JwksResolver {
 	 * Constructor.
 	 *
 	 * @param ICache              $cache       The caller's cache namespace.
-	 * @param CallService         $callService The outbound call machinery.
+	 * @param CallServiceInterface         $callService The outbound call machinery.
 	 * @param LoggerInterface     $logger      The logger.
 	 * @param JwksResolverProfile $profile     The caller's log label and ad-hoc source identity.
 	 *
@@ -75,7 +75,7 @@ class JwksResolver {
 	 */
 	public function __construct(
 		private readonly ICache $cache,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
 		private readonly JwksResolverProfile $profile,
 	) {
@@ -84,6 +84,9 @@ class JwksResolver {
 
 	/**
 	 * Resolve the key a token names from its owner's key set.
+	 *
+	 * Cache miss OR the cached set does not contain this kid: refetch, but never more than once
+	 * per REFETCH_GUARD_SECONDS per owner.
 	 *
 	 * @param JwksLookup $lookup Whose key set, where, and which key.
 	 *
@@ -99,8 +102,6 @@ class JwksResolver {
 			return $cachedKey;
 		}
 
-		// Cache miss OR the cached set does not contain this kid: refetch,
-		// but never more than once per REFETCH_GUARD_SECONDS per owner.
 		if ($this->claimRefetch(lookup: $lookup) === false) {
 			return null;
 		}
@@ -198,10 +199,7 @@ class JwksResolver {
 		if ($this->cache->get($guardKey) !== null) {
 			// Guard active: fail closed. Never fall back to accepting an
 			// unverified token.
-			$this->logger->info(
-				$this->profile->logLabel . ': refetch guard active, rejecting unresolved kid',
-				['registrationType' => $lookup->ownerType, 'registrationUuid' => $lookup->ownerUuid, 'kid' => $lookup->kid]
-			);
+			$this->logGuardActive(lookup: $lookup);
 			return false;
 		}
 
@@ -210,6 +208,21 @@ class JwksResolver {
 		return true;
 
 	}//end claimRefetch()
+
+	/**
+	 * Log that the refetch guard rejected an unresolved kid.
+	 *
+	 * @param JwksLookup $lookup The lookup.
+	 *
+	 * @return void
+	 */
+	private function logGuardActive(JwksLookup $lookup): void {
+		$this->logger->info(
+			$this->profile->logLabel . ': refetch guard active, rejecting unresolved kid',
+			['registrationType' => $lookup->ownerType, 'registrationUuid' => $lookup->ownerUuid, 'kid' => $lookup->kid]
+		);
+
+	}//end logGuardActive()
 
 	/**
 	 * Fetch the set, cache it and look up the key.
@@ -354,24 +367,35 @@ class JwksResolver {
 	 * @return ObjectEntity The source.
 	 */
 	private function adHocSource(array $parts, string $ownerUuid): ObjectEntity {
-		$location = $parts['scheme'] . '://' . $parts['host'];
-		if (isset($parts['port']) === true) {
-			$location .= ':' . $parts['port'];
-		}
-
 		$source = new ObjectEntity();
 		$source->setUuid($this->profile->sourceUuidPrefix . $ownerUuid);
 		$source->setObject(
 			[
 				'name' => $this->profile->sourceName,
 				'isEnabled' => true,
-				'location' => $location,
+				'location' => $this->locationOf(parts: $parts),
 			]
 		);
 
 		return $source;
 
 	}//end adHocSource()
+
+	/**
+	 * The scheme, host and optional port of a parsed URL.
+	 *
+	 * @param array<string,mixed> $parts The parsed URL
+	 *
+	 * @return string The location
+	 */
+	private function locationOf(array $parts): string {
+		$location = $parts['scheme'] . '://' . $parts['host'];
+		if (isset($parts['port']) === true) {
+			$location .= ':' . $parts['port'];
+		}
+
+		return $location;
+	}//end locationOf()
 
 	/**
 	 * The path and query of the address.

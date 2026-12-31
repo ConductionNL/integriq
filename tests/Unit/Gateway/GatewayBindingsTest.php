@@ -33,14 +33,14 @@ use OCA\Integriq\Gateway\SourceGatewayTransport;
 use OCA\Integriq\Gateway\ZgwRegistryBinding;
 use OCA\Integriq\Gateway\ZgwRegistryBindingInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Gateway\GatewayBindings
- * @uses   \OCA\Integriq\Gateway\GatewayCatalogue
- * @uses   \OCA\Integriq\Gateway\GatewayRegistry
- * @uses   \OCA\Integriq\Gateway\GatewayDescriptor
- */
+#[CoversClass(\OCA\Integriq\Gateway\GatewayBindings::class)]
+#[UsesClass(\OCA\Integriq\Gateway\GatewayCatalogue::class)]
+#[UsesClass(\OCA\Integriq\Gateway\GatewayRegistry::class)]
+#[UsesClass(\OCA\Integriq\Gateway\GatewayDescriptor::class)]
 class GatewayBindingsTest extends TestCase {
 
 	/**
@@ -50,7 +50,7 @@ class GatewayBindingsTest extends TestCase {
 	 */
 	public function testEveryInterfaceIsBoundToItsImplementation(): void {
 		$aliases = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(IRegistrationContext::class);
 		$context->method('registerServiceAlias')->willReturnCallback(
 			callback: static function (string $alias, string $target) use (&$aliases): void {
 				$aliases[$alias] = $target;
@@ -78,7 +78,7 @@ class GatewayBindingsTest extends TestCase {
 	 */
 	public function testTheRegistryIsBuiltFromTheCatalogue(): void {
 		$factories = [];
-		$context   = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context   = $this->createMock(IRegistrationContext::class);
 		$context->expects($this->once())->method('registerService')->willReturnCallback(
 			callback: static function (string $name, callable $factory) use (&$factories): void {
 				$factories[$name] = $factory;

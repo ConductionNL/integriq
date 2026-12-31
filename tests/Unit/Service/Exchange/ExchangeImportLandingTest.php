@@ -47,16 +47,15 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\Exchange\ExchangeTargetDispatcher
- * @covers \OCA\Integriq\Service\Exchange\ExchangeJobRunner
- * @covers \OCA\Integriq\Service\Exchange\OneRosterClassRosterRead
- * @covers \OCA\Integriq\Service\Exchange\ExchangeGateClient
- */
+#[CoversClass(\OCA\Integriq\Service\Exchange\ExchangeTargetDispatcher::class)]
+#[CoversClass(\OCA\Integriq\Service\Exchange\ExchangeJobRunner::class)]
+#[CoversClass(\OCA\Integriq\Service\Exchange\OneRosterClassRosterRead::class)]
+#[CoversClass(\OCA\Integriq\Service\Exchange\ExchangeGateClient::class)]
 final class ExchangeImportLandingTest extends TestCase {
 
 	/**
@@ -129,10 +128,10 @@ final class ExchangeImportLandingTest extends TestCase {
 		$gate = $this->getMockBuilder(className: ExchangeGateClient::class)
 			->setConstructorArgs(
 				arguments: [
-					$this->createMock(originalClassName: IEventDispatcher::class),
-					$this->createMock(originalClassName: IAppManager::class),
-					$this->createMock(originalClassName: LoggerInterface::class),
-					($read ?? $this->createMock(originalClassName: OneRosterClassRosterRead::class)),
+					$this->createMock(IEventDispatcher::class),
+					$this->createMock(IAppManager::class),
+					$this->createMock(LoggerInterface::class),
+					($read ?? $this->createMock(OneRosterClassRosterRead::class)),
 				]
 			)
 			->onlyMethods(methods: ['ask'])
@@ -203,7 +202,7 @@ final class ExchangeImportLandingTest extends TestCase {
 	 * @return OneRosterClassRosterRead
 	 */
 	private function rosterRead(int $status, array $collections): OneRosterClassRosterRead {
-		$calls = $this->createMock(originalClassName: SupplierSourceCall::class);
+		$calls = $this->createMock(SupplierSourceCall::class);
 		$calls->method('json')->willReturnCallback(
 			static function (string $slug, string $endpoint) use ($status, $collections): array {
 				if ($status !== 200) {
@@ -223,7 +222,7 @@ final class ExchangeImportLandingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-the-job-reads-its-source-and-hands-the-classes-to-learniq
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-job-reads-its-source-and-hands-the-classes-to-learniq
 	 */
 	public function testAClassRosterImportReadsItsSourceAndHandsTheClassesToLearniq(): void {
 		$this->listener = static fn (ExchangeRecordsReceivedEvent $event) => $event->accept(acceptedCount: 1);
@@ -270,7 +269,7 @@ final class ExchangeImportLandingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
 	 */
 	public function testAClassRosterImportWithoutASourceFails(): void {
 		$this->runner(target: 'class-roster')->run(jobId: 'job-1');
@@ -285,7 +284,7 @@ final class ExchangeImportLandingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
 	 */
 	public function testAFailingSourceEndsTheClassRosterImportFailed(): void {
 		$read = $this->rosterRead(status: 401, collections: []);

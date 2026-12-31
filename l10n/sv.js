@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Datumfält för perioden",
+        "None: the widget does not follow the period": "Inget: widgeten följer inte perioden",
+        "Report a bug": "Rapportera ett fel",
+        "View": "Visa",
+        "The administrator has not set a start date field.": "Administratören har inte angett något fält för startdatum.",
+        "Starts {weekday}": "Börjar {weekday}",
+        "Selection": "Urval",
+        "People by filter": "Personer efter filter",
+        "New colleagues": "Nya kollegor",
+        "Started in the last (days, 1–90)": "Började under de senaste (dagar, 1–90)",
+        "Starts within (days, 0–30)": "Börjar under de kommande (dagar, 0–30)",
+        "Must be between {min} and {max}": "Måste vara mellan {min} och {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "synkroniseringar",
         "A signing secret is configured (hidden).": "En signeringshemlighet är konfigurerad (dold).",
         "Copied to clipboard": "Kopierat till urklipp",
@@ -517,7 +530,13 @@ OC.L10N.register(
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox-brev har väntat mer än 24 timmar på ett resultat från Logius. Dess status förblir skickat; kontrollera ebMS-adaptern och Leveranciersportaal.","%n Berichtenbox-brev har väntat mer än 24 timmar på ett resultat från Logius. Deras status förblir skickat; kontrollera ebMS-adaptern och Leveranciersportaal."],
         "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} konto finns i den här gruppen.","{count} konton finns i den här gruppen."],
         "New rule": "Ny regel",
-        "Failed to create the rule": "Regeln kunde inte skapas"
+        "Failed to create the rule": "Regeln kunde inte skapas",
+        "New": "Ny",
+        "Unchanged": "Oförändrad",
+        "Created as a disabled draft. Publish it to use it.": "Skapat som ett inaktiverat utkast. Publicera det för att använda det.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Ny utkastversion {version}. Den publicerade versionen körs vidare tills du publicerar utkastet.",
+        "Updates draft version {version}.": "Uppdaterar utkastversion {version}.",
+        "Details updated. The version stays the same.": "Uppgifter uppdaterade. Versionen förblir densamma."
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -1279,6 +1279,8 @@ class SynchronizationServiceTest extends TestCase {
 	 * without throwing, leaving exactly three records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-markdown-awesome-list-source-is-parsed-into-one-record-per-list-item
 	 */
 	public function testMarkdownSourceParsesAwesomeListItemsIntoRecords(): void {
 		$this->stubSource(
@@ -1654,6 +1656,8 @@ HTML;
 	 * REQ-014; tables-bridge REQ-002).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-source-fetch-dispatches-to-the-tables-adapter
 	 */
 	public function testGetAllObjectsFromSourceDispatchesNextcloudTable(): void {
 		$this->stubSource(['uuid' => 'source-uuid-nt-1', 'location' => 'https://nc.example.test']);
@@ -1760,6 +1764,8 @@ HTML;
 	 * the contract's `targetId` (tables-bridge REQ-001).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-target-write-dispatches-to-the-tables-adapter-instead-of-throwing
 	 */
 	public function testUpdateTargetNextcloudTableCreatesRowAndSetsTargetId(): void {
 		$this->stubSynchronizationAndSource(
@@ -1891,6 +1897,9 @@ HTML;
 	 * throws" scenario.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-target-write-dispatches-to-the-tables-adapter-instead-of-throwing
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-unrecognised-type-not-nextcloud-table-still-throws
 	 */
 	public function testUpdateTargetUnrecognisedTypeStillThrows(): void {
 		$this->stubSynchronizationAndSource(
@@ -2082,6 +2091,91 @@ HTML;
 	}//end testFetchFileKeepsBase64InJsonResponsesOffTheStreamingPath()
 
 	/**
+	 * A dry run (`write: false`) of a base64-in-JSON file answers the file's own bytes,
+	 * base64 encoded, instead of handing the decoded JSON array to base64_encode().
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-base64-in-json-content-shall-continue-on-the-existing-string-path
+	 */
+	public function testADryRunOfABase64InJsonFileAnswersTheFileBytes(): void {
+		$bytes = "%PDF-1.7\n\x00\xffenvelope";
+
+		$this->callService->method('call')->willReturnCallback(
+			static function () use ($bytes) {
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(
+					[
+						'response' => [
+							'body' => json_encode(['document' => ['content' => base64_encode($bytes)]]),
+							'headers' => ['Content-Type' => 'application/json'],
+						],
+					]
+				);
+
+				return $callLog;
+			}
+		);
+
+		$method = new \ReflectionMethod(SynchronizationService::class, 'fetchFile');
+		$method->setAccessible(true);
+		$result = $method->invokeArgs(
+			$this->service,
+			[
+				new FileFetchRequest(
+					source: ['_transient' => true, 'uuid' => 'source-uuid', 'location' => ''],
+					config: ['write' => false, 'contentPath' => 'document.content', 'sourceConfiguration' => []],
+					endpoint: '/attachment/1',
+					objectId: 'object-1',
+					ruleId: 0
+				),
+				new FileFetchItem(endpoint: '/attachment/1', objectId: 'object-1'),
+			]
+		);
+
+		$this->assertSame(base64_encode($bytes), $result, 'the dry run answers the file, not the envelope');
+	}//end testADryRunOfABase64InJsonFileAnswersTheFileBytes()
+
+	/**
+	 * A dry run of a JSON response that names only its file name (filenamePath, no
+	 * contentPath) answers the JSON document itself, base64 encoded, instead of a TypeError.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-base64-in-json-content-shall-continue-on-the-existing-string-path
+	 */
+	public function testADryRunOfAJsonResponseWithoutContentPathAnswersTheDocument(): void {
+		$document = ['document' => ['name' => 'besluit.pdf', 'size' => 12]];
+
+		$this->callService->method('call')->willReturnCallback(
+			static function () use ($document) {
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(['response' => ['body' => json_encode($document), 'headers' => []]]);
+
+				return $callLog;
+			}
+		);
+
+		$method = new \ReflectionMethod(SynchronizationService::class, 'fetchFile');
+		$method->setAccessible(true);
+		$result = $method->invokeArgs(
+			$this->service,
+			[
+				new FileFetchRequest(
+					source: ['_transient' => true, 'uuid' => 'source-uuid', 'location' => ''],
+					config: ['write' => false, 'filenamePath' => 'document.name', 'sourceConfiguration' => []],
+					endpoint: '/attachment/1',
+					objectId: 'object-1',
+					ruleId: 0
+				),
+				new FileFetchItem(endpoint: '/attachment/1', objectId: 'object-1'),
+			]
+		);
+
+		$this->assertSame(base64_encode((string)json_encode($document)), $result);
+	}//end testADryRunOfAJsonResponseWithoutContentPathAnswersTheDocument()
+
+	/**
 	 * Shared observation record for the concurrent-fetch tests.
 	 *
 	 * @var array
@@ -2119,6 +2213,8 @@ HTML;
 			'sinks' => [],
 			'sinkPaths' => [],
 			'saved' => [],
+			'uploads' => [],
+			'published' => [],
 			'dispatched' => 0,
 		];
 
@@ -2131,11 +2227,20 @@ HTML;
 				$fileName = $upload->fileName;
 
 				$this->fetchRun['saved'][] = $fileName;
+				$this->fetchRun['uploads'][] = ['fileName' => $fileName, 'share' => $upload->share, 'tags' => $upload->tags];
 				$this->fetchRun['timeline'][] = 'save:' . $fileName;
 
 				if ($onSave !== null) {
 					$onSave($fileName);
 				}
+
+				return $this->createMock(\OCP\Files\File::class);
+			}
+		);
+
+		$fileService->method('publishFile')->willReturnCallback(
+			function ($object, $file) {
+				$this->fetchRun['published'][] = $file;
 
 				return $this->createMock(\OCP\Files\File::class);
 			}
@@ -2285,6 +2390,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-a-single-object-s-multiple-files-shall-be-fetched-concurrently
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-n-files-for-one-object-are-fetched-concurrently
 	 */
 	public function testMultipleFilesForOneObjectAreFetchedConcurrently(): void {
 		$this->arrangeAsyncFetchTransport();
@@ -2340,6 +2446,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-concurrency-shall-be-capped-and-configurable
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-in-flight-fetches-never-exceed-the-configured-cap
 	 */
 	public function testInFlightFetchesNeverExceedTheConfiguredCap(): void {
 		$this->arrangeAsyncFetchTransport();
@@ -2453,6 +2560,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-saves-shall-be-pipelined-behind-the-fetch-window-and-remain-serialized
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-a-resolved-fetch-is-saved-via-the-then-pipeline
 	 */
 	public function testResolvedFetchIsSavedBeforeTheLastSiblingIsDispatched(): void {
 		$this->arrangeAsyncFetchTransport();
@@ -2482,6 +2590,96 @@ HTML;
 	}//end testResolvedFetchIsSavedBeforeTheLastSiblingIsDispatched()
 
 	/**
+	 * ocon#111: a save run from a fetch promise's then() callback stores the file
+	 * with the filename, tags and publish state the sequential path gives it.
+	 *
+	 * Three files with their own metadata go through the concurrent path; the
+	 * same three then go through the sequential fetchFile() path. Both must hand
+	 * FileService the same filename, tags and share flag, and publish the same files.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-a-resolved-fetch-is-saved-via-the-then-pipeline
+	 */
+	public function testAConcurrentSaveKeepsTheFilenameTagsAndPublishStateOfTheSequentialPath(): void {
+		$this->arrangeAsyncFetchTransport();
+
+		$objectId = '11111111-2222-3333-4444-555555555555';
+		$config   = ['sourceConfiguration' => [], 'autoShare' => true];
+		$source   = ['_transient' => true, 'uuid' => 'source-uuid', 'location' => '', 'configuration' => []];
+		$files    = [
+			['endpoint' => '/attachment/0', 'filename' => 'besluit.pdf', 'tags' => ['openbaar'], 'published' => 'true'],
+			['endpoint' => '/attachment/1', 'filename' => 'bijlage.pdf', 'labels' => ['intern', 'openbaar'], 'published' => 'false'],
+			['endpoint' => '/attachment/2', 'published' => '2024-05-01T00:00:00+00:00'],
+		];
+
+		$method = new \ReflectionMethod(SynchronizationService::class, 'processMultipleFilesWithCleanup');
+		$method->setAccessible(true);
+		$method->invoke($this->service, new FileFetchRequest(source: $source, config: $config, endpoint: $files, objectId: $objectId, ruleId: 0));
+
+		$concurrentUploads   = $this->fetchRun['uploads'];
+		$concurrentPublished = $this->fetchRun['published'];
+		usort($concurrentUploads, fn (array $left, array $right) => strcmp($left['fileName'], $right['fileName']));
+		sort($concurrentPublished);
+
+		$this->assertSame(
+			[
+				['fileName' => 'besluit.pdf', 'share' => true, 'tags' => ['openbaar']],
+				['fileName' => 'bijlage.pdf', 'share' => true, 'tags' => ['intern', 'openbaar']],
+				['fileName' => 'doc-2.pdf', 'share' => false, 'tags' => []],
+			],
+			$concurrentUploads,
+			'each concurrent save must carry its own filename, tags and share flag'
+		);
+		$this->assertSame(['besluit.pdf', 'doc-2.pdf'], $concurrentPublished, 'files published true or with a date are published, false is not');
+
+		// The sequential path over the same three files.
+		$this->fetchRun['uploads']   = [];
+		$this->fetchRun['published'] = [];
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) {
+				$index = null;
+				$sink  = null;
+				foreach ($args as $arg) {
+					if (is_string($arg) === true && preg_match('#^/attachment/(\d+)$#', $arg, $match) === 1) {
+						$index = $match[1];
+					}
+
+					if (is_string($arg) === true && $arg !== '' && is_file($arg) === true) {
+						$sink = $arg;
+					}
+				}
+
+				if ($sink !== null) {
+					file_put_contents($sink, 'bytes-for-file-' . $index);
+				}
+
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(
+					['response' => ['body' => '', 'headers' => ['Content-Disposition' => 'attachment; filename="doc-' . $index . '.pdf"']]]
+				);
+
+				return $callLog;
+			}
+		);
+
+		$fetchFile = new \ReflectionMethod(SynchronizationService::class, 'fetchFile');
+		$fetchFile->setAccessible(true);
+		$request = new FileFetchRequest(source: $source, config: $config, endpoint: '', objectId: $objectId, ruleId: 0);
+		$items   = [
+			new FileFetchItem(endpoint: '/attachment/0', objectId: $objectId, filename: 'besluit.pdf', tags: ['openbaar'], published: 'true'),
+			new FileFetchItem(endpoint: '/attachment/1', objectId: $objectId, filename: 'bijlage.pdf', tags: ['intern', 'openbaar'], published: 'false'),
+			new FileFetchItem(endpoint: '/attachment/2', objectId: $objectId, published: '2024-05-01T00:00:00+00:00'),
+		];
+		foreach ($items as $item) {
+			$fetchFile->invoke($this->service, $request, $item);
+		}
+
+		$this->assertSame($this->fetchRun['uploads'], $concurrentUploads, 'the concurrent saves must equal the sequential ones');
+		$this->assertSame($this->fetchRun['published'], $concurrentPublished, 'the concurrent path must publish what the sequential one publishes');
+	}//end testAConcurrentSaveKeepsTheFilenameTagsAndPublishStateOfTheSequentialPath()
+
+	/**
 	 * ocon#111: saves are pipelined but NOT parallel. PHP is single-threaded and
 	 * Nextcloud uses one shared database connection, so two OpenRegister writes
 	 * must never overlap.
@@ -2492,6 +2690,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-saves-shall-be-pipelined-behind-the-fetch-window-and-remain-serialized
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-saves-are-not-run-concurrently
 	 */
 	public function testSavesAreNeverRunConcurrently(): void {
 		$saveDepth = 0;
@@ -2522,6 +2721,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-one-file-s-failure-shall-not-abort-the-others-or-the-object
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-a-failed-fetch-does-not-stop-the-others
 	 */
 	public function testOneFailedFetchDoesNotStopTheOthers(): void {
 		$this->arrangeAsyncFetchTransport(rejectIndexes: [1]);
@@ -2549,6 +2749,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-one-file-s-failure-shall-not-abort-the-others-or-the-object
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-a-failed-save-does-not-stop-the-others
 	 */
 	public function testOneFailedSaveDoesNotStopTheOthers(): void {
 		$attempts = 0;
@@ -2599,4 +2800,306 @@ HTML;
 
 		$this->assertInstanceOf(\OCA\OpenRegister\Db\ObjectEntity::class, $result);
 	}//end testCallSourceObjectStillReturnsAnObjectEntitySynchronously()
+
+	/**
+	 * The sink handed to CallService::call(): an existing temp-file path or a resource, else null.
+	 *
+	 * @param array $args The call's arguments.
+	 *
+	 * @return mixed
+	 */
+	private function sinkArgument(array $args): mixed {
+		foreach ($args as $arg) {
+			if (is_resource($arg) === true || (is_string($arg) === true && $arg !== '' && is_file($arg) === true)) {
+				return $arg;
+			}
+		}
+
+		return null;
+	}//end sinkArgument()
+
+	/**
+	 * Wire a FileService double whose saveFile() hands each content argument to $onSave,
+	 * and an OpenRegister ObjectService double that finds the object.
+	 *
+	 * @param callable $onSave Receives the FileUpload of every save.
+	 *
+	 * @return void
+	 */
+	private function arrangeRecordingFileService(callable $onSave): void {
+		$fileService = $this->createMock(\OCA\OpenRegister\Service\FileService::class);
+		$fileService->method('saveFile')->willReturnCallback(
+			function ($objectEntity, FileUpload $upload) use ($onSave) {
+				$onSave($upload);
+
+				return $this->createMock(\OCP\Files\File::class);
+			}
+		);
+
+		$objectEntity = new \OCA\OpenRegister\Db\ObjectEntity();
+		$objectEntity->setUuid('11111111-2222-3333-4444-555555555555');
+		$orObjectService = $this->createMock(ORObjectService::class);
+		$orObjectService->method('find')->willReturn($objectEntity);
+
+		$this->container->method('get')->willReturnCallback(
+			function (string $id) use ($fileService, $orObjectService) {
+				if ($id === 'OCA\OpenRegister\Service\FileService') {
+					return $fileService;
+				}
+
+				return $orObjectService;
+			}
+		);
+	}//end arrangeRecordingFileService()
+
+	/**
+	 * Run fetchFile() for one writing fetch_file action.
+	 *
+	 * @param array $config The action configuration.
+	 *
+	 * @return string
+	 */
+	private function runWritingFetchFile(array $config): string {
+		$method = new \ReflectionMethod(SynchronizationService::class, 'fetchFile');
+		$method->setAccessible(true);
+
+		return $method->invokeArgs(
+			$this->service,
+			[
+				new FileFetchRequest(
+					source: ['_transient' => true, 'uuid' => 'source-uuid', 'location' => ''],
+					config: array_merge(['sourceConfiguration' => []], $config),
+					endpoint: '/attachment/1',
+					objectId: '11111111-2222-3333-4444-555555555555',
+					ruleId: 0
+				),
+				new FileFetchItem(endpoint: '/attachment/1', objectId: '11111111-2222-3333-4444-555555555555', filename: 'report.pdf'),
+			]
+		);
+	}//end runWritingFetchFile()
+
+	/**
+	 * A base64-in-JSON response addressed by contentPath stays on the string path: no temp
+	 * file is handed to the transport as a sink, and FileService receives the DECODED bytes
+	 * as a string, unchanged.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-base64-in-json-response-is-not-routed-to-streaming
+	 */
+	public function testABase64InJsonResponseIsDecodedAndSavedOnTheStringPath(): void {
+		$bytes = "%PDF-1.7\n\x00\x01binary\xffpdf-body";
+		$sinks = [];
+
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$sinks, $bytes) {
+				$sinks[] = $this->sinkArgument($args);
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(
+					[
+						'response' => [
+							'body' => json_encode(['document' => ['content' => base64_encode($bytes)]]),
+							'headers' => ['Content-Type' => 'application/json'],
+						],
+					]
+				);
+
+				return $callLog;
+			}
+		);
+
+		$saved = [];
+		$this->arrangeRecordingFileService(
+			function (FileUpload $upload) use (&$saved): void {
+				$saved[] = $upload->content;
+			}
+		);
+
+		$this->runWritingFetchFile(['contentPath' => 'document.content']);
+
+		$this->assertCount(1, $sinks, 'the file is fetched once, synchronously');
+		$this->assertNull($sinks[0], 'no temp-file sink may be opened for a JSON envelope');
+		$this->assertCount(1, $saved);
+		$this->assertIsString($saved[0], 'the string path hands FileService a string, not a stream');
+		$this->assertSame($bytes, $saved[0], 'the decoded content must be saved byte for byte');
+	}//end testABase64InJsonResponseIsDecodedAndSavedOnTheStringPath()
+
+	/**
+	 * A streamed binary download is stored through FileService as a rewound stream holding
+	 * the complete, unmodified bytes, and afterwards both the read handle and the temp file
+	 * are released.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-temporary-stream-is-always-released
+	 */
+	public function testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased(): void {
+		$bytes = "%PDF-1.7\n" . str_repeat("\x00\xffstreamed", 512);
+		$sinkPath = null;
+
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$sinkPath, $bytes) {
+				$sinkPath = $this->sinkArgument($args);
+				file_put_contents((string)$sinkPath, $bytes);
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(['response' => ['body' => '', 'headers' => []]]);
+
+				return $callLog;
+			}
+		);
+
+		$handles = [];
+		$this->arrangeRecordingFileService(
+			function (FileUpload $upload) use (&$handles): void {
+				$handles[] = [
+					'isStream' => is_resource($upload->content),
+					'at' => is_resource($upload->content) ? ftell($upload->content) : null,
+					'content' => is_resource($upload->content) ? stream_get_contents($upload->content) : $upload->content,
+					'handle' => $upload->content,
+				];
+			}
+		);
+
+		$this->runWritingFetchFile([]);
+
+		$this->assertIsString($sinkPath, 'the transport is handed a temp-file path');
+		$this->assertCount(1, $handles);
+		$this->assertTrue($handles[0]['isStream'], 'FileService receives the stream resource as its content');
+		$this->assertSame(0, $handles[0]['at'], 'the stream is rewound before it is handed over');
+		$this->assertSame($bytes, $handles[0]['content'], 'the complete, unmodified file content is stored');
+		$this->assertFalse(is_resource($handles[0]['handle']), 'the read handle is closed in the finally block');
+		$this->assertFileDoesNotExist($sinkPath, 'the temp file is removed afterwards');
+	}//end testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased()
+
+	/**
+	 * When FileService refuses the streamed file, the handle and the temp file are still
+	 * released: the failure leaks nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-temporary-stream-is-always-released
+	 */
+	public function testAFailedSaveStillReleasesTheStreamAndTheTempFile(): void {
+		$sinkPath = null;
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$sinkPath) {
+				$sinkPath = $this->sinkArgument($args);
+				file_put_contents((string)$sinkPath, 'MZ-refused-bytes');
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(['response' => ['body' => '', 'headers' => []]]);
+
+				return $callLog;
+			}
+		);
+
+		$handle = null;
+		$this->arrangeRecordingFileService(
+			function (FileUpload $upload) use (&$handle): void {
+				$handle = $upload->content;
+				throw new \RuntimeException('refused by the storage layer');
+			}
+		);
+
+		try {
+			$this->runWritingFetchFile([]);
+			$this->fail('the refusal must surface');
+		} catch (\Exception $exception) {
+			$this->assertStringContainsString('refused by the storage layer', $exception->getMessage());
+		}
+
+		$this->assertNotNull($handle, 'the save was attempted with the stream');
+		$this->assertFalse(is_resource($handle), 'the read handle is closed even though the save threw');
+		$this->assertFileDoesNotExist((string)$sinkPath, 'the temp file is removed even though the save threw');
+	}//end testAFailedSaveStillReleasesTheStreamAndTheTempFile()
+
+	/**
+	 * Endpoints listed in no particular order, under a cap smaller than the list, are each
+	 * dispatched once and each saved once: nothing is missed or fetched twice.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-unordered-source-still-produces-the-complete-file-set
+	 */
+	public function testAnUnorderedFileListIsFetchedAndSavedExactlyOnce(): void {
+		$this->arrangeAsyncFetchTransport();
+		$dispatchedEndpoints = [];
+		$this->callService->method('call')->willReturnCallback(
+			static fn () => throw new \LogicException('the multi-file path must not fall back to a blocking call')
+		);
+
+		$order = [7, 2, 5, 0, 6, 1, 4, 3];
+		$endpoints = array_map(static fn (int $n): string => '/attachment/' . $n, $order);
+
+		$method = new \ReflectionMethod(SynchronizationService::class, 'processMultipleFilesWithCleanup');
+		$method->setAccessible(true);
+		$method->invoke(
+			$this->service,
+			new FileFetchRequest(
+				source: ['_transient' => true, 'uuid' => 'source-uuid', 'location' => '', 'configuration' => ['maxConcurrentFetches' => 3]],
+				config: ['sourceConfiguration' => []],
+				endpoint: $endpoints,
+				objectId: '11111111-2222-3333-4444-555555555555',
+				ruleId: 0
+			)
+		);
+
+		$this->assertSame(count($order), $this->fetchRun['dispatched'], 'every listed file is dispatched exactly once');
+		$this->assertCount(count($order), $this->fetchRun['saved'], 'every fetched file is saved');
+		$this->assertSame(
+			$this->fetchRun['saved'],
+			array_values(array_unique($this->fetchRun['saved'])),
+			'no file is saved twice'
+		);
+		$this->assertCount(count($order), array_unique($this->fetchRun['sinkPaths']), 'each fetch streams into its own temp file');
+	}//end testAnUnorderedFileListIsFetchedAndSavedExactlyOnce()
+
+	/**
+	 * A multi-megabyte raw download is streamed: the transport writes it to a temp FILE
+	 * on disk (a path, not an in-memory buffer), the call log carries no body, and
+	 * FileService receives a stream resource holding every byte rather than a string.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-large-binary-download-is-streamed-not-buffered
+	 */
+	public function testALargeBinaryDownloadIsStreamedToDiskAndNeverBufferedAsAString(): void {
+		$bytes = "%PDF-1.7\n" . str_repeat("\x00\x01\xfelarge-binary-chunk", 200000);
+		$this->assertGreaterThan(3 * 1024 * 1024, strlen($bytes), 'the fixture is multi-megabyte');
+
+		$sinkPath = null;
+		$this->callService->expects($this->never())->method('callAsync');
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$sinkPath, $bytes) {
+				$sinkPath = $this->sinkArgument($args);
+				file_put_contents((string)$sinkPath, $bytes);
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(['response' => ['body' => '', 'headers' => ['Content-Type' => 'application/pdf']]]);
+
+				return $callLog;
+			}
+		);
+
+		$saved = [];
+		$this->arrangeRecordingFileService(
+			function (FileUpload $upload) use (&$saved, &$sinkPath): void {
+				$meta = is_resource($upload->content) ? stream_get_meta_data($upload->content) : [];
+				$saved[] = [
+					'isString' => is_string($upload->content),
+					'uri' => ($meta['uri'] ?? null),
+					'size' => is_resource($upload->content) ? fstat($upload->content)['size'] : null,
+					'hash' => is_resource($upload->content) ? hash('sha256', (string)stream_get_contents($upload->content)) : null,
+				];
+			}
+		);
+
+		$this->runWritingFetchFile([]);
+
+		$this->assertIsString($sinkPath, 'the transport is handed a temp-file PATH, so the body spills to disk');
+		$this->assertStringStartsWith(sys_get_temp_dir(), $sinkPath, 'the sink lives in the temp directory');
+		$this->assertCount(1, $saved);
+		$this->assertFalse($saved[0]['isString'], 'the file content is never handed over as a PHP string');
+		$this->assertSame($sinkPath, $saved[0]['uri'], 'FileService reads the disk-backed temp file itself');
+		$this->assertSame(strlen($bytes), $saved[0]['size'], 'every byte is on disk');
+		$this->assertSame(hash('sha256', $bytes), $saved[0]['hash'], 'the stored content is byte for byte the download');
+	}//end testALargeBinaryDownloadIsStreamedToDiskAndNeverBufferedAsAString()
 }//end class

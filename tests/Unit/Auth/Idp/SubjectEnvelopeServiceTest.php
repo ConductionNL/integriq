@@ -28,16 +28,17 @@ use OCA\Integriq\Auth\Idp\SubjectEnvelope;
 use OCA\Integriq\Auth\Idp\SubjectEnvelopeService;
 use OCA\Integriq\Exception\IdpAssertionException;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests SubjectEnvelopeService.
- *
- * @covers \OCA\Integriq\Auth\Idp\SubjectEnvelopeService
- * @uses \OCA\Integriq\Auth\Idp\AtomicCache
- * @uses \OCA\Integriq\Auth\Idp\EnvelopeReplayGuard
- * @uses \OCA\Integriq\Auth\Idp\SubjectEnvelope
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\SubjectEnvelopeService::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\AtomicCache::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\EnvelopeReplayGuard::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\SubjectEnvelope::class)]
 class SubjectEnvelopeServiceTest extends TestCase {
 
 	/**
@@ -96,7 +97,7 @@ class SubjectEnvelopeServiceTest extends TestCase {
 	 */
 	private function forge(string $payload, string $key = self::KEY): string {
 		$jwk = new JWK(['kty' => 'oct', 'k' => rtrim(strtr(base64_encode($key), '+/', '-_'), '=')]);
-		$jws = (new JWSBuilder(new AlgorithmManager([new HS256()])))->create()
+		$jws = (new JWSBuilder(new AlgorithmManager([new HS256()])))
 			->withPayload($payload)
 			->addSignature($jwk, ['alg' => 'HS256', 'typ' => 'JWT'])
 			->build();

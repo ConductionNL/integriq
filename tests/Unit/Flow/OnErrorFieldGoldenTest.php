@@ -27,6 +27,7 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\ApplyMappingNode;
 use OCA\Integriq\Flow\ContractCommitNode;
+use OCA\Integriq\Flow\ContractMatchForm;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
 use OCP\IL10N;
@@ -47,7 +48,7 @@ final class OnErrorFieldGoldenTest extends TestCase {
 	public static function nodes(): array {
 		return [
 			'apply mapping' => [ApplyMappingNode::class, ['mapping', 'input', 'output', 'onError', 'ownership', 'exists']],
-			'contract commit' => [ContractCommitNode::class, ['synchronization', 'contractPosition', 'targetIdPosition', 'targetHashPosition', 'onError']],
+			'contract commit' => [ContractCommitNode::class, ['synchronization', 'contractPosition', 'targetIdPosition', 'targetHashPosition', 'notePosition', 'fieldHashesPosition', 'originKeyPosition', 'originUrlPosition', 'onError']],
 			'contract match' => [ContractMatchNode::class, ['synchronization', 'idPosition', 'hashPosition', 'hashMapping', 'mapping', 'matchByOriginIdOnly', 'output', 'onError']],
 			'contract sweep' => [ContractSweepNode::class, ['synchronization', 'targetIdsPosition', 'fetchComplete', 'force', 'onError']],
 		];
@@ -69,6 +70,9 @@ final class OnErrorFieldGoldenTest extends TestCase {
 		$reflection = new ReflectionClass($class);
 		$node = $reflection->newInstanceWithoutConstructor();
 		$reflection->getProperty('l10n')->setValue($node, $l10n);
+		if ($reflection->hasProperty('form') === true) {
+			$reflection->getProperty('form')->setValue($node, new ContractMatchForm(l10n: $l10n));
+		}
 
 		$form = $node->configForm();
 

@@ -430,6 +430,8 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
+	 * @spec openspec/specs/source-management/spec.md#scenario-bearer-auth-header-is-applied
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-forced-replay-resolves-live-credentials-never-the-redacted-snapshot
 	 */
 	public function testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -473,6 +475,46 @@ class CallServiceTest extends TestCase {
 		$this->assertSame('***REDACTED***', $log['request']['headers']['Authorization']);
 		$this->assertStringNotContainsString('live-secret-token-123', json_encode($log));
 	}//end testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest()
+
+	/**
+	 * The trace's call step carries the call log's redacted request and
+	 * response exactly: one redaction, two records of it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-the-call-steps-snapshot-matches-the-call_logs-redacted-requestresponse-byte-for-byte
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-the-call-step-s-snapshot-matches-the-call-log-s-redacted-request-response-byte-for-byte
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-endpoint-call-mints-one-traceid-shared-by-every-downstream-step
+	 */
+	public function testTheTracedCallStepMatchesTheRedactedCallLog(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$service = $this->buildBrokeredCallService($brokered);
+
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
+		$mockClient->method('request')->willReturn(new Response(200, ['Set-Cookie' => 'session=abc'], '{"access_token":"issued-1","ok":true}'));
+		$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+		$clientProperty->setValue($service, $mockClient);
+
+		$trace = new \OCA\Integriq\Service\Helper\ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
+		$service->call(
+			source: $this->makeBrokeredSource(configuration: ['headers' => ['Authorization' => 'Bearer live-client-secret']]),
+			endpoint: '/oauth/token',
+			method: 'POST',
+			config: ['logBody' => true],
+			trace: $trace
+		);
+
+		$logs = $this->savedCallLogs();
+		$this->assertCount(1, $logs);
+		$steps = array_values(array_filter($trace->getSteps(), static fn (array $step): bool => $step['type'] === 'call'));
+		$this->assertCount(1, $steps);
+
+		$this->assertSame(json_encode($logs[0]['object']['request']), json_encode($steps[0]['input']), 'The step input is the logged request');
+		$this->assertSame(json_encode($logs[0]['object']['response']), json_encode($steps[0]['output']), 'The step output is the logged response');
+		$this->assertSame('***REDACTED***', $steps[0]['input']['headers']['Authorization'], 'The step carries the redacted credential');
+		$this->assertStringNotContainsString('live-client-secret', json_encode($steps[0]));
+	}//end testTheTracedCallStepMatchesTheRedactedCallLog()
 
 	/**
 	 * Call a source with extra top-level fields through a captured Guzzle
@@ -573,6 +615,26 @@ class CallServiceTest extends TestCase {
 	}//end testACallToASourceIsLoggedAsOutbound()
 
 	/**
+	 * A dispatched call leaves a call_log record naming its source, the upstream status code and the duration.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-dispatched-call-is-logged
+	 */
+	public function testADispatchedCallIsLoggedWithSourceStatusAndDuration(): void {
+		$this->callWithSourceFields([]);
+
+		$logs = $this->savedCallLogs();
+		$this->assertCount(1, $logs);
+		$log = $logs[0]['object'];
+		$this->assertSame('7d3f0c1e-5b2a-4c8d-9e6f-0a1b2c3d4e5f', $log['source']);
+		$this->assertSame(200, $log['statusCode']);
+		$this->assertArrayHasKey('responseTime', $log['response']);
+		$this->assertIsNumeric($log['response']['responseTime']);
+		$this->assertGreaterThanOrEqual(0, $log['response']['responseTime']);
+	}//end testADispatchedCallIsLoggedWithSourceStatusAndDuration()
+
+	/**
 	 * A call refused before it left is still an outbound call.
 	 *
 	 * @return void
@@ -600,6 +662,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-secret-echoed-in-the-response-body-is-scrubbed-before-persistence
 	 */
 	public function testGuzzlePathScrubsSecretEchoedInResponseBody(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1213,6 +1276,8 @@ class CallServiceTest extends TestCase {
 	 * (method + body) is asserted, not a real upstream reply.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-source-level-method-override-promotes-a-default-get-call-to-post
 	 */
 	public function testSourceLevelListMethodPromotesDefaultGetCallToPostWithBody(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1290,6 +1355,8 @@ class CallServiceTest extends TestCase {
 	 * brokered/Guzzle call per page with an incrementing `pagination.page`).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-body-based-pagination-substitutes-the-page-value-across-successive-pages
 	 */
 	public function testBodyBasedPaginationSubstitutesPageAcrossThreePages(): void {
 		$dispatched = [];
@@ -1353,6 +1420,8 @@ class CallServiceTest extends TestCase {
 	 * N}`) instead of silently dropping the pagination directive.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-body-based-pagination-without-a-static-body-template-still-sets-the-page-key
 	 */
 	public function testBodyBasedPaginationWithoutStaticBodyTemplateStillSetsPageKey(): void {
 		$dispatched = [];
@@ -1498,6 +1567,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-adapter/spec.md#requirement-pkioverheid-mtls-authentication-req-stuf-011
+	 * @spec openspec/specs/stuf-adapter/spec.md#scenario-escaped-newlines-in-pem-converted-correctly
 	 */
 	public function testGetCertificateConvertsEscapedNewlines(): void {
 		// Arrange: literal backslash-n sequences, as stored in a JSON field.
@@ -1586,6 +1656,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-certificate-materialisation-and-cleanup-req-002
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-an-inline-cert-blob-is-materialised-to-an-unpredictable-0600-permissioned-file
 	 */
 	public function testGetCertificateWritesFilesWithMode0600(): void {
 		// Arrange
@@ -1615,6 +1686,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-certificate-materialisation-and-cleanup-req-002
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-removefiles-deletes-every-materialised-path-without-warnings-on-partial-cleanup
 	 */
 	public function testRemoveFilesNoWarningOnPartialCleanup(): void {
 		// Arrange
@@ -1726,6 +1798,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-default-policy-preserves-single-attempt-behavior
 	 */
 	public function testDefaultRetryPolicyDispatchesExactlyOnceAgainstFailingUpstream(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1751,6 +1824,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-exponential-backoff-retries-a-503-up-to-maxattempts
 	 */
 	public function testRetryPolicyRetriesUpToMaxAttemptsAndPersistsOnlyFinalCallLog(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1794,6 +1868,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-non-retryable-status-code-returns-immediately
 	 */
 	public function testNonRetryableStatusCodeDispatchesOnlyOnce(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1826,6 +1901,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-synchronization-level-override-widens-the-retryable-set
 	 */
 	public function testCallerSuppliedRetryPolicyOverridesSourcePolicy(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1872,6 +1948,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-five-consecutive-failures-open-the-breaker
 	 */
 	public function testFiveConsecutiveFailuresOpenTheBreakerWithDefaultThreshold(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1921,6 +1998,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-an-open-breaker-short-circuits-without-dispatching
 	 */
 	public function testOpenBreakerWithinCooldownShortCircuitsWithoutDispatching(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1953,6 +2031,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-successful-half-open-probe-closes-the-breaker
 	 */
 	public function testSuccessfulHalfOpenProbeClosesTheBreaker(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1984,6 +2063,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-failed-half-open-probe-reopens-the-breaker-immediately
 	 */
 	public function testFailedHalfOpenProbeReopensTheBreakerImmediately(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -2732,12 +2812,12 @@ class CallServiceTest extends TestCase {
 		$this->assertNull($logs[2]['object']['response']['remoteIp']);
 
 		$this->assertCount(1, $steps);
-		[$type, $name, $timing, $status, $input, $output, $startedAt, $finishedAt, $spanId] = $steps[0];
-		$this->assertSame(['call', 'retry-source', null, 'error'], [$type, $name, $timing, $status]);
-		$this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', (string)$spanId);
-		$this->assertSame('https://api.example.invalid/v1/items', $input['url']);
-		$this->assertSame(500, $output['statusCode']);
-		$this->assertLessThanOrEqual($finishedAt, $startedAt);
+		[$type, $name, $status, $detail] = $steps[0];
+		$this->assertSame(['call', 'retry-source', null, 'error'], [$type, $name, $detail['timing'], $status]);
+		$this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', (string)$detail['spanId']);
+		$this->assertSame('https://api.example.invalid/v1/items', $detail['input']['url']);
+		$this->assertSame(500, $detail['output']['statusCode']);
+		$this->assertLessThanOrEqual($detail['finishedAtMicrotime'], $detail['startedAtMicrotime']);
 
 	}//end testAFinishedCallLogsItsExchangeAndTracesIt()
 
@@ -2848,11 +2928,11 @@ class CallServiceTest extends TestCase {
 	#[\PHPUnit\Framework\Attributes\DataProvider('networkFailureProvider')]
 	public function testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503(\Throwable $failure): void {
 		foreach (['sync', 'async'] as $mode) {
-			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+			$brokered = $this->createMock(BrokeredCallService::class);
 			$brokered->method('hasCredentialRef')->willReturn(false);
 			$service = $this->buildBrokeredCallService(brokered: $brokered);
 
-			$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+			$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 			$mockClient->method('request')->willThrowException($failure);
 			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
 			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
@@ -2928,11 +3008,11 @@ class CallServiceTest extends TestCase {
 		};
 
 		foreach (['sync', 'async'] as $mode) {
-			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+			$brokered = $this->createMock(BrokeredCallService::class);
 			$brokered->method('hasCredentialRef')->willReturn(false);
 			$service = $this->buildBrokeredCallService(brokered: $brokered);
 
-			$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+			$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 			$mockClient->method('request')->willThrowException($failure);
 			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
 			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
@@ -3006,12 +3086,12 @@ class CallServiceTest extends TestCase {
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('transferOutcomeProvider')]
 	public function testASyncCallRemovesTheCertificateFilesItWroteWhateverTheOutcome(?\Throwable $failure, int $status): void {
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 		$service = $this->buildBrokeredCallService(brokered: $brokered);
 
 		$written = [];
-		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 		$mockClient->method('request')->willReturnCallback(
 			function (string $method, string $url, array $options) use (&$written, $failure) {
 				$written = [$options['cert'], $options['ssl_key']];
@@ -3315,6 +3395,8 @@ class CallServiceTest extends TestCase {
 	 * An expired rate-limit window is cleared on the source and written back; a live one is left alone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-rate-limit-window-rolls-over-before-dispatch
 	 */
 	public function testAnExpiredRateLimitWindowIsResetAndSaved(): void {
 		$this->objectService->expects($this->once())->method('saveObject')
@@ -3356,4 +3438,108 @@ class CallServiceTest extends TestCase {
 		);
 		$this->assertSame([], $this->invokePrivate($this->service, 'snapshotCertPaths', ['verify' => true]));
 	}//end testSnapshotCertPathsKeepsOnlyTheCertificateFiles()
+	/**
+	 * A concurrent file fetch goes through callAsync() and keeps what the synchronous
+	 * engine does for the source: the configured auth header and client certificate
+	 * reach Guzzle's asynchronous request, the certificate files are removed once the
+	 * promise settles, and the call is logged. The blocking request() is never used.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-concurrent-fetch-reuses-callservice-behaviour
+	 */
+	public function testAnAsynchronousFetchKeepsAuthCertificateCleanupAndCallLogging(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$service = $this->buildBrokeredCallService(brokered: $brokered);
+
+		$options = null;
+		$certFiles = [];
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
+		$mockClient->expects($this->never())->method('request');
+		$mockClient->expects($this->once())->method('requestAsync')->willReturnCallback(
+			function (string $method, string $url, array $requestOptions) use (&$options, &$certFiles) {
+				$options = $requestOptions;
+				$certFiles = [($requestOptions['cert'] ?? null), ($requestOptions['ssl_key'] ?? null)];
+				foreach ($certFiles as $path) {
+					$this->assertFileExists(filename: (string)$path, message: 'the certificate is written for the request');
+				}
+
+				return \GuzzleHttp\Promise\Create::promiseFor(new Response(200, [], 'file-bytes'));
+			}
+		);
+		$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+		$clientProperty->setAccessible(true);
+		$clientProperty->setValue($service, $mockClient);
+
+		$source = new ObjectEntity();
+		$source->setUuid('source-uuid-async-auth-cert');
+		$source->setObject(
+			[
+				'name' => 'mtls-file-source',
+				'isEnabled' => true,
+				'location' => 'https://api.example.invalid',
+				'configuration' => [
+					'headers' => ['Authorization' => 'Bearer file-token'],
+					'cert' => "-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----",
+					'ssl_key' => "-----BEGIN PRIVATE KEY-----\nfixture\n-----END PRIVATE KEY-----",
+				],
+			]
+		);
+
+		$callLog = $service->callAsync(source: $source, endpoint: '/attachment/1')->wait();
+
+		$this->assertIsArray($options, 'the file is fetched through the asynchronous Guzzle transport');
+		$this->assertSame('Bearer file-token', ($options['headers']['Authorization'] ?? null), 'the source auth reaches the async request');
+		$this->assertCount(2, $certFiles);
+		foreach ($certFiles as $path) {
+			$this->assertFileDoesNotExist(filename: (string)$path, message: 'the certificate files are removed once the fetch settles');
+		}
+
+		$this->assertSame(200, ($callLog->getObject()['response']['statusCode'] ?? null));
+		$logs = $this->savedCallLogs();
+		$this->assertCount(1, $logs, 'the asynchronous fetch is logged like a synchronous call');
+		$this->assertSame(200, $logs[0]['object']['statusCode']);
+	}//end testAnAsynchronousFetchKeepsAuthCertificateCleanupAndCallLogging()
+
+	/**
+	 * A rate-limited source is refused by callAsync() exactly as by call(): nothing is
+	 * dispatched, and the promise fulfils with the logged 429.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-concurrent-fetch-reuses-callservice-behaviour
+	 */
+	public function testAnAsynchronousFetchFromARateLimitedSourceIsRefusedWithoutDispatch(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$service = $this->buildBrokeredCallService(brokered: $brokered);
+
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
+		$mockClient->expects($this->never())->method('request');
+		$mockClient->expects($this->never())->method('requestAsync');
+		$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+		$clientProperty->setAccessible(true);
+		$clientProperty->setValue($service, $mockClient);
+
+		$source = new ObjectEntity();
+		$source->setUuid('source-uuid-async-rate-limited');
+		$source->setObject(
+			[
+				'name' => 'rate-limited-file-source',
+				'isEnabled' => true,
+				'location' => 'https://api.example.invalid',
+				'rateLimitRemaining' => 0,
+				'rateLimitReset' => (time() + 3600),
+				'configuration' => [],
+			]
+		);
+
+		$callLog = $service->callAsync(source: $source, endpoint: '/attachment/1')->wait();
+
+		$this->assertSame(429, ($callLog->getObject()['statusCode'] ?? ($callLog->getObject()['response']['statusCode'] ?? null)));
+		$logs = $this->savedCallLogs();
+		$this->assertCount(1, $logs, 'the refusal is logged');
+		$this->assertSame(429, $logs[0]['object']['statusCode']);
+	}//end testAnAsynchronousFetchFromARateLimitedSourceIsRefusedWithoutDispatch()
 }//end class

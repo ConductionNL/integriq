@@ -24,6 +24,7 @@ namespace OCA\Integriq\Service;
 
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Promise\PromiseInterface;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\OpenRegister\Db\ObjectEntity;
 use Twig\Error\LoaderError;
@@ -358,4 +359,32 @@ interface CallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md
 	 */
 	public function applyConfigDot(array $config): array;
+
+	/**
+	 * Relay one call to a source straight to the caller, as it arrives.
+	 *
+	 * The call takes the same path as {@see call()} (the source's credential,
+	 * the SSRF containment, retries, the circuit breaker and the call log),
+	 * with two differences: the response body streams into `$sink` instead of
+	 * being buffered, and `$onHeaders` gets the upstream response as soon as
+	 * its status and headers arrive, before the first body byte. The MCP
+	 * gateway uses it to pass an answer, an event stream included, through
+	 * unchanged (gateway-mcp-proxy D2). The call log records no response body.
+	 *
+	 * @param ObjectEntity $source  The source to call.
+	 * @param CallRequest  $request The call: `endpoint`, `method`, `config`, the writable PSR-7 `sink` the body is relayed into,
+	 *                              `onHeaders` (called with the PSR-7 response once its headers arrived), `withholdBodies` (true
+	 *                              keeps the request body out of the call log too) and the active `trace`, when any.
+	 *
+	 * `$request->config['logFields']` names fields the call log record is written with, such as the MCP method and tool.
+	 *
+	 * @return ObjectEntity The call log.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-gateway-mcp-proxy/specs/endpoint-runtime/spec.md#requirement-an-outside-mcp-server-is-published-as-a-gateway-endpoint-req-mcpx-001
+	 * @spec openspec/changes/archive/2026-11-25-gateway-mcp-proxy/specs/endpoint-runtime/spec.md#requirement-the-call-log-names-the-mcp-tool-req-mcpx-002
+	 */
+	public function relay(
+		ObjectEntity $source,
+		CallRequest $request,
+	): ObjectEntity;
 }

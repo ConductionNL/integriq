@@ -123,10 +123,7 @@ class MigrateFlowStepsToGraph implements IRepairStep {
 		} catch (Throwable $e) {
 			// Non-fatal by contract: the legacy runner still executes steps[],
 			// and the occ command re-runs the migration on demand.
-			$this->logger->warning(
-				'MigrateFlowStepsToGraph: migration pass failed, flows stay on steps[]: ' . $e->getMessage(),
-				['exception' => $e]
-			);
+			$this->logger->warning('MigrateFlowStepsToGraph: migration pass failed, flows stay on steps[]: ' . $e->getMessage(), ['exception' => $e]);
 
 			return null;
 		}

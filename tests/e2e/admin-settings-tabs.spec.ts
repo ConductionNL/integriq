@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -46,5 +46,24 @@ test.describe('admin settings tabs', () => {
 		await expect(page.getByText('Version information')).toBeVisible()
 		await expect(page.getByTestId('admin-action-auth-section')).toBeVisible()
 		await expect(page.getByTestId('admin-retention-section')).toHaveCount(0)
+	})
+	// @e2e platform-properties::a-person-who-is-not-signed-in
+	test('a person who is not signed in is sent to the login page', async ({
+		browser,
+		baseURL,
+	}) => {
+		const context = await browser.newContext({
+			baseURL,
+			storageState: { cookies: [], origins: [] },
+		})
+		const page = await context.newPage()
+		await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
+
+		await expect(page).toHaveURL(/\/login\?redirect_url=/)
+		expect(new URL(page.url()).searchParams.get('redirect_url')).toBe(
+			ADMIN_SETTINGS_URL,
+		)
+		await expect(page.getByTestId('cn-admin-settings-tabs')).toHaveCount(0)
+		await context.close()
 	})
 })

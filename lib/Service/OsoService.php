@@ -280,17 +280,7 @@ class OsoService implements OsoServiceInterface {
 	 * @spec openspec/specs/oso-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function retryFailed(): int {
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_MESSAGE,
-					'direction' => 'export',
-				],
-			],
-			_rbac: false
-		);
-		$results = ($matches['results'] ?? $matches);
+		$results = $this->messageRows()->all(filters: ['direction' => 'export']);
 
 		$retried = 0;
 		foreach ($results as $message) {
@@ -333,17 +323,28 @@ class OsoService implements OsoServiceInterface {
 
 		$provider->sendExport(sourceConfiguration: $configuration, kenmerk: $kenmerk, envelopeXml: $envelopeXml);
 
-		$data['status'] = 'sent';
-		$data['error'] = null;
-		$data['syncedAt'] = (new DateTime())->format('c');
-
 		$this->objectService->saveObject(
-			object: $data,
+			object: $this->sentRow(data: $data),
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid()),
 			_rbac: false
 		);
 
 	}//end retryOne()
+
+	/**
+	 * A message row marked as sent now.
+	 *
+	 * @param array<string,mixed> $data The message row
+	 *
+	 * @return array<string,mixed> The row marked sent
+	 */
+	private function sentRow(array $data): array {
+		$data['status'] = 'sent';
+		$data['error'] = null;
+		$data['syncedAt'] = (new DateTime())->format('c');
+
+		return $data;
+	}//end sentRow()
 
 	/**
 	 * Resolve the single active OSO source (`type=oso`, `isEnabled=true`).
@@ -366,4 +367,13 @@ class OsoService implements OsoServiceInterface {
 
 		return $source;
 	}//end resolveActiveSource()
+
+	/**
+	 * The adapter's message rows, read without RBAC.
+	 *
+	 * @return MessageRows The reader.
+	 */
+	private function messageRows(): MessageRows {
+		return new MessageRows(objectService: $this->objectService, register: self::REGISTER, schema: self::SCHEMA_MESSAGE);
+	}//end messageRows()
 }//end class

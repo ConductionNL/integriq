@@ -97,11 +97,7 @@ final class RosterImportClientZermelo extends RosterImportClient {
 	 * @spec openspec/changes/archive/2026-11-21-connectors-education-live-clients/specs/rostering-planninq-target/spec.md#requirement-a-live-rostering-client-reads-lessons-from-the-schools-scheduling-package-req-007
 	 */
 	public function fetchLessons(string $systemId): array {
-		if ($systemId !== self::SYSTEM_ID) {
-			throw new SupplierCallException(
-				message: sprintf('No live rostering client exists for %s; only %s is live.', $systemId, self::SYSTEM_ID)
-			);
-		}
+		$this->requireLiveSystem(systemId: $systemId);
 
 		[$start, $end] = $this->nextWeek();
 		$answer = $this->calls->json(
@@ -119,12 +115,31 @@ final class RosterImportClientZermelo extends RosterImportClient {
 	}//end fetchLessons()
 
 	/**
+	 * Refuse a rostering system this client cannot call live.
+	 *
+	 * @param string $systemId The rostering system id.
+	 *
+	 * @return void
+	 *
+	 * @throws SupplierCallException When the system is not the live one.
+	 */
+	private function requireLiveSystem(string $systemId): void {
+		if ($systemId !== self::SYSTEM_ID) {
+			throw new SupplierCallException(
+				message: sprintf('No live rostering client exists for %s; only %s is live.', $systemId, self::SYSTEM_ID)
+			);
+		}
+
+	}//end requireLiveSystem()
+
+	/**
 	 * Unix start and end of next week: Monday 00:00 to the Monday after, in the server's time zone.
 	 *
 	 * @return array{0:int,1:int}
 	 */
 	private function nextWeek(): array {
-		$today = DateTimeImmutable::createFromInterface($this->time->now());
+		$now   = $this->time->now();
+		$today = (new DateTimeImmutable(timezone: $now->getTimezone()))->setTimestamp($now->getTimestamp());
 		$monday = $today->modify('monday next week')->setTime(0, 0);
 
 		return [$monday->getTimestamp(), $monday->modify('+7 days')->getTimestamp()];

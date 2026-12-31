@@ -1,0 +1,205 @@
+{
+    "app": "integriq",
+    "cron": "*/15 * * * *",
+    "description": "Every 15 minutes: read the Tempo worklogs updated since the cursor one page at a time, hand each worklog to `tempo-worklog-upsert` and the page's worklogs to `tempo-leave`, which recomputes the leave of the people whose leave changed. The read runs in slices of at most `pollPagesPerSlice` pages (2 by default) or 600 seconds: the run pauses after a slice and the flow worker goes on with it in a new process, so a backfill of any size holds one page at a time. The cursor moves only when the whole run completes. Skipped while the Tempo webhooks are registered and the last poll is less than a day old.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-last-poll",
+            "to": "last-poll"
+        },
+        {
+            "from": "last-poll",
+            "id": "last-poll-guard",
+            "to": "guard"
+        },
+        {
+            "from": "guard",
+            "id": "guard-slice",
+            "to": "slice"
+        },
+        {
+            "from": "slice",
+            "id": "slice-pages",
+            "to": "pages"
+        },
+        {
+            "from": "pages",
+            "id": "pages-now",
+            "to": "now"
+        },
+        {
+            "from": "now",
+            "id": "now-polled",
+            "to": "polled"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-worklogs-poll",
+    "nodes": [
+        {
+            "config": {
+                "cron": "*/15 * * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "as": "polledAt",
+                "default": 0,
+                "key": "polledAt",
+                "operation": "get"
+            },
+            "id": "last-poll",
+            "type": "openregister.flow-state"
+        },
+        {
+            "config": {
+                "condition": {
+                    "or": [
+                        {
+                            "!": [
+                                {
+                                    "var": "json.settings.webhooksActive"
+                                }
+                            ]
+                        },
+                        {
+                            "<": [
+                                {
+                                    "var": "json.polledAt"
+                                },
+                                {
+                                    "dateFormat": [
+                                        {
+                                            "dateAdd": [
+                                                {
+                                                    "now": []
+                                                },
+                                                "-1 day"
+                                            ]
+                                        },
+                                        "U"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "guard",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compute": {
+                    "pagesPerSlice": {
+                        "var": [
+                            "json.settings.pollPagesPerSlice",
+                            2
+                        ]
+                    }
+                }
+            },
+            "id": "slice",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "source": {
+                    "config": {
+                        "output": "page",
+                        "synchronization": "tempo-worklogs"
+                    },
+                    "id": "read",
+                    "type": "openconnector.source-paginate"
+                },
+                "body": [
+                    {
+                        "config": {
+                            "as": "worklog",
+                            "keepRecord": false,
+                            "path": "page.results"
+                        },
+                        "id": "worklogs",
+                        "type": "openregister.explode"
+                    },
+                    {
+                        "config": {
+                            "fanOut": true,
+                            "flow": "tempo-worklog-upsert",
+                            "keepItems": true,
+                            "wait": true
+                        },
+                        "id": "upsert",
+                        "type": "openregister.sub-flow"
+                    },
+                    {
+                        "config": {
+                            "fanOut": false,
+                            "flow": "tempo-leave",
+                            "wait": true
+                        },
+                        "id": "leave",
+                        "type": "openregister.sub-flow"
+                    }
+                ],
+                "paging": "cursor",
+                "collect": false,
+                "passesPerRun": "{{ pagesPerSlice }}",
+                "replaySafe": true,
+                "maxSecondsPerRun": 600,
+                "maxIterations": 100000,
+                "onLimit": "fail"
+            },
+            "id": "pages",
+            "type": "openregister.iterate"
+        },
+        {
+            "config": {
+                "compute": {
+                    "polledNow": {
+                        "dateFormat": [
+                            {
+                                "now": []
+                            },
+                            "U"
+                        ]
+                    }
+                }
+            },
+            "id": "now",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "from": "polledNow",
+                "key": "polledAt",
+                "operation": "set"
+            },
+            "id": "polled",
+            "type": "openregister.flow-state",
+            "exit": true
+        }
+    ],
+    "slug": "tempo-worklogs-poll",
+    "trigger": "schedule"
+}

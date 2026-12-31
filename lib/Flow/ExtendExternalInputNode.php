@@ -39,7 +39,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Flow;
 
 use OCA\Integriq\Kernel\FlowNodeIds;
-use OCA\Integriq\Service\RuleService;
+use OCA\Integriq\Service\ExternalUrlExtenderInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\Flow\FlowItems;
@@ -59,6 +59,16 @@ use UnexpectedValueException;
  * Runs one `extend_external_input` rule over a page of items.
  *
  * @spec openspec/specs/rule-pipeline/spec.md
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The count is the engine
+ * vocabulary itself — the three node interfaces plus FlowItems and the
+ * shared guards — the same fan-in every sibling node carries (they sit in
+ * phpmd.baseline.xml for the identical reason).
+ * @SuppressWarnings(PHPMD.StaticAccess) FlowConfigGuard, FlowNodeSupport
+ * and FlowTemplate are the shared static helpers every Integriq node
+ * validates and templates through, and FlowItems is OpenRegister's static
+ * item reader with no instance API; instantiating them would add state to
+ * say the same thing.
  */
 class ExtendExternalInputNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
 	use FlowNodePaletteDefaults;
@@ -80,14 +90,14 @@ class ExtendExternalInputNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 	/**
 	 * Constructor.
 	 *
-	 * @param RuleService $ruleService The rule engine that fetches and validates.
+	 * @param ExternalUrlExtenderInterface $ruleService The rule engine that fetches and validates.
 	 * @param ORObjectService $objects Loads the referenced rule.
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Diagnostics.
 	 */
 	public function __construct(
-		private readonly RuleService $ruleService,
+		private readonly ExternalUrlExtenderInterface $ruleService,
 		private readonly ORObjectService $objects,
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,

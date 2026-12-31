@@ -1,0 +1,46 @@
+{
+  "change": "office-document-intake-pane",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5183,
+  "feature_branch": "feature/5183/office-document-intake-pane",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (`tests/Unit/Intake/Adapter/OfficeDocumentAdapterTest.php`, `tests/Unit/Intake/IntakeBindingsTest.php`)",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test (`tests/Unit/Controller/OfficeAddinControllerTest.php`: routed, held, 401, 403, 400)",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (`tests/Unit/Controller/OfficeAddinControllerTest.php`: manifest shape and element order, stable id, frame ancestors; `tests/vitest/officePane.spec.js`)",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Sideload the manifest in Word on the web and Excel on the web, sign in, send a document titled \"Aanvraag ...\" with a matching rule and one without, and record both outcomes in the PR. Like the Outlook check (messaging-in",
+      "status": "pending"
+    }
+  ]
+}

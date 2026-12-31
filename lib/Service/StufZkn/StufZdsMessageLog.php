@@ -41,8 +41,9 @@ namespace OCA\Integriq\Service\StufZkn;
 
 use DateTime;
 use OCA\Integriq\Exception\StufZknProviderException;
-use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use Throwable;
 
@@ -149,12 +150,7 @@ class StufZdsMessageLog {
 	 */
 	public function open(array $fields): array {
 		$row = array_merge(
-			[
-				'direction' => 'outbound',
-				'status' => 'retrying',
-				'attempts' => 0,
-				'syncedAt' => (new DateTime())->format('c'),
-			],
+			['direction' => 'outbound', 'status' => 'retrying', 'attempts' => 0, 'syncedAt' => (new DateTime())->format('c')],
 			array_filter($fields, static fn ($value): bool => $value !== null && $value !== '')
 		);
 
@@ -321,6 +317,9 @@ class StufZdsMessageLog {
 	 * The outbound messages with the referentienummer, at most one, read as
 	 * the engine.
 	 *
+	 * Unscoped (`_multitenancy: false`): matches a confirmation from a remote StUF system to its outbound message, no
+	 * user session.
+	 *
 	 * @param string $referentienummer The outbound message's referentienummer.
 	 *
 	 * @return mixed What findAll() answers.
@@ -337,7 +336,6 @@ class StufZdsMessageLog {
 				'limit' => 1,
 			],
 			_rbac: false,
-			// Unscoped: matches a confirmation from a remote StUF system to its outbound message, no user session.
 			_multitenancy: false
 		);
 	}//end outboundMatches()
@@ -388,7 +386,7 @@ class StufZdsMessageLog {
 
 		$saved     = $this->objectService->saveObject(
 			object: $row,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $uuid),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA_MESSAGE), uuid: $uuid),
 			_rbac: false,
 			_multitenancy: false
 		);

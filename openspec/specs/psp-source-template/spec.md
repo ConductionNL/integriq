@@ -13,6 +13,7 @@ The system MUST seed a `source`-schema object at `lib/Settings/register.d/ideal-
 - WHEN `CatalogRegistryService::collect()` is called
 - THEN its returned entries include one with slug `source-template:ideal-ouderbijdrage`
 - AND that entry's `category` reflects the `payment` type label
+- @e2e exclude covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testCollectAssemblesFromAllThreeSources` (phpunit); collect() over the real register.d fragments holds source-template:ideal-ouderbijdrage, categorised 'Payments / open banking', the payment type's label
 
 ### Requirement: The seeded configuration produces a working mock iDEAL payment (REQ-002)
 The system MUST seed a configuration that, when passed to the existing `LogPaymentProvider::createPayment()` unchanged, produces a deterministic mock payment envelope whose `extras.method` is `ideal`.
@@ -23,3 +24,4 @@ The system MUST seed a configuration that, when passed to the existing `LogPayme
 - THEN the returned envelope's `extras['method']` is `ideal`
 - AND `paymentStatus` is `open`
 - AND no exception is thrown and no network call is attempted
+- @e2e exclude covered by `tests/Unit/Settings/IdealOuderbijdrageSourceTemplateTest.php::testSeededConfigurationProducesAWorkingIdealMockPayment` (phpunit); the seeded configuration through LogPaymentProvider::createPayment gives extras.method ideal and paymentStatus open, with a mock id and sandbox checkout url and no HTTP client involved

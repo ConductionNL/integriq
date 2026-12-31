@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * gone, and stays gone" and "settings live in the Nextcloud settings section,
  * not a page").
  */
+
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'

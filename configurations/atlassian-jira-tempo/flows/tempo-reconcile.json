@@ -1,0 +1,163 @@
+{
+    "app": "integriq",
+    "cron": "30 3 * * 0",
+    "description": "Weekly: each time entry a Tempo worklog became gets `sourceStatus` `removed-in-tempo` when Tempo no longer holds its worklog, and `active` again when it returns. Nothing is deleted. The synchronization contracts of `tempo-worklogs` are read one page of 100 at a time, because the contract holds the worklog id (`originId`) and the entry it became (`targetId`); the entry holds no Tempo reference. Each page asks Tempo once, by the worklog ids, which worklogs still exist; a run holds one page, whatever the number of contracts. A contract whose entry is gone is passed over. A Tempo read that fails stops the run.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-probe",
+            "to": "probe"
+        },
+        {
+            "from": "probe",
+            "id": "probe-pages",
+            "to": "pages"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-reconcile",
+    "nodes": [
+        {
+            "config": {
+                "cron": "30 3 * * 0",
+                "runAs": "",
+                "suppressEvents": true
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "endpoint": "/work-attributes",
+                "output": "probe",
+                "source": "tempo-cloud"
+            },
+            "id": "probe",
+            "type": "openconnector.source-probe"
+        },
+        {
+            "id": "pages",
+            "type": "openregister.iterate",
+            "exit": true,
+            "config": {
+                "source": {
+                    "id": "page-read",
+                    "type": "openregister.object-read",
+                    "config": {
+                        "register": "integriq",
+                        "schema": "synchronization_contract",
+                        "limit": 100,
+                        "paged": true,
+                        "fanOut": false,
+                        "output": "contracts",
+                        "filters": {
+                            "synchronizationId": "tempo-worklogs"
+                        }
+                    }
+                },
+                "body": [
+                    {
+                        "id": "page-ask",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "tempo-reconcile-page-ask",
+                            "output": "page"
+                        }
+                    },
+                    {
+                        "id": "page-has-refs",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                ">": [
+                                    {
+                                        "var": "json.page.refCount"
+                                    },
+                                    0
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "page-held",
+                        "type": "openconnector.source-call",
+                        "onError": "stop",
+                        "config": {
+                            "source": "tempo-cloud",
+                            "endpoint": "/worklogs/tempo-to-jira",
+                            "method": "POST",
+                            "bodyFrom": "page.ask",
+                            "output": "held"
+                        }
+                    },
+                    {
+                        "id": "each-entry",
+                        "type": "openregister.explode",
+                        "config": {
+                            "path": "contracts",
+                            "as": "contract",
+                            "keepRecord": true,
+                            "keep": [
+                                "held"
+                            ]
+                        }
+                    },
+                    {
+                        "id": "held",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "tempo-time-entry-held",
+                            "output": "check"
+                        }
+                    },
+                    {
+                        "id": "changed",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "==": [
+                                    {
+                                        "var": "json.check.changed"
+                                    },
+                                    true
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "mark-map",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "tempo-time-entry-mark",
+                            "output": "mark"
+                        }
+                    },
+                    {
+                        "id": "mark",
+                        "type": "openregister.object-write",
+                        "config": {
+                            "compare": "semantic",
+                            "match": [
+                                {
+                                    "property": "@self.uuid",
+                                    "value": "{{check.entryUuid}}"
+                                }
+                            ],
+                            "operation": "update",
+                            "output": "marked",
+                            "payloadFrom": "mark",
+                            "register": "humaniq",
+                            "replace": false,
+                            "schema": "timeEntry"
+                        }
+                    }
+                ],
+                "maxIterations": 5000,
+                "onLimit": "fail",
+                "paging": "index"
+            }
+        }
+    ],
+    "slug": "tempo-reconcile",
+    "trigger": "schedule"
+}

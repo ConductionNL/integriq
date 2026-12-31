@@ -35,6 +35,19 @@ namespace OCA\Integriq\Service\Mail;
 class EmlParser {
 
 	/**
+	 * Constructor.
+	 *
+	 * @param MailHeaders   $mailHeaders   Reads and unfolds header blocks.
+	 * @param HtmlSanitizer $htmlSanitizer Strips executable constructs from an HTML body.
+	 */
+	public function __construct(
+		private readonly MailHeaders $mailHeaders = new MailHeaders(),
+		private readonly HtmlSanitizer $htmlSanitizer = new HtmlSanitizer(),
+	) {
+
+	}//end __construct()
+
+	/**
 	 * Parse one raw RFC 5322 message.
 	 *
 	 * @param string $raw The raw message bytes.
@@ -46,7 +59,7 @@ class EmlParser {
 	public function parse(string $raw): ParsedMessage {
 		$normalised = str_replace(["\r\n", "\r"], "\n", $raw);
 		[$headerBlock, $body] = $this->split(message: $normalised);
-		$headers = MailHeaders::parse(headerBlock: $headerBlock);
+		$headers = $this->mailHeaders->parse(headerBlock: $headerBlock);
 
 		$collected = new MimeCollection();
 		$this->walkPart(part: new MimePart(headers: $headers, body: $body), collected: $collected);
@@ -61,9 +74,9 @@ class EmlParser {
 			$this->firstAddress(header: (string)($headers['from'] ?? '')),
 			$this->addressList(header: (string)($headers['to'] ?? '')),
 			$this->decodeWords(value: (string)($headers['subject'] ?? '')),
-			MailHeaders::date(header: (string)($headers['date'] ?? '')),
+			$this->mailHeaders->date(header: (string)($headers['date'] ?? '')),
 			$collected->text,
-			HtmlSanitizer::sanitize($collected->html),
+			$this->htmlSanitizer->sanitize($collected->html),
 			$collected->attachments,
 		);
 
@@ -120,7 +133,7 @@ class EmlParser {
 
 		foreach ($this->splitMultipart(body: $part->body, boundary: $boundary) as $rawPart) {
 			[$partHeaders, $partBody] = $this->split(message: $rawPart);
-			$this->walkPart(part: new MimePart(headers: MailHeaders::parse(headerBlock: $partHeaders), body: $partBody), collected: $collected);
+			$this->walkPart(part: new MimePart(headers: $this->mailHeaders->parse(headerBlock: $partHeaders), body: $partBody), collected: $collected);
 		}
 
 	}//end walkMultipart()
@@ -304,28 +317,45 @@ class EmlParser {
 
 		return (string)preg_replace_callback(
 			'/=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/',
-			function (array $matches): string {
-				$text = $matches[3];
-				if (strtolower($matches[2]) === 'b') {
-					$text = (string)base64_decode($text, false);
-				} else {
-					$text = quoted_printable_decode(str_replace('_', ' ', $text));
-				}
-
-				$charset = strtoupper($matches[1]);
-				if ($charset !== 'UTF-8' && function_exists('mb_convert_encoding') === true) {
-					$converted = @mb_convert_encoding($text, 'UTF-8', $charset);
-					if (is_string($converted) === true) {
-						return $converted;
-					}
-				}
-
-				return $text;
-			},
+			fn (array $matches): string => $this->decodeWord(charset: $matches[1], encoding: $matches[2], text: $matches[3]),
 			$value
 		);
 
 	}//end decodeWords()
+
+	/**
+	 * Decode one RFC 2047 encoded word to UTF-8.
+	 *
+	 * @param string $charset  The word's declared charset.
+	 * @param string $encoding The transfer encoding, B or Q.
+	 * @param string $text     The encoded text.
+	 *
+	 * @return string The decoded text; the raw bytes when the charset is unknown.
+	 */
+	private function decodeWord(string $charset, string $encoding, string $text): string {
+		$decoded = quoted_printable_decode(str_replace('_', ' ', $text));
+		if (strtolower($encoding) === 'b') {
+			$decoded = (string)base64_decode($text, false);
+		}
+
+		$charset = strtoupper($charset);
+		if ($charset === 'UTF-8' || function_exists('mb_convert_encoding') === false) {
+			return $decoded;
+		}
+
+		try {
+			$converted = mb_convert_encoding($decoded, 'UTF-8', $charset);
+		} catch (\ValueError) {
+			return $decoded;
+		}
+
+		if (is_string($converted) === true) {
+			return $converted;
+		}
+
+		return $decoded;
+
+	}//end decodeWord()
 
 	/**
 	 * The first address in an address header.

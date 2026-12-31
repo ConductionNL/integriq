@@ -39,6 +39,8 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -51,15 +53,16 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * organisation resolution, offer validation, unresolvable offers, proof.jwt
  * rejection reasons, credential-endpoint failures, and revocation failures.
  *
- * @covers \OCA\Integriq\Service\EudiCredentialOfferService
- * @uses   \OCA\Integriq\Service\EudiIssuerKeyService
- * @uses   \OCA\Integriq\Service\EudiStatusListService
- * @uses   \OCA\Integriq\Service\WebhookSignatureService
- * @uses   \OCA\Integriq\Service\Helper\RandomUuid
- * @uses   \OCA\Integriq\Exception\EudiIssuanceException
  *
  * @spec openspec/changes/archive/2026-07-13-eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md
  */
+#[CoversClass(\OCA\Integriq\Service\EudiCredentialOfferService::class)]
+#[CoversClass(\OCA\Integriq\Service\EudiOfferInput::class)]
+#[UsesClass(\OCA\Integriq\Service\EudiIssuerKeyService::class)]
+#[UsesClass(\OCA\Integriq\Service\EudiStatusListService::class)]
+#[UsesClass(\OCA\Integriq\Service\WebhookSignatureService::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\RandomUuid::class)]
+#[UsesClass(\OCA\Integriq\Exception\EudiIssuanceException::class)]
 class EudiCredentialOfferServiceCoverageTest extends TestCase {
 
 	/**
@@ -252,11 +255,11 @@ class EudiCredentialOfferServiceCoverageTest extends TestCase {
 	 * @return string
 	 */
 	private function buildProofJwt(string $nonce, ?array $embeddedJwk = null): string {
-		$walletKey = JWKFactory::createECKey('P-256', ['alg' => 'ES256', 'use' => 'sig']);
+		$walletKey = (new JWKFactory())->ec('P-256', ['alg' => 'ES256', 'use' => 'sig']);
 		$publicJwk = ($embeddedJwk ?? $walletKey->toPublic()->jsonSerialize());
 
 		$jwsBuilder = new JWSBuilder(new AlgorithmManager([new ES256()]));
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode(['nonce' => $nonce, 'iat' => time()], JSON_UNESCAPED_SLASHES))
 			->addSignature($walletKey, ['alg' => 'ES256', 'typ' => 'openid4vci-proof+jwt', 'jwk' => $publicJwk])
 			->build();
@@ -553,7 +556,7 @@ class EudiCredentialOfferServiceCoverageTest extends TestCase {
 		$flow = $this->offerWithToken($service);
 		$token = $flow['token']['access_token'];
 		$nonce = $flow['token']['c_nonce'];
-		$otherKey = JWKFactory::createECKey('P-256', ['alg' => 'ES256'])->toPublic()->jsonSerialize();
+		$otherKey = (new JWKFactory())->ec('P-256', ['alg' => 'ES256'])->toPublic()->jsonSerialize();
 
 		$cases = [
 			'Malformed proof.jwt' => 'not-a-jwt',

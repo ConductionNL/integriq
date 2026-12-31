@@ -89,6 +89,8 @@ class CallEventTest extends TestCase {
 	 * An unknown number still rings, and says it is unknown.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-an-unknown-number-still-rings
 	 */
 	public function testAnUnknownNumberStillRings(): void {
 		$event = $this->event(['caller' => null, 'openCases' => []]);

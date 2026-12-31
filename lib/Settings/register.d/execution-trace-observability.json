@@ -153,14 +153,14 @@
             "default": "P30D",
             "rules": [
               {
-                "condition": "status == 'success' AND dryRun == false",
-                "retention": "P7D",
-                "reason": "Successful non-replay traces have lower forensic value once verified — shorter than call_log's error retention (design.md Decision 2)."
-              },
-              {
                 "condition": "dryRun == true",
                 "retention": "P1D",
-                "reason": "Dry-run preview traces are throwaway debugging artifacts."
+                "reason": "Dry-run preview traces are throwaway debugging artifacts. Listed first: OpenRegister takes the first matching rule and a condition is one comparison, so the success rule below only sees traces that are not dry runs."
+              },
+              {
+                "condition": "status == 'success'",
+                "retention": "P7D",
+                "reason": "Successful non-dry-run traces have lower forensic value once verified — shorter than call_log's error retention (design.md Decision 2)."
               }
             ]
           }

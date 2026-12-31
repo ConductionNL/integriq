@@ -1436,6 +1436,7 @@
             }
         ],
         "warnings": [
+            "integriq: circuit_breaker_state query failed: search failed for 1/11",
             "[integriq\\Metrics] \"sources_total\" could not read Source objects: search failed for 1/11"
         ]
     },

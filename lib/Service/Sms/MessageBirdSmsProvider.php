@@ -112,14 +112,7 @@ class MessageBirdSmsProvider extends BrokeredSmsProvider {
 	 * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-cmcom-messagebird-and-twilio-send-through-the-sms-provider-seam-req-smsp-001
 	 */
 	public function send(array $sourceConfiguration, string $to, string $body, array $options = []): DeliveryResult {
-		$json = [
-			'originator' => $this->sender(sourceConfiguration: $sourceConfiguration),
-			'recipients' => [ltrim($to, '+')],
-			'body' => $body,
-		];
-		if ((string)($options['reference'] ?? '') !== '') {
-			$json['reference'] = (string)$options['reference'];
-		}
+		$json = $this->messageJson(sourceConfiguration: $sourceConfiguration, to: $to, body: $body, options: $options);
 
 		$response = $this->decode(
 			body: $this->dispatch(
@@ -132,6 +125,30 @@ class MessageBirdSmsProvider extends BrokeredSmsProvider {
 
 		return $this->result(response: $response);
 	}//end send()
+
+	/**
+	 * The JSON body of a MessageBird send request.
+	 *
+	 * @param array<string,mixed> $sourceConfiguration The source configuration.
+	 * @param string              $to                  The recipient.
+	 * @param string              $body                The message text.
+	 * @param array<string,mixed> $options             Send options (reference).
+	 *
+	 * @return array<string,mixed> The request body.
+	 */
+	private function messageJson(array $sourceConfiguration, string $to, string $body, array $options): array {
+		$json = [
+			'originator' => $this->sender(sourceConfiguration: $sourceConfiguration),
+			'recipients' => [ltrim($to, '+')],
+			'body' => $body,
+		];
+		if ((string)($options['reference'] ?? '') !== '') {
+			$json['reference'] = (string)$options['reference'];
+		}
+
+		return $json;
+
+	}//end messageJson()
 
 	/**
 	 * {@inheritDoc}
@@ -207,11 +224,7 @@ class MessageBirdSmsProvider extends BrokeredSmsProvider {
 	public function readStatusCallback(array $sourceConfiguration, SmsStatusCallback $callback): DeliveryResult {
 		$this->verifySignature(callback: $callback);
 
-		$id = self::callbackField(params: $callback->params, names: ['id']);
-		if ($id === '') {
-			throw $this->unreadableCallback();
-		}
-
+		$id = $this->callbackId(callback: $callback);
 		$vendorStatus = strtolower(self::callbackField(params: $callback->params, names: ['status']));
 
 		return new DeliveryResult(
@@ -220,6 +233,24 @@ class MessageBirdSmsProvider extends BrokeredSmsProvider {
 			detail: 'MessageBird status: ' . $vendorStatus
 		);
 	}//end readStatusCallback()
+
+	/**
+	 * The message id a status callback names; a callback without one is unreadable.
+	 *
+	 * @param SmsStatusCallback $callback The callback.
+	 *
+	 * @return string The message id.
+	 *
+	 * @throws SmsProviderException When the callback names no id.
+	 */
+	private function callbackId(SmsStatusCallback $callback): string {
+		$id = self::callbackField(params: $callback->params, names: ['id']);
+		if ($id === '') {
+			throw $this->unreadableCallback();
+		}
+
+		return $id;
+	}//end callbackId()
 
 	/**
 	 * Verify the `MessageBird-Signature-JWT` header of a callback.

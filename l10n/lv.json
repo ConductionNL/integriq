@@ -627,7 +627,13 @@
             "Šajā grupā ir {count} konti.",
             "Šajā grupā ir {count} konts.",
             "Šajā grupā ir {count} konti."
-        ]
+        ],
+        "New": "Jauns",
+        "Unchanged": "Nemainīts",
+        "Created as a disabled draft. Publish it to use it.": "Izveidots kā atspējots melnraksts. Publicējiet to, lai to izmantotu.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Jauna melnraksta versija {version}. Publicētā versija darbojas, līdz jūs publicējat melnrakstu.",
+        "Updates draft version {version}.": "Atjaunina melnraksta versiju {version}.",
+        "Details updated. The version stays the same.": "Dati atjaunināti. Versija paliek tā pati."
     },
     "plurals": {},
     "pluralForm": "nplurals=3; plural=(n==0 ? 0 : n%10==1 && n%100!=11 ? 1 : 2);"

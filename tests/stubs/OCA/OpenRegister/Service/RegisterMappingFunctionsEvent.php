@@ -4,7 +4,9 @@
  * Stub for OCA\OpenRegister\Service\RegisterMappingFunctionsEvent.
  *
  * Mirrors OpenRegister's own event: apps add Twig functions to the mapping
- * engine through registerFunction(), which records each function and its name.
+ * engine through registerFunction(), which records each function, its name and
+ * its owner. A name already known (reserved or registered) is refused and
+ * recorded as a clash; the first registration is kept.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Stubs
@@ -41,16 +43,70 @@ class RegisterMappingFunctionsEvent extends Event {
 	private array $allowedNames = [];
 
 	/**
-	 * Register a function.
+	 * The owner of every known name.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $owners = [];
+
+	/**
+	 * Names registered more than once: name => every owner, the kept one first.
+	 *
+	 * @var array<string, array<int, string>>
+	 */
+	private array $clashes = [];
+
+	/**
+	 * Start with the engine's own names reserved.
+	 *
+	 * @param array<int, string> $reservedNames The names the engine already has.
+	 */
+	public function __construct(array $reservedNames = []) {
+		foreach ($reservedNames as $name) {
+			$this->owners[$name] = 'openregister';
+		}
+	}//end __construct()
+
+	/**
+	 * Register a function, unless its name is already known.
 	 *
 	 * @param TwigFunction $function The function.
+	 * @param string|null  $owner    The contributing app.
 	 *
-	 * @return void
+	 * @return bool True when registered, false on a clash.
 	 */
-	public function registerFunction(TwigFunction $function): void {
+	public function registerFunction(TwigFunction $function, ?string $owner = null): bool {
+		$name  = $function->getName();
+		$owner = $owner ?? 'unknown';
+		if (isset($this->owners[$name]) === true) {
+			$this->clashes[$name]   = $this->clashes[$name] ?? [$this->owners[$name]];
+			$this->clashes[$name][] = $owner;
+			return false;
+		}
+
+		$this->owners[$name]  = $owner;
 		$this->functions[]    = $function;
-		$this->allowedNames[] = $function->getName();
+		$this->allowedNames[] = $name;
+		return true;
 	}//end registerFunction()
+
+	/**
+	 * The owner of every known name.
+	 *
+	 * @return array<string, string>
+	 */
+	public function getOwners(): array {
+		return $this->owners;
+	}//end getOwners()
+
+	/**
+	 * The names registered more than once.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public function getClashes(): array {
+		return $this->clashes;
+	}//end getClashes()
 
 	/**
 	 * The registered functions.

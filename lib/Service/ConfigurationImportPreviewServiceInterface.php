@@ -38,7 +38,7 @@ interface ConfigurationImportPreviewServiceInterface {
 	 *
 	 * @param array<string,mixed> $oas The OAS document (must contain `components`).
 	 *
-	 * @return array<string, array<int,array<string,mixed>>> Keys: creates, updates, collisions,
+	 * @return array<string, array<int|string,array<string,mixed>>> Keys: creates, updates, collisions,
 	 *                                                       unresolvedReferences, credentialsNeedingReentry.
 	 *
 	 * @throws InvalidArgumentException When the document has no top-level `components` key (mirrors importConfiguration()).

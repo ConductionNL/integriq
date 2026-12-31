@@ -627,7 +627,13 @@
             "У овој групи је {count} налог.",
             "У овој групи су {count} налога.",
             "У овој групи је {count} налога."
-        ]
+        ],
+        "New": "Ново",
+        "Unchanged": "Непромењено",
+        "Created as a disabled draft. Publish it to use it.": "Креирано као онемогућен нацрт. Објавите га да бисте га користили.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Нова верзија нацрта {version}. Објављена верзија ради док не објавите нацрт.",
+        "Updates draft version {version}.": "Ажурира верзију нацрта {version}.",
+        "Details updated. The version stays the same.": "Детаљи ажурирани. Верзија остаје иста."
     },
     "plurals": {},
     "pluralForm": "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);"

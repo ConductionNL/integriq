@@ -1,0 +1,199 @@
+{
+ "counts": {
+  "activeCards": 2,
+  "bundles": 4,
+  "cards": 4,
+  "cardsWithBundles": 2,
+  "correctionBundles": 1,
+  "drawdowns": 6,
+  "drawdownsViaAttribute": 2,
+  "drawdownsViaIssueAccount": 4,
+  "drawnHours": 17.28,
+  "emptyCardsSkipped": 1,
+  "overdrawnCards": 2,
+  "purchasedHours": 73.0,
+  "remainingHours": 55.72
+ },
+ "drawdowns": [
+  {
+   "@self": {
+    "id": "4218244d-1d51-5773-9fb6-aee36bc2fc4f"
+   },
+   "administrationId": "conduction",
+   "drawdownAmount": null,
+   "drawdownDate": "2025-01-21",
+   "drawdownId": "tempo-worklog:501",
+   "drawdownRate": null,
+   "hoursOrAmount": 1.5,
+   "poolId": "b1c70a2d-a33e-5fbe-a19a-8dffc30767da",
+   "status": "materialized",
+   "timeEntryId": "646e4177-25d5-55e7-9834-656c4ef8cd53"
+  },
+  {
+   "@self": {
+    "id": "41c97b34-6b81-5302-9da1-ff0e2964a4cb"
+   },
+   "administrationId": "conduction",
+   "drawdownAmount": null,
+   "drawdownDate": "2025-02-10",
+   "drawdownId": "tempo-worklog:502",
+   "drawdownRate": null,
+   "hoursOrAmount": 1.0,
+   "poolId": "b1c70a2d-a33e-5fbe-a19a-8dffc30767da",
+   "status": "materialized",
+   "timeEntryId": "8a71aacd-b801-5614-a5cd-49609a0a4d4b"
+  },
+  {
+   "@self": {
+    "id": "3077a84d-1909-5ccc-8259-f808618cacb9"
+   },
+   "administrationId": "conduction",
+   "drawdownAmount": null,
+   "drawdownDate": "2025-02-12",
+   "drawdownId": "tempo-worklog:504",
+   "drawdownRate": null,
+   "hoursOrAmount": 0.28,
+   "poolId": "b1c70a2d-a33e-5fbe-a19a-8dffc30767da",
+   "status": "materialized",
+   "timeEntryId": "85189900-10ac-5896-a5a3-dd6683133509"
+  },
+  {
+   "@self": {
+    "id": "c72037e7-ce48-59eb-acfa-ee4dd0c1fa0e"
+   },
+   "administrationId": "conduction",
+   "drawdownAmount": null,
+   "drawdownDate": "2024-12-03",
+   "drawdownId": "tempo-worklog:505",
+   "drawdownRate": null,
+   "hoursOrAmount": 8.0,
+   "poolId": "2cf782d9-415f-5e46-b52f-9cb37694c02c",
+   "status": "materialized",
+   "timeEntryId": "b41205c8-c632-5504-8676-ce4c1647e08c"
+  },
+  {
+   "@self": {
+    "id": "a5ba5ba2-0d8b-5b8c-ad3b-b22a21c37e94"
+   },
+   "administrationId": "conduction",
+   "drawdownAmount": null,
+   "drawdownDate": "2025-01-30",
+   "drawdownId": "tempo-worklog:506",
+   "drawdownRate": null,
+   "hoursOrAmount": 4.0,
+   "poolId": "2cf782d9-415f-5e46-b52f-9cb37694c02c",
+   "status": "materialized",
+   "timeEntryId": "5c495427-1685-5284-abd5-b37d86986ec2"
+  },
+  {
+   "@self": {
+    "id": "aab9ede3-ddf3-50ac-81a5-ac07f86d74de"
+   },
+   "administrationId": "conduction",
+   "drawdownAmount": null,
+   "drawdownDate": "2025-05-06",
+   "drawdownId": "tempo-worklog:507",
+   "drawdownRate": null,
+   "hoursOrAmount": 2.5,
+   "poolId": "47f7a373-a263-590e-b926-9788de8b34fa",
+   "status": "materialized",
+   "timeEntryId": "885a2937-6337-5651-a0e4-466eeca36f42"
+  }
+ ],
+ "pools": [
+  {
+   "@self": {
+    "id": "2cf782d9-415f-5e46-b52f-9cb37694c02c"
+   },
+   "administrationId": "conduction",
+   "bundles": [
+    {
+     "date": "2024-11-02",
+     "hours": 10.0,
+     "reference": "BUDGET-4"
+    }
+   ],
+   "clientId": "CUST-B",
+   "currency": "EUR",
+   "externalReference": "tempo-account:CARD-CLOSED",
+   "lowBalanceThresholdHours": 1.0,
+   "openingBalanceHours": -2.0,
+   "periodEnd": "2025-01-30",
+   "periodStart": "2024-11-02",
+   "poolAmount": null,
+   "poolId": "CARD-CLOSED",
+   "poolKind": "prepaid",
+   "purchasedHours": 10.0,
+   "retainerRate": null,
+   "retainerRateUnit": "hour",
+   "rolloverPolicy": {
+    "resetBalance": false
+   },
+   "status": "closed"
+  },
+  {
+   "@self": {
+    "id": "47f7a373-a263-590e-b926-9788de8b34fa"
+   },
+   "administrationId": "conduction",
+   "bundles": [],
+   "clientId": "CUST-D",
+   "currency": "EUR",
+   "externalReference": "tempo-account:CARD-LEAD",
+   "lowBalanceThresholdHours": 0.0,
+   "openingBalanceHours": -2.5,
+   "periodEnd": null,
+   "periodStart": "2025-05-05",
+   "poolAmount": null,
+   "poolId": "CARD-LEAD",
+   "poolKind": "prepaid",
+   "purchasedHours": 0,
+   "retainerRate": null,
+   "retainerRateUnit": "hour",
+   "rolloverPolicy": {
+    "resetBalance": false
+   },
+   "status": "active"
+  },
+  {
+   "@self": {
+    "id": "b1c70a2d-a33e-5fbe-a19a-8dffc30767da"
+   },
+   "administrationId": "conduction",
+   "bundles": [
+    {
+     "date": "2025-01-15",
+     "hours": 25.5,
+     "reference": "BUDGET-1"
+    },
+    {
+     "date": "2025-03-01",
+     "hours": 40.0,
+     "reference": "BUDGET-2"
+    },
+    {
+     "date": "2025-04-01",
+     "hours": -2.5,
+     "reference": "BUDGET-3"
+    }
+   ],
+   "clientId": "CUST-A",
+   "currency": "EUR",
+   "externalReference": "tempo-account:CARD-OPEN",
+   "lowBalanceThresholdHours": 6.3,
+   "openingBalanceHours": 60.22,
+   "periodEnd": null,
+   "periodStart": "2025-01-15",
+   "poolAmount": null,
+   "poolId": "CARD-OPEN",
+   "poolKind": "prepaid",
+   "purchasedHours": 63.0,
+   "retainerRate": null,
+   "retainerRateUnit": "hour",
+   "rolloverPolicy": {
+    "resetBalance": false
+   },
+   "status": "active"
+  }
+ ]
+}

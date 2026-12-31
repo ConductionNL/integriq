@@ -41,6 +41,10 @@ final class AtomicCache {
 	/**
 	 * The distributed cache under a prefix, or null when there is none that is atomic.
 	 *
+	 * `IMemcache::add()` is the atomic one. Without it, two requests racing on the same value
+	 * both read "not seen" and both proceed, which is the second use a single-use store exists
+	 * to stop.
+	 *
 	 * @param ICacheFactory $cacheFactory The Nextcloud cache factory.
 	 * @param string        $prefix       The store's cache prefix, without the trailing dot.
 	 *
@@ -48,16 +52,13 @@ final class AtomicCache {
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-replay-audience-confusion-and-idp-initiated-flows-are-rejected
 	 */
-	public static function distributed(ICacheFactory $cacheFactory, string $prefix): ?IMemcache {
+	public function distributed(ICacheFactory $cacheFactory, string $prefix): ?IMemcache {
 		if ($cacheFactory->isAvailable() === false) {
 			return null;
 		}
 
 		$cache = $cacheFactory->createDistributed($prefix . '.');
 		if ($cache instanceof IMemcache) {
-			// `IMemcache::add()` is the atomic one. Without it, two requests
-			// racing on the same value both read "not seen" and both proceed,
-			// which is the second use a single-use store exists to stop.
 			return $cache;
 		}
 

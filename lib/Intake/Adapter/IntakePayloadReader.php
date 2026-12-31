@@ -81,15 +81,30 @@ final class IntakePayloadReader {
 				continue;
 			}
 
-			$content = (string)base64_decode((string)($file['contentBase64'] ?? ''), false);
-			$files[] = [
-				'name' => (string)($file['name'] ?? sprintf($defaults->nameFormat, ((int)$index + 1))),
-				'mime' => (string)($file['mime'] ?? $defaults->mime),
-				'size' => strlen($content),
-				'content' => $content,
-			];
+			$files[] = self::fileRow(file: $file, position: ((int)$index + 1), defaults: $defaults);
 		}
 
 		return $files;
 	}//end decodeFiles()
+
+	/**
+	 * One decoded file row, named and typed from the defaults where the payload is silent.
+	 *
+	 * @param array<string,mixed> $file     The payload file.
+	 * @param int                 $position The 1-based position, for the default name.
+	 * @param IntakeFileNaming    $defaults The naming defaults.
+	 *
+	 * @return array<string,mixed> The file row.
+	 */
+	private static function fileRow(array $file, int $position, IntakeFileNaming $defaults): array {
+		$content = (string)base64_decode((string)($file['contentBase64'] ?? ''), false);
+
+		return [
+			'name' => (string)($file['name'] ?? sprintf($defaults->nameFormat, $position)),
+			'mime' => (string)($file['mime'] ?? $defaults->mime),
+			'size' => strlen($content),
+			'content' => $content,
+		];
+
+	}//end fileRow()
 }//end class

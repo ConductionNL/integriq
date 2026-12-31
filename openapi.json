@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Integriq",
-        "version": "0.5.0-beta.1",
+        "version": "0.5.0-beta.9",
         "description": "The JSON API of Integriq, the integration hub for Nextcloud: sources, endpoints, mappings, synchronisations, jobs and their logs, and the connectors to government and education standards (DSO, StUF, ZGW Notificaties, SCIM, LTI, OpenID4VCI, Peppol and others). The sources, mappings and other objects themselves are stored in OpenRegister and read and written through its API; this document covers the endpoints Integriq adds on top. Endpoints that implement an external protocol keep that protocol's error format.\n\nEvery path is served under `/api/v1/`, the version this document describes. The unversioned `/api/` paths keep working, are deprecated, and name their `/api/v1/` successor in a `Link` header next to a `Deprecation` header. Errors are RFC 9457 problem details (`application/problem+json`), and every response carries an `API-Version` header. Paths that implement an external standard keep the formats of that standard and are not described here; where this app documents them, openapi.standards.json does.",
         "contact": {
             "name": "Conduction B.V.",
@@ -296,6 +296,10 @@
             "description": "Answers only for a record the caller may read: the read is checked first, under OpenRegister's rights"
         },
         {
+            "name": "contract-links",
+            "description": "Answers only for an object the caller may read: the read is checked first, under OpenRegister's rights"
+        },
+        {
             "name": "regression-suites",
             "description": "Runs the stored test cases of a mapping or synchronization, behind the action `regression-suite.run`"
         },
@@ -382,6 +386,10 @@
         {
             "name": "api-design-check",
             "description": "Checking API products against design rules"
+        },
+        {
+            "name": "issue-tracker-sync",
+            "description": "The two-way sync between GitHub issues and dossiq cases: its admin configuration and journal."
         }
     ],
     "paths": {
@@ -2256,6 +2264,164 @@
                         }
                     }
                 ]
+            }
+        },
+        "/contracts/links/{uuid}": {
+            "get": {
+                "operationId": "contract-links-show",
+                "summary": "The outside links of one core object",
+                "description": "The outside links of one core object: per synchronization contract that links it (inbound: the object is the contract's targetId; outbound: its originId), the direction, the outside record's id (externalId), the synchronization's name, its source, originId, originKey and originUrl. The caller must be able to read the object.",
+                "tags": [
+                    "contract-links"
+                ],
+                "parameters": [
+                    {
+                        "name": "uuid",
+                        "in": "path",
+                        "required": true,
+                        "description": "The core object's uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The links, an empty list for an unlinked object.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "results"
+                                    ],
+                                    "properties": {
+                                        "results": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "direction": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "inbound",
+                                                            "outbound"
+                                                        ]
+                                                    },
+                                                    "externalId": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "synchronization": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "nullable": true
+                                                            },
+                                                            "name": {
+                                                                "type": "string",
+                                                                "nullable": true
+                                                            }
+                                                        }
+                                                    },
+                                                    "source": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "nullable": true
+                                                            },
+                                                            "name": {
+                                                                "type": "string",
+                                                                "nullable": true
+                                                            }
+                                                        }
+                                                    },
+                                                    "originId": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "originKey": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "originUrl": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    }
+                }
+            }
+        },
+        "/contracts/by-key/{key}": {
+            "get": {
+                "operationId": "contract-links-by-key",
+                "summary": "The core objects an outside key is linked to",
+                "description": "The uuids of the core objects that a synchronization contract holding this outside key (originKey, for example a Jira issue key) links, kept to the objects the caller may read. An app finds a case by its Jira key this way without storing the key.",
+                "tags": [
+                    "contract-links"
+                ],
+                "parameters": [
+                    {
+                        "name": "key",
+                        "in": "path",
+                        "required": true,
+                        "description": "The outside key, for example CON-1845.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The uuids, an empty list for a key no contract holds.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "results"
+                                    ],
+                                    "properties": {
+                                        "results": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    }
+                }
             }
         },
         "/connection-monitor": {
@@ -10660,6 +10826,137 @@
                 }
             }
         },
+        "/sources/{id}/webhook": {
+            "post": {
+                "operationId": "source-webhook-ensure",
+                "summary": "Register, keep, refresh or remove a source's webhook at its provider",
+                "description": "Runs the webhook registration lifecycle the source declares under configuration.webhook, the same as the integriq.source-webhook-ensure flow step. Send active: false to remove the webhook. Admin-only. The answer names the outcome; it never carries a secret.",
+                "tags": [
+                    "sources"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The source uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "active": {
+                                        "type": "boolean",
+                                        "description": "False removes the webhook."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The outcome: registered, kept, refreshed, removed or absent.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    },
+                    "409": {
+                        "description": "Nothing was registered: the outcome says why.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sources/{id}/app-registration/start": {
+            "post": {
+                "operationId": "app-registration-start",
+                "summary": "Start creating a provider app from a source's registration",
+                "description": "Answers a page that posts the app manifest the source's configuration.registration builds to the provider, with a one-hour nonce. Form fields: ownerType (organization or user), organization and name. Admin-only.",
+                "tags": [
+                    "sources"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The source uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The page that posts the manifest to the provider.",
+                        "content": {
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "303": {
+                        "description": "Back to the sources list with appRegistrationError when the start is refused."
+                    }
+                }
+            }
+        },
+        "/sources/{id}/app-registration/callback": {
+            "get": {
+                "operationId": "app-registration-callback",
+                "summary": "The provider's redirect after the app was created or installed",
+                "description": "With code and state: checks the nonce, exchanges the code, stores the answered fields in one broker credential and sends the browser to install the app. With the configured install parameter: records the installation on that credential. Admin-only; no answer carries a secret.",
+                "tags": [
+                    "sources"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The source uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "303": {
+                        "description": "On to the provider's install page, or back to the sources list with appRegistration or appRegistrationError."
+                    }
+                }
+            }
+        },
         "/sources/{id}/host-key": {
             "get": {
                 "operationId": "source-host-key-show",
@@ -13154,6 +13451,200 @@
                         }
                     }
                 ]
+            }
+        },
+        "/issue-tracker/settings": {
+            "get": {
+                "operationId": "issueTrackerSettings-show",
+                "summary": "Read the issue-tracker sync configuration and journal",
+                "description": "The stored `issue_tracker_sync` configuration and the journal: the last poll run with its counts per repository, the latest conflicts with both values and the logins no user maps. Admin only.",
+                "tags": [
+                    "issue-tracker-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{configuration, journal}`.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "issueTrackerSettings-update",
+                "summary": "Store the issue-tracker sync configuration",
+                "description": "Body `configuration` (object). Only the known keys are kept. Admin only.",
+                "tags": [
+                    "issue-tracker-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{configuration}` as stored.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            }
+        },
+        "/issue-tracker/publish": {
+            "post": {
+                "operationId": "issueTrackerPublish-publish",
+                "summary": "Publish reviewed cases as new GitHub issues",
+                "description": "Body `caseIds` (a list of at most 100 case ids). Each case with a `publishTarget` and `publicatieStatus` `klaar` passes the outbound content guard and is created as an issue through the shared GitHub App connection, or goes to review with a redacted proposal. A linked case is never published twice. With `dryRun` in the configuration nothing is written. Admin only. See openspec/changes/case-publish-to-github.",
+                "tags": [
+                    "issue-tracker-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{outcomes}`: one per case found, with `outcome` published, needs-review, planned or skipped.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Problem429"
+                    }
+                }
+            }
+        },
+        "/sources/{id}/app-registration": {
+            "delete": {
+                "operationId": "app-registration-disconnect",
+                "summary": "Disconnect the source from the app it registered",
+                "description": "Forgets the broker credential the registration stored, clears the registration state and the credential reference it wrote. The app itself stays at the provider. Admin-only.",
+                "tags": [
+                    "sources"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The source uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Disconnected; credentialRemoved is false with the broker's brokerMessage when the credential could not be removed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "disconnected": {
+                                            "type": "boolean"
+                                        },
+                                        "credentialRemoved": {
+                                            "type": "boolean"
+                                        },
+                                        "brokerMessage": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The source does not exist."
+                    },
+                    "503": {
+                        "description": "Disconnecting is not available on this instance."
+                    }
+                }
+            }
+        },
+        "/sources/{id}/app-registration/manual": {
+            "post": {
+                "operationId": "app-registration-manual",
+                "summary": "Connect an app created at the provider by hand",
+                "description": "The body carries the credential's own fields, as the source's registration names them (for GitHub: appId, privateKeyPem, installationId, webhookSecret). They are stored in one broker credential and referenced from the source. Admin-only; no answer carries a secret.",
+                "tags": [
+                    "sources"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The source uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Connected.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "outcome": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "A required field is missing, or the source declares no app registration."
+                    },
+                    "404": {
+                        "description": "The source does not exist."
+                    }
+                }
             }
         }
     },

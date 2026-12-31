@@ -27,23 +27,27 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests that the preview is the send's own resolution and leaves no trace.
  *
- * @covers \OCA\Integriq\Controller\OutboundRecipientsController
- * @uses   \OCA\Integriq\Outbound\RecipientResolver
- * @uses   \OCA\Integriq\Outbound\RecipientSelectionRefusedException
  *
  * @spec openspec/specs/message-recipient-selection/spec.md#requirement-the-resolved-list-is-shown-before-the-send-req-mrs-005
  */
+#[CoversClass(\OCA\Integriq\Controller\OutboundRecipientsController::class)]
+#[UsesClass(\OCA\Integriq\Outbound\RecipientResolver::class)]
+#[UsesClass(\OCA\Integriq\Outbound\RecipientSelectionRefusedException::class)]
 class OutboundRecipientsControllerTest extends TestCase {
 
 	/**
 	 * A preview lists the three parts and the resolved list, with the suppression's reason.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-handler-sees-who-will-receive-it
 	 */
 	public function testAPreviewListsWhoWillReceiveIt(): void {
 		$response = $this->controller(
@@ -82,6 +86,39 @@ class OutboundRecipientsControllerTest extends TestCase {
 		$this->assertStringContainsString('Awb 3:41', $response->getData()['error']);
 
 	}//end testARefusedDecisionAnswers422()
+
+	/**
+	 * A preview leaves no trace: the preview path is built only from the
+	 * request, the session, the translator and the resolver, and the resolver
+	 * only from the translator, so it holds nothing that could record a message
+	 * or call a transport.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-preview-leaves-no-trace
+	 */
+	public function testAPreviewHoldsNothingThatCouldRecordOrSend(): void {
+		$collaborators = static function (string $class): array {
+			$constructor = (new \ReflectionClass($class))->getConstructor();
+			$types = [];
+			foreach (($constructor?->getParameters() ?? []) as $parameter) {
+				$types[] = (string)($parameter->getType() ?? 'mixed');
+			}
+
+			return $types;
+		};
+
+		$this->assertSame([IL10N::class], $collaborators(RecipientResolver::class));
+		$this->assertSame(
+			['mixed', IRequest::class, IUserSession::class, RecipientResolver::class, IL10N::class],
+			$collaborators(OutboundRecipientsController::class)
+		);
+
+		// And the preview itself answers without anything else.
+		$response = $this->controller(params: ['standing' => ['aanvrager@example.org']])->preview();
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+
+	}//end testAPreviewHoldsNothingThatCouldRecordOrSend()
 
 	/**
 	 * Without a session the preview is refused.

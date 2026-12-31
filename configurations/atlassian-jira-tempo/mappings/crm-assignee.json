@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "#": "jsonToArray"
+    },
+    "description": "The Nextcloud accounts behind a CRM issue's people, through OpenRegister's `resolveUser`: the user map entry, then a unique e-mail address, then a unique display name. `assignee` is the Jira assignee's account, or null when nobody is assigned or the assignee has no account, so an unassigned issue stays unassigned. `collaborators` are the accounts of the watchers, each once and without the assignee, or null when the watchers were not read. No account is ever invented. Reads `issue`, `watchers` (the answer of `/issue/{id}/watchers`, when the issue has watchers) and `settings`.",
+    "mapping": {
+        "#": "{% set _a = issue.fields.assignee ?? null %}{% set _u = null %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% set _u = resolveUser((settings.userMap[_id] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((_a.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser((_a.displayName ?? '') ~ '') %}{% endif %}{% endif %}{% set _assignee = _u %}{% set _collaborators = null %}{% if (watchers.watchers ?? null) is iterable %}{% set _collaborators = [] %}{% for _a in watchers.watchers %}{% set _u = null %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% set _u = resolveUser((settings.userMap[_id] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((_a.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser((_a.displayName ?? '') ~ '') %}{% endif %}{% endif %}{% if _u is not null and _u != _assignee and _u not in _collaborators %}{% set _collaborators = _collaborators|merge([_u ~ '']) %}{% endif %}{% endfor %}{% endif %}{{ {'assignee': _assignee, 'collaborators': _collaborators}|json_encode(320) }}"
+    },
+    "name": "CRM assignee",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/crm-assignee",
+    "slug": "crm-assignee",
+    "unset": [],
+    "version": "2.0.0"
+}

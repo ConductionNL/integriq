@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -470,7 +470,7 @@ const FEED_APP_PATTERN = /^[a-z0-9_-]+$/i
  * @param {object|null|undefined} scopes The stored `feedScopes`.
  *
  * @return {string} The text.
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
  */
 export function feedScopesText(scopes) {
 	if (!scopes || typeof scopes !== 'object' || Array.isArray(scopes)) return ''
@@ -490,7 +490,7 @@ export function feedScopesText(scopes) {
  * @param {string|null|undefined} text The form text.
  *
  * @return {{scopes: Object<string, string[]>, error: string}} The scopes, and the first error ('' when none).
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
  */
 export function parseFeedScopes(text) {
 	const scopes = {}

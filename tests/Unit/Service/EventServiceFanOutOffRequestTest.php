@@ -60,6 +60,13 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	private array $savedSchemas = [];
 
 	/**
+	 * The object of every saveObject call, in call order.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	private array $savedObjects = [];
+
+	/**
 	 * Schema slug of every findAll call, in call order.
 	 *
 	 * @var array<int, string|null>
@@ -120,6 +127,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
 				$named = array_combine(array_slice($names, 0, count($args)), $args);
 				$this->savedSchemas[] = ($named['schema'] ?? null);
+				$this->savedObjects[] = (is_array($args[0]) === true ? $args[0] : $args[0]->getObject());
 
 				$entity = new ObjectEntity();
 				$entity->setUuid('saved-' . count($this->savedSchemas));
@@ -160,7 +168,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 			synchronizationService: $this->createMock(SynchronizationService::class),
 			jobService: $this->createMock(JobService::class),
 			callService: $this->createMock(CallService::class),
-			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			engineFlowRunner: $this->createMock(EngineFlowRunnerInterface::class),
 			fanOutScheduler: new ProcessEventJobScheduler($jobList),
 		);
 	}//end setUp()
@@ -202,6 +210,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/specs/events/spec.md#scenario-object-create-returns-without-fanning-out
 	 */
 	public function testAnObjectWriteQueuesOneJobAndCreatesNoMessages(): void {
 		$this->subscriptions = [$this->subscription('sub-1', 'push')];
@@ -229,6 +238,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
+	 * @spec openspec/specs/events/spec.md#scenario-batch-of-events-queries-subscriptions-once
 	 */
 	public function testAQueuedRunQueriesTheSubscriptionsOnce(): void {
 		$this->subscriptions = [$this->subscription('sub-1', 'pull'), $this->subscription('sub-2', 'pull')];
@@ -246,6 +256,49 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 		$this->assertSame(6, $created, 'Three events times two matching subscriptions.');
 		$this->assertSame(6, count(array_filter($this->savedSchemas, static fn ($schema): bool => $schema === 'event_message')));
 	}//end testAQueuedRunQueriesTheSubscriptionsOnce()
+
+	/**
+	 * A push subscriber that never answers: the write returns without calling
+	 * it, and the queued run records the failure on the message, not the writer.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/events/spec.md#scenario-an-unreachable-subscriber-does-not-block-the-writer
+	 */
+	public function testAnUnreachableSubscriberDoesNotBlockTheWriter(): void {
+		$subscription = $this->subscription('sub-1', 'push');
+		$subscription->setObject(['status' => 'active', 'style' => 'push', 'sink' => 'https://93.184.216.34/hook']);
+		$this->subscriptions = [$subscription];
+		$this->events['sub-1'] = $subscription;
+
+		$client = $this->createMock(\OCP\Http\Client\IClient::class);
+		$client->method('post')->willThrowException(new \Exception('cURL error 28: Operation timed out after 30001 milliseconds'));
+		$this->clientService->expects($this->once())->method('newClient')->willReturn($client);
+
+		// The write: one event row and one queued job, no call to the subscriber.
+		$this->assertSame([], $this->service->handleObjectCreated($this->object('o-1')));
+		$this->assertSame(['event'], $this->savedSchemas);
+		$this->assertCount(1, $this->queued);
+
+		// The queued run: the timeout lands on the message, nothing is thrown.
+		$event = new ObjectEntity();
+		$event->setUuid('e-1');
+		$event->setObject(['type' => 'com.nextcloud.openregister.object.created', 'source' => '/objects/thing']);
+		$this->events['e-1'] = $event;
+
+		$this->assertSame(1, $this->service->processQueuedEvents(['e-1']));
+
+		$messages = [];
+		foreach ($this->savedSchemas as $index => $schema) {
+			if ($schema === 'event_message') {
+				$messages[] = $this->savedObjects[$index];
+			}
+		}
+
+		$last = end($messages);
+		$this->assertSame('failed', $last['status']);
+		$this->assertStringContainsString('timed out', (string)$last['error']);
+	}//end testAnUnreachableSubscriberDoesNotBlockTheWriter()
 
 	/**
 	 * An event that is gone by the time the job runs is skipped, not fatal.

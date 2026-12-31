@@ -1,0 +1,313 @@
+{
+    "app": "integriq",
+    "cron": "*/15 * * * *",
+    "description": "Every 15 minutes: read the Jira issues updated since the cursor one page at a time and hand each issue to `jira-issue-upsert`; then read the same issues again, one page at a time with only their parent and links, and set the relations between the cases, now that every case is written. Both passes run in slices of at most 10 pages or 600 seconds: the run pauses after a slice and the flow worker goes on with it in a new process, so a backfill of any size holds one page at a time. The cursor moves only when the whole run completes. Skipped while the Jira webhook is registered and the last poll is less than a day old, so the poll is the safety net under the webhook.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-last-poll",
+            "to": "last-poll"
+        },
+        {
+            "from": "last-poll",
+            "id": "last-poll-guard",
+            "to": "guard"
+        },
+        {
+            "from": "guard",
+            "id": "guard-probe",
+            "to": "probe"
+        },
+        {
+            "from": "probe",
+            "id": "probe-statuses",
+            "to": "statuses"
+        },
+        {
+            "from": "statuses",
+            "id": "statuses-categories",
+            "to": "categories"
+        },
+        {
+            "from": "categories",
+            "id": "categories-lookups-tidy",
+            "to": "lookups-tidy"
+        },
+        {
+            "from": "lookups-tidy",
+            "id": "lookups-tidy-pages",
+            "to": "pages"
+        },
+        {
+            "from": "pages",
+            "id": "pages-links",
+            "to": "links"
+        },
+        {
+            "from": "links",
+            "id": "links-now",
+            "to": "now"
+        },
+        {
+            "from": "now",
+            "id": "now-polled",
+            "to": "polled"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-issues-poll",
+    "nodes": [
+        {
+            "config": {
+                "cron": "*/15 * * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "as": "polledAt",
+                "default": 0,
+                "key": "polledAt",
+                "operation": "get"
+            },
+            "id": "last-poll",
+            "type": "openregister.flow-state"
+        },
+        {
+            "config": {
+                "condition": {
+                    "or": [
+                        {
+                            "!": [
+                                {
+                                    "var": "json.settings.webhooksActive"
+                                }
+                            ]
+                        },
+                        {
+                            "<": [
+                                {
+                                    "var": "json.polledAt"
+                                },
+                                {
+                                    "dateFormat": [
+                                        {
+                                            "dateAdd": [
+                                                {
+                                                    "now": []
+                                                },
+                                                "-1 day"
+                                            ]
+                                        },
+                                        "U"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "guard",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/myself",
+                "output": "probe",
+                "source": "jira-cloud"
+            },
+            "id": "probe",
+            "type": "openconnector.source-probe"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/status",
+                "method": "GET",
+                "output": "statuses",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "statuses": "$"
+                }
+            },
+            "id": "statuses",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "jira-status-categories",
+                "output": "jiraStatuses"
+            },
+            "id": "categories",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "jiraStatuses"
+            ]
+        },
+        {
+            "config": {
+                "remove": [
+                    "statuses",
+                    "probe"
+                ]
+            },
+            "id": "lookups-tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "source": {
+                    "config": {
+                        "output": "page",
+                        "synchronization": "jira-issues",
+                        "variables": {
+                            "projects": "{{ settings.projects }}",
+                            "timeZone": "{{ settings.timeZone }}"
+                        }
+                    },
+                    "id": "read",
+                    "type": "openconnector.source-paginate"
+                },
+                "body": [
+                    {
+                        "config": {
+                            "as": "issue",
+                            "keepRecord": true,
+                            "path": "page.results"
+                        },
+                        "id": "issues",
+                        "type": "openregister.explode"
+                    },
+                    {
+                        "config": {
+                            "remove": [
+                                "page"
+                            ]
+                        },
+                        "id": "tidy",
+                        "type": "openregister.set-fields"
+                    },
+                    {
+                        "config": {
+                            "fanOut": true,
+                            "flow": "jira-issue-upsert",
+                            "keepItems": true,
+                            "wait": true
+                        },
+                        "id": "upsert",
+                        "type": "openregister.sub-flow"
+                    }
+                ],
+                "paging": "cursor",
+                "collect": false,
+                "passesPerRun": 10,
+                "replaySafe": true,
+                "maxSecondsPerRun": 600,
+                "maxIterations": 100000,
+                "onLimit": "fail"
+            },
+            "id": "pages",
+            "type": "openregister.iterate"
+        },
+        {
+            "config": {
+                "source": {
+                    "config": {
+                        "output": "page",
+                        "synchronization": "jira-issues",
+                        "variables": {
+                            "projects": "{{ settings.projects }}",
+                            "timeZone": "{{ settings.timeZone }}",
+                            "fields": "parent,issuelinks,updated"
+                        }
+                    },
+                    "id": "links-read",
+                    "type": "openconnector.source-paginate"
+                },
+                "body": [
+                    {
+                        "config": {
+                            "as": "issue",
+                            "keepRecord": true,
+                            "path": "page.results"
+                        },
+                        "id": "links-issues",
+                        "type": "openregister.explode"
+                    },
+                    {
+                        "config": {
+                            "remove": [
+                                "page"
+                            ]
+                        },
+                        "id": "links-tidy",
+                        "type": "openregister.set-fields"
+                    },
+                    {
+                        "config": {
+                            "fanOut": false,
+                            "flow": "jira-issue-relations",
+                            "wait": true
+                        },
+                        "id": "relations",
+                        "type": "openregister.sub-flow"
+                    }
+                ],
+                "paging": "cursor",
+                "collect": false,
+                "passesPerRun": 10,
+                "replaySafe": true,
+                "maxSecondsPerRun": 600,
+                "maxIterations": 100000,
+                "onLimit": "fail"
+            },
+            "id": "links",
+            "type": "openregister.iterate"
+        },
+        {
+            "config": {
+                "compute": {
+                    "polledNow": {
+                        "dateFormat": [
+                            {
+                                "now": []
+                            },
+                            "U"
+                        ]
+                    }
+                }
+            },
+            "id": "now",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "from": "polledNow",
+                "key": "polledAt",
+                "operation": "set"
+            },
+            "id": "polled",
+            "type": "openregister.flow-state",
+            "exit": true
+        }
+    ],
+    "slug": "jira-issues-poll",
+    "trigger": "schedule"
+}

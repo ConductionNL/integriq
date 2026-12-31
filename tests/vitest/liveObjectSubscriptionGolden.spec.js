@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  *
  * @spec openspec/specs/realtime-updates/spec.md
  */
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const store = { current: null }

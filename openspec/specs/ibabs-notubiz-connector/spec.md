@@ -17,14 +17,19 @@ The connector MUST establish authenticated connections to the iBabs REST API usi
 #### Scenario: Test connection to iBabs
 - **WHEN** an iBabs source is configured and the administrator clicks "Test Connection"
 - **THEN** CallService makes a lightweight GET request to the iBabs API (e.g., listing vergaderingen) and the response status is shown -- 200 OK confirms connectivity, 401 indicates invalid API key
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testTestConnectionSuccess` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testTestConnectionInvalidKey` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Update rate limit fields from response headers
 - **WHEN** an iBabs API call returns rate limit headers (`X-RateLimit-Remaining`, `X-RateLimit-Reset`) and CallService processes the response
 - **THEN** the Source entity's rate limit fields are updated automatically (existing CallService.sourceRateLimit() behavior) preventing excessive API calls
+- @e2e exclude covered by `tests/Unit/Service/CallServiceRateLimitEntityTest.php::testResponseRateLimitHeadersUpdateTheSourceFields` (phpunit); the remaining and reset headers of a response become the source's rateLimitRemaining and rateLimitReset
 
 #### Scenario: Handle expired or revoked API key
 - **WHEN** the iBabs API key expires or is revoked and the next API call returns HTTP 401
 - **THEN** the CallLog records the failure, the Source status is updated to "error", and a Nextcloud notification is sent to the administrator
+
+- @e2e exclude covered in part by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushProposalWithAnExpiredKeyAnswersInvalidKey` (phpunit): a 401 on the upload answers failure, no vergaderstuk id and the message 'Invalid API key'; the Source status update and the administrator notification have no code or test yet
 
 ### Requirement: Collegevoorstel Push to iBabs (REQ-RIS-002)
 
@@ -34,6 +39,7 @@ The connector MUST push a collegevoorstel (advies document plus bijlagen) from P
 #### Scenario: Push voorstel with metadata
 - **WHEN** a zaak "Bestemmingsplan Centrum" has a voorstel document in Nextcloud Files and the connector pushes the voorstel to iBabs
 - **THEN** the document is uploaded via the iBabs document API with metadata fields: onderwerp from zaak omschrijving, portefeuillehouder from zaak-eigenschap, and zaaktype from Procest
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushVoorstelSuccess` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Convert DOCX to PDF before push
 - **WHEN** the voorstel document is a DOCX file and the connector prepares the push
@@ -46,10 +52,12 @@ The connector MUST push a collegevoorstel (advies document plus bijlagen) from P
 #### Scenario: Handle payload too large on upload
 - **WHEN** document upload to iBabs fails with HTTP 413 (payload too large) and the connector handles the error
 - **THEN** a CallLog entry is created with the error, the sync record is set to "failed", and the behandelaar receives a notification suggesting document compression
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushProposalPayloadTooLargeAsksForCompression` (phpunit); an HTTP 413 on the upload answers failure, no vergaderstuk id, and a message suggesting compressing the document
 
 #### Scenario: Mark geheimhouding documents as vertrouwelijk
 - **WHEN** the voorstel has a geheimhouding flag set on the zaak and the connector pushes to iBabs
 - **THEN** the document is marked as vertrouwelijk in the iBabs API metadata
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushVoorstelGeheimhouding` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Agendapunt Creation in iBabs (REQ-RIS-003)
 
@@ -59,14 +67,17 @@ The connector MUST create or update an agendapunt in iBabs linked to the uploade
 #### Scenario: Auto-select next collegevergadering
 - **WHEN** a voorstel is pushed to iBabs, the source configuration specifies auto-select for the next collegevergadering, and the connector creates the agendapunt
 - **THEN** the iBabs API is queried for upcoming vergaderingen, the next one is selected, and the agendapunt is created with the voorstel linked
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testAgendaItemGoesToTheNextUpcomingVergadering` (phpunit); the vergaderingen list is read, a past one skipped, and the agendapunt POSTed to the next upcoming one with the vergaderstuk id
 
 #### Scenario: Use behandelaar-selected vergadering
 - **WHEN** the behandelaar selects a specific vergadering for the voorstel and the connector creates the agendapunt
 - **THEN** it uses the selected vergadering ID from the zaak-eigenschap
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testAChosenVergaderingIsUsedWithoutReadingTheList` (phpunit); the given vergadering id is used for the agendapunt and the list is never read
 
 #### Scenario: No upcoming vergadering available
 - **WHEN** no upcoming vergadering exists in iBabs and the connector attempts to create an agendapunt
 - **THEN** a warning is logged and the sync record is set to "pending" until a vergadering becomes available
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testCreateAgendapuntNoVergaderingAvailable` (phpunit); with an empty vergaderingen list createAgendaItem logs the warning 'no upcoming vergadering found', creates no agendapunt and answers that the sync is set to pending
 
 ### Requirement: Besluit Retrieval from iBabs (REQ-RIS-004)
 
@@ -76,14 +87,17 @@ The connector MUST retrieve besluiten from iBabs after vergaderbehandeling. Retr
 #### Scenario: Retrieve aangenomen besluit
 - **WHEN** a voorstel was pushed to iBabs for zaak "Bestemmingsplan Centrum", the college has the voorstel aangenomen, and the inbound poll retrieves the besluit
 - **THEN** the zaak status in Procest is updated to reflect "Besluit: aangenomen" and the besluitdatum is recorded
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testRetrievedAangenomenBesluitCarriesStatusAndBesluitdatum` (phpunit); the retrieved besluit carries the "Besluit: aangenomen" zaak status and the besluitdatum
 
 #### Scenario: Retrieve verworpen besluit
 - **WHEN** the college has the voorstel verworpen and the besluit is retrieved
 - **THEN** the zaak status is updated to "Besluit: verworpen" and a notification is sent to the behandelaar and portefeuillehouder
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus` (phpunit); the retrieved verworpen besluit carries the "Besluit: verworpen" zaak status
 
 #### Scenario: Retrieve aangehouden besluit
 - **WHEN** the voorstel is aangehouden (deferred to a future vergadering) and the besluit is retrieved
 - **THEN** the zaak status is updated to "Besluit: aangehouden" and the connector watches for the rescheduled vergadering
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus` (phpunit); the retrieved aangehouden besluit carries the "Besluit: aangehouden" zaak status
 
 #### Scenario: Retrieve modified voorstel
 - **WHEN** the college modifies the voorstel before besluit (e.g., amendement) and the besluit is retrieved with modifications
@@ -97,10 +111,12 @@ The connector MUST retrieve the besluitenlijst (PDF/document) from iBabs after v
 #### Scenario: Download and link besluitenlijst
 - **WHEN** a collegevergadering has concluded and the connector polls for the besluitenlijst
 - **THEN** the besluitenlijst PDF is downloaded, stored in `/RIS-besluiten/{year}/{vergadering-datum}/`, and linked to all zaken that had voorstellen in that vergadering
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testRetrieveBesluitenlijstStoresFile` (phpunit); the besluitenlijst is downloaded and stored under /RIS-besluiten/{year}/{vergadering-datum}/ and its path returned
 
 #### Scenario: Retry until besluitenlijst published
 - **WHEN** the besluitenlijst is not yet published in iBabs (vergadering just ended) and the connector polls
 - **THEN** it retries at the configured interval until the besluitenlijst becomes available
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testRetrieveBesluitenlijstNotYetPublished` (phpunit); a not-yet-published besluitenlijst (404) answers 'not yet' without storing anything, so the next poll asks again
 
 #### Scenario: Link besluitenlijst to multiple zaken
 - **WHEN** the besluitenlijst contains entries for 12 voorstellen from 12 different zaken and the connector processes the besluitenlijst
@@ -114,14 +130,17 @@ The connector MUST connect to the NotuBiz API with OAuth2 or API key authenticat
 #### Scenario: Configure NotuBiz OAuth2 source
 - **WHEN** an administrator creates a NotuBiz source with OAuth2 authentication and configures the client_id, client_secret, and token endpoint
 - **THEN** the Source entity uses the existing AuthenticationService OAuth2 flow to obtain and refresh access tokens automatically
+- @e2e exclude covered by `tests/Unit/Service/NotuBizConnectorServiceTest.php::testRefreshTokenSuccess` and `tests/Unit/Service/NotuBizConnectorServiceTest.php::testRefreshTokenMissingCredentials` (phpunit); the token comes from AuthenticationService's client_credentials flow with the configured client id, secret and token endpoint, and a source missing one of them gets no token
 
 #### Scenario: Test NotuBiz connectivity
 - **WHEN** a NotuBiz source is configured and the administrator tests connectivity
 - **THEN** a lightweight API call verifies the connection and returns organisatie details from NotuBiz
+- @e2e exclude covered by `tests/Unit/Service/NotuBizConnectorServiceTest.php::testTestConnectionSuccess` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Refresh expired OAuth2 token
 - **WHEN** the NotuBiz OAuth2 token expires and the next API call is made
 - **THEN** AuthenticationService automatically refreshes the token using the stored credentials before retrying the call
+- @e2e exclude covered by `tests/Unit/Service/NotuBizConnectorServiceTest.php::testRefreshTokenSuccess` and `tests/Unit/Service/NotuBizConnectorServiceTest.php::testRefreshTokenException` (phpunit); refreshToken asks AuthenticationService for a new token with the stored credentials and answers false when that fails
 
 ### Requirement: Vergaderstuk Push to NotuBiz (REQ-RIS-021)
 
@@ -165,14 +184,17 @@ The connector MUST poll or receive webhooks for besluit updates from the configu
 #### Scenario: Poll finds aangenomen status
 - **WHEN** a voorstel was pushed to iBabs 3 hours ago and the background poll job runs
 - **THEN** it queries the iBabs API for the agendapunt status, finds "aangenomen", and updates the zaak status in Procest
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPollBesluitenMapsStatus` (phpunit); the poll reads the besluit from the iBabs API and returns the mapped zaak status
 
 #### Scenario: Poll finds no besluit yet
 - **WHEN** the poll finds no besluit yet (vergadering has not occurred) and polling runs
 - **THEN** the sync record remains "synced" and the poll continues at the next interval
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPollDecisionsLeavesASyncedRecordWithoutBesluit` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: RIS API unavailable during poll
 - **WHEN** the RIS API is temporarily unavailable during polling and the poll encounters an HTTP 503
 - **THEN** a CallLog error is recorded and the poll retries at the next scheduled interval
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPollDecisionsSurvivesAnUnavailableRis` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Sync Audit Trail (REQ-RIS-033)
 
@@ -258,6 +280,7 @@ The connector MUST be registered as Integriq endpoint types with separate config
 #### Scenario: Health check reports degraded on auth failure
 - **WHEN** the health check runs on the NotuBiz source and the API responds but authentication fails
 - **THEN** the health check reports "degraded" with the specific authentication error
+- @e2e exclude covered by `tests/Unit/Service/NotuBizConnectorServiceTest.php::testTestConnectionAuthFailure` (phpunit); the NotuBiz API answers 401 and the connection test fails with the authentication error named
 
 ### Requirement: Scenario-Level Test Traceability
 

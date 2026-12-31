@@ -32,6 +32,7 @@ go through the credential broker.
 - GIVEN courses imported from LinkedIn Learning
 - WHEN the synchronization runs again and one title changed at the provider
 - THEN that course's name changes and no second course appears
+- @e2e exclude covered by `tests/Unit/Settings/CourseMarketplaceSetsTest.php::testASecondRunDerivesTheSameIdsAndDifferentCoursesDoNot` (phpunit); a LinkedIn Learning course whose title changed at the provider maps to the same id with the new name, so the run updates it; a different course gets a different id
 
 #### Scenario: no deployment, no run
 - GIVEN a Udemy Business source with no `lti_deployment`
@@ -43,6 +44,7 @@ go through the credential broker.
 - GIVEN a placement written by a course marketplace synchronization
 - WHEN a learner launches it
 - THEN the id_token carries the provider's course id in the LTI custom claim, under the parameter name the placement synchronization declares
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiPlatformLaunchTest.php::testAMarketplacePlacementTellsTheToolWhichCourseToOpen` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An administrator imports a selection, not the whole catalogue (REQ-CMKT-002)
 
@@ -56,6 +58,7 @@ courses that match it.
 - WHEN the synchronization runs
 - THEN only Dutch courses matching `AVG` are written to learniq
 - e2e: `tests/e2e/course-marketplace.spec.ts`
+- @e2e exclude covered by `tests/Unit/Settings/CourseMarketplaceSetsTest.php::testASelectionOfDutchAvgCoursesLetsOnlyThoseThrough` (phpunit); for every provider, the language nl plus text filter AVG selection from fixtures/course-marketplace/selections.json lets exactly the expected Dutch AVG courses through the engine's JsonLogic
 
 #### Scenario: the selection is filled on the synchronization form
 - GIVEN a course marketplace synchronization
@@ -75,3 +78,4 @@ allows a deletion in that run.
 - GIVEN an imported Go1 course with completions in learniq
 - WHEN Go1 stops offering it and the next complete run finishes
 - THEN the course is archived, its placement retired, and every completion still names it
+- @e2e exclude covered by `tests/Unit/Settings/CourseMarketplaceSetsTest.php::testAWithdrawnCourseIsRetiredToAValueLearniqAccepts` (phpunit); a withdrawn course is archived and its placement and lesson retired under keepAndFlag, never deleted, and learniq still accepts the retired objects, so completions keep naming the course

@@ -33,15 +33,14 @@ use OCA\Integriq\Service\Security\InlineSecretMigrationFactory;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
-/**
- * @covers \OCA\Integriq\Command\MigrateInlineSecrets
- */
+#[CoversClass(\OCA\Integriq\Command\MigrateInlineSecrets::class)]
 class MigrateInlineSecretsTest extends TestCase {
 
 	/**
@@ -352,7 +351,8 @@ class MigrateInlineSecretsTest extends TestCase {
 	 * @return string
 	 */
 	private static function installedAppId(): string {
-		$info = simplexml_load_file(__DIR__ . '/../../../appinfo/info.xml');
+		// Read then parse: Nextcloud's entity loader makes simplexml_load_file() return false.
+		$info = simplexml_load_string((string)file_get_contents(__DIR__ . '/../../../appinfo/info.xml'));
 		return (string)$info->id;
 	}//end installedAppId()
 }//end class

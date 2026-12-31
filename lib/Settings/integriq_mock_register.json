@@ -27,7 +27,7 @@
         "icon": "FileSendOutline",
         "version": "1.0.0",
         "summary": "One XBRL filing delivered to the Belastingdienst or the KvK through Digipoort",
-        "description": "A filing tracks one XBRL instance a sending app asked integriq to file, from the request through the delivery to Digipoort and every processing status the recipient reports. One filing exists per filed object and filing type. See openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md.",
+        "description": "A filing tracks one XBRL instance a sending app asked integriq to file, from the request through the delivery to Digipoort and every processing status the recipient reports. One filing exists per filed object and filing type. See openspec/specs/digipoort-sbr-connector/spec.md.",
         "required": [
           "objectUri",
           "filingType",
@@ -1988,6 +1988,21 @@
             "type": "string",
             "description": "Stored high-watermark cursor for `syncMode: incremental` (e.g. An ISO-8601 timestamp or a monotonically comparable id/token from `sourceConfig.cursorField`). Advances only after a complete, successful, non-test incremental run; left unchanged after an incomplete/rate-limited fetch so the next run retries from the same value. Clear via `POST /api/synchronizations/{id}/reset-cursor` to force the next run back to an unfiltered (empty-cursor) fetch: this does NOT change `syncMode` or re-enable deletion.",
             "title": "Cursor Watermark"
+          },
+          "cursorWatermarks": {
+            "type": "object",
+            "description": "Stored high-watermarks per cursor key, for a synchronization a flow reads for many scopes (a repository, a project): the `cursorKey` of the `source-paginate` step names the entry. The empty key is `cursorWatermark`.",
+            "title": "Cursor Watermarks per Key"
+          },
+          "pendingCursorRun": {
+            "type": "string",
+            "description": "The flow run whose `source-paginate` reads proposed a cursor advance. The run's end settles it: a completed run moves the cursor, any other end drops the proposal.",
+            "title": "Pending Cursor Run"
+          },
+          "pendingCursor": {
+            "type": "object",
+            "description": "The proposal of `pendingCursorRun`, per cursor key (`@default` for `cursorWatermark`): the highest watermark read, whether the read reached its last page, and whether a page of it failed.",
+            "title": "Pending Cursor"
           },
           "targetId": {
             "type": "string",
@@ -4255,7 +4270,7 @@
           "delete": []
         },
         "summary": "Audit and lifecycle record for one letter sent through a configured digital post source",
-        "description": "A Digital Post Message tracks one letter a fleet app asked integriq to send, from queued through the provider's acceptance to whatever became of it. A failed send keeps the message and its attachments, so the letter can be retried rather than rewritten. See openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002.",
+        "description": "A Digital Post Message tracks one letter a fleet app asked integriq to send, from queued through the provider's acceptance to whatever became of it. A failed send keeps the message and its attachments, so the letter can be retried rather than rewritten. See openspec/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002.",
         "required": [
           "recipient",
           "status"
@@ -13818,6 +13833,39 @@
         "builtAt": "2026-03-03T09:00:00+00:00",
         "deliveredAt": "2026-03-03T09:00:00+00:00",
         "migratedFrom": "Voorbeeld Migratedfrom 3"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "outbound_denylist_entry",
+          "slug": "outbound-denylist-entry-gemeente-voorbeeldstad"
+        },
+        "name": "Gemeente Voorbeeldstad",
+        "type": "client_name",
+        "active": true,
+        "note": "Voorbeeld: een klant wiens naam niet in een gepubliceerd issue mag staan."
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "outbound_denylist_entry",
+          "slug": "outbound-denylist-entry-piet-voorbeeld"
+        },
+        "name": "Piet Voorbeeld",
+        "type": "person_name",
+        "active": true,
+        "note": "Voorbeeld: een contactpersoon bij een klant."
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "outbound_denylist_entry",
+          "slug": "outbound-denylist-entry-testdorp-bv"
+        },
+        "name": "Testdorp B.V.",
+        "type": "client_name",
+        "active": false,
+        "note": "Voorbeeld: een oud-klant, bewaard maar niet meer gecontroleerd."
       }
     ]
   }

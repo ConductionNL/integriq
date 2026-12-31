@@ -139,6 +139,8 @@ class PromotionServiceTest extends TestCase {
 	 * Task 4 — export() delegates unchanged to ConfigurationService::exportConfiguration().
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-promotion-reuses-the-unmodified-export-pipeline
 	 */
 	public function testExportDelegatesToConfigurationServiceUnchanged(): void {
 		$document = ['components' => ['sources' => []]];
@@ -155,6 +157,8 @@ class PromotionServiceTest extends TestCase {
 	 * the placeholder) is flagged with field `configuration.authentication.credentialRef`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-a-sources-credentialref-is-flagged-for-rebinding
 	 */
 	public function testScanCredentialRefsDetectsTopLevelPlaceholder(): void {
 		$document = $this->documentWithTopLevelPlaceholder('my-api-source', ['credentialId' => 'src-env-uuid']);
@@ -223,6 +227,8 @@ class PromotionServiceTest extends TestCase {
 	 * replacement is a reference string only (never resolved to plaintext).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-an-operator-supplied-rebinding-replaces-the-reference-before-the-target-ever-sees-the-original
 	 */
 	public function testApplyCredentialBindingsRewritesMatchedPlaceholderReferenceOnly(): void {
 		$document = $this->documentWithTopLevelPlaceholder('my-api-source', ['credentialId' => 'source-env-uuid']);
@@ -241,6 +247,8 @@ class PromotionServiceTest extends TestCase {
 	 * entry is sent verbatim: not dropped, not defaulted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-an-un-rebound-credentialref-is-sent-verbatim-not-resolved-or-dropped
 	 */
 	public function testApplyCredentialBindingsLeavesUnmatchedPlaceholderVerbatim(): void {
 		$document = $this->documentWithTopLevelPlaceholder('my-api-source', ['credentialId' => 'source-env-uuid']);
@@ -258,6 +266,8 @@ class PromotionServiceTest extends TestCase {
 	 * NOT do); the guard is on an actual `use` import or method-call syntax.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-an-operator-supplied-rebinding-replaces-the-reference-before-the-target-ever-sees-the-original
 	 */
 	public function testClassNeverImportsOrCallsCredentialBrokerPlaintextResolution(): void {
 		foreach (['PromotionService.php', 'SourceCredentialRefs.php'] as $file) {
@@ -288,6 +298,8 @@ class PromotionServiceTest extends TestCase {
 	 * to a Source is rejected with an actionable error naming the sourceRef.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-an-environment-without-a-resolvable-sourceref-cannot-be-used-as-a-promotion-target
 	 */
 	public function testResolveTargetSourceThrowsWhenSourceRefDangling(): void {
 		$environment = ObjectServiceMockBuilder::objectEntity(
@@ -324,6 +336,10 @@ class PromotionServiceTest extends TestCase {
 	 * REQ-003 — preview merges the target's own creates/updates/collisions
 	 * response with the locally-scanned credentialRefsNeedingRebind bucket.
 	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-preview-reflects-the-targets-own-createsupdatescollisions-classification
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-a-sources-credentialref-is-flagged-for-rebinding
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-preview-reflects-the-target-s-own-creates-updates-collisions-classification
+	 *
 	 * @return void
 	 */
 	public function testPreviewMergesTargetResponseWithCredentialRefsNeedingRebindBucket(): void {
@@ -337,7 +353,7 @@ class PromotionServiceTest extends TestCase {
 
 		$targetResponse = [
 			'creates' => [['type' => 'source', 'slug' => 'new-source']],
-			'updates' => [],
+			'updates' => [['type' => 'source', 'slug' => 'my-api-source']],
 			'collisions' => [],
 			'unresolvedReferences' => [],
 			'credentialsNeedingReentry' => [],
@@ -354,7 +370,10 @@ class PromotionServiceTest extends TestCase {
 
 		$preview = $this->service->preview('cfg-1', 'acceptance', []);
 
+		// The target's own classification is passed on unchanged: the slug it
+		// already holds is an update, the one it does not is a create.
 		$this->assertSame($targetResponse['creates'], $preview['creates']);
+		$this->assertSame($targetResponse['updates'], $preview['updates']);
 		$this->assertCount(1, $preview['credentialRefsNeedingRebind']);
 		$this->assertSame('my-api-source', $preview['credentialRefsNeedingRebind'][0]['slug']);
 		$this->assertFalse($preview['credentialRefsNeedingRebind'][0]['rebound']);
@@ -366,6 +385,9 @@ class PromotionServiceTest extends TestCase {
 	 * counts-only preview summary.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-promotion-dispatch-reuses-callservice-against-the-targets-environment-source
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-a-successful-promotion-is-audited
 	 */
 	public function testPromoteWritesSuccessAuditWithCallLogIdAndCountsOnlySummary(): void {
 		$environment = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'acceptance', 'sourceRef' => 'source-uuid'], 'env-uuid');
@@ -500,6 +522,8 @@ class PromotionServiceTest extends TestCase {
 	 * written summary, and the failure propagates to the caller.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-a-failed-promotion-is-still-audited
 	 */
 	public function testPromoteWritesFailedAuditAndRethrowsWhenTargetReturns404(): void {
 		$environment = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'acceptance', 'sourceRef' => 'source-uuid'], 'env-uuid');
@@ -516,6 +540,7 @@ class PromotionServiceTest extends TestCase {
 					'object' => $this->callback(
 					static function (array $payload): bool {
 						return ($payload['outcome'] ?? null) === 'failed'
+							&& str_contains((string)($payload['message'] ?? ''), '404')
 							&& ($payload['previewSummary'] ?? ['x']) === []
 							&& ($payload['callLogId'] ?? null) === 'calllog-404';
 					}

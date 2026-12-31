@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
  */
 
 declare(strict_types=1);
@@ -133,7 +133,7 @@ class EndpointServiceFeedTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->allowlist,
 			$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),

@@ -145,6 +145,8 @@ class ServiceDeskConnectorsTest extends TestCase {
 	 * The sources ship dormant, with a placeholder host and only broker references.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-desk-connectors/spec.md#scenario-an-administrator-links-topdesk-for-stackiq
 	 */
 	public function testSourcesAreDormantAndHoldNoSecret(): void {
 		$sources = $this->objectsOf(schema: 'source');
@@ -216,6 +218,8 @@ class ServiceDeskConnectorsTest extends TestCase {
 	 * TOPdesk applications map onto stackiq's fields, Dutch life cycle values included.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-desk-connectors/spec.md#scenario-the-nightly-inbound-flow-reads-topdesk-and-servicenow-applications
 	 */
 	public function testTopdeskApplicationsInbound(): void {
 		$page = $this->fixture(name: 'topdesk-applications-page.json');
@@ -377,6 +381,8 @@ class ServiceDeskConnectorsTest extends TestCase {
 	 * An outbound create sends every field; an update only what stackiq owns.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-desk-connectors/spec.md#scenario-an-outbound-update-sends-only-what-stackiq-owns
 	 */
 	public function testOutboundPresetsSendOnlyStackiqFieldsOnUpdate(): void {
 		$usage = [
@@ -437,6 +443,8 @@ class ServiceDeskConnectorsTest extends TestCase {
 	 * An inbound update keeps what the desk owns and drops every stackiq-owned contract term.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-desk-connectors/spec.md#scenario-the-desk-wins-its-own-field-and-a-stackiq-field-survives
 	 */
 	public function testInboundUpdateNeverCarriesAStackiqField(): void {
 		$licence = $this->map(slug: 'itsm-topdesk-licence-inbound', input: $this->fixture(name: 'topdesk-licences-page.json')['dataSet'][0]);

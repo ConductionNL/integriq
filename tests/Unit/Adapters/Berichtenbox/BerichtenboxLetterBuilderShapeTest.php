@@ -23,12 +23,13 @@ namespace OCA\Integriq\Tests\Unit\Adapters\Berichtenbox;
 use DateTimeImmutable;
 use OCA\Integriq\Adapters\Berichtenbox\BerichtenboxException;
 use OCA\Integriq\Adapters\Berichtenbox\BerichtenboxLetterBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * REQ-DPA-010: the whole document, element by element, with fixed ids and time.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
  */
 class BerichtenboxLetterBuilderShapeTest extends TestCase {
 
@@ -156,9 +157,8 @@ class BerichtenboxLetterBuilderShapeTest extends TestCase {
 	 * @param string              $message  The refusal message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusals
 	 */
+	#[DataProvider('refusals')]
 	public function testTheFirstBrokenRuleRefuses(array $override, string $type, string $message): void {
 		try {
 			$this->build($override, $type);

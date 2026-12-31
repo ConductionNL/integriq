@@ -26,6 +26,8 @@ use OCA\Integriq\Exception\DocumentGenerationException;
 use OCA\Integriq\Service\DocumentGeneration\DocumentGenerationServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,11 +35,10 @@ use RuntimeException;
 
 /**
  * A render request is taken as a job whose id is written back, or refused with a code that says why.
- *
- * @covers \OCA\Integriq\EventListener\DocumentRenderRequestedListener
- * @uses   \OCA\Integriq\Event\DocumentRenderRequestedEvent
- * @uses   \OCA\Integriq\Exception\DocumentGenerationException
  */
+#[CoversClass(\OCA\Integriq\EventListener\DocumentRenderRequestedListener::class)]
+#[UsesClass(\OCA\Integriq\Event\DocumentRenderRequestedEvent::class)]
+#[UsesClass(\OCA\Integriq\Exception\DocumentGenerationException::class)]
 class DocumentRenderRequestedListenerTest extends TestCase {
 
 	private DocumentGenerationServiceInterface&MockObject $service;

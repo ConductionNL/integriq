@@ -41,6 +41,7 @@ use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -248,9 +249,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * @param array<string,mixed> $override The synchronization keys to change.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider noFetchSourceTypes
 	 */
+	#[DataProvider('noFetchSourceTypes')]
 	public function testASourceTypeWithoutAFetchBlocksDeletion(array $override): void {
 		$this->stubSourceFind();
 		$this->callService->expects($this->never())->method('call');
@@ -283,6 +283,7 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-bulk-gzipjsonl-source-ingestion-req-006
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-batch-of-a-larger-file-deletes-nothing
 	 */
 	public function testJsonlBatchRunBlocksDeletionAndPersistsTheNextBatch(): void {
 		$this->stubSourceFind();
@@ -380,6 +381,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * `$synchronizedTargetIds` only covers pages 1-2.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-non-2xx-page-response-marks-the-fetch-incomplete
 	 */
 	public function testPartialPaginationMarksIncompleteAndBlocksDeletion(): void {
 		$this->stubSourceFind();
@@ -453,6 +456,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * deletion work happens (`updateTarget()` never reached).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-429-rate-limit-response-blocks-deletion
 	 */
 	public function testRateLimit429BlocksDeletionAndStillThrows(): void {
 		$this->stubSourceFind();
@@ -481,6 +486,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * fetch is marked incomplete with `failureReason: max_pages_reached`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-multi-page-api-source-is-paginated
 	 */
 	public function testMaxPagesCapMarksIncomplete(): void {
 		$this->stubSourceFind();
@@ -522,6 +529,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * pre-existing correct behaviour for a genuinely-empty final page.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-multi-page-api-source-is-paginated
 	 */
 	public function testNaturalEndOfPaginationIsComplete(): void {
 		$this->stubSourceFind();
@@ -555,6 +564,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 		);
 
 		$this->assertCount(2, $objects);
+		$this->assertSame(['origin-1', 'origin-2'], array_column($objects, 'id'), 'both pages were followed');
+		$this->assertSame(3, $page, 'the page that found nothing ended the walk');
 		$this->assertTrue($fetchInfo['complete']);
 		$this->assertNull($fetchInfo['failureReason']);
 	}//end testNaturalEndOfPaginationIsComplete()
@@ -606,4 +617,88 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 		$this->assertSame(1, $deleted);
 		$this->assertFalse($guardInfo['guarded']);
 	}//end testCompleteFetchWithinThresholdStillDeletes()
+
+	/**
+	 * A run whose fetch is incomplete against 100 existing contracts deletes none of
+	 * them: the deletion pass is refused before any target is touched, and the run
+	 * logs that it skipped the deletion because the fetch did not complete.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-incomplete-fetch-blocks-deletion-entirely
+	 */
+	public function testAnIncompleteFetchAgainstAHundredContractsDeletesNothingAndLogsWhy(): void {
+		$this->stubSourceFind();
+
+		$page = 0;
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$page) {
+				$page++;
+				if ($page === 1) {
+					return $this->callLogEntity(
+						[
+							'statusCode' => 200,
+							'body' => json_encode(['items' => [['id' => 'origin-1'], ['id' => 'origin-2']]]),
+							'encoding' => 'UTF-8',
+							'headers' => [],
+						]
+					);
+				}
+
+				return $this->callLogEntity(['statusCode' => 504, 'body' => 'Gateway Timeout', 'encoding' => 'UTF-8', 'headers' => []]);
+			}
+		);
+
+		$contracts = [];
+		for ($i = 1; $i <= 100; $i++) {
+			$contracts[] = ObjectServiceMockBuilder::objectEntity(
+				$this,
+				['synchronizationId' => self::SYNC_ID, 'originId' => 'origin-' . $i, 'targetId' => 'target-' . $i],
+				'contract-uuid-' . $i
+			);
+		}
+
+		$this->orObjectService->method('findAll')
+			->willReturn(['results' => $contracts, 'total' => count($contracts)]);
+
+		$warnings = [];
+		$this->logger->method('warning')->willReturnCallback(
+			function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+
+		$fetchInfo = null;
+		$objects = $this->service->getAllObjectsFromApi(
+			synchronization: $this->makeSyncPayload(),
+			isTest: false,
+			data: null,
+			fetchInfo: $fetchInfo
+		);
+		$this->assertCount(2, $objects);
+		$this->assertFalse($fetchInfo['complete'], 'the failed second page marks the fetch incomplete');
+
+		$this->service->expects($this->never())->method('updateTarget');
+
+		$guardInfo = null;
+		$deleted = $this->service->deleteInvalidObjects(
+			$this->makeSyncPayload(),
+			['target-1', 'target-2'],
+			false,
+			[],
+			$fetchInfo['complete'],
+			false,
+			$guardInfo
+		);
+
+		$this->assertSame(0, $deleted, 'none of the 100 contracts is deleted');
+		$this->assertTrue($guardInfo['guarded']);
+		$this->assertSame('fetch_incomplete', $guardInfo['reason']);
+		$this->assertNull($guardInfo['candidateCount'], 'the deletion pass stops before it even counts candidates');
+		$this->assertCount(
+			1,
+			array_filter($warnings, static fn (string $w): bool => str_contains($w, 'skipped') && str_contains($w, 'preceding fetch did not complete')),
+			'the run log records the deletion was skipped because the fetch was incomplete'
+		);
+	}//end testAnIncompleteFetchAgainstAHundredContractsDeletesNothingAndLogsWhy()
 }//end class

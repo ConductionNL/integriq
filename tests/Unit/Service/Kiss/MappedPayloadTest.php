@@ -20,13 +20,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Kiss;
 
 use OCA\Integriq\Service\Kiss\MappedPayload;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for MappedPayload.
- *
- * @covers \OCA\Integriq\Service\Kiss\MappedPayload
  */
+#[CoversClass(\OCA\Integriq\Service\Kiss\MappedPayload::class)]
 class MappedPayloadTest extends TestCase {
 
 	/**

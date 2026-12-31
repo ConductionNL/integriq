@@ -148,23 +148,7 @@ class SubscriptionExpiryService {
 				return 'expired';
 			}
 
-			$alreadyReminded = (is_string($data['expiryReminderSentAt'] ?? null) === true && $data['expiryReminderSentAt'] !== '');
-			if ($alreadyReminded === true || new DateTimeImmutable($expiresAt) > $remindFrom) {
-				return null;
-			}
-
-			$product = $this->orObjectService->find(
-				id: (string)($data['product'] ?? ''),
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'api_product'),
-				_rbac: false
-			);
-			if ($product === null || $this->notices->notifyExpiring(subscription: $subscription, product: $product, expiresAt: $expiresAt) === null) {
-				return null;
-			}
-
-			$data['expiryReminderSentAt'] = $now->format('c');
-			$this->save(subscription: $subscription, data: $data);
-			return 'reminded';
+			return $this->remind(subscription: $subscription, data: $data, now: $now, remindFrom: $remindFrom);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'integriq: subscription expiry pass skipped a subscription: ' . $e->getMessage(),
@@ -173,6 +157,37 @@ class SubscriptionExpiryService {
 			return null;
 		}//end try
 	}//end handle()
+
+	/**
+	 * Sends the expiry reminder once, when the subscription ends before the reminder moment.
+	 *
+	 * @param ObjectEntity      $subscription The subscription.
+	 * @param array             $data         Its object data.
+	 * @param DateTimeImmutable $now          Now.
+	 * @param DateTimeImmutable $remindFrom   Ends before this moment: remind.
+	 *
+	 * @return string|null `reminded`, or null when no reminder was sent.
+	 */
+	private function remind(ObjectEntity $subscription, array $data, DateTimeImmutable $now, DateTimeImmutable $remindFrom): ?string {
+		$expiresAt = (string)$data['expiresAt'];
+		$alreadyReminded = (is_string($data['expiryReminderSentAt'] ?? null) === true && $data['expiryReminderSentAt'] !== '');
+		if ($alreadyReminded === true || new DateTimeImmutable($expiresAt) > $remindFrom) {
+			return null;
+		}
+
+		$product = $this->orObjectService->find(
+			id: (string)($data['product'] ?? ''),
+			options: new ObjectFindOptions(register: self::REGISTER, schema: 'api_product'),
+			_rbac: false
+		);
+		if ($product === null || $this->notices->notifyExpiring(subscription: $subscription, product: $product, expiresAt: $expiresAt) === null) {
+			return null;
+		}
+
+		$data['expiryReminderSentAt'] = $now->format('c');
+		$this->save(subscription: $subscription, data: $data);
+		return 'reminded';
+	}//end remind()
 
 	/**
 	 * One page of active subscriptions, RBAC off: this is the system's own pass.

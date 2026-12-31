@@ -325,11 +325,7 @@ class LtiKeyService implements LtiKeyServiceInterface {
 		} catch (Throwable $exception) {
 			// Class only: the message of a crypto failure is never widened with key material.
 			$this->logger->error('LtiKeyService: stored signing key could not be decrypted (' . $exception::class . ')');
-			throw new LtiValidationException(
-				message: 'Stored signing key material could not be decrypted',
-				details: [],
-				httpStatus: 500
-			);
+			throw new LtiValidationException(message: 'Stored signing key material could not be decrypted', details: [], httpStatus: 500);
 		}
 
 	}//end openSecret()

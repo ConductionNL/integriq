@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/specs/source-credential-custody/spec.md
  */
+
 import { afterAll, describe, it } from 'vitest'
 import { goldenFile } from './golden/goldenFile.js'
 import {

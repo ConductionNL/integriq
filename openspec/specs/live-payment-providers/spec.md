@@ -276,6 +276,7 @@ changed.
 - GIVEN a payment whose last outcome is already `captured`
 - WHEN it is refreshed again
 - THEN no second status event is emitted
+- @e2e exclude covered by `tests/Unit/Service/PaymentIntentServiceReviewTest.php::testASecondRefreshEmitsNothing` (phpunit); refreshing a payment whose lastOutcome is already captured answers noop and emits no CloudEvent
 
 #### Scenario: a user without the review action cannot refresh
 @e2e exclude an HTTP contract (POST /api/payments/{id}/refresh refused without payments.review, no provider call) with no screen of its own; the API check is Newman's job
@@ -302,6 +303,7 @@ and report whether the key is accepted and whether it is a `test` or a
 - GIVEN a brokered key Mollie does not accept
 - WHEN the administrator chooses "Check provider"
 - THEN the form reports the refusal, and the key value is not shown
+- @e2e exclude covered by `tests/vitest/paymentsReview.spec.js::reports a refused key with the reason` (vitest) and `tests/Unit/Service/PaymentIntentServiceReviewTest.php::testCheckProviderPinsTheTargetAndPassesOnlyTheCredentialRef` (phpunit); "Check provider" on a key Mollie refuses renders 'The provider refused: <reason>', the draft sent carries only the broker credentialRef and neither it nor the answer shows a key value
 
 ### Requirement: An unknown provider value is refused, not run as the stub (REQ-PRV-004)
 
@@ -337,11 +339,13 @@ The log provider MUST give each payment a checkout address on integriq's own san
 - THEN the payment is stored with status `paid` and outcome `captured`
 - AND one `nl.conduction.payment.status` event with outcome `captured` is emitted
 - AND the payer is redirected to `https://portal.example/done`
+- @e2e exclude covered by `tests/Unit/Service/Payment/SandboxPaymentSettlerTest.php::testAnOpenLogPaymentIsSettledAsPaid` (phpunit); settle stores paid/captured, emits one captured status event and answers the return address, without asking the provider
 
 #### Scenario: A second visit changes nothing
 - GIVEN a log-provider payment already settled through its checkout
 - WHEN the checkout is opened again
 - THEN no second status event is emitted and the payer is redirected again
+- @e2e exclude covered by `tests/Unit/Service/Payment/SandboxPaymentSettlerTest.php::testASecondVisitEmitsNoSecondEvent` (phpunit); a settled payment answers noop with no status event and the same return address
 
 #### Scenario: A live payment is never settled by the sandbox checkout
 @e2e exclude an HTTP contract (404 on the sandbox checkout route for a mollie payment, which stays unchanged) with no screen of its own; the API check is Newman's job
@@ -370,3 +374,55 @@ Integriq MUST answer a `PaymentBatchRequestedEvent` by submitting the batch's cr
 - GIVEN a payment source on the `mollie` provider
 - WHEN a batch is dispatched
 - THEN the command is handled with refusal code `unsupported`
+
+### Requirement: A sibling app creates a payment through a typed command (REQ-LPP-007)
+
+Integriq MUST offer `OCA\Integriq\Event\PaymentRequestedEvent`, a typed ADR-041 command carrying the source app, a subject reference, the amount, the currency, a description, a redirect URL and optionally a method, a terminal id, a source slug and metadata. Its listener MUST create the payment through the same path as `POST /api/payments` and MUST write the payment intent id, the provider payment id, the checkout URL, the status and whether the source is dormant into the result slot.
+
+#### Scenario: shillinq gets a payment link for an invoice from a background job
+- GIVEN a Mollie payment source and a shillinq job without a user session
+- WHEN shillinq dispatches `PaymentRequestedEvent` for invoice 2026-0142, EUR 125.00, description "Factuur 2026-0142"
+- THEN the result slot holds a payment intent id, the Mollie payment id and a checkout URL, the stored `payment_intent` names shillinq as source app, and Mollie was given integriq's own absolute webhook URL, all without a Nextcloud session
+
+#### Scenario: no payment source is configured
+- GIVEN an instance with no payment source
+- WHEN shillinq dispatches the command
+- THEN the event is handled with refusal code `no-source` and a reason, and shillinq receives no exception: every request that cannot be served is marked handled with one of `invalid`, `no-source`, `provider-error` or `unsupported` and a reason, and never throws to the caller
+- @e2e exclude covered by `tests/Unit/EventListener/PaymentRequestedListenerTest.php::testNoPaymentSourceIsRefusedNoSource` (phpunit); with no active source the command is handled (no exception) with refusal code no-source and a reason naming the missing source, and nothing is saved
+
+### Requirement: Every provider settlement is reported once with its transactions (REQ-LPP-008)
+
+For every payment source whose provider is not `log`, integriq MUST fetch the provider's settlements once a day, MUST store each new settlement as a `payment_settlement` object, and MUST emit one `nl.conduction.payment.settlement` CloudEvent per new settlement with `settlementReference`, `settledAt`, `currency`, `amountGross`, `amountFees`, `amountRefunds`, `amountChargebacks`, `amountNet` and `transactions` (each `providerPaymentId`, `type`, `amount`, `fee`).
+
+#### Scenario: a Mollie payout is reported to shillinq
+- GIVEN a live Mollie source and a settlement `st_example0001` of 14 payments, one refund and EUR 4.06 fees
+- WHEN the daily settlement pull runs
+- THEN one `nl.conduction.payment.settlement` event is emitted whose 15 transaction lines and fees add up to the net EUR 585.49
+- @e2e exclude scheduled pull; covered by PHPUnit against recorded Mollie responses
+
+#### Scenario: the pull runs twice
+- GIVEN the settlement `st_example0001` was reported yesterday
+- WHEN the pull runs again
+- THEN no event is emitted for it and no second `payment_settlement` is stored: a settlement is unique per source and settlement reference, and one already stored is never emitted again
+- @e2e exclude scheduled pull; covered by PHPUnit
+
+### Requirement: A payment can be taken on a registered point-of-sale device (REQ-LPP-009)
+
+Integriq MUST list the point-of-sale terminals of a payment source to an administrator and MUST create a payment with method `pointofsale` on a given terminal id when the provider binding supports it, without requiring a checkout URL for that method. A binding without a point-of-sale method MUST answer the command with refusal code `unsupported`.
+
+#### Scenario: a shop owner takes a payment on her phone
+- GIVEN a Mollie source with the terminal `term_example0001` registered by user anna
+- WHEN shillinq dispatches the command with method `pointofsale` and that terminal for EUR 23.50
+- THEN a payment is created on the terminal, the result slot holds its provider payment id and no checkout URL, and its capture arrives later as an `nl.conduction.payment.status` event
+
+#### Scenario: the provider has no point-of-sale method
+- GIVEN a source on the `log` provider
+- WHEN shillinq asks for a point-of-sale payment
+- THEN the refusal code is `unsupported`, so shillinq can show the checkout as a QR code instead
+- @e2e exclude covered by `tests/Unit/EventListener/PaymentRequestedListenerTest.php::testPointOfSaleOnTheLogProviderIsUnsupported` (phpunit); a pointofsale command on a log-provider source answers no result, refusal code unsupported, and stores nothing
+
+#### Scenario: an administrator looks up the terminals of a source
+- GIVEN an administrator with the `payments.create` action
+- WHEN they request `GET /api/payments/sources/mollie-live/terminals`
+- THEN the terminals of that Mollie account are listed with id, label and status, and a user without the action receives HTTP 403
+- @e2e exclude API route without a screen; covered by Newman

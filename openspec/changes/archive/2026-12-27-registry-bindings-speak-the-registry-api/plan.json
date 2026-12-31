@@ -1,0 +1,26 @@
+{
+  "change": "registry-bindings-speak-the-registry-api",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5187,
+  "feature_branch": "feature/5187/registry-bindings-speak-the-registry-api",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Contract test against the mock answers the seeded sources ship (red first).",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "BRP and KvK bindings ask the registries' real questions; gateway posts a JSON body.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Live pass against the Haal Centraal proefomgeving and the KvK test API, with credentials on the sources.",
+      "status": "pending"
+    }
+  ]
+}

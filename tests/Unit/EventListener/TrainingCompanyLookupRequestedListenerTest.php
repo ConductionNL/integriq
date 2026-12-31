@@ -30,18 +30,20 @@ use OCA\Integriq\Service\ConnectionStore;
 use OCA\Integriq\EventListener\TrainingCompanyLookupService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * @covers \OCA\Integriq\EventListener\TrainingCompanyLookupRequestedListener
- * @covers \OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent
- * @covers \OCA\Integriq\EventListener\TrainingCompanyLookupService
- * @uses   \OCA\Integriq\PropertySource\RegistrySourceGateway
  *
  * @spec openspec/changes/archive/2026-11-28-sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
  */
+#[CoversClass(\OCA\Integriq\EventListener\TrainingCompanyLookupRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent::class)]
+#[CoversClass(\OCA\Integriq\EventListener\TrainingCompanyLookupService::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\RegistrySourceGateway::class)]
 class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 
 	/**
@@ -78,7 +80,7 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * @return TrainingCompanyLookupRequestedListener
 	 */
 	private function listener(?array $source, ?ObjectEntity $log = null): TrainingCompanyLookupRequestedListener {
-		$store = $this->createMock(originalClassName: ConnectionStore::class);
+		$store = $this->createMock(ConnectionStore::class);
 		$store->method('findSourceBySlug')->willReturnCallback(
 			static function (string $slug) use ($source): ?ObjectEntity {
 				if ($source === null || $slug !== 'sbb') {
@@ -91,7 +93,7 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 			}
 		);
 
-		$engine = $this->createMock(originalClassName: CallService::class);
+		$engine = $this->createMock(CallService::class);
 		$engine->method('call')->willReturnCallback(
 			function (ObjectEntity $called, string $endpoint, string $method, array $config) use ($log): ObjectEntity {
 				$this->calls[] = ['endpoint' => $endpoint, 'method' => $method, 'config' => $config];
@@ -103,7 +105,7 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 			}
 		);
 
-		$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger  = $this->createMock(LoggerInterface::class);
 		$gateway = new RegistrySourceGateway(connectionStore: $store, callService: $engine, logger: $logger);
 
 		return new TrainingCompanyLookupRequestedListener(
@@ -132,6 +134,8 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * The seeded mock source answers a listed company by its KVK number, without calling out.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/training-company-lookup/spec.md#scenario-learniq-checks-a-listed-company
 	 */
 	public function testTheSeededMockSourceFindsAListedCompanyByKvkNumber(): void {
 		$event = self::ask(listener: $this->listener(source: self::seededSource()), request: ['source' => 'sbb', 'number' => ' 00000013 ']);
@@ -157,6 +161,8 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * A company the source does not list is answered as not found.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/training-company-lookup/spec.md#scenario-a-company-the-source-does-not-list
 	 */
 	public function testAnUnlistedCompanyIsNotFound(): void {
 		$event = self::ask(listener: $this->listener(source: self::seededSource()), request: ['source' => 'sbb', 'number' => '00000020']);
@@ -169,6 +175,8 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * No source, a switched-off source, an unknown source name and an empty number are named refusals.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/training-company-lookup/spec.md#scenario-the-administrator-switched-the-source-off
 	 */
 	public function testMissingDisabledUnknownAndEmptyAreNamedRefusals(): void {
 		$disabled = ['isEnabled' => false] + self::seededSource();
@@ -246,9 +254,9 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	public function testASourceTheGatewayCannotFindIsNotAvailable(): void {
 		$entity = new ObjectEntity();
 		$entity->setObject(['slug' => 'sbb', 'isEnabled' => true]);
-		$store = $this->createMock(originalClassName: ConnectionStore::class);
+		$store = $this->createMock(ConnectionStore::class);
 		$store->method('findSourceBySlug')->willReturn($entity);
-		$gateway = $this->createMock(originalClassName: \OCA\Integriq\PropertySource\RegistrySourceGateway::class);
+		$gateway = $this->createMock(\OCA\Integriq\PropertySource\RegistrySourceGateway::class);
 		$gateway->expects($this->once())->method('read')->willThrowException(
 			new \OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException(providerId: 'sbb', sourceSlug: 'sbb')
 		);
@@ -275,9 +283,9 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testALookupThatThrowsIsAnUnavailableRefusal(): void {
-		$lookup = $this->createMock(originalClassName: TrainingCompanyLookupService::class);
+		$lookup = $this->createMock(TrainingCompanyLookupService::class);
 		$lookup->method('lookup')->willThrowException(new RuntimeException('database gone'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::once())->method('warning')->with(
 			'Integriq: a training company lookup failed',
 			['sourceApp' => 'learniq', 'source' => 'sbb', 'error' => 'database gone']

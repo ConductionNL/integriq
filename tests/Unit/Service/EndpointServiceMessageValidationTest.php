@@ -146,7 +146,7 @@ class EndpointServiceMessageValidationTest extends TestCase {
 					new AvgBsnPolicyRule(),
 					$this->createMock(ApprovalService::class),
 					$this->createMock(IRequestId::class),
-					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+					$this->createMock(EngineFlowRunnerInterface::class),
 					$consumerScope,
 					$this->createMock(SchemaMapper::class),
 					$this->createMock(ORFileService::class),
@@ -258,6 +258,9 @@ class EndpointServiceMessageValidationTest extends TestCase {
 	 * Mode refuse: a request without bsn is answered 400, names /bsn, and the source is not called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-a-request-missing-a-required-field-is-refused
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-an-openapi-operation-checks-the-body
 	 */
 	public function testARequestMissingARequiredFieldIsRefusedAndNotDispatched(): void {
 		$service = $this->service(rawBody: '{"naam":"Jansen"}');
@@ -279,6 +282,8 @@ class EndpointServiceMessageValidationTest extends TestCase {
 	 * Mode record: the request is dispatched and the call log carries the error.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-record-mode-lets-it-through-and-writes-the-error
 	 */
 	public function testRecordModeDispatchesAndWritesTheErrorToTheCallLog(): void {
 		$service = $this->service(rawBody: '{"naam":"Jansen"}');
@@ -384,6 +389,8 @@ class EndpointServiceMessageValidationTest extends TestCase {
 	/**
 	 * A proxied answer reaches the inbound caller without the upstream's cookies, address or server headers.
 	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-api-target-is-proxied-to-the-source
+	 *
 	 * @return void
 	 */
 	public function testAProxiedAnswerCarriesNoUpstreamSecrets(): void {
@@ -441,6 +448,7 @@ class EndpointServiceMessageValidationTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-gateway-response-cache-and-problem-errors/specs/endpoint-runtime/spec.md#requirement-every-gateway-error-is-a-problem-document-req-rcpe-002
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-api-target-is-proxied-to-the-source
 	 */
 	public function testAProxiedSourceErrorIsPassedThrough(): void {
 		$service = $this->service(rawBody: '{"bsn":"999990019"}', withGate: false);

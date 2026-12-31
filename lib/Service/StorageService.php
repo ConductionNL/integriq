@@ -29,6 +29,7 @@ use OCP\Files\Folder;
 use OCP\Files\GenericFileException;
 use OCP\Files\InvalidPathException;
 use OCP\Files\IRootFolder;
+use OCP\Files\Node;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use OCP\IAppConfig;
@@ -130,12 +131,14 @@ class StorageService {
 	public function createUpload(string $path, string $fileName, int $size, ?string $objectId = null): array {
 		$this->userManager->get(self::APP_USER);
 		$uploadFolder = $this->rootFolder->get($path);
+		if ($uploadFolder instanceof Folder === false) {
+			throw new InvalidPathException('The upload target ' . $path . ' is not a folder');
+		}
+
 		$partSize = $this->config->getValueInt('integriq', 'part-size', 1000000);
 		$numParts = ceil($size / $partSize);
 
-		$plan = new UploadPlan(target: $uploadFolder->newFile($fileName), partsFolder: $uploadFolder->newFolder("{$fileName}_parts"));
-		$plan->numParts = $numParts;
-		$plan->objectId = $objectId;
+		$plan = $this->planFor(folder: $uploadFolder, fileName: $fileName, numParts: $numParts, objectId: $objectId);
 
 		$parts = [];
 		foreach ($this->partSizes(size: $size, partSize: $partSize) as $i => $reportedPartSize) {
@@ -144,6 +147,24 @@ class StorageService {
 
 		return $parts;
 	}//end createUpload()
+
+	/**
+	 * The upload plan: the target file and its parts folder.
+	 *
+	 * @param Folder $folder The upload folder.
+	 * @param string $fileName The target file name.
+	 * @param float $numParts The number of parts.
+	 * @param string|null $objectId The object the upload belongs to.
+	 *
+	 * @return UploadPlan The plan.
+	 */
+	private function planFor(Folder $folder, string $fileName, float $numParts, ?string $objectId): UploadPlan {
+		$plan = new UploadPlan(target: $folder->newFile($fileName), partsFolder: $folder->newFolder("{$fileName}_parts"));
+		$plan->numParts = $numParts;
+		$plan->objectId = $objectId;
+
+		return $plan;
+	}//end planFor()
 
 	/**
 	 * The size each part reports: the part size, and what remains for the last one.
@@ -160,12 +181,7 @@ class StorageService {
 		$remainingSize = $size;
 		$sizes = [];
 		for ($i = 0; $i < $numParts; $i++) {
-			$reportedPartSize = $partSize;
-			if ($partSize >= $remainingSize) {
-				$reportedPartSize = $remainingSize;
-			}
-
-			$sizes[] = $reportedPartSize;
+			$sizes[] = min($partSize, $remainingSize);
 			$remainingSize -= $partSize;
 		}
 
@@ -224,6 +240,7 @@ class StorageService {
 	 * @throws GenericFileException When the underlying storage fails.
 	 * @throws LockedException When the target file is locked.
 	 * @throws NotFoundException When the path does not exist.
+	 * @throws InvalidPathException When the path is not a folder.
 	 * @throws NotPermittedException When the path is not writable.
 	 *
 	 * @spec openspec/specs/storage-uploads/spec.md
@@ -233,14 +250,10 @@ class StorageService {
 		// there is no user session here (it ran on an undeclared property and always errored).
 		$userFolder = $this->rootFolder->getUserFolder(self::APP_USER);
 
-		$uploadFolder = $userFolder->get($path);
+		$uploadFolder = self::asFolder(node: $userFolder->get($path), path: $path);
 
 		try {
-			/*
-			 * @var File $target
-			 */
-
-			$target = $uploadFolder->get($fileName);
+			$target = self::asFile(node: $uploadFolder->get($fileName), fileName: $fileName);
 			$target->putContent($content);
 		} catch (NotFoundException $e) {
 			$target = $uploadFolder->newFile($fileName, $content);
@@ -248,6 +261,42 @@ class StorageService {
 
 		return $target;
 	}//end writeFile()
+
+	/**
+	 * The node as a folder.
+	 *
+	 * @param Node   $node The node.
+	 * @param string $path Its path, for the error.
+	 *
+	 * @return Folder The folder.
+	 *
+	 * @throws InvalidPathException When the node is not a folder.
+	 */
+	private static function asFolder(Node $node, string $path): Folder {
+		if ($node instanceof Folder === false) {
+			throw new InvalidPathException('The upload target ' . $path . ' is not a folder');
+		}
+
+		return $node;
+	}//end asFolder()
+
+	/**
+	 * The node as a file.
+	 *
+	 * @param Node   $node     The node.
+	 * @param string $fileName Its name, for the error.
+	 *
+	 * @return File The file.
+	 *
+	 * @throws InvalidPathException When the node is not a file.
+	 */
+	private static function asFile(Node $node, string $fileName): File {
+		if ($node instanceof File === false) {
+			throw new InvalidPathException('The upload file ' . $fileName . ' is not a file');
+		}
+
+		return $node;
+	}//end asFile()
 
 	/**
 	 * Reconcile partial files into one file if all parts of a file are present.

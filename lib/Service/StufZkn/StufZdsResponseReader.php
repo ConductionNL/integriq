@@ -96,16 +96,27 @@ class StufZdsResponseReader {
 			return ['crossRefnummer' => '', 'caseIdentification' => null];
 		}
 
-		$caseId = $this->first(xml: $root, paths: self::CASE_ID_PATHS);
-		if ($caseId === '') {
-			$caseId = null;
-		}
-
 		return [
 			'crossRefnummer' => $this->first(xml: $root, paths: ['//*[local-name()="crossRefnummer"]']),
-			'caseIdentification' => $caseId,
+			'caseIdentification' => $this->caseIdOf(root: $root),
 		];
 	}//end confirmation()
+
+	/**
+	 * The case identification a confirmation carries, null when it carries none.
+	 *
+	 * @param SimpleXMLElement $root The confirmation.
+	 *
+	 * @return string|null The case identification.
+	 */
+	private function caseIdOf(SimpleXMLElement $root): ?string {
+		$caseId = $this->first(xml: $root, paths: self::CASE_ID_PATHS);
+		if ($caseId === '') {
+			return null;
+		}
+
+		return $caseId;
+	}//end caseIdOf()
 
 	/**
 	 * Read a zakLa01 answer to geefZaakdetails.

@@ -32,6 +32,7 @@ namespace OCA\Integriq\Service;
 use InvalidArgumentException;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Exception\ValidationException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 
@@ -91,6 +92,7 @@ class EnvironmentService implements EnvironmentServiceInterface {
 	 * @return ObjectEntity The created environment object.
 	 *
 	 * @throws InvalidArgumentException When `sourceRef` is missing or does not resolve.
+	 * @throws ValidationException When OpenRegister's schema refuses the payload, for example an unknown role.
 	 *
 	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-creating-an-environment-requires-an-existing-source-reference
 	 */
@@ -125,13 +127,7 @@ class EnvironmentService implements EnvironmentServiceInterface {
 	 */
 	public function findBySlug(string $slug): ?ObjectEntity {
 		$result = $this->orObjectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA,
-					'slug' => $slug,
-				],
-			]
+			config: ['filters' => [ 'register' => self::REGISTER, 'schema' => self::SCHEMA, 'slug' => $slug, ]]
 		);
 		$items = ($result['results'] ?? $result);
 

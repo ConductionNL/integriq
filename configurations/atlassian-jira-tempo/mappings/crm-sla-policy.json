@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "#": "jsonToArray"
+    },
+    "description": "The draft SLA policy behind the tickets of the SLA project, written once and never updated: its resolution term is a placeholder an administrator fills in before activating it. Reads `settings`. Gives `uuid` and `payload`.",
+    "mapping": {
+        "#": "{% set s = settings.crm.sla %}{{ {'uuid': uuidFor('jira:pipelinq-slaPolicy:' ~ s.project, 'url'), 'payload': {'name': s.name,'description': 'De SLA-afspraak achter de tickets van Jira-project ' ~ s.project ~ '. De termijnen staan niet in Jira: de oplostermijn hieronder is een plaatshouder. Vul de afgesproken termijnen in voordat je het beleid activeert.','appliesTo': 'request', 'customerTier': '*','targets': [{'kind': 'resolution', 'duration': s.resolutionDuration, 'calendar': s.calendar}],'status': 'draft', 'active': false,'justification': 'Aangemaakt door de Jira-migratie op ' ~ ('now'|date('Y-m-d', 'UTC')) ~ '.'}}|json_encode(320) }}"
+    },
+    "name": "CRM SLA policy",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/crm-sla-policy",
+    "slug": "crm-sla-policy",
+    "unset": [],
+    "version": "1.0.0"
+}

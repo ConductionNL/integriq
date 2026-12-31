@@ -41,6 +41,15 @@ use Symfony\Component\Console\Output\OutputInterface;
 class ConfigExport extends Command {
 
 	/**
+	 * Why flows are left out of occ, and where they are exported and imported instead.
+	 */
+	public const FLOWS_NOTE = 'Flows are not part of this command. occ runs without a signed-in user and an organisation, '
+		.'and a flow is read and written as a user in an organisation. Export and import a configuration with its flows '
+		.'through the Configurations screen or the API (POST /api/configurations/{id}/export, POST /api/configurations/import), '
+		.'or move flows alone through OpenRegister (GET /api/flows/export, POST /api/flows/import).';
+
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ConfigurationServiceInterface $configurations The export the screen uses.
@@ -66,6 +75,7 @@ class ConfigExport extends Command {
 	protected function configure(): void {
 		$this->setName(name: 'integriq:config:export')
 			->setDescription(description: 'Export a configuration as a directory of files, one per entity')
+			->setHelp(help: self::FLOWS_NOTE)
 			->addArgument(name: 'configuration', mode: InputArgument::REQUIRED, description: 'The configuration id')
 			->addArgument(name: 'directory', mode: InputArgument::REQUIRED, description: 'The directory to write, e.g. a git working tree');
 
@@ -86,10 +96,9 @@ class ConfigExport extends Command {
 		$directory     = (string) $input->getArgument('directory');
 
 		try {
-			$split = $this->codec->split(
-				document: $this->configurations->exportConfiguration(configurationId: $configuration),
-				configuration: $configuration
-			);
+			$document = $this->configurations->exportConfiguration(configurationId: $configuration);
+			unset($document['components']['flows']);
+			$split = $this->codec->split(document: $document, configuration: $configuration);
 		} catch (\Throwable $e) {
 			$output->writeln(sprintf('<error>The export failed: %s</error>', $e->getMessage()));
 			return IntegrationCommand::EXIT_FAILED;
@@ -115,6 +124,8 @@ class ConfigExport extends Command {
 		foreach ($changed as $path) {
 			$output->writeln('  '.$path);
 		}
+
+		$output->writeln('<comment>'.self::FLOWS_NOTE.'</comment>');
 
 		return IntegrationCommand::EXIT_OK;
 

@@ -31,6 +31,9 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -38,14 +41,14 @@ use Psr\Log\NullLogger;
 /**
  * NotifyNL e-mail: validated, asked, recorded, handed over; callbacks move the right recipient.
  *
- * @covers \OCA\Integriq\Service\NotifyNlEmailService
- * @uses   \OCA\Integriq\Service\Security\ActiveSourceLookup
- * @uses   \OCA\Integriq\Service\Security\RawSourceResolver
- * @uses   \OCA\Integriq\Service\Sms\DeliveryResult
- * @uses   \OCA\Integriq\Exception\SmsProviderException
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-notifynl-sends-e-mail-and-the-send-is-logged-per-recipient-req-smsp-005
  */
+#[CoversClass(\OCA\Integriq\Service\NotifyNlEmailService::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\ActiveSourceLookup::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\RawSourceResolver::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\DeliveryResult::class)]
+#[UsesClass(\OCA\Integriq\Exception\SmsProviderException::class)]
 class NotifyNlEmailServiceTest extends TestCase {
 
 	/**
@@ -127,7 +130,7 @@ class NotifyNlEmailServiceTest extends TestCase {
 			->willReturn(['send' => true, 'category' => 'reminder']);
 		$this->gate->method('compose')->willReturn(['body' => '', 'unsubscribeLink' => 'https://x/unsub', 'headers' => []]);
 		$this->gate->expects($this->once())->method('open')
-			->with('notifynl', 'obj-1', 'ontvangstbevestiging', '', 'jan@example.nl', $this->anything(), ['send' => true, 'category' => 'reminder'])
+			->with('notifynl', 'obj-1', ['subject' => 'ontvangstbevestiging', 'body' => '', 'address' => 'jan@example.nl', 'decision' => ['send' => true, 'category' => 'reminder']], $this->anything())
 			->willReturn('row-1');
 		$this->notifyNl->expects($this->once())->method('sendEmail')
 			->with(
@@ -176,9 +179,8 @@ class NotifyNlEmailServiceTest extends TestCase {
 	 * @param string $code     The expected code.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedBeforeSending
 	 */
+	#[DataProvider('refusedBeforeSending')]
 	public function testARequestThatCannotBeSentIsRefusedFirst(string $address, string $template, string $code): void {
 		$this->objectService->expects($this->never())->method('findAll');
 		$this->gate->expects($this->never())->method('check');

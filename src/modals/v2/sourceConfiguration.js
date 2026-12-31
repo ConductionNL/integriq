@@ -111,20 +111,21 @@ export function asConfiguration(configuration) {
  */
 export function readPairs(configuration, group) {
 	const config = asConfiguration(configuration)
-	const rows = []
-	const nested = config[group]
-	if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
-		for (const [key, value] of Object.entries(nested)) {
-			rows.push({ key, value: stringify(value) })
-		}
-	}
+	const nested = isPlainObject(config[group]) ? config[group] : {}
 	const prefix = group + '.'
-	for (const [key, value] of Object.entries(config)) {
-		if (key.startsWith(prefix) && key.length > prefix.length) {
-			rows.push({ key: key.slice(prefix.length), value: stringify(value) })
-		}
-	}
-	return rows
+	const dotted = Object.entries(config).filter(
+		([key]) => key.startsWith(prefix) && key.length > prefix.length,
+	)
+	return [
+		...Object.entries(nested).map(([key, value]) => ({
+			key,
+			value: stringify(value),
+		})),
+		...dotted.map(([key, value]) => ({
+			key: key.slice(prefix.length),
+			value: stringify(value),
+		})),
+	]
 }
 
 /**
@@ -145,6 +146,20 @@ export function writePairs(configuration, group, rows) {
 			next[key] = value
 		}
 	}
+	const nested = nestedRows(rows)
+	if (Object.keys(nested).length > 0) {
+		next[group] = nested
+	}
+	return next
+}
+
+/**
+ * The named rows as a key/value object; a later row with the same name wins.
+ *
+ * @param {Array<{key: string, value: string}>|null|undefined} rows The rows.
+ * @return {object} The rows by trimmed name; unnamed rows are left out.
+ */
+function nestedRows(rows) {
 	const nested = {}
 	for (const row of rows ?? []) {
 		const key = String(row?.key ?? '').trim()
@@ -152,10 +167,7 @@ export function writePairs(configuration, group, rows) {
 			nested[key] = String(row?.value ?? '')
 		}
 	}
-	if (Object.keys(nested).length > 0) {
-		next[group] = nested
-	}
-	return next
+	return nested
 }
 
 /**
@@ -198,6 +210,38 @@ function isPlainObject(value) {
 }
 
 /**
+ * The token-flow fields of an OAuth login, to fill in.
+ *
+ * @return {object} A fresh `authentication` value.
+ */
+function emptyOauth() {
+	return {
+		grant_type: 'client_credentials',
+		authentication: 'body',
+		tokenUrl: '',
+		client_id: '',
+		client_secret: '',
+		scope: '',
+	}
+}
+
+/**
+ * What a login method stores in the configuration: empty fields to fill in.
+ *
+ * @param {string} method One of LOGIN_METHODS.
+ * @return {object} The keys the method adds, none for `none`.
+ */
+function loginStorage(method) {
+	const storage = {
+		basic: { auth: ['', ''] },
+		oauth: { authentication: emptyOauth() },
+		jwt: { authentication: { algorithm: 'HS256', secret: '', payload: '{}' } },
+		other: { authentication: {} },
+	}
+	return Object.hasOwn(storage, method) ? storage[method] : {}
+}
+
+/**
  * Switch the login method, removing what the previous method stored.
  *
  * A token flow also gets the header that sends its token, unless the
@@ -211,37 +255,29 @@ export function switchLoginMethod(configuration, method) {
 	const next = { ...asConfiguration(configuration) }
 	delete next.auth
 	delete next.authentication
-	if (method === 'basic') {
-		next.auth = ['', '']
-	} else if (method === 'oauth') {
-		next.authentication = {
-			grant_type: 'client_credentials',
-			authentication: 'body',
-			tokenUrl: '',
-			client_id: '',
-			client_secret: '',
-			scope: '',
-		}
-	} else if (method === 'jwt') {
-		next.authentication = { algorithm: 'HS256', secret: '', payload: '{}' }
-	} else if (method === 'other') {
-		next.authentication = {}
-	}
+	Object.assign(next, loginStorage(method))
 	const tokenHeader = TOKEN_HEADERS[method]
-	if (tokenHeader !== undefined) {
-		const rows = readPairs(next, 'headers')
-		if (
-			!rows.some(
-				(row) => row.key.toLowerCase() === tokenHeader.name.toLowerCase(),
-			)
-		) {
-			return writePairs(next, 'headers', [
+	return tokenHeader === undefined ? next : withHeader(next, tokenHeader)
+}
+
+/**
+ * Add a header unless the configuration already has one by that name.
+ *
+ * @param {object} configuration The stored configuration.
+ * @param {{name: string, value: string}} header The header to send.
+ * @return {object} The configuration, a new one when the header was added.
+ */
+function withHeader(configuration, header) {
+	const rows = readPairs(configuration, 'headers')
+	const present = rows.some(
+		(row) => row.key.toLowerCase() === header.name.toLowerCase(),
+	)
+	return present
+		? configuration
+		: writePairs(configuration, 'headers', [
 				...rows,
-				{ key: tokenHeader.name, value: tokenHeader.value },
+				{ key: header.name, value: header.value },
 			])
-		}
-	}
-	return next
 }
 
 /**

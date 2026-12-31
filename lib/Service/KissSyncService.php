@@ -125,6 +125,7 @@ class KissSyncService implements KissSyncServiceInterface {
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 * @param CallEventLog $callEvents The call event log a contact moment for a call is recorded from.
+	 * @param list<KlantinteractiesProviderInterface> $providers Further transports, each selected by its provider id.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -134,6 +135,7 @@ class KissSyncService implements KissSyncServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly RawSourceResolver $rawSourceResolver,
 		private readonly CallEventLog $callEvents,
+		private readonly array $providers=[],
 	) {
 
 	}//end __construct()
@@ -409,14 +411,27 @@ class KissSyncService implements KissSyncServiceInterface {
 		$item = $payload;
 		unset($item['involvedParty']);
 		$item['registratiedatum'] = (new DateTime())->format('c');
-		$item['betrokkenen'] = [];
-		if ($involvedParty !== null) {
-			$item['betrokkenen'] = [$involvedParty];
-		}
+		$item['betrokkenen'] = $this->partiesOf(involvedParty: $involvedParty);
 
 		return $item;
 
 	}//end mirrorItem()
+
+	/**
+	 * The `betrokkenen` list of a mirror item: the one involved party, or none.
+	 *
+	 * @param mixed $involvedParty The party, or null.
+	 *
+	 * @return array<int, mixed> The list.
+	 */
+	private function partiesOf(mixed $involvedParty): array {
+		if ($involvedParty === null) {
+			return [];
+		}
+
+		return [$involvedParty];
+
+	}//end partiesOf()
 
 	/**
 	 * The call fields of a contact moment recorded from a call.
@@ -539,6 +554,13 @@ class KissSyncService implements KissSyncServiceInterface {
 			return $this->restProvider;
 		}
 
+		// A new transport is added by registering it, without a change here; an unknown id falls back to log.
+		foreach ($this->providers as $candidate) {
+			if ($candidate->getProviderId() === $provider) {
+				return $candidate;
+			}
+		}
+
 		return $this->logProvider;
 	}//end resolveProvider()
 
@@ -628,14 +650,7 @@ class KissSyncService implements KissSyncServiceInterface {
 	 */
 	private function findByKissId(string $kissId): ?ObjectEntity {
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_KLANTCONTACT,
-					'kissId' => $kissId,
-				],
-				'limit' => 1,
-			],
+			config: ['filters' => [ 'register' => self::REGISTER, 'schema' => self::SCHEMA_KLANTCONTACT, 'kissId' => $kissId, ], 'limit' => 1],
 			_rbac: false,
 			_multitenancy: false
 		);

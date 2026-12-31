@@ -23,6 +23,8 @@ namespace OCA\Integriq\Tests\Unit\Command\Integration;
 use InvalidArgumentException;
 use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 
@@ -30,11 +32,11 @@ use OCA\Integriq\Tests\Support\FunctionShadow;
  * Malformed buckets are skipped, unusable slugs still get a file name, and
  * an index entry that is not a path is refused.
  *
- * @covers \OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  *
  * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
  */
+#[CoversClass(\OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class ConfigurationDirectoryCodecEdgesTest extends TestCase {
 
 	/**
@@ -96,6 +98,37 @@ class ConfigurationDirectoryCodecEdgesTest extends TestCase {
 		);
 
 	}//end testUnusableSlugsGetASafeFileName()
+
+	/**
+	 * No slug can name a file outside its component directory: every name is one segment of safe characters that is not `.` or `..` and does not start with a dot.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-member-flows
+	 */
+	public function testNoSlugCanTraverseOutOfItsDirectory(): void {
+		$slugs = ['..', '../x', 'a/../../b', '.hidden', '\\', '..\\..\\etc', "a\0b", "\0", '%2e%2e%2f', '%2e%2e/%2e%2e/etc/passwd', '/etc/passwd', '.', ''];
+		$directory = sys_get_temp_dir().'/integriq-traversal-'.bin2hex(random_bytes(4));
+		mkdir($directory);
+		$real = (string) realpath($directory);
+		foreach ($slugs as $slug) {
+			$split = $this->codec->split(document: ['components' => ['rules' => ['k' => ['slug' => $slug, 'name' => 'n']]]], configuration: 'c');
+			$paths = array_values(array_diff(array_keys($split['files']), [ConfigurationDirectoryCodec::INDEX_FILE]));
+			$this->assertCount(1, $paths);
+			$path = $paths[0];
+			$this->assertMatchesRegularExpression('#^rules/[A-Za-z0-9_-][A-Za-z0-9._-]*\.json$#D', $path, 'slug '.json_encode($slug));
+			$this->assertNotContains(substr($path, strlen('rules/'), -strlen('.json')), ['.', '..', '']);
+
+			$this->codec->writeDirectory(directory: $directory, files: $split['files']);
+			$this->assertStringStartsWith($real.'/rules/', (string) realpath($directory.'/'.$path));
+		}
+
+		array_map('unlink', glob($directory.'/rules/*') ?: []);
+		rmdir($directory.'/rules');
+		unlink($directory.'/'.ConfigurationDirectoryCodec::INDEX_FILE);
+		rmdir($directory);
+
+	}//end testNoSlugCanTraverseOutOfItsDirectory()
 
 	/**
 	 * An index entry that is not a scalar is refused as an empty path.

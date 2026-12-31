@@ -138,7 +138,7 @@ class JobServiceExecuteJobTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 
-		$this->userManager = $this->createMock(originalClassName: IUserManager::class);
+		$this->userManager = $this->createMock(IUserManager::class);
 
 		$this->service = new JobService(
 			$this->createMock(IJobList::class),
@@ -160,7 +160,7 @@ class JobServiceExecuteJobTest extends TestCase {
 	 */
 	public function runAction(array $args): mixed {
 		$this->receivedArguments = $args;
-		$this->actionRanAsSystem = SystemOperationContext::isActive();
+		$this->actionRanAsSystem = (new SystemOperationContext())->isActive();
 		if ($this->actionOutcome instanceof \Throwable) {
 			throw $this->actionOutcome;
 		}
@@ -185,9 +185,26 @@ class JobServiceExecuteJobTest extends TestCase {
 	}//end job()
 
 	/**
+	 * A disabled SynchronizationAction job does not run its synchronization on a cron pass.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-disabled-job-leaves-the-source-alone
+	 *
+	 * @return void
+	 */
+	public function testADisabledSynchronizationJobDoesNotRun(): void {
+		$this->actionOutcome = ['level' => 'SUCCESS'];
+
+		$this->service->executeJob($this->job(['isEnabled' => false, 'arguments' => ['synchronizationId' => 'sync-1']]));
+
+		$this->assertNull($this->receivedArguments, 'the synchronization action must not be called');
+	}//end testADisabledSynchronizationJobDoesNotRun()
+
+	/**
 	 * Test that a job whose next run lies in the future is skipped without a log.
 	 *
 	 * @return void
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-executejob-honours-nextrun-unless-forced
+	 *
 	 */
 	public function testJobNotDueReturnsNullAndWritesNothing(): void {
 		$result = $this->service->executeJob($this->job(['nextRun' => (new DateTime('+1 day'))->format('c')]));
@@ -198,9 +215,43 @@ class JobServiceExecuteJobTest extends TestCase {
 	}//end testJobNotDueReturnsNullAndWritesNothing()
 
 	/**
+	 * A 50,000-character message is cut to 9,950 characters plus a marker naming the original length.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-truncatemessage-truncates-with-marker
+	 *
+	 * @return void
+	 */
+	public function testTruncateMessageKeepsTheHeadAndNamesTheOriginalLength(): void {
+		$message = str_repeat('a', 50000);
+
+		$result = (new \ReflectionMethod($this->service, 'truncateMessage'))->invoke($this->service, $message, 10000);
+
+		$this->assertSame(str_repeat('a', 9950).'... [Message truncated - original length: 50000 characters]', $result);
+		$this->assertSame($message, (new \ReflectionMethod($this->service, 'truncateMessage'))->invoke($this->service, $message, 50000));
+	}//end testTruncateMessageKeepsTheHeadAndNamesTheOriginalLength()
+
+	/**
+	 * An indefinite retention gives no expiry, any other retention gives the longest one.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-calculateexpires-returns-null-on-indefinite
+	 *
+	 * @return void
+	 */
+	public function testCalculateExpiresIsNullForIndefiniteRetention(): void {
+		$method = new \ReflectionMethod($this->service, 'calculateExpires');
+
+		$this->assertNull($method->invoke($this->service, 3600000, 0));
+
+		$expires = $method->invoke($this->service, 1000, 7200000);
+		$this->assertEqualsWithDelta(time() + 7200, $expires->getTimestamp(), 5);
+	}//end testCalculateExpiresIsNullForIndefiniteRetention()
+
+	/**
 	 * Test that the action receives the job arguments plus the trace and job id.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-a-job-configured-with-flowaction-runs-the-referenced-flow
 	 */
 	public function testActionReceivesArgumentsWithTraceAndJobId(): void {
 		$this->actionOutcome = ['level' => 'SUCCESS'];
@@ -226,6 +277,8 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test the log and timeline of a plain successful run.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-scheduled-job-runs-and-persists-a-job-log
 	 */
 	public function testSuccessfulRunWritesSuccessLogAndAdvancesTimeline(): void {
 		$this->actionOutcome = 'not-an-array';
@@ -236,6 +289,8 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->service->executeJob($this->job(['logRetention' => 5]));
 
 		$log = $this->saved['job_log'][0];
+		$this->assertSame('job-1', $log['jobId']);
+		$this->assertEqualsWithDelta(time(), (new DateTime($log['created']))->getTimestamp(), 60);
 		$this->assertSame('SUCCESS', $log['level']);
 		$this->assertSame('Success', $log['message']);
 		$this->assertIsInt($log['executionTime']);
@@ -272,6 +327,9 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test that the result level, message and stack trace end up in the log.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-a-job-configured-with-flowaction-runs-the-referenced-flow
+	 * @spec openspec/specs/job-management/spec.md#scenario-a-failing-flow-run-is-reflected-as-an-error-level-job-log
 	 */
 	public function testResultLevelMessageAndStackTraceAreLogged(): void {
 		$this->actionOutcome = ['level' => 'WARNING', 'message' => 'careful', 'stackTrace' => ['one', 'two']];
@@ -327,6 +385,8 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test that a later rate-limit nextRun wins and is rounded up to the minute.
 	 *
 	 * @return void
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-rate-limit-nextrun-is-honoured-if-later-than-the-interval-based-one
+	 *
 	 */
 	public function testRateLimitNextRunWinsWhenLater(): void {
 		$limit = (time() + 7200);
@@ -386,6 +446,9 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test that a force run logs the force-run note, keeps the timeline and ignores disabled.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-forcerun-bypasses-both-isenabled-and-nextrun
+	 * @spec openspec/specs/job-management/spec.md#scenario-forced-test-run-executes-the-flow-regardless-of-schedule
 	 */
 	public function testForceRunKeepsTimelineAndNotesTheForceRun(): void {
 		$this->actionOutcome = ['stackTrace' => ['step']];
@@ -442,7 +505,7 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->service->executeJob(job: $this->job(), scheduled: true);
 
 		$this->assertTrue(condition: $this->actionRanAsSystem);
-		$this->assertFalse(condition: SystemOperationContext::isActive(), message: 'the context ends with the action');
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive(), message: 'the context ends with the action');
 		$this->assertNull(actual: $this->saved['job_log'][0]['userId'], message: 'a system run logs no run-as user (#2853)');
 	}//end testAScheduledRunWithoutAUserActsAsTheSystem()
 
@@ -493,7 +556,7 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->service->executeJob(job: $this->job(), scheduled: true);
 
 		$this->assertTrue(condition: $this->actionRanAsSystem);
-		$this->assertFalse(condition: SystemOperationContext::isActive());
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive());
 		$this->assertSame(expected: 'ERROR', actual: $this->saved['job_log'][0]['level']);
 	}//end testAThrowingScheduledActionIsLoggedAndLeavesNoContext()
 
@@ -611,7 +674,7 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * @return IUser
 	 */
 	private function enabledUser(): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('isEnabled')->willReturn(true);
 
 		return $user;

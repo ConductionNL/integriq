@@ -59,6 +59,8 @@ class OptOutPurposeTest extends TestCase {
 	 * A marketing unsubscribe leaves reminders running.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-marketing-unsubscribe-leaves-reminders-running
 	 */
 	public function testAMarketingOptOutLeavesRemindersRunning(): void {
 		$registry = $this->fx->registry();
@@ -74,6 +76,8 @@ class OptOutPurposeTest extends TestCase {
 	 * A service opt-out stops case updates and reminders, not marketing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-service-opt-out-stops-case-updates-and-reminders-not-marketing
 	 */
 	public function testAServiceOptOutLeavesConsentedMarketing(): void {
 		$registry = $this->fx->registry();
@@ -91,6 +95,8 @@ class OptOutPurposeTest extends TestCase {
 	 * Stop everything stops every non-exempt message and no besluit.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-stop-everything-stops-every-non-exempt-message-and-no-besluit
 	 */
 	public function testStopEverythingStillLetsABesluitThrough(): void {
 		$registry = $this->fx->registry();
@@ -106,6 +112,8 @@ class OptOutPurposeTest extends TestCase {
 	 * A row written before purposes stops everything.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-row-written-before-purposes-stops-everything
 	 */
 	public function testARowWithoutAPurposeStopsEverything(): void {
 		$registry = $this->fx->registry();
@@ -121,6 +129,8 @@ class OptOutPurposeTest extends TestCase {
 	 * consent changes only the marketing row.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-marketing-and-an-everything-opt-out-are-two-rows
 	 */
 	public function testAMarketingAndAnEverythingOptOutAreTwoRows(): void {
 		$registry = $this->fx->registry();
@@ -194,8 +204,8 @@ class OptOutPurposeTest extends TestCase {
 		$registry = $this->fx->registry();
 		$registry->record(['address' => '+31612345678', 'state' => 'opted-in', 'scope' => 'channel', 'channel' => 'whatsapp', 'purpose' => 'marketing', 'lawfulBasis' => 'consent', 'sourceApp' => 'pipelinq']);
 
-		$service = $registry->decideMany('whatsapp', 'service', true, [['address' => '+31612345678']], 'pipelinq', '')['+31612345678'];
-		$marketing = $registry->decideMany('whatsapp', 'marketing', true, [['address' => '+31612345678']], 'pipelinq', '')['+31612345678'];
+		$service = $registry->decideMany('whatsapp', 'service', [['address' => '+31612345678']], ['requiresConsent' => true, 'sourceApp' => 'pipelinq'])['+31612345678'];
+		$marketing = $registry->decideMany('whatsapp', 'marketing', [['address' => '+31612345678']], ['requiresConsent' => true, 'sourceApp' => 'pipelinq'])['+31612345678'];
 
 		$this->assertSame('no-consent', $service['code']);
 		$this->assertSame('allowed', $marketing['code']);
@@ -270,7 +280,7 @@ class OptOutPurposeTest extends TestCase {
 	 * @return array<string,mixed> The decision.
 	 */
 	private function decision(OptOutRegistry $registry, string $category, bool $consent = false): array {
-		return $registry->decideMany('email', $category, $consent, [['address' => 'piet@example.org']], 'pipelinq', '')['piet@example.org'];
+		return $registry->decideMany('email', $category, [['address' => 'piet@example.org']], ['requiresConsent' => $consent, 'sourceApp' => 'pipelinq'])['piet@example.org'];
 
 	}//end decision()
 

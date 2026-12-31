@@ -240,6 +240,17 @@ class SubscriptionRequestHandler implements SubscriptionRequestHandlerInterface 
 			);
 		}
 
+		$this->rememberTarget(subscription: $subscription);
+	}//end remember()
+
+	/**
+	 * Remember the schema a subscription targets, when it names one.
+	 *
+	 * @param SubscriptionRequest $subscription The subscription.
+	 *
+	 * @return void
+	 */
+	private function rememberTarget(SubscriptionRequest $subscription): void {
 		if ($subscription->schema === '') {
 			return;
 		}
@@ -249,7 +260,8 @@ class SubscriptionRequestHandler implements SubscriptionRequestHandlerInterface 
 			identity: $subscription->identity,
 			targetSchema: $this->schemaSlug(schema: $subscription->schema)
 		);
-	}//end remember()
+
+	}//end rememberTarget()
 
 	/**
 	 * Confirm the outcome to the registry.

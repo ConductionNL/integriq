@@ -37,6 +37,7 @@ use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\EndpointTargetResolver;
 use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Helper\TraceEnding;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\MessageValidation\EndpointMessageGate;
 use OCA\Integriq\Service\MessageValidation\ValidationOutcome;
@@ -160,10 +161,11 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	public function testTheTraceStatusFollowsTheAnswer(): void {
 		$statuses = [];
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->expects($this->exactly(3))->method('persist')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status) use (&$statuses): ObjectEntity {
-				$statuses[] = $status;
-				return new ObjectEntity();
+		$traces->expects($this->never())->method('persist');
+		$traces->expects($this->exactly(3))->method('persistLater')->willReturnCallback(
+			function (ExecutionTraceContext $trace, TraceEnding $ending) use (&$statuses): bool {
+				$statuses[] = $ending->status;
+				return true;
 			}
 		);
 		$service = $this->service(['executionTraceService' => $traces]);
@@ -177,6 +179,84 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	}//end testTheTraceStatusFollowsTheAnswer()
 
 	/**
+	 * A request answered 200 queues its trace once, as success, carrying
+	 * every step the request recorded, and does not write it in the request.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-successful-execution-persists-exactly-one-trace
+	 */
+	public function testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps(): void {
+		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
+		$trace->addStep(type: 'rule', name: 'map-in', status: 'success', detail: ['timing' => 'before']);
+		$trace->addStep(type: 'mapping', name: 'zaak', status: 'success', detail: ['timing' => 'before']);
+		$trace->addStep(type: 'call', name: 'POST /zaken', status: 'success', detail: ['timing' => null]);
+
+		$traces = $this->createMock(ExecutionTraceService::class);
+		$traces->expects($this->never())->method('persist');
+		$traces->expects($this->once())->method('persistLater')
+			->with(
+				$this->callback(
+					static fn (ExecutionTraceContext $persisted): bool => $persisted === $trace
+						&& array_column($persisted->getSteps(), 'type') === ['rule', 'mapping', 'call']
+				),
+				$this->callback(static fn (TraceEnding $ending): bool => $ending->status === 'success' && $ending->isResume() === false)
+			)
+			->willReturn(true);
+
+		$this->call($this->service(['executionTraceService' => $traces]), 'finalizeTrace', [$trace, new Response(200)]);
+	}//end testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps()
+
+	/**
+	 * A rule that throws ends the request with a 500 its pipeline answered itself;
+	 * the trace is still persisted as failed, with the error object of the rule's
+	 * `error` step. A 500 without such a step, and a 4xx, carry no error.
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-uncaught-rule-exception-still-produces-a-completed-trace
+	 *
+	 * @return void
+	 */
+	public function testAThrowingRuleLeavesAFailedTraceWithItsError(): void {
+		$persisted = [];
+		$traces = $this->createMock(ExecutionTraceService::class);
+		$traces->method('persistLater')->willReturnCallback(
+			function (ExecutionTraceContext $trace, TraceEnding $ending) use (&$persisted): bool {
+				$persisted[] = [$ending->status, $ending->error];
+				return true;
+			}
+		);
+		$service = $this->service(['executionTraceService' => $traces]);
+
+		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
+		$trace->addStep(type: 'rule', name: 'map-in', status: 'success', detail: ['timing' => 'before']);
+		$trace->addStep(
+			type: 'rule',
+			name: 'broken',
+			status: 'error',
+			detail: [
+				'timing' => 'before',
+				'output' => ['endpoint' => 'zaken-intake', 'rule' => 'broken', 'ruleType' => 'bogus-type', 'message' => 'Unsupported rule type: bogus-type'],
+			]
+		);
+		// A step recorded after the failure is skipped on the way back to the rule's error step.
+		$trace->addStep(type: 'call', name: 'audit-log', status: 'success', detail: ['timing' => null]);
+		$this->call($service, 'finalizeTrace', [$trace, new JSONResponse(['error' => 'Rule processing failed'], 500)]);
+
+		$plain = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
+		$this->call($service, 'finalizeTrace', [$plain, new JSONResponse(['error' => 'Rule processing failed'], 500)]);
+		$this->call($service, 'finalizeTrace', [$trace, new JSONResponse(['error' => 'forbidden'], 403)]);
+
+		$this->assertSame(
+			[
+				['failed', ['message' => 'Unsupported rule type: bogus-type', 'ruleType' => 'bogus-type', 'ruleName' => 'broken', 'endpoint' => 'zaken-intake']],
+				['failed', null],
+				['failed', null],
+			],
+			$persisted
+		);
+	}//end testAThrowingRuleLeavesAFailedTraceWithItsError()
+
+	/**
 	 * A trace that cannot be written is logged with its id and never breaks the request.
 	 *
 	 * @return void
@@ -184,7 +264,7 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	public function testATraceThatCannotBeWrittenIsLogged(): void {
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->method('persist')->willThrowException(new RuntimeException('disk full'));
+		$traces->method('persistLater')->willThrowException(new RuntimeException('disk full'));
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			'EndpointService: failed to persist execution_trace.',
@@ -193,6 +273,59 @@ class EndpointServiceBookkeepingTest extends TestCase {
 
 		$this->call($this->service(['executionTraceService' => $traces, 'logger' => $logger]), 'finalizeTrace', [$trace, new Response(200)]);
 	}//end testATraceThatCannotBeWrittenIsLogged()
+
+	/**
+	 * A resumed approval run appends its steps to the trace it was suspended
+	 * with and persists that same trace once, as a resume, with its final status.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-approval-suspended-executions-resume-appends-to-the-same-trace
+	 */
+	public function testAResumeAppendsToTheSuspendedTrace(): void {
+		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', traceId: 'trace-suspended', triggeredBy: 'http');
+		$trace->addStep(type: 'rule', name: 'approval', status: 'success', detail: ['timing' => 'before']);
+
+		$rules = [
+			'r-approval' => ['order' => 10, 'name' => 'approval', 'type' => 'custom', 'timing' => 'before'],
+			'r-after' => ['order' => 20, 'name' => 'after-approval', 'type' => 'custom', 'timing' => 'before'],
+		];
+		$objects = ObjectServiceMockBuilder::make($this);
+		$objects->method('find')->willReturnCallback(
+			fn (...$args) => ObjectServiceMockBuilder::objectEntity($this, $rules[($args['id'] ?? $args[0])], ($args['id'] ?? $args[0]))
+		);
+		$ran = [];
+		$ruleService = $this->createMock(\OCA\Integriq\Service\RuleService::class);
+		$ruleService->method('processCustomRule')->willReturnCallback(
+			function (...$args) use (&$ran) {
+				$ran[] = ($args['rule'] ?? $args[0])->getUuid();
+				return new JSONResponse(['id' => 'zaak-1'], 201);
+			}
+		);
+
+		$persisted = [];
+		$traces = $this->createMock(ExecutionTraceService::class);
+		$traces->expects($this->once())->method('persistLater')->willReturnCallback(
+			function (ExecutionTraceContext $trace, TraceEnding $ending) use (&$persisted): bool {
+				$persisted = ['trace' => $trace, 'status' => $ending->status, 'resume' => $ending->isResume(), 'error' => $ending->error];
+				return new ObjectEntity();
+			}
+		);
+		$request = $this->createMock(IRequest::class);
+		$request->method('getMethod')->willReturn('POST');
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'zaken', 'method' => 'POST', 'rules' => array_keys($rules)], 'ep-1');
+
+		$this->service(['executionTraceService' => $traces, 'orObjectService' => $objects, 'ruleService' => $ruleService])
+			->resumeFromApproval(endpoint: $endpoint, request: $request, flowToken: new \OCA\Integriq\Service\Helper\FlowToken(requestOriginal: $request, path: 'zaken/1'), resumeAfterOrder: 10, path: 'zaken/1', trace: $trace);
+
+		$this->assertSame(['r-after'], $ran);
+		$this->assertSame($trace, $persisted['trace']);
+		$this->assertTrue($persisted['resume']);
+		$this->assertSame('success', $persisted['status']);
+		$this->assertNull($persisted['error']);
+		$this->assertSame('trace-suspended', $persisted['trace']->getTraceId());
+		$this->assertSame(['approval', 'after-approval'], array_column($persisted['trace']->getSteps(), 'name'));
+	}//end testAResumeAppendsToTheSuspendedTrace()
 
 	// ---------------------------------------------------------------------
 	// resolveProductForEndpoint and the inbound call log
@@ -234,6 +367,42 @@ class EndpointServiceBookkeepingTest extends TestCase {
 
 		$this->assertNull($this->service(['orObjectService' => $objects])->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
 	}//end testALookupWithoutAListAnswersNoProduct()
+
+	/**
+	 * An endpoint's product is looked up once per request: a second ask for
+	 * the same endpoint answers from memory, another endpoint looks up again.
+	 *
+	 * @return void
+	 */
+	public function testAProductIsLookedUpOncePerEndpoint(): void {
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->exactly(2))->method('findAll')->willReturn(['results' => [$product]]);
+		$service = $this->service(['orObjectService' => $objects]);
+
+		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-2')));
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-2')));
+	}//end testAProductIsLookedUpOncePerEndpoint()
+
+	/**
+	 * A failed lookup is not remembered: the next ask tries again.
+	 *
+	 * @return void
+	 */
+	public function testAFailedProductLookupIsTriedAgain(): void {
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->exactly(2))->method('findAll')->willReturnOnConsecutiveCalls(
+			$this->throwException(new RuntimeException('index gone')),
+			['results' => [$product]]
+		);
+		$service = $this->service(['orObjectService' => $objects]);
+
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+	}//end testAFailedProductLookupIsTriedAgain()
 
 	/**
 	 * A resolved consumer without a uuid adds no consumer field to the inbound call log.
@@ -546,6 +715,8 @@ class EndpointServiceBookkeepingTest extends TestCase {
 
 	/**
 	 * An error rule that includes the JSON-logic result answers it as its errors.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-error-rule-includes-the-json-logic-result
 	 *
 	 * @return void
 	 */

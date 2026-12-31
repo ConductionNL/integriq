@@ -36,7 +36,7 @@ use RuntimeException;
 /**
  * REQ-DPA-001. The Berichtenbox binding has its own test, BerichtenboxProviderTest.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
  */
 class DigitalPostProviderTest extends TestCase {
 	/**
@@ -56,10 +56,17 @@ class DigitalPostProviderTest extends TestCase {
 	/**
 	 * The log binding reaches delivered, and says simulated.
 	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-the-log-binding-answers-delivered
+	 *
 	 * @return void
 	 */
 	public function testTheLogBindingAnswersDeliveredAndSaysSimulated(): void {
-		$result = (new LogDigitalPostProvider($this->createMock(LoggerInterface::class)))->send($this->letter());
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('info')->with(
+			'digital-post.log.send',
+			$this->callback(static fn (array $context): bool => array_key_exists('subject', $context) === true)
+		);
+		$result = (new LogDigitalPostProvider($logger))->send($this->letter());
 
 		$this->assertSame(DigitalPostResult::STATUS_DELIVERED, $result->getStatus());
 		$this->assertTrue($result->isSimulated());

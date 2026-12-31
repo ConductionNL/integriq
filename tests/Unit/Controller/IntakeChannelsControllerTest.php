@@ -43,6 +43,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -51,15 +53,15 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 /**
  * Tests the public inbound leg, which is where the refusals live.
  *
- * @covers \OCA\Integriq\Controller\IntakeChannelsController
- * @uses   \OCA\Integriq\Intake\InboundMessage
- * @uses   \OCA\Integriq\Intake\ReplyResult
- * @uses   \OCA\Integriq\Service\Dso\DsoIdentity
- * @uses   \OCA\Integriq\Exception\IntakeChannelException
- * @uses   \OCA\Integriq\Exception\IntakeRoutingException
  *
  * @spec openspec/specs/intake-channels/spec.md#requirement-a-submission-arrives-over-a-signed-webhook-and-maps-to-a-case-type-req-ic-003
  */
+#[CoversClass(\OCA\Integriq\Controller\IntakeChannelsController::class)]
+#[UsesClass(\OCA\Integriq\Intake\InboundMessage::class)]
+#[UsesClass(\OCA\Integriq\Intake\ReplyResult::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoIdentity::class)]
+#[UsesClass(\OCA\Integriq\Exception\IntakeChannelException::class)]
+#[UsesClass(\OCA\Integriq\Exception\IntakeRoutingException::class)]
 class IntakeChannelsControllerTest extends TestCase {
 
 	/**
@@ -200,6 +202,8 @@ class IntakeChannelsControllerTest extends TestCase {
 	 * adapter is never asked to parse it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-unsigned-submission-is-refused-before-it-is-read
 	 */
 	public function testAnUnsignedDeliveryIsRefusedBeforeTheBodyIsRead(): void {
 		$this->signatureRefused();
@@ -423,6 +427,8 @@ class IntakeChannelsControllerTest extends TestCase {
 	 * naming the field, and nothing is stored.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-malformed-fixed-value-is-refused-at-save
 	 */
 	public function testARuleWithABadMappingIsRefusedAtSave(): void {
 		$this->signedInAs('admin');
@@ -448,7 +454,10 @@ class IntakeChannelsControllerTest extends TestCase {
 
 	/**
 	 * An account without the rules action cannot change routing, which is a
-	 * decision about what opens a case.
+	 * decision about what opens a case: the request is refused and no rule is stored.
+	 *
+	 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#scenario-a-principal-without-the-rules-action-cannot-save
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-ordinary-account-still-cannot-touch-the-rules
 	 *
 	 * @return void
 	 */
@@ -459,8 +468,15 @@ class IntakeChannelsControllerTest extends TestCase {
 		);
 		$this->routingService->expects($this->never())->method('validateRule');
 
-		$this->expectException(OCSForbiddenException::class);
-		$this->controller->saveRule();
+		$refused = false;
+		try {
+			$this->controller->saveRule();
+		} catch (OCSForbiddenException) {
+			$refused = true;
+		}
+
+		$this->assertTrue($refused);
+		$this->assertSame([], $this->saved);
 
 	}//end testAnOrdinaryAccountCannotSaveARule()
 

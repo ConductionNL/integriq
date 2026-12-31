@@ -1,0 +1,12 @@
+{
+    "description": "The worklog Tempo answered for a new humaniq time entry, as the fields stamped back on that entry. Reads `sent` (Tempo's answer). The Tempo worklog id is not stamped on the entry: `tempo-worklog-sent-to-contract` writes it on the contract. `writeRefusal` is emptied, so a worklog the nightly retry got through no longer shows as refused.",
+    "mapping": {
+        "writeRefusal": ""
+    },
+    "name": "Tempo worklog id on its time entry",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-sent-to-entry",
+    "slug": "tempo-worklog-sent-to-entry",
+    "unset": [],
+    "version": "1.1.0"
+}

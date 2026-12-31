@@ -530,6 +530,9 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 	/**
 	 * Fail closed on a record that ended without a decision, or is past its deadline.
 	 *
+	 * `expired` from the sweep, a past `expiresAt` the sweep has not reached yet, or any state
+	 * this node does not know: fail closed.
+	 *
 	 * @param array<string,mixed> $data The approval_request's object data.
 	 * @param FlowNodeResumeState $resume This node's resume slot.
 	 *
@@ -545,8 +548,6 @@ class ApprovalRequestNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 		}
 
 		if ($status !== 'pending' || $this->hasExpired(data: $data, resume: $resume) === true) {
-			// `expired` from the sweep, a past `expiresAt` the sweep has not
-			// reached yet, or any state this node does not know: fail closed.
 			throw $this->failClosed(
 				reason: sprintf('Approval request %s was not answered in time (status: %s); failing closed.', $requestId, $status)
 			);

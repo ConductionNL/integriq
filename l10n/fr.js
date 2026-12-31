@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Champ de date pour la période",
+        "None: the widget does not follow the period": "Aucun : le widget ne suit pas la période",
+        "Report a bug": "Signaler un bug",
+        "View": "Afficher",
+        "The administrator has not set a start date field.": "L'administrateur n'a pas défini de champ de date d'entrée.",
+        "Starts {weekday}": "Commence {weekday}",
+        "Selection": "Sélection",
+        "People by filter": "Personnes par filtre",
+        "New colleagues": "Nouveaux collègues",
+        "Started in the last (days, 1–90)": "Arrivés au cours des derniers (jours, 1–90)",
+        "Starts within (days, 0–30)": "Arrivent dans les prochains (jours, 0–30)",
+        "Must be between {min} and {max}": "Doit être compris entre {min} et {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "synchronisations",
         "A signing secret is configured (hidden).": "Un secret de signature est configuré (masqué).",
         "Copied to clipboard": "Copié dans le presse-papiers",
@@ -518,7 +531,13 @@ OC.L10N.register(
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n lettre Berichtenbox attend depuis plus de 24 heures un résultat de Logius. Son statut reste envoyé ; vérifiez l'adaptateur ebMS et le Leveranciersportaal.","%n lettres Berichtenbox attendent depuis plus de 24 heures un résultat de Logius. Leur statut reste envoyé ; vérifiez l'adaptateur ebMS et le Leveranciersportaal."],
         "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} compte fait partie de ce groupe.","{count} comptes font partie de ce groupe."],
         "New rule": "Nouvelle règle",
-        "Failed to create the rule": "Impossible de créer la règle"
+        "Failed to create the rule": "Impossible de créer la règle",
+        "New": "Nouveau",
+        "Unchanged": "Inchangé",
+        "Created as a disabled draft. Publish it to use it.": "Créé comme brouillon désactivé. Publiez-le pour l'utiliser.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nouvelle version brouillon {version}. La version publiée continue de tourner jusqu'à ce que vous publiiez le brouillon.",
+        "Updates draft version {version}.": "Met à jour la version brouillon {version}.",
+        "Details updated. The version stays the same.": "Détails mis à jour. La version reste la même."
     },
     "nplurals=2; plural=(n != 1);"
 )

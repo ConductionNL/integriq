@@ -105,10 +105,7 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 		}
 
 		if (array_key_exists($prefix, $this->sources) === true) {
-			$this->collisions[$prefix] = (($this->collisions[$prefix] ?? 0) + 1);
-			$this->logger->warning(
-				sprintf('[ExpressionValueSourceRegistry] prefix "%s" is already claimed; the second source is ignored', $prefix)
-			);
+			$this->recordCollision(prefix: $prefix);
 			return false;
 		}
 
@@ -116,6 +113,21 @@ class ExpressionValueSourceRegistry implements ExpressionValueSourceRegistryInte
 
 		return true;
 	}//end register()
+
+	/**
+	 * Count and log a second source claiming a prefix that is already taken.
+	 *
+	 * @param string $prefix The contested prefix.
+	 *
+	 * @return void
+	 */
+	private function recordCollision(string $prefix): void {
+		$this->collisions[$prefix] = (($this->collisions[$prefix] ?? 0) + 1);
+		$this->logger->warning(
+			sprintf('[ExpressionValueSourceRegistry] prefix "%s" is already claimed; the second source is ignored', $prefix)
+		);
+
+	}//end recordCollision()
 
 	/**
 	 * The source for a prefix, or null.

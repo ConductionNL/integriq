@@ -1,0 +1,38 @@
+{
+  "$comment": "ADR-037 register fragment (source-read-only-guard). Merges `readOnly` and `readOnlyAllow` onto `source`: a read-only source sends only GET requests plus the exact non-GET calls it declares (its login and logout). The call engine enforces it before any request is built (lib/Service/Call/ReadOnlySource.php). Does NOT edit lib/Settings/integriq_register.json.",
+  "components": {
+    "schemas": {
+      "source": {
+        "properties": {
+          "readOnly": {
+            "type": "boolean",
+            "default": false,
+            "title": "Read-only",
+            "description": "Only read from this source. Every call that is not a GET is refused before it is sent, unless it is one of the declared session calls below, whatever a flow, a synchronization or the call configuration asks for. The refusal is logged and recorded as a 403 call log"
+          },
+          "readOnlyAllow": {
+            "type": "array",
+            "title": "Declared session calls",
+            "description": "The only non-GET calls a read-only source may send, such as its login and logout. Each entry names a method and an exact endpoint path; the query string is ignored",
+            "items": {
+              "type": "object",
+              "required": ["method", "endpoint"],
+              "properties": {
+                "method": {
+                  "type": "string",
+                  "title": "Method",
+                  "description": "The HTTP method, for example POST for a login or DELETE for a logout"
+                },
+                "endpoint": {
+                  "type": "string",
+                  "title": "Endpoint",
+                  "description": "The exact endpoint path on the source, for example /v1/session"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

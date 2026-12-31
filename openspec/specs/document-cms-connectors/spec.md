@@ -299,6 +299,7 @@ SharePoint item id, so a renamed folder updates the same publication.
 - GIVEN a SharePoint dossier with a filled "publicatiedatum" column
 - WHEN it is imported
 - THEN the publication has no `publicationDate`, and it is not visible on the public catalogue
+- @e2e exclude covered by `tests/Unit/Service/Adapter/SharePointPublicationSetTest.php::testTwoDossiersBecomeTwoDraftPublications` (phpunit); the fixture dossier's publicatiedatum column is filled and the mapped publication carries neither publicationDate nor published, so it stays a draft off the public catalogue
 
 #### Scenario: a cron run keeps the files
 - GIVEN a synchronization run with no signed-in user
@@ -333,11 +334,13 @@ the same grant as the hit.
 - GIVEN a Teams channel hit "Stationsplein: planning aanbesteding" with 8 messages before it and 3 after it
 - WHEN dossiq fetches it with context 5
 - THEN the answer carries the channel name, its members, the 5 messages before, the 3 after and the hit marked, and the content is a transcript in that order
+- @e2e exclude covered by `tests/Unit/Service/Adapter/Microsoft365AdapterThreadTest.php::testAChannelHitComesWithItsThread` (phpunit); the recorded Stationsplein channel thread with context 5 answers the channel, its three members, nine messages (5 before, the hit marked, 3 after) in time order, and a text/plain transcript; backend behaviour with no browser surface
 
 #### Scenario: system and deleted messages stay out
 - GIVEN a chat whose neighbouring messages include a member-added event and a deleted message
 - WHEN the hit is fetched
 - THEN neither appears in `messages`: system messages and deleted messages are never part of a thread
+- @e2e exclude covered by `tests/Unit/Service/Adapter/Microsoft365AdapterThreadTest.php::testSystemAndDeletedMessagesAreDropped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an oversized context is refused
 - GIVEN a fetch with context 100
@@ -364,8 +367,36 @@ through Talk that the person is still a participant, and SHALL answer
 - GIVEN a Talk hit in a conversation the officer has since left
 - WHEN she fetches it
 - THEN the answer is `not-a-participant` and carries no messages
+- @e2e exclude covered by `tests/Unit/Service/Chat/TalkMessageSourceInstalledTest.php::testAPersonWhoLeftIsRefusedBeforeAnyMessageIsRead` (phpunit); answer not-a-participant, no comment is read
 
 #### Scenario: Talk is not installed
 - GIVEN Talk not installed
 - WHEN dossiq searches both platforms
 - THEN the Talk part answers the notice `talk-not-installed` and no hits, and the Teams hits come back unaffected
+- @e2e exclude covered by `tests/Unit/Service/Chat/TalkMessageSourceTest.php::testTalkAbsentGivesANotice` (phpunit); notice talk-not-installed, no Talk hits, the Teams hits come back unchanged
+
+### Requirement: A Microsoft 365 source answers a document search across files, mail and chat (REQ-DCC-008)
+
+A Microsoft 365 source MUST answer a search for terms in a date range over drive items, mail and chat messages, as REQ-DCC-004 hits with `entityType` and a handle that fetches the hit. It MUST search files with the source's application grant and mail and chat with the person's delegated grant, with a notice when that person has none. It MUST answer at most the requested number of hits plus a count of the rest, and `not-permitted` naming the missing permission when Microsoft 365 refuses.
+
+#### Scenario: a Woo officer searches for a project name
+- GIVEN a Microsoft 365 source with an application grant and the officer's own delegated grant
+- WHEN she searches "Stationsplein" from 2025-01-01 to 2026-06-30
+- THEN she gets a SharePoint document, a mail and a Teams message as hits with name, location, date and snippet, each with a fetch handle
+- @e2e exclude covered by `tests/Unit/Service/Adapter/Microsoft365DelegatedSearchTest.php::testAPersonWithAGrantGetsFileMailAndChatHits` (phpunit); file, mail and chat hits come back with handles
+
+#### Scenario: no delegated grant
+- GIVEN an officer who never connected her own Microsoft account
+- WHEN she searches
+- THEN she gets file hits and a notice that mail and chat need her own grant
+- @e2e exclude covered by `tests/Unit/Service/Adapter/Microsoft365DelegatedSearchTest.php::testAPersonWithoutAGrantGetsFileHitsAndTheNotice` (phpunit); file hits and the notice `delegated-grant-missing`
+
+### Requirement: A sibling app searches and fetches through typed commands (REQ-DCC-009)
+
+Integriq MUST offer `DocumentSearchRequestedEvent` and `DocumentFetchRequestedEvent` that resolve the calling app's linked Microsoft 365 connection, run for a named person, and answer in the result slot without a Nextcloud session. A fetch MUST return the file name, type and content of the hit, and integriq MUST keep no copy.
+
+#### Scenario: dossiq adds a found document to the case
+- GIVEN dossiq's search returned a SharePoint document hit
+- WHEN dossiq dispatches the fetch with that handle
+- THEN it receives the document's name, type and content, and no file remains in integriq
+- @e2e exclude covered by `tests/Unit/EventListener/DocumentSearchAndFetchListenerTest.php::testAFetchHandsOverTheFileAndLeavesAnUnknownHandleUnhandled` (phpunit); the fetch hands over the file

@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Endpoint;
 
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\Endpoint\McpProxyCall;
 use OCA\Integriq\Service\Endpoint\McpProxyHandler;
 use OCA\Integriq\Service\Endpoint\McpProxyResponse;
@@ -81,11 +82,17 @@ class McpProxyHandlerTest extends TestCase {
 	private function handler(int $status = 200, array $headers = [], array $chunks = [], int $allowed = PHP_INT_MAX): McpProxyHandler {
 		$calls = $this->createMock(CallService::class);
 		$calls->method('relay')->willReturnCallback(
-			function ($source, string $endpoint, string $method, array $config, $sink, callable $onHeaders, bool $withholdBodies = true) use ($status, $headers, $chunks) {
-				$this->relayed[] = compact('source', 'endpoint', 'method', 'config', 'withholdBodies');
-				$onHeaders(new PsrResponse($status, $headers));
+			function ($source, CallRequest $request) use ($status, $headers, $chunks) {
+				$this->relayed[] = [
+					'source' => $source,
+					'endpoint' => $request->endpoint,
+					'method' => $request->method,
+					'config' => $request->config,
+					'withholdBodies' => $request->withholdBodies,
+				];
+				($request->onHeaders)(new PsrResponse($status, $headers));
 				foreach ($chunks as $chunk) {
-					$sink->write($chunk);
+					$request->sink->write($chunk);
 				}
 
 				return ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => $status, 'endpoint' => 'ep-1'], 'log-1');
@@ -101,7 +108,7 @@ class McpProxyHandlerTest extends TestCase {
 			}
 		);
 
-		return new McpProxyHandler(calls: $calls, limits: $limits, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new McpProxyHandler(calls: $calls, limits: $limits, logger: $this->createMock(LoggerInterface::class));
 	}//end handler()
 
 	/**
@@ -315,6 +322,8 @@ class McpProxyHandlerTest extends TestCase {
 	 * The eleventh call of a tool limited to ten gets 429 and a JSON-RPC error naming it; another tool passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-expensive-tool-is-limited-on-its-own
 	 */
 	public function testAToolOverItsOwnLimitIsRefused(): void {
 		$handler = $this->handler(allowed: 10);
@@ -404,7 +413,7 @@ class McpProxyHandlerTest extends TestCase {
 		$calls->expects($this->once())->method('relay')->willThrowException(new \RuntimeException('upstream reset'));
 		$limits = $this->createMock(InboundRateLimitService::class);
 		$limits->method('enforce')->willReturn(new RateLimitDecision(allowed: true, hasRateLimit: false, limit: 0, remaining: 0, retryAfter: 0));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('integriq: the MCP relay failed: upstream reset');
 
 		$log = [];

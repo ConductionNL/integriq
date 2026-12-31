@@ -57,8 +57,8 @@ the current phase MUST be skipped (logged at info level) without mutating the
 data envelope. When a rule's processing returns a `JSONResponse` or
 `DataDownloadResponse`, pipeline execution MUST short-circuit and that response
 MUST be returned immediately. Any exception thrown while applying a rule MUST be
-caught and surfaced as an HTTP 500 `JSONResponse` whose body carries the
-endpoint name, rule name, rule type, and error message.
+caught and surfaced as an HTTP 500 `JSONResponse` (body `Rule processing failed`; the log and the trace step carry the
+endpoint name, rule name, rule type, and error message).
 
 
 #### Scenario: rules execute in ascending order
@@ -66,6 +66,7 @@ endpoint name, rule name, rule type, and error message.
 - **GIVEN** an endpoint with three rules of `order` 30, 10, 20
 - **WHEN** the pipeline runs
 - **THEN** the rules execute in the sequence 10, 20, 30.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesRunsTheRulesInAscendingOrder` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: failing conditions skip the rule
 
@@ -73,19 +74,21 @@ endpoint name, rule name, rule type, and error message.
 - **WHEN** the pipeline reaches it
 - **THEN** the rule is skipped, an info log records the skip, and the data
   envelope is unchanged.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesSkipsARuleWhoseConditionsFail` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: timing mismatch skips the rule
 
 - **GIVEN** a rule with `timing` "after"
 - **WHEN** the pipeline runs the "before" phase
 - **THEN** that rule is skipped during the before phase.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesSkipsAnAfterRuleDuringTheBeforePhase` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: rule exception surfaces as HTTP 500
 
 - **GIVEN** a rule whose processing throws an exception
 - **WHEN** the pipeline applies it
-- **THEN** the response is HTTP 500 with a body containing the endpoint name,
-  rule name, rule type, and the exception message, and no further rules run.
+- **THEN** the response is HTTP 500 with the body `Rule processing failed`, the log and the trace step carry the endpoint name, rule name, rule type and the exception message, and no further rules run.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceRuleFailureTest.php::testAThrowingRuleAnswers500AndStopsThePipeline` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: returned response short-circuits the pipeline
 
@@ -94,6 +97,7 @@ endpoint name, rule name, rule type, and error message.
 - **WHEN** the pipeline applies it
 - **THEN** that response is returned immediately and subsequent rules are not
   processed.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesReturnsARulesResponseAndStops` (phpunit); backend behaviour with no browser surface
 
 **Notes:**
 - `getRuleById()` resolves rules via OpenRegister `find(register: 'integriq', schema: 'rule')` and returns `null` on lookup failure (logged), so an unresolvable rule id is silently dropped from the chain rather than failing the request. Documented as observed behaviour; flagged for future tightening.
@@ -147,6 +151,7 @@ OpenRegister `lockObject` / `unlockObject`.
 
 **Notes:**
 - `processExtendInputRule` and `RuleService::extendExternalUrl` both write `body._extendedInput`; the pipeline `unset()`s `body._extendedInput` after the rule loop completes.
+- @e2e exclude covered in part by `tests/Unit/Service/EndpointServiceTest.php::testProcessLockingRuleReturnsLockPayloadArray` and `::testProcessLockingRuleNormalisesUnlockBoolean` (phpunit); the lock payload is asserted, that the target object is locked is not; backend behaviour with no browser surface
 
 ### Requirement: Authentication and Error Rules (REQ-RULE-003)
 
@@ -169,18 +174,21 @@ optionally including the JSON-Logic result as an `errors` array.
 - **WHEN** the rule runs
 - **THEN** the response is HTTP 403 with a "forbidden" error and the pipeline
   short-circuits.
+- @e2e exclude covered by `tests/Unit/Service/EndpointAuthenticationRuleGoldenTest.php::testTheEdges` (phpunit); a call with no key header answers 403 with the forbidden error, and so does a rule with no configuration; backend behaviour with no browser surface
 
 #### Scenario: invalid apikey returns 401
 
 - **GIVEN** an `authentication` rule of type `apikey` and an invalid key
 - **WHEN** the rule runs
 - **THEN** the response is HTTP 401 carrying the exception message and details.
+- @e2e exclude covered by `tests/Unit/Service/EndpointAuthenticationRuleGoldenTest.php::testARefusedCallAnswers401` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: unsupported auth type returns 501
 
 - **GIVEN** an `authentication` rule with an unsupported type
 - **WHEN** the rule runs
 - **THEN** the response is HTTP 501 Not Implemented.
+- @e2e exclude covered by `tests/Unit/Service/EndpointAuthenticationRuleGoldenTest.php::testTheEdges` (phpunit); an unknown authentication type answers 501; backend behaviour with no browser surface
 
 #### Scenario: error rule includes the JSON-Logic result
 
@@ -229,6 +237,7 @@ it as a `DataDownloadResponse`.
 - **WHEN** the rule runs
 - **THEN** a `DataDownloadResponse` carrying the file content, name, and mime
   type is returned and the pipeline short-circuits.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceRuleProcessorsGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit), the `download-object-file` and `download-filename-parameter` cases, and `tests/Unit/Service/DownloadRuleFileTest.php::testTheOnlyListedFileIsServed`; backend behaviour with no browser surface
 
 #### Scenario: fileparts_create before object exists raises an error
 
@@ -388,6 +397,7 @@ invalid configuration and MUST NOT be dispatched.
 - **THEN** the order-10 rule runs normally, the order-20 rule suspends the
   pipeline via `ApprovalService::suspend()`, the pipeline returns HTTP 202,
   and the order-30 rule does NOT run in this request
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesApprovalRuleSuspendsTheRestOfThePipeline` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an approval rule configured for the after phase never dispatches
 
@@ -395,6 +405,7 @@ invalid configuration and MUST NOT be dispatched.
 - **WHEN** the pipeline evaluates rules for either phase
 - **THEN** the rule is never matched to the `approval` dispatch case (timing
   mismatch is invalid configuration, not a runtime skip)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessApprovalRuleAfterThrows` (phpunit); an approval rule reaching dispatch in the after phase is refused as invalid configuration and ApprovalService::suspend is never called
 
 #### Notes
 
@@ -430,6 +441,7 @@ ordering/condition/short-circuit contract.
 - **WHEN** the pipeline runs and the order-20 rule's conditions fail
 - **THEN** three steps are appended in order 10, 20, 30
 - **AND** the order-20 step carries `status: 'skipped'`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesTracesThreeRulesWithTheMiddleOneSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an untraced pipeline is unaffected
 
@@ -437,6 +449,7 @@ ordering/condition/short-circuit contract.
   (`traceId` not minted — e.g. a code path that predates this change)
 - **WHEN** `processRules()` runs
 - **THEN** behaviour is byte-for-byte identical to REQ-RULE-001's existing
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesWithoutTraceRunsUnaffected` (phpunit); processRules() with a null ExecutionTraceContext runs the custom rule to completion and returns its body unchanged; processRules holds no trace writer, so nothing is buffered or persisted
   scenarios — no step is buffered, no `execution_trace` write occurs
 
 #### Notes
@@ -470,6 +483,7 @@ already knows how to no-op safely.
 - **WHEN** the pipeline reaches it
 - **THEN** no OpenRegister object is persisted
 - **AND** the recorded step carries `status: 'skipped_dry_run'`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunSuppressesSaveObjectWrite` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dryRun does not suppress a mapping rule
 
@@ -477,6 +491,7 @@ already knows how to no-op safely.
 - **WHEN** the pipeline reaches it
 - **THEN** the mapping is applied for real and the step carries a normal
   `status: 'success'`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunDoesNotSuppressMappingRule` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dryRun forwards isTest to a synchronization rule
 
@@ -484,6 +499,7 @@ already knows how to no-op safely.
 - **WHEN** the pipeline reaches it
 - **THEN** `SynchronizationService::synchronize()` is invoked with
   `isTest: true`, and no target write occurs
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunForwardsIsTestToSynchronizationRule` (phpunit); backend behaviour with no browser surface
 
 #### Notes
 
@@ -529,6 +545,7 @@ rule types already establish.
 
 
 #### Scenario: a `flow` rule triggers a flow run mid-pipeline
+- @e2e exclude covered in part by `tests/Unit/Service/EndpointServiceTest.php::testAFlowRuleTriggersItsFlowMidPipelineInOrder` (phpunit); three flow rules at order 10, 20 (passing condition) and 30 run their flows in that order, whatever order the endpoint lists them in. Not covered: an `authentication` rule at order 10 and a `save_object` rule at order 30, which need the real pipeline
 
 - **GIVEN** an endpoint with rules at order 10 (`authentication`), order
   20 (`flow`, `configRef` pointing at an enabled flow), and order 30
@@ -546,6 +563,7 @@ rule types already establish.
 - **WHEN** the pipeline reaches that rule
 - **THEN** `FlowRunnerService::run()` is NOT called
 - **AND** the pipeline proceeds to the next rule as normal
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testAFlowRulesConditionsGateWhetherTheFlowRuns` (phpunit); a flow rule whose condition is false never reaches the engine runner and the next flow rule in the pipeline still runs
 
 #### Scenario: an anonymous call starts no flow run
 
@@ -555,6 +573,7 @@ rule types already establish.
 - **THEN** the pipeline ends with HTTP 401 and the flow engine is not asked
 - **AND** no flow run starts (buildiq REQ-BQTR-003: a call without the key
   does nothing)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessFlowRuleRefusesAnAnonymousCallWithoutRunning` (phpunit); 401 and the flow runner is never asked
 
 #### Scenario: a consumer's key in the call runs the flow as that consumer
 
@@ -563,6 +582,7 @@ rule types already establish.
   `Authorization` header
 - **THEN** that consumer is resolved and the flow runs
 - **AND** a key no consumer holds is refused with HTTP 401 and no run starts
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessFlowRuleResolvesTheConsumerFromItsKey` and `tests/Unit/Service/EndpointServiceTest.php::testProcessFlowRuleRefusesAnUnknownKeyWithoutRunning` (phpunit); the key resolves the consumer and the flow runs; an unknown key is 401 with no run
 
 #### Notes
 
@@ -597,6 +617,7 @@ A rule of type `custom` MUST run the plug-in registered under the id in its `con
 - GIVEN a sibling app that registered the rule plug-in `bsn-mask`
 - WHEN a request passes an endpoint with a custom rule naming `bsn-mask`
 - THEN the plug-in's output is what the next rule and the consumer receive
+- @e2e exclude covered by `tests/Unit/Rule/Plugin/EndpointRulePluginTest.php::testACustomRuleRunsThePluginASiblingAppRegistered` (phpunit); a sibling app's `bsn-mask` plug-in, registered through the dispatcher, runs for a custom rule naming it and its masked body is what the pipeline carries on with; backend behaviour with no browser surface
 
 ### Requirement: A JavaScript rule is refused (REQ-GTP-003)
 
@@ -606,6 +627,7 @@ Integriq MUST NOT offer a JavaScript rule in the rule editor, MUST refuse to sto
 - GIVEN the rule editor
 - WHEN an administrator opens the rule type list
 - THEN JavaScript is not in it
+- @e2e exclude covered by `tests/vitest/ruleDraft.spec.js::offers script only when the runner is there, and never javascript` (vitest); offeredActionTypes, which both rule editors (RuleEditorModal and RuleActionConfig) render their type list from, never contains javascript, with or without the runner
 
 ### Requirement: A script rule runs in the isolated runner (REQ-GTP-004)
 
@@ -618,6 +640,7 @@ Every run MUST leave a call log entry with its duration, its outcome, the source
 - WHEN a request reaches the endpoint
 - THEN the next rule sees the body with `reshaped: true`
 - AND the call log entry of the run names the duration, the outcome and the source hash
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceScriptRuleTest.php::testTheScriptReshapesTheRequestAndSeesNoCredential` and `tests/Unit/Service/EndpointServiceScriptRuleTest.php::testEachRunLeavesACallLogRow` (phpunit); the reshaped body is what the pipeline continues with; the call log row carries durationMs, status and sourceHash
 
 ### Requirement: A script sees the request as data without credentials (REQ-GTP-007)
 
@@ -629,6 +652,7 @@ Integriq MUST take back only `query`, `headers` and `body` (and `status` on an `
 - WHEN a `script` rule runs on it
 - THEN the item sent to the runner carries no `authorization` header
 - AND a credential header the script adds is not applied
+- @e2e exclude covered by `tests/Unit/Service/Script/ScriptRuleTest.php::testTheRunnerGetsNoCredentialAndNoNetwork` (phpunit); a request carrying Authorization reaches the runner with only content-type in the item's headers; ::testAScriptCannotAddACredentialOrChangeTheRoute pins that an authorization header the script returns is dropped and the original credential kept
 
 ### Requirement: A script that exceeds a limit fails the request (REQ-GTP-005)
 
@@ -640,6 +664,7 @@ A run that loops past its time limit, allocates past its memory limit, returns m
 - WHEN a request reaches the endpoint
 - THEN the request fails within about 200 ms plus the runner hop
 - AND the answer says the code ran longer than 200 ms
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceScriptRuleTest.php::testAFailedRunLeavesAFailedCallLogRow` (phpunit); the runner hop is faked, the limit itself is enforced by flow-code-runner
 
 #### Scenario: a script reaches for the network
 - GIVEN a `script` rule whose source calls `fetch`
@@ -656,6 +681,7 @@ The `javascript` type MUST stay refused whether or not the runner is present (RE
 - WHEN an administrator opens the rule type list
 - THEN `script` is not in it
 - AND JavaScript is not in it either
+- @e2e exclude covered by `tests/vitest/ruleDraft.spec.js::offers script only when the runner is there, and never javascript` (vitest); offeredActionTypes(false), the list both rule editors render when the script_runtime initial state is not true, contains neither script nor javascript
 
 ## Non-Functional Requirements
 

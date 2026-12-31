@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Repair;
 
 use OCA\Integriq\Kernel\AppIdentity;
-use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use OCA\Integriq\Service\Security\StoredResponseMasker;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
@@ -73,12 +73,12 @@ class RedactStoredCallLogHeaders implements IRepairStep {
 	 *
 	 * @param IDBConnection          $db        The database.
 	 * @param IAppConfig             $appConfig Holds the run-once marker.
-	 * @param SensitiveFieldRegistry $registry  The masking the engine applies on write.
+	 * @param StoredResponseMasker   $masker    Masks a stored response as the engine does on write.
 	 */
 	public function __construct(
 		private readonly IDBConnection $db,
 		private readonly IAppConfig $appConfig,
-		private readonly SensitiveFieldRegistry $registry,
+		private readonly StoredResponseMasker $masker,
 	) {
 	}//end __construct()
 
@@ -172,7 +172,7 @@ class RedactStoredCallLogHeaders implements IRepairStep {
 
 			foreach ($rows as $row) {
 				$lastId = max($lastId, (int)($row['_id'] ?? 0));
-				$masked = $this->maskedResponse(stored: ($row['response'] ?? null));
+				$masked = $this->masker->maskedResponse(stored: ($row['response'] ?? null));
 				if ($masked === null) {
 					continue;
 				}
@@ -189,42 +189,4 @@ class RedactStoredCallLogHeaders implements IRepairStep {
 
 		return $redacted;
 	}//end redactTable()
-
-	/**
-	 * The stored response masked as the engine masks it on write, or null when nothing changes.
-	 *
-	 * @param mixed $stored The `response` column as stored (JSON text).
-	 *
-	 * @return string|null The masked response as JSON, or null to leave the row alone.
-	 */
-	private function maskedResponse(mixed $stored): ?string {
-		if (is_string($stored) === false || $stored === '') {
-			return null;
-		}
-
-		$response = json_decode($stored, true);
-		if (is_array($response) === false) {
-			return null;
-		}
-
-		$masked = $response;
-		if (is_array($masked['headers'] ?? null) === true) {
-			$masked['headers'] = $this->registry->redactHeaders(headers: $masked['headers']);
-		}
-
-		if (is_string($masked['body'] ?? null) === true && ($masked['encoding'] ?? 'UTF-8') === 'UTF-8') {
-			$masked['body'] = $this->registry->redactIssuedTokensInJson(body: $masked['body']);
-		}
-
-		if ($masked === $response) {
-			return null;
-		}
-
-		$encoded = json_encode($masked);
-		if ($encoded === false) {
-			return null;
-		}
-
-		return $encoded;
-	}//end maskedResponse()
 }//end class

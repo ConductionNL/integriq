@@ -37,12 +37,14 @@ final class ExecutionTraceContextTruncationTest extends TestCase {
 			$context->addStep(
 				type: 'synchronization',
 				name: 'record-' . $i,
-				timing: null,
 				status: $status,
-				input: ['record' => $i],
-				output: ['record' => $i],
-				startedAtMicrotime: 1000.0,
-				finishedAtMicrotime: 1000.5,
+				detail: [
+					'timing' => null,
+					'input' => ['record' => $i],
+					'output' => ['record' => $i],
+					'startedAtMicrotime' => 1000.0,
+					'finishedAtMicrotime' => 1000.5,
+				],
 			);
 		}
 	}//end addSteps()

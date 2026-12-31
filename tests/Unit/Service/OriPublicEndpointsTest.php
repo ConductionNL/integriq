@@ -49,6 +49,7 @@ use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use OCA\OpenRegister\Db\RegisterMapper;
+use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\ICache;
@@ -140,7 +141,11 @@ class OriPublicEndpointsTest extends TestCase {
 	 *
 	 * @return EndpointService The service.
 	 */
-	private function service(?EndpointTargetResolver $resolver = null, ?InboundRateLimitService $rateLimit = null): EndpointService {
+	private function service(
+		?EndpointTargetResolver $resolver = null,
+		?InboundRateLimitService $rateLimit = null,
+		?OpenRegisterCredentialBridge $bridge = null
+	): EndpointService {
 		$logger = $this->createMock(LoggerInterface::class);
 		$this->objectService = $this->createMock(ObjectService::class);
 
@@ -196,7 +201,7 @@ class OriPublicEndpointsTest extends TestCase {
 			$orObjectService,
 			$this->createMock(IConfig::class),
 			$this->createMock(StorageService::class),
-			$this->createMock(OpenRegisterCredentialBridge::class),
+			($bridge ?? $this->createMock(OpenRegisterCredentialBridge::class)),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(RuleService::class),
@@ -207,7 +212,7 @@ class OriPublicEndpointsTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$consumerScope,
 			$schemaMapper,
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
@@ -296,6 +301,10 @@ class OriPublicEndpointsTest extends TestCase {
 	 * served by one path pattern under the validation prefix.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-an-anonymous-caller-reads-the-events-list-without-credentials
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-motions-and-amendments-are-discriminated-by-decisiontype-on-list
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-draft-meetings-are-excluded-from-the-events-list
 	 */
 	public function testElevenAnonymousEndpointsCarryOriControllersFilters(): void {
 		foreach (self::RESOURCES as $resource => [$schema, $filters]) {
@@ -383,6 +392,9 @@ class OriPublicEndpointsTest extends TestCase {
 	 * each item in OriSerializer's shape; no paging key leaks through.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-title-maps-to-name-when-name-is-absent
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-collection-envelope-shape-matches-ori-not-the-default-pagination-envelope
 	 */
 	public function testAListAnswersInTheOriShape(): void {
 		$body = $this->afterRules(
@@ -425,10 +437,14 @@ class OriPublicEndpointsTest extends TestCase {
 	 * One object answers the item shape alone: the list rule does not wrap it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-collection-envelope-shape-matches-ori-not-the-default-pagination-envelope
 	 */
 	public function testOneObjectAnswersTheItemWithoutTheListEnvelope(): void {
 		$body = $this->afterRules('events', $this->meeting());
 
+		$this->assertSame(['@context', '@type'], array_slice(array_keys($body), 0, 2));
+		$this->assertSame(self::CONTEXT, $body['@context']);
 		$this->assertSame('Event', $body['@type']);
 		$this->assertSame(self::MEETING_ID, $body['id']);
 		$this->assertArrayNotHasKey('items', $body);
@@ -444,13 +460,20 @@ class OriPublicEndpointsTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-email-is-present-only-for-organization-person-types
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-email-is-present-only-for-organizationperson-types
 	 */
 	public function testOnlyOrganizationsCarryAnEmail(): void {
 		$organization = $this->afterRules(resource: 'organizations', body: ['id' => 'o1', 'name' => 'Gemeente Zuiddrecht', 'email' => 'info@example.nl']);
 		$person = $this->afterRules(resource: 'persons', body: ['id' => 'p1', 'name' => 'A. Jansen', 'email' => 'a@example.nl']);
 		$membership = $this->afterRules(resource: 'memberships', body: ['id' => 'm1', 'email' => 'a@example.nl']);
+		$event = $this->afterRules(resource: 'events', body: ['id' => 'e1', 'name' => 'Raadsvergadering', 'email' => 'griffie@example.nl']);
 
 		$this->assertSame(expected: 'info@example.nl', actual: $organization['email']);
+		$this->assertSame(expected: 'Organization', actual: $organization['@type']);
+		$this->assertSame(expected: 'Event', actual: $event['@type']);
+		$this->assertArrayNotHasKey(key: 'email', array: $event, message: 'An Event never carries an email.');
 		$this->assertSame(expected: 'A. Jansen', actual: $person['name'], message: 'name falls back to name when there is no title.');
 		$this->assertArrayNotHasKey(key: 'email', array: $person, message: 'An anonymous endpoint never publishes a person\'s email.');
 		$this->assertArrayNotHasKey(key: 'email', array: $membership);
@@ -531,14 +554,14 @@ class OriPublicEndpointsTest extends TestCase {
 			function (...$args) {
 				$id = (int)($args['id'] ?? $args[0]);
 				$slug = [5 => 'person', 7 => 'meeting', 99 => 'meeting'][$id];
-				return new class($id, $slug) {
+				return new class($id, $slug) extends Schema {
 					/**
 					 * Constructor.
 					 *
 					 * @param integer $id   The id.
 					 * @param string  $slug The slug.
 					 */
-					public function __construct(private int $id, private string $slug) {
+					public function __construct(private int $schemaId, private string $schemaSlug) {
 					}
 
 					/**
@@ -547,7 +570,7 @@ class OriPublicEndpointsTest extends TestCase {
 					 * @return integer
 					 */
 					public function getId(): int {
-						return $this->id;
+						return $this->schemaId;
 					}
 
 					/**
@@ -556,9 +579,23 @@ class OriPublicEndpointsTest extends TestCase {
 					 * @return string
 					 */
 					public function getSlug(): string {
-						return $this->slug;
+						return $this->schemaSlug;
 					}
 				};
+			}
+		);
+
+		// The slug is matched among the register's own ids, as SchemaMapper::findBySlugInIds() does.
+		$schemaMapper->method('findBySlugInIds')->willReturnCallback(
+			static function (string $slug, array $schemaIds) use ($schemaMapper) {
+				foreach ($schemaIds as $schemaId) {
+					$schema = $schemaMapper->find(id: $schemaId);
+					if (strcasecmp($schema->getSlug(), $slug) === 0) {
+						return $schema;
+					}
+				}
+
+				return null;
 			}
 		);
 
@@ -606,6 +643,10 @@ class OriPublicEndpointsTest extends TestCase {
 	 * for register 0 and schema 0, and the list path ignored fixedFilters.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-the-collection-is-narrowed-over-the-callers-own-filter
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-draft-meetings-are-excluded-from-the-events-list
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-an-anonymous-caller-reads-the-events-list-without-credentials
 	 */
 	public function testTheEventsListReachesDecidiqsMeetingsAndOnlyPublishedOnes(): void {
 		$service = $this->service($this->decidiqResolver());
@@ -644,9 +685,12 @@ class OriPublicEndpointsTest extends TestCase {
 	/**
 	 * REQ-EP-013 (TC-12's shape): the 121st anonymous request in a minute from
 	 * one address answers 429, as decidiq's AnonRateLimit(120, 60) does;
-	 * another address, and another ORI endpoint, keep their own count.
+	 * another address, and another ORI endpoint, keep their own count; an
+	 * identified consumer from the spent address is held to its own limit.
 	 *
 	 * Red before: a caller no consumer identifies was never throttled.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-the-121st-anonymous-request-in-a-minute-is-refused
 	 *
 	 * @return void
 	 */
@@ -687,6 +731,24 @@ class OriPublicEndpointsTest extends TestCase {
 		$this->assertSame(429, $refused->getStatus());
 		$this->assertNull($call('ori-parity-events', '192.0.2.11'), 'Another address has its own count.');
 		$this->assertNull($call('ori-parity-motions', '192.0.2.10'), 'Another endpoint has its own count.');
+
+		// An identified consumer on the same endpoint and spent address is held
+		// to its own limit (one request a minute here), not the endpoint's.
+		$consumer = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['authorizationType' => 'apiKey', 'rateLimit' => ['requestsPerWindow' => 1, 'windowSeconds' => 60]],
+			'consumer-1'
+		);
+		$bridge = $this->createMock(OpenRegisterCredentialBridge::class);
+		$bridge->method('getResolvedConsumer')->willReturn($consumer);
+		$identified = $this->service(null, new InboundRateLimitService($cacheFactory, $this->createMock(LoggerInterface::class)), $bridge);
+		$endpoint = self::seed(schema: 'endpoint', slug: 'ori-parity-events');
+		unset($endpoint['@self']);
+		$request = $this->createMock(IRequest::class);
+		$request->method('getRemoteAddress')->willReturn('192.0.2.10');
+		$entity = ObjectServiceMockBuilder::objectEntity($this, $endpoint, 'ori-parity-events');
+		$this->assertNull($enforce->invoke($identified, $request, $entity), 'The consumer is not refused by the spent anonymous count.');
+		$this->assertSame(429, $enforce->invoke($identified, $request, $entity)->getStatus(), 'Its own limit of one counts.');
 	}//end testThe121stAnonymousRequestInAMinuteIsRefused()
 
 	/**
@@ -694,6 +756,8 @@ class OriPublicEndpointsTest extends TestCase {
 	 * unidentified caller is not throttled and the limiter is not asked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-endpoint-without-the-setting-is-not-throttled
 	 */
 	public function testAnEndpointWithoutAnAnonymousLimitIsNotThrottled(): void {
 		$rateLimit = $this->createMock(InboundRateLimitService::class);

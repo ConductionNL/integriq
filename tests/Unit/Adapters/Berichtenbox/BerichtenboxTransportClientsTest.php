@@ -44,7 +44,7 @@ use Psr\Log\LoggerInterface;
 /**
  * REQ-DPA-004, REQ-DPA-008 and REQ-DPA-009, below the provider.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
  */
 class BerichtenboxTransportClientsTest extends TestCase {
 	private const CONTRACT = __DIR__ . '/../../../../lib/Adapters/Berichtenbox/Logius';
@@ -134,6 +134,8 @@ class BerichtenboxTransportClientsTest extends TestCase {
 	 * The check goes over the mTLS transport, with the WSDL's SOAPAction, unsigned, and reads every answer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-nothing-is-signed
 	 */
 	public function testTheSubscriptionCheckReadsEveryAnswer(): void {
 		$captured = [];
@@ -152,6 +154,7 @@ class BerichtenboxTransportClientsTest extends TestCase {
 		$this->assertSame(['999993653' => true, '999990019' => false], $answers);
 		$this->assertSame('"' . BerichtenboxValidatieClient::SOAP_ACTION . '"', $captured[2]['headers']['SOAPAction']);
 		$this->assertStringNotContainsString('Security', $captured[2]['body']);
+		$this->assertStringNotContainsString('Signature', $captured[2]['body'], 'The subscription check is not signed either.');
 		$this->assertStringNotContainsString('KEY', $captured[2]['body'], 'The key travels as transport material, never in the request.');
 	}//end testTheSubscriptionCheckReadsEveryAnswer()
 

@@ -404,7 +404,7 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 	/**
 	 * Sub-objects carrying an originId get a contract: a new one is minted for an
 	 * unknown origin, an existing one is updated in place, nested sub-objects are
-	 * followed, and every contract written gets a contract log entry.
+	 * followed, a scalar property is skipped, and every contract written gets a contract log entry.
 	 *
 	 * @return void
 	 */
@@ -434,6 +434,7 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 					'status' => ['subObjects' => ['type' => []]],
 					'rollen' => ['subObjects' => ['adres' => []]],
 					'missing' => [],
+					'note' => [],
 				],
 				'synchronizationId' => 'sync-1',
 				'targetObject' => [
@@ -442,6 +443,7 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 						['originId' => 'known', 'id' => 'T-rol', 'adres' => ['originId' => 'new-adres', 'id' => 'T-adres']],
 						'not-an-object',
 					],
+					'note' => 'a scalar, skipped',
 				],
 			]
 		);
@@ -509,6 +511,42 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 	}//end testSubObjectIdsAreTakenFromTheirContracts()
 
 	/**
+	 * The contract's target id goes on the object to write, and the sub-object ids only when the source configures sub-objects.
+	 *
+	 * @return void
+	 */
+	public function testTargetIdsAreSetOnTheObjectToWrite(): void {
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			fn (array $config = []) => match ($config['filters']['originId']) {
+				'status-1' => ['results' => [$this->entity(payload: ['targetId' => 'T-status'])]],
+				default => ['results' => []],
+			}
+		);
+		$object = ['originId' => 'zaak-9', 'status' => ['originId' => 'status-1']];
+
+		$withSubObjects = $this->call(
+			$this->service(),
+			'withTargetIds',
+			['contract' => ['targetId' => 'T-contract'], 'synchronization' => ['id' => 'sync-1'], 'sourceConfig' => ['subObjects' => []], 'targetObject' => $object]
+		);
+		$without = $this->call(
+			$this->service(),
+			'withTargetIds',
+			['contract' => ['targetId' => 'T-contract'], 'synchronization' => ['id' => 'sync-1'], 'sourceConfig' => [], 'targetObject' => $object]
+		);
+		$fresh = $this->call(
+			$this->service(),
+			'withTargetIds',
+			['contract' => [], 'synchronization' => ['id' => 'sync-1'], 'sourceConfig' => [], 'targetObject' => $object]
+		);
+
+		$this->assertSame('T-contract', $withSubObjects['id']);
+		$this->assertSame('T-status', $withSubObjects['status']['id']);
+		$this->assertSame(['originId' => 'zaak-9', 'status' => ['originId' => 'status-1'], 'id' => 'T-contract'], $without);
+		$this->assertSame($object, $fresh);
+	}//end testTargetIdsAreSetOnTheObjectToWrite()
+
+	/**
 	 * Set the private write buffers.
 	 *
 	 * @param SynchronizationService $service   The service.
@@ -536,7 +574,7 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 		$order = [];
 		$this->orObjectService->expects($this->exactly(2))->method('saveObjects')->willReturnCallback(
 			function (array $objects, BulkSaveOptions $options) use (&$order) {
-				$order[] = ['targets', $options->defaults->schema, count($objects), SystemOperationContext::isActive()];
+				$order[] = ['targets', $options->defaults->schema, count($objects), (new SystemOperationContext())->isActive()];
 				if ($options->defaults->schema === 'zaak') {
 					return ['statistics' => ['saved' => 1, 'invalid' => 1], 'invalid' => [['error' => 'title missing']]];
 				}

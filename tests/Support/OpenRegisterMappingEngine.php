@@ -25,6 +25,7 @@ use OCA\Integriq\Service\MappingLookup;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
+use OCA\Integriq\Twig\MappingContractRuntime;
 use OCA\Integriq\Twig\MappingListRuntime;
 use OCA\Integriq\Twig\MappingRuntime;
 use OCA\Integriq\Twig\MappingFunctionRegistrationListener;
@@ -65,22 +66,23 @@ final class OpenRegisterMappingEngine {
 	/**
 	 * The OpenRegister classes the engine needs, served from the checkout.
 	 *
+	 * Every class whose name starts with `Mapping` in OpenRegister's `Service`
+	 * and `Twig` namespaces is the engine, so a class the engine gains there
+	 * is served without a change here. The interfaces below live elsewhere.
 	 * Everything else under `OCA\OpenRegister\` stays with the test stubs.
+	 *
+	 * @var string
+	 */
+	public const ENGINE_CLASS_PATTERN = '/^(Service|Twig)\\\\Mapping[A-Za-z0-9]*$/';
+
+	/**
+	 * The engine's interfaces outside the `Mapping*` pattern.
 	 *
 	 * @var array<int, string>
 	 */
-	private const ENGINE_CLASSES = [
-		'Service\\MappingService',
-		'Service\\MappingServiceInterface',
-		'Service\\MappingRun',
-		'Service\\MappingKeyRewrite',
-		'Service\\MappingTwigSandbox',
-		'Twig\\MappingExtension',
-		'Twig\\MappingRuntime',
-		'Twig\\MappingRuntimeLoader',
-		'Twig\\MappingTwigInstaller',
-		'Twig\\MappingTwigInstallerInterface',
+	public const ENGINE_INTERFACES = [
 		'Db\\MappingMapperInterface',
+		'Kernel\\Contracts\\Integrations\\MappingImportStoreInterface',
 		'Kernel\\Contracts\\Core\\TwigFunctionsInstallerInterface',
 		'Kernel\\Contracts\\Integrations\\MappingRunnerInterface',
 	];
@@ -102,6 +104,8 @@ final class OpenRegisterMappingEngine {
 	 * @param OrObjectService|null                $orObjectService                The mapping lookup.
 	 * @param SynchronizationContractService|null $synchronizationContractService Behind the contract id lookups.
 	 * @param MappingLookup|null                  $lookup                         Behind `lookup` / `lookupAll`; null refuses them.
+	 * @param array<string, string>               $accounts                       Behind `resolveUser`: id, email or display name => account id.
+	 * @param array<string, string>               $emails                         Behind `userEmail`: account id => e-mail address.
 	 *
 	 * @return MappingService The service.
 	 */
@@ -113,24 +117,26 @@ final class OpenRegisterMappingEngine {
 		?OrObjectService $orObjectService = null,
 		?SynchronizationContractService $synchronizationContractService = null,
 		?MappingLookup $lookup = null,
+		array $accounts = [],
+		array $emails = [],
 	): MappingService {
 		self::requireEngine();
 
-		$callService                    ??= $test->getMockBuilder(CallService::class)->disableOriginalConstructor()->getMock();
-		$fileService                    ??= $test->getMockBuilder(FileService::class)->disableOriginalConstructor()->getMock();
-		$objectService                  ??= $test->getMockBuilder(ObjectService::class)->disableOriginalConstructor()->getMock();
-		$orObjectService                ??= $test->getMockBuilder(OrObjectService::class)->disableOriginalConstructor()->getMock();
-		$synchronizationContractService ??= $test->getMockBuilder(SynchronizationContractService::class)->disableOriginalConstructor()->getMock();
+		$callService                    ??= (fn () => $this->getMockBuilder(CallService::class))->call($test)->disableOriginalConstructor()->getMock();
+		$fileService                    ??= (fn () => $this->getMockBuilder(FileService::class))->call($test)->disableOriginalConstructor()->getMock();
+		$objectService                  ??= (fn () => $this->getMockBuilder(ObjectService::class))->call($test)->disableOriginalConstructor()->getMock();
+		$orObjectService                ??= (fn () => $this->getMockBuilder(OrObjectService::class))->call($test)->disableOriginalConstructor()->getMock();
+		$synchronizationContractService ??= (fn () => $this->getMockBuilder(SynchronizationContractService::class))->call($test)->disableOriginalConstructor()->getMock();
 
 		$service    = null;
 		$dispatcher = self::dispatcher(
-			contribute: static function (RegisterMappingFunctionsEvent $event) use (&$service, $callService, $fileService, $objectService, $synchronizationContractService, $lookup): void {
+			contribute: static function (RegisterMappingFunctionsEvent $event) use (&$service, $callService, $fileService, $objectService, $synchronizationContractService, $lookup, $accounts, $emails): void {
 				$runtime = new MappingRuntime(
 					mappingService: $service,
 					callService: $callService,
 					fileService: $fileService,
 					objectService: $objectService,
-					synchronizationContractService: $synchronizationContractService,
+					contractService: $synchronizationContractService,
 					lookup: $lookup,
 				);
 				foreach (MappingFunctionRegistrationListener::RUNTIME_FUNCTIONS as $name) {
@@ -140,11 +146,21 @@ final class OpenRegisterMappingEngine {
 				$event->registerFunction(
 					new TwigFunction(name: 'lookupAll', callable: [new MappingListRuntime(lookup: $lookup), 'lookupAll'])
 				);
+				$contracts = new MappingContractRuntime(contracts: $synchronizationContractService);
+				foreach (MappingContractRuntime::FUNCTIONS as $name) {
+					$event->registerFunction(new TwigFunction(name: $name, callable: [$contracts, $name]));
+				}
+				foreach (MappingFunctionRegistrationListener::transformFunctions() as $function) {
+					$event->registerFunction($function);
+				}
+
+				$event->registerFunction(self::resolveUser(accounts: $accounts));
+				$event->registerFunction(self::userEmail(emails: $emails));
 			}
 		);
 
 		$engine = new OrMappingService(
-			mappingMapper: $test->getMockBuilder(MappingMapperInterface::class)->getMock(),
+			mappingMapper: (fn () => $this->getMockBuilder(MappingMapperInterface::class))->call($test)->getMock(),
 			cacheFactory: self::noCache($test),
 			logger: new NullLogger(),
 			events: $dispatcher,
@@ -154,6 +170,34 @@ final class OpenRegisterMappingEngine {
 
 		return $service;
 	}//end mappingService()
+
+	/**
+	 * OpenRegister's `userEmail`, over a fixed address list instead of the user manager.
+	 *
+	 * @param array<string, string> $emails Account id => e-mail address.
+	 *
+	 * @return TwigFunction The function.
+	 */
+	private static function userEmail(array $emails): TwigFunction {
+		return new TwigFunction(
+			name: 'userEmail',
+			callable: static fn (mixed $id): ?string => ($emails[(string) $id] ?? null)
+		);
+	}//end userEmail()
+
+	/**
+	 * OpenRegister's `resolveUser`, over a fixed account list instead of the user manager.
+	 *
+	 * @param array<string, string> $accounts Id, email or display name => account id.
+	 *
+	 * @return TwigFunction The function.
+	 */
+	private static function resolveUser(array $accounts): TwigFunction {
+		return new TwigFunction(
+			name: 'resolveUser',
+			callable: static fn (mixed $value, mixed $fallback=null): mixed => ($accounts[(string) $value] ?? $fallback)
+		);
+	}//end resolveUser()
 
 	/**
 	 * Load the engine from the OpenRegister checkout, or skip the test.
@@ -171,7 +215,7 @@ final class OpenRegisterMappingEngine {
 					}
 
 					$relative = substr($class, strlen($prefix));
-					if (in_array($relative, self::ENGINE_CLASSES, true) === false) {
+					if (self::servesFromCheckout(relative: $relative) === false) {
 						return;
 					}
 
@@ -194,11 +238,26 @@ final class OpenRegisterMappingEngine {
 	}//end requireEngine()
 
 	/**
+	 * Whether a class under `OCA\OpenRegister\` is served from the checkout.
+	 *
+	 * @param string $relative The class name without the `OCA\OpenRegister\` prefix.
+	 *
+	 * @return bool True for an engine class.
+	 */
+	public static function servesFromCheckout(string $relative): bool {
+		if (in_array($relative, self::ENGINE_INTERFACES, true) === true) {
+			return true;
+		}
+
+		return preg_match(self::ENGINE_CLASS_PATTERN, $relative) === 1;
+	}//end servesFromCheckout()
+
+	/**
 	 * The OpenRegister checkout, or null when none is found.
 	 *
 	 * @return string|null The checkout root.
 	 */
-	private static function source(): ?string {
+	public static function source(): ?string {
 		$candidates = [getenv('INTEGRIQ_OPENREGISTER_SRC'), dirname(__DIR__, 3).'/openregister'];
 		foreach ($candidates as $candidate) {
 			if (is_string($candidate) === true && is_file($candidate.'/lib/Service/MappingService.php') === true) {
@@ -273,8 +332,8 @@ final class OpenRegisterMappingEngine {
 	 * @return ICacheFactory The factory.
 	 */
 	private static function noCache(TestCase $test): ICacheFactory {
-		$cache   = $test->getMockBuilder(ICache::class)->getMock();
-		$factory = $test->getMockBuilder(ICacheFactory::class)->getMock();
+		$cache   = (fn () => $this->getMockBuilder(ICache::class))->call($test)->getMock();
+		$factory = (fn () => $this->getMockBuilder(ICacheFactory::class))->call($test)->getMock();
 		$factory->method('createDistributed')->willReturn($cache);
 		$factory->method('createLocal')->willReturn($cache);
 

@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Πεδίο ημερομηνίας για την περίοδο",
+        "None: the widget does not follow the period": "Κανένα: το γραφικό στοιχείο δεν ακολουθεί την περίοδο",
+        "Report a bug": "Αναφορά σφάλματος",
+        "View": "Προβολή",
+        "The administrator has not set a start date field.": "Ο διαχειριστής δεν έχει ορίσει πεδίο ημερομηνίας έναρξης.",
+        "Starts {weekday}": "Ξεκινά {weekday}",
+        "Selection": "Επιλογή",
+        "People by filter": "Άτομα κατά φίλτρο",
+        "New colleagues": "Νέοι συνάδελφοι",
+        "Started in the last (days, 1–90)": "Ξεκίνησαν τις τελευταίες (ημέρες, 1–90)",
+        "Starts within (days, 0–30)": "Ξεκινούν τις επόμενες (ημέρες, 0–30)",
+        "Must be between {min} and {max}": "Πρέπει να είναι μεταξύ {min} και {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "συγχρονισμοί",
         "A signing secret is configured (hidden).": "Έχει ρυθμιστεί ένα μυστικό υπογραφής (κρυφό).",
         "Copied to clipboard": "Αντιγράφηκε στο πρόχειρο",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Επανάληψη %n κλήσης","Επανάληψη %n κλήσεων"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} δραστηριότητα έφτασε χωρίς imow-id ή id δραστηριότητας και δεν μπορεί να αντιστοιχιστεί.","{count} δραστηριότητες έφτασαν χωρίς imow-id ή id δραστηριότητας και δεν μπορούν να αντιστοιχιστούν."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n επιστολή Berichtenbox περιμένει πάνω από 24 ώρες αποτέλεσμα από τη Logius. Η κατάστασή της παραμένει «απεστάλη»· ελέγξτε τον προσαρμογέα ebMS και το Leveranciersportaal.","%n επιστολές Berichtenbox περιμένουν πάνω από 24 ώρες αποτέλεσμα από τη Logius. Η κατάστασή τους παραμένει «απεστάλη»· ελέγξτε τον προσαρμογέα ebMS και το Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} λογαριασμός ανήκει σε αυτή την ομάδα.","{count} λογαριασμοί ανήκουν σε αυτή την ομάδα."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} λογαριασμός ανήκει σε αυτή την ομάδα.","{count} λογαριασμοί ανήκουν σε αυτή την ομάδα."],
+        "New": "Νέο",
+        "Unchanged": "Αμετάβλητο",
+        "Created as a disabled draft. Publish it to use it.": "Δημιουργήθηκε ως απενεργοποιημένο πρόχειρο. Δημοσιεύστε το για να το χρησιμοποιήσετε.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Νέα πρόχειρη έκδοση {version}. Η δημοσιευμένη έκδοση συνεχίζει να εκτελείται μέχρι να δημοσιεύσετε το πρόχειρο.",
+        "Updates draft version {version}.": "Ενημερώνει την πρόχειρη έκδοση {version}.",
+        "Details updated. The version stays the same.": "Τα στοιχεία ενημερώθηκαν. Η έκδοση παραμένει ίδια."
     },
     "nplurals=2; plural=(n != 1);"
 )

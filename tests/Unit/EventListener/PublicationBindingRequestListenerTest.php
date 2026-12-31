@@ -27,6 +27,8 @@ use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\Publication\PublicationBindingTable;
 use OCA\Integriq\Tests\Unit\Service\Publication\PublicationBindingWorld;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -34,13 +36,12 @@ require_once __DIR__ . '/../Service/Publication/PublicationBindingWorld.php';
 
 /**
  * The scenarios of REQ-WOOM-004 and REQ-WOOM-005, through the event.
- *
- * @covers \OCA\Integriq\EventListener\PublicationBindingRequestListener
- * @covers \OCA\Integriq\EventListener\MappingExecutionRequestedListener
- * @uses   \OCA\Integriq\Service\Publication\PublicationBindingTable
- * @uses   \OCA\Integriq\Service\Publication\EngineObjectReader
- * @uses   \OCA\Integriq\Event\MappingExecutionRequestedEvent
  */
+#[CoversClass(\OCA\Integriq\EventListener\PublicationBindingRequestListener::class)]
+#[CoversClass(\OCA\Integriq\EventListener\MappingExecutionRequestedListener::class)]
+#[UsesClass(\OCA\Integriq\Service\Publication\PublicationBindingTable::class)]
+#[UsesClass(\OCA\Integriq\Service\Publication\EngineObjectReader::class)]
+#[UsesClass(\OCA\Integriq\Event\MappingExecutionRequestedEvent::class)]
 class PublicationBindingRequestListenerTest extends TestCase {
 	use PublicationBindingWorld;
 
@@ -64,6 +65,8 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 * GIVEN an active binding of decision to besluiten callable by decidiq
 	 * WHEN decidiq asks for the category of a decision THEN it gets besluiten and its label.
 	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-decidiq-asks-for-the-category-of-a-decision
+	 *
 	 * @return void
 	 */
 	public function testDecidiqAsksForTheCategoryOfADecision(): void {
@@ -81,6 +84,8 @@ class PublicationBindingRequestListenerTest extends TestCase {
 
 	/**
 	 * GIVEN no active binding for motion WHEN decidiq asks THEN it is refused not-found.
+	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-an-unbound-type-gets-no-category
 	 *
 	 * @return void
 	 */
@@ -128,6 +133,8 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	/**
 	 * GIVEN the council bound to gm0000 WHEN decidiq asks for its identifier THEN it gets gm0000.
 	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-a-publication-names-its-body
+	 *
 	 * @return void
 	 */
 	public function testAPublicationNamesItsBody(): void {
@@ -166,7 +173,7 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingReadIsRefusedAsFailed(): void {
-		$table = $this->createMock(originalClassName: PublicationBindingTable::class);
+		$table = $this->createMock(PublicationBindingTable::class);
 		$table->method('categoryFor')->willThrowException(new \RuntimeException('store down'));
 		$event = new MappingExecutionRequestedEvent(mappingSlug: 'publication-category', input: ['schema' => 'decision'], sourceApp: 'decidiq');
 
@@ -181,7 +188,7 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheMappingListenerLeavesAnAnsweredRequest(): void {
-		$mappings = $this->createMock(originalClassName: MappingServiceInterface::class);
+		$mappings = $this->createMock(MappingServiceInterface::class);
 		$mappings->expects($this->never())->method('findMapping');
 		$listener = new MappingExecutionRequestedListener(mappingService: $mappings, logger: new NullLogger());
 

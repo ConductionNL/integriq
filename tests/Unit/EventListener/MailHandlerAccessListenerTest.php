@@ -27,13 +27,14 @@ use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Integriq\EventListener\MailHandlerAccessListener
  *
  * @spec openspec/specs/mail-intake/spec.md#requirement-a-mailbox-s-handler-group-reads-that-mailbox-s-mail-req-mail-011
  */
+#[CoversClass(\OCA\Integriq\EventListener\MailHandlerAccessListener::class)]
 class MailHandlerAccessListenerTest extends TestCase {
 
 	/**
@@ -57,7 +58,8 @@ class MailHandlerAccessListenerTest extends TestCase {
 	 * @return MailHandlerAccessListener
 	 */
 	private function listener(int $applies): MailHandlerAccessListener {
-		$access = $this->createMock(MailHandlerAccess::class);
+		// Only apply() is doubled: the mailbox check is the real one.
+		$access = $this->getMockBuilder(MailHandlerAccess::class)->disableOriginalConstructor()->onlyMethods(['apply'])->getMock();
 		$access->expects($this->exactly($applies))->method('apply')->willReturn(true);
 		return new MailHandlerAccessListener(access: $access);
 	}//end listener()

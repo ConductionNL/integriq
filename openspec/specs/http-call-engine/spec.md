@@ -49,7 +49,7 @@ recursively call itself with `runningSupportRequest = true` before/after the mai
 respectively, so support-call payloads do not themselves trigger nested support calls.
 
 #### Scenario: a disabled source short-circuits with a synthetic 409 CallLog
-@e2e exclude a PHP service rule (CallService::call on a disabled source persists a synthetic 409 call_log without dispatch) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTailBranchesTest.php::testADisabledSourceIsRefusedWithoutDispatchAndLoggedAgainstIt` (phpunit); no request is sent, and the 409 call_log carries the message and the source UUID; a PHP service rule with no screen of its own
 
 - **GIVEN** a Source ObjectEntity with `isEnabled = false`
 - **WHEN** `call($source, $endpoint, $method, $config)` runs
@@ -58,7 +58,7 @@ respectively, so support-call payloads do not themselves trigger nested support 
   "This source is not enabled"`, and the source UUID
 
 #### Scenario: a rate-limited source short-circuits with a synthetic 429 CallLog
-@e2e exclude a PHP service rule (CallService::call on an exhausted rate-limit window persists a synthetic 429 call_log without dispatch) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTailBranchesTest.php::testExhaustedRateLimitIsRefused` (phpunit); no request is sent, and the 429 call_log carries the source UUID; a PHP service rule with no screen of its own
 
 - **GIVEN** a Source with `rateLimitRemaining <= 0` and `rateLimitReset` in the future
 - **WHEN** `call(...)` runs
@@ -154,7 +154,7 @@ outcome.
      cert/key files leaked on disk for every async call. See #1012. -->
 
 #### Scenario: an inline cert blob is materialised to an unpredictable, 0600-permissioned file
-@e2e exclude a filesystem security property (getCertificate writes a tempnam path with mode 0600) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testGetCertificateWritesFilesWithMode0600` (phpunit); a filesystem security property (getCertificate writes a tempnam path with mode 0600) not observable in a page
 
 - **GIVEN** `$config = ['cert' => '-----BEGIN CERTIFICATE-----\n…']`
 - **WHEN** `getCertificate($config)` runs
@@ -165,7 +165,7 @@ outcome.
   or world access)
 
 #### Scenario: removeFiles deletes every materialised path without warnings on partial cleanup
-@e2e exclude a PHP service rule (removeFiles unlinks remaining temp cert files without warnings) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testRemoveFilesNoWarningOnPartialCleanup` (phpunit); a PHP service rule (removeFiles unlinks remaining temp cert files without warnings) with no screen of its own
 
 - **GIVEN** a `$config` with `cert`, `ssl_key`, and `verify` all pointing at
   previously-materialised file paths, and one of the three already deleted by an
@@ -176,7 +176,7 @@ outcome.
 - **AND** the method SHALL return without exception
 
 #### Scenario: asynchronous dispatch still cleans up temp cert files on both success and rejection
-@e2e exclude a filesystem cleanup property (async Guzzle Promise then/otherwise removes temp cert files) not observable in a page; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/CallServiceTest.php::testAnAsynchronousFetchKeepsAuthCertificateCleanupAndCallLogging` and `::testASyncCallRemovesTheCertificateFilesItWroteWhateverTheOutcome`, which cover the asynchronous fetch and the synchronous outcomes; the rejection path of an asynchronous call is not asserted; a filesystem cleanup property (async Guzzle Promise then/otherwise removes temp cert files) not observable in a page
 
 - **GIVEN** an asynchronous call configured with an inline `cert` blob
 - **WHEN** the returned Promise settles, whether fulfilled or rejected
@@ -221,7 +221,7 @@ dispatch (rate-limit window has rolled over).
 - **AND** OR `saveObject` SHALL be called for the source
 
 #### Scenario: rate-limit window rolls over before dispatch
-@e2e exclude a timing rule (expired rateLimitReset clears rate-limit fields before dispatch) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testAnExpiredRateLimitWindowIsResetAndSaved` (phpunit); a timing rule (expired rateLimitReset clears rate-limit fields before dispatch) not observable in a page
 
 - **GIVEN** a source with `rateLimitReset = (time() - 60)` (60 seconds in the past)
   AND `rateLimitRemaining = 0`
@@ -280,7 +280,7 @@ an integer in `(0,3)` is returned as-is; any other integer throws
   JSON-encoded body
 
 #### Scenario: setupEngine without a WSDL throws
-@e2e exclude a PHP service rule (setupEngine throws "No wsdl provided") with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SOAPServiceTest.php::testASourceWithoutAWsdlIsRefused` (phpunit); setupEngine refuses a source without a wsdl with "No wsdl provided"; a PHP service rule with no screen of its own
 
 - **GIVEN** a Source whose configuration lacks a `wsdl` field
 - **WHEN** `setupEngine(...)` runs
@@ -288,7 +288,7 @@ an integer in `(0,3)` is returned as-is; any other integer throws
   thrown with `message = "No wsdl provided"`
 
 #### Scenario: getSoapVersion accepts string and integer variants
-@e2e exclude a pure mapping rule (getSoapVersion string/integer variants) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SoapVersionGoldenTest.php` (phpunit), the `versions` data set for 'soap_1_1' and the other names and `::testUnsupportedIntegerIsRefused` for an integer outside 1 and 2 (BadRequestHttpException); a pure mapping rule with no screen of its own
 
 - **GIVEN** the input `'soap_1_1'`
 - **WHEN** `getSoapVersion(...)` runs
@@ -321,7 +321,7 @@ payload with the `diffgr` namespace registered. The method MUST navigate to
 and otherwise return the `QueryExecResult` child of the `DocumentElement`.
 
 #### Scenario: a diffgram payload with QueryExecResult returns the parsed child
-@e2e exclude a pure parsing rule (parseDynamicXsd returns the QueryExecResult child) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SOAPServiceTest.php::testTheDynamicDatasetIsReadDownToItsQueryExecResult` (phpunit); NewDataSet is read as DocumentElement and the QueryExecResult child comes back; a pure parsing rule with no screen of its own
 
 - **GIVEN** an `$xmlString` containing a `<NewDataSet>` envelope and a
   `<QueryExecResult>` child
@@ -330,7 +330,7 @@ and otherwise return the `QueryExecResult` child of the `DocumentElement`.
 - **AND** the method SHALL return the `QueryExecResult` `SimpleXMLElement`
 
 #### Scenario: a payload without a DocumentElement returns null
-@e2e exclude a pure parsing rule (parseDynamicXsd returns null without a DocumentElement) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SOAPServiceTest.php::testADatasetWithoutADocumentElementOrUnparsableXmlIsNull` (phpunit); a payload without a DocumentElement, and unparsable XML, read as null; a pure parsing rule with no screen of its own
 
 - **GIVEN** an `$xmlString` that does not contain a `DocumentElement` XPath match
 - **WHEN** `parseDynamicXsd($xmlString)` runs
@@ -391,7 +391,7 @@ Guzzle/SOAP path, since both converge on `buildResponseData()` /
 `buildAndPersistCallLog()`.
 
 #### Scenario: a CallLog written after an authenticated call contains no plaintext Authorization header
-@e2e exclude a storage rule (Authorization header persisted as ***REDACTED*** while the live request carries the real token) needing an external upstream; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest` (phpunit); a storage rule (Authorization header persisted as ***REDACTED*** while the live request carries the real token) needing an external upstream
 
 - GIVEN a Source configured with `configuration.headers.Authorization = "Bearer live-secret-token-123"`
 - WHEN `CallService::call()` dispatches a request to that source and persists the resulting `call_log`
@@ -406,6 +406,7 @@ Guzzle/SOAP path, since both converge on `buildResponseData()` /
 - WHEN the call fails and `logBody = true` causes the response body to be persisted
 - THEN the persisted `call_log.response.body` SHALL NOT contain the substring `super-secret-value`
 - AND occurrences of that value SHALL be replaced with `***REDACTED***`
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testGuzzlePathScrubsSecretEchoedInResponseBody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a secret-bearing query-string parameter is redacted from the persisted URL
 
@@ -413,9 +414,10 @@ Guzzle/SOAP path, since both converge on `buildResponseData()` /
 - WHEN the resulting CallLog is persisted
 - THEN `call_log.request.url` SHALL be `https://api.example.test/things?api_key=***REDACTED***&page=2`
 - AND non-secret query parameters (e.g. `page`) SHALL be retained unmodified
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testGuzzlePathRedactsSecretQueryParameterFromPersistedUrl` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the brokered-dispatch path redacts identically to the legacy Guzzle path
-@e2e exclude an outbound-delivery rule (BrokeredCallService call_log redaction matches the Guzzle path) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testBrokeredCallLogRedactsSecretsLikeGuzzlePath` (phpunit); an outbound-delivery rule (BrokeredCallService call_log redaction matches the Guzzle path) with no screen of its own
 
 - GIVEN a `credentialRef` Source dispatched through `BrokeredCallService`
 - WHEN the resulting CallLog is persisted
@@ -451,7 +453,7 @@ CallLog for the **final** attempt MUST be persisted; intermediate retried
 attempts MUST NOT each produce a separate CallLog row.
 
 #### Scenario: default policy preserves single-attempt behavior
-@e2e exclude an outbound-delivery rule (default retryPolicy dispatches exactly one request on 503) needing an external upstream; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testDefaultRetryPolicyDispatchesExactlyOnceAgainstFailingUpstream` (phpunit); an outbound-delivery rule (default retryPolicy dispatches exactly one request on 503) needing an external upstream
 
 - **GIVEN** a Source with no `retryPolicy` configured AND an upstream that
   returns `503` on every call
@@ -460,7 +462,7 @@ attempts MUST NOT each produce a separate CallLog row.
 - **AND** the persisted `call_log.statusCode` SHALL be `503`
 
 #### Scenario: exponential backoff retries a 503 up to maxAttempts
-@e2e exclude a timing rule (exponential backoff retries 503 up to maxAttempts) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testRetryPolicyRetriesUpToMaxAttemptsAndPersistsOnlyFinalCallLog` and `::testExponentialBackoffIsCappedAndJitteredWithinATenth` (phpunit); a timing rule (exponential backoff retries 503 up to maxAttempts) not observable in a page
 
 - **GIVEN** a Source with `retryPolicy = {maxAttempts: 3, backoffStrategy:
   "exponential", baseDelayMs: 100, maxDelayMs: 1000, jitter: false,
@@ -472,7 +474,7 @@ attempts MUST NOT each produce a separate CallLog row.
 - **AND** the persisted `call_log.statusCode` SHALL be `200`
 
 #### Scenario: a non-retryable status code returns immediately
-@e2e exclude an outbound-delivery rule (non-retryable 404 dispatches exactly once) needing an external upstream; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testNonRetryableStatusCodeDispatchesOnlyOnce` (phpunit); an outbound-delivery rule (non-retryable 404 dispatches exactly once) needing an external upstream
 
 - **GIVEN** a Source with `retryPolicy = {maxAttempts: 3, retryableStatusCodes:
   [429, 503]}` AND an upstream returning `404`
@@ -515,7 +517,7 @@ excluding configured retryable codes) response MUST reset
 `circuitBreakerState = 'closed'` and `circuitBreakerFailureCount = 0`.
 
 #### Scenario: five consecutive failures open the breaker
-@e2e exclude a server-side rule (five consecutive retryable failures set circuitBreakerState=open) needing an external failing upstream; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testFiveConsecutiveFailuresOpenTheBreakerWithDefaultThreshold` (phpunit); a server-side rule (five consecutive retryable failures set circuitBreakerState=open) needing an external failing upstream
 
 - **GIVEN** a Source with default breaker thresholds and
   `retryPolicy.retryableStatusCodes` including `503`
@@ -524,7 +526,7 @@ excluding configured retryable codes) response MUST reset
   `circuitBreakerOpenedAt` SHALL be set
 
 #### Scenario: an open breaker short-circuits without dispatching
-@e2e exclude an outbound-delivery rule (open breaker within cooldown persists a synthetic 503 call_log without dispatch) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testOpenBreakerWithinCooldownShortCircuitsWithoutDispatching` (phpunit); an outbound-delivery rule (open breaker within cooldown persists a synthetic 503 call_log without dispatch) with no screen of its own
 
 - **GIVEN** a Source with `circuitBreakerState = 'open'` and
   `circuitBreakerOpenedAt` 10 seconds ago (cooldown 30s)
@@ -534,7 +536,7 @@ excluding configured retryable codes) response MUST reset
   `"Circuit breaker is open for this source"`
 
 #### Scenario: a successful half-open probe closes the breaker
-@e2e exclude a timing rule (half-open probe after cooldown closes the breaker on 200) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testSuccessfulHalfOpenProbeClosesTheBreaker` (phpunit); a timing rule (half-open probe after cooldown closes the breaker on 200) not observable in a page
 
 - **GIVEN** a Source with `circuitBreakerState = 'open'` and
   `circuitBreakerOpenedAt` 35 seconds ago (cooldown 30s)
@@ -544,7 +546,7 @@ excluding configured retryable codes) response MUST reset
   `circuitBreakerFailureCount = 0`
 
 #### Scenario: a failed half-open probe reopens the breaker immediately
-@e2e exclude a timing rule (failed half-open probe reopens the breaker and resets circuitBreakerOpenedAt) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testFailedHalfOpenProbeReopensTheBreakerImmediately` (phpunit); a timing rule (failed half-open probe reopens the breaker and resets circuitBreakerOpenedAt) not observable in a page
 
 - **GIVEN** a Source with `circuitBreakerState = 'open'` and
   `circuitBreakerOpenedAt` 35 seconds ago (cooldown 30s)
@@ -706,7 +708,7 @@ config alongside `credentialRef`.
   Guzzle-path call (statusCode 200, headers, body, responseTime, retention)
 
 #### Scenario: each synchronization page is one brokered request
-@e2e exclude a background synchronization rule (one brokered request per page, rate-limit headers fed to sourceRateLimit) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testBrokeredPaginationOneRequestPerPageWithRateLimitTracking` (phpunit); a background synchronization rule (one brokered request per page, rate-limit headers fed to sourceRateLimit) with no screen of its own
 
 - **GIVEN** a synchronization against a brokered source whose upstream
   paginates across 3 pages
@@ -783,7 +785,7 @@ config-error CallLog; the engine MUST NOT fall back to embedded secrets.
   the log or error message
 
 #### Scenario: broker absent soft-fails with a config error, no fallback
-@e2e exclude a validation rule (disabled openregister app yields a synthetic 409 call_log, no fallback dispatch) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testBrokeredSoftFailWithoutBrokerNeverFallsBack` (phpunit); a validation rule (disabled openregister app yields a synthetic 409 call_log, no fallback dispatch) with no screen of its own
 
 - **GIVEN** a source with a `credentialRef` AND the openregister app disabled
 - **WHEN** `call(...)` runs
@@ -825,7 +827,7 @@ MUST continue substituting the page value into the query string exactly as
 before.
 
 #### Scenario: a Source-level method override promotes a default-GET call to POST
-@e2e exclude an outbound-delivery rule (Source-level listMethod POST promotes the dispatched method and is stripped from call_log.request) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testSourceLevelListMethodPromotesDefaultGetCallToPostWithBody` (phpunit); an outbound-delivery rule (Source-level listMethod POST promotes the dispatched method and is stripped from call_log.request) with no screen of its own
 
 - **GIVEN** a Source whose `configuration.listMethod` is `"POST"`
 - **WHEN** `call(source, endpoint)` runs with no explicit `method`/`config`
@@ -846,7 +848,7 @@ before.
   byte-for-byte
 
 #### Scenario: a source without a method override keeps dispatching its default method
-@e2e exclude an outbound-delivery rule (no method override keeps the caller's default GET) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testSourceWithoutListMethodOverrideStillDispatchesGet` (phpunit); an outbound-delivery rule (no method override keeps the caller's default GET) with no screen of its own
 
 - **GIVEN** a Source with no `createMethod`/`updateMethod`/`destroyMethod`/
   `listMethod`/`readMethod` in its `configuration`

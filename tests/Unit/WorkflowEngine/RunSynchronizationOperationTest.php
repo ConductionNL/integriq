@@ -219,6 +219,8 @@ class RunSynchronizationOperationTest extends TestCase {
 	 * synchronization does not resolve.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-workflowengine-operations/spec.md#scenario-saving-a-flow-rule-with-a-non-existent-synchronization-is-rejected
 	 */
 	public function testValidateOperationRejectsUnresolvableSynchronization(): void {
 		$syncService = $this->createMock(SynchronizationService::class);

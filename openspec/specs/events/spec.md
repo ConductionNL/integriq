@@ -20,17 +20,20 @@ event, which creates another CloudEvent, without bound.
 - **WHEN** an object is created in the `openconnector` register under the `event` schema
 - **THEN** no further CloudEvent is created
 - **AND** no `event_message` rows are created for it
+- @e2e exclude covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testSkipsSelfReferenceEventSchema` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A real object still generates exactly one CloudEvent
 - **GIVEN** an application creates an ordinary object in its own register
 - **WHEN** the object-created event is dispatched
 - **THEN** exactly ONE CloudEvent object is created for it
+- @e2e exclude covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testForwardsCreatedEventWhenSubscriptionsExist` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Provenance survives a register or schema rename
 - **GIVEN** a generated CloudEvent that carries the generated-by marker
 - **AND** it lives in a register other than `openconnector`
 - **WHEN** its creation raises an object-created event
 - **THEN** the listener suppresses it on the marker alone
+- @e2e exclude covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testAMarkedEventIsSuppressedEvenOnAnUnrecognisedSchemaId` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Event fan-out SHALL NOT run inside the originating write request
 Subscription matching, `event_message` creation and delivery MUST happen in a
@@ -42,12 +45,14 @@ application's write.
 - **WHEN** an object is created through the API
 - **THEN** the response completes without creating `event_message` rows
 - **AND** exactly one processing job is enqueued
+- @e2e exclude covered by `tests/Unit/Service/EventServiceFanOutOffRequestTest.php::testAnObjectWriteQueuesOneJobAndCreatesNoMessages` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An unreachable subscriber does not block the writer
 - **GIVEN** an active push subscription whose endpoint never responds
 - **WHEN** an object is created
 - **THEN** the create still returns promptly
 - **AND** the delivery failure is recorded against the message, not the writer
+- @e2e exclude covered by `tests/Unit/Service/EventServiceFanOutOffRequestTest.php::testAnUnreachableSubscriberDoesNotBlockTheWriter` (phpunit); the object write saves its event and queues one job without calling the push sink; the queued run's 30-second timeout is caught and saved on the event_message as failed with the curl error, nothing is thrown
 
 ### Requirement: Active subscriptions SHALL be resolved once per processing run
 Matching MUST NOT re-query the subscription set for every event.
@@ -55,6 +60,7 @@ Matching MUST NOT re-query the subscription set for every event.
 #### Scenario: Batch of events queries subscriptions once
 - **WHEN** a processing run handles multiple queued events
 - **THEN** the active subscription set is fetched once and reused
+- @e2e exclude covered by `tests/Unit/Service/EventServiceFanOutOffRequestTest.php::testAQueuedRunQueriesTheSubscriptionsOnce` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The storm's rows SHALL be removable without touching genuine events
 An administrator MUST be able to delete the CloudEvents generated from other

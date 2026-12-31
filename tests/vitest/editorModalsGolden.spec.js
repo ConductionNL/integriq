@@ -429,6 +429,84 @@ describe('ConsumerEditorModal credential', () => {
 		},
 	)
 
+	it('explains the client credentials type: Integriq issues the tokens', () => {
+		const wrapper = mountModal(consumer)
+		wrapper.vm.draft.authorizationType = 'client_credentials'
+		expect(wrapper.vm.authorizationTypeHelper).toBe(
+			'Integriq issues this consumer its tokens at /api/oauth/token. An administrator sets its client secret, which is shown once.',
+		)
+	})
+
+	it('sends the credential as typed, nothing when blank or broken, and null once cleared', async () => {
+		const wrapper = mountModal(consumer, { item: consumer.item })
+		await flushPromises()
+
+		wrapper.vm.onAuthConfigInput('{"key":"k"}')
+		expect(wrapper.vm.authConfigForPayload).toEqual({ key: 'k' })
+		wrapper.vm.authConfigText = '{bad'
+		expect(wrapper.vm.authConfigForPayload).toBeUndefined()
+		wrapper.vm.authConfigText = '  '
+		expect(wrapper.vm.authConfigForPayload).toBeUndefined()
+
+		wrapper.vm.authConfigText = '{"key":"k"}'
+		wrapper.vm.authConfigError = 'old'
+		wrapper.vm.clearAuthConfig()
+		expect(wrapper.vm.authConfigText).toBe('')
+		expect(wrapper.vm.authConfigError).toBe('')
+		expect(wrapper.vm.authConfigForPayload).toBeNull()
+	})
+
+	it('drops the example shape of the chosen type into the editor', async () => {
+		const wrapper = mountModal(consumer)
+		await flushPromises()
+		wrapper.vm.draft.authorizationType = 'apiKey'
+		wrapper.vm.authConfigCleared = true
+
+		wrapper.vm.insertAuthConfigTemplate()
+
+		expect(wrapper.vm.authConfigText).toBe(wrapper.vm.authConfigPlaceholder)
+		expect(wrapper.vm.authConfigText).not.toBe('')
+		expect(wrapper.vm.authConfigCleared).toBe(false)
+	})
+
+	// consumer-management REQ-CON-UI-002 'invalid credential JSON blocks the save'
+	it('refuses to save a credential that is not a JSON object, with an inline error', async () => {
+		const confirm = vi.fn()
+		const wrapper = mountModal(consumer, { item: consumer.item, confirm })
+		await flushPromises()
+
+		wrapper.vm.onAuthConfigInput('{bad')
+		expect(wrapper.vm.authConfigError).not.toBe('')
+		expect(wrapper.vm.canSave).toBe(false)
+		await wrapper.vm.onSave()
+		expect(confirm).not.toHaveBeenCalled()
+
+		wrapper.vm.onAuthConfigInput('[1]')
+		expect(wrapper.vm.authConfigError).not.toBe('')
+		expect(wrapper.vm.canSave).toBe(false)
+
+		wrapper.vm.onAuthConfigInput('{"key":"k"}')
+		expect(wrapper.vm.authConfigError).toBe('')
+		expect(wrapper.vm.canSave).toBe(true)
+	})
+
+	// consumer-management REQ-CON-UI-002 'the credential field opens empty on edit' and
+	// 'switching to a credential-less type retires the credential'
+	it('opens the credential empty on edit and hides it for a type without one', async () => {
+		const wrapper = mountModal(consumer, {
+			item: { ...consumer.item, authorizationType: 'apiKey' },
+		})
+		await flushPromises()
+
+		expect(wrapper.vm.authConfigText).toBe('')
+		expect(wrapper.vm.carriesCredential).toBe(true)
+		expect(wrapper.vm.authConfigHelper).toContain('always opens empty')
+
+		wrapper.vm.draft.authorizationType = 'none'
+		await flushPromises()
+		expect(wrapper.vm.carriesCredential).toBe(false)
+	})
+
 	it('checks the credential config as recorded', async () => {
 		const wrapper = mountModal(consumer, { item: consumer.item })
 		await flushPromises()
@@ -455,5 +533,37 @@ describe('ConsumerEditorModal credential', () => {
 			])
 		}
 		expect(steps).toMatchSnapshot()
+	})
+})
+
+describe('MappingEditorModal create in one pass', () => {
+	// @spec openspec/specs/mapping-editor-ui/spec.md#scenario-creating-a-mapping-with-rules-in-one-pass
+	it('creates a new mapping together with its rules through one confirm', async () => {
+		const confirm = vi.fn().mockResolvedValue(undefined)
+		const wrapper = mountModal({ component: MappingEditorModal }, { confirm })
+		await flushPromises()
+		expect(wrapper.vm.isCreate).toBe(true)
+
+		wrapper.vm.draft.name = 'Person to zaak'
+		wrapper.vm.draft.mapping = {
+			naam: '{{ name }}',
+			woonplaats: '{{ address.city }}',
+		}
+		await flushPromises()
+		const primary = wrapper
+			.findAllComponents({ name: 'NcButton' })
+			.filter((b) => b.props('variant') === 'primary')
+			.at(-1)
+		primary.vm.$attrs.onClick()
+		await flushPromises()
+
+		expect(confirm).toHaveBeenCalledTimes(1)
+		const saved = confirm.mock.calls[0][0]
+		expect(saved.name).toBe('Person to zaak')
+		expect(saved.mapping).toEqual({
+			naam: '{{ name }}',
+			woonplaats: '{{ address.city }}',
+		})
+		expect(saved.id).toBeUndefined()
 	})
 })

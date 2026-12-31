@@ -1,0 +1,326 @@
+{
+    "app": "integriq",
+    "description": "The comments and watchers of one issue. A comment becomes one note on the case, or labelled parts when it is longer than a note holds; a note with the same text is not posted twice. Comments come from the issue when Jira embedded them all, else from the comment endpoint. Mapped watchers follow the case. A watchers read that still fails after its retries is recorded as the contract's lastError, so the next run retries the issue.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-comments-enabled",
+            "to": "comments-enabled"
+        },
+        {
+            "from": "comments-route",
+            "id": "comments-route-embedded",
+            "to": "embedded"
+        },
+        {
+            "from": "embedded",
+            "id": "embedded-notes-join",
+            "to": "notes-join"
+        },
+        {
+            "from": "fetched",
+            "id": "fetched-notes-join",
+            "to": "notes-join"
+        },
+        {
+            "from": "notes-join",
+            "id": "notes-join-note-map",
+            "to": "note-map"
+        },
+        {
+            "from": "note-map",
+            "id": "note-map-note-parts",
+            "to": "note-parts"
+        },
+        {
+            "from": "note-parts",
+            "id": "note-parts-note",
+            "to": "note"
+        },
+        {
+            "from": "comments-route",
+            "id": "comments-route-comments-call",
+            "to": "comments-call"
+        },
+        {
+            "from": "comments-call",
+            "id": "comments-call-fetched",
+            "to": "fetched"
+        },
+        {
+            "from": "trigger",
+            "id": "trigger-watched",
+            "to": "watched"
+        },
+        {
+            "from": "watched",
+            "id": "watched-watchers-call",
+            "to": "watchers-call"
+        },
+        {
+            "from": "watchers-call",
+            "id": "watchers-call-followers",
+            "to": "followers"
+        },
+        {
+            "from": "followers",
+            "id": "followers-follower-each",
+            "to": "follower-each"
+        },
+        {
+            "from": "follower-each",
+            "id": "follower-each-follow",
+            "to": "follow"
+        },
+        {
+            "from": "comments-enabled",
+            "id": "comments-enabled-comments-route",
+            "to": "comments-route"
+        },
+        {
+            "from": "watchers-call",
+            "id": "watchers-call-watchers-failed",
+            "to": "watchers-failed"
+        },
+        {
+            "from": "watchers-failed",
+            "id": "watchers-failed-watchers-error-commit",
+            "to": "watchers-error-commit"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-issue-children",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!=": [
+                        {
+                            "var": "json.settings.comments.enabled"
+                        },
+                        false
+                    ]
+                }
+            },
+            "id": "comments-enabled",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "default": "comments-call",
+                "rules": [
+                    {
+                        "condition": {
+                            "==": [
+                                {
+                                    "var": "json.facts.commentsEmbedded"
+                                },
+                                true
+                            ]
+                        },
+                        "output": "embedded"
+                    }
+                ]
+            },
+            "id": "comments-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "as": "comment",
+                "keepRecord": true,
+                "path": "issue.fields.comment.comments",
+                "keep": [
+                    "facts"
+                ]
+            },
+            "id": "embedded",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {},
+            "id": "notes-join",
+            "type": "openregister.join"
+        },
+        {
+            "config": {
+                "mapping": "jira-comment-to-note",
+                "output": "note"
+            },
+            "id": "note-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "as": "part",
+                "keepRecord": true,
+                "path": "note.parts",
+                "keep": [
+                    "facts",
+                    "note"
+                ]
+            },
+            "id": "note-parts",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "adopt": true,
+                "adoptText": "{{part.adoptText}}",
+                "author": "{{note.author}}",
+                "authorName": "{{note.authorName}}",
+                "createdAt": "{{note.createdAt}}",
+                "dedupe": "externalId",
+                "externalId": "{{part.externalId}}",
+                "message": "{{part.message}}",
+                "metadata": {
+                    "originalAuthor": "{{note.originalAuthor}}",
+                    "originalAuthorId": "{{note.originalAuthorId}}"
+                },
+                "sourceSystem": "jira",
+                "sourceVersion": "{{note.sourceVersion}}",
+                "unknownAuthor": "external",
+                "uuid": "{{facts.caseUuid}}",
+                "visibility": "internal"
+            },
+            "id": "note",
+            "type": "openregister.object-note",
+            "exit": true
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/issue/{{issue.id}}/comment",
+                "method": "GET",
+                "output": "commentPage",
+                "paginate": {
+                    "mode": "offset",
+                    "offsetParam": "startAt",
+                    "resultsPath": "comments",
+                    "totalPath": "total"
+                },
+                "query": {
+                    "maxResults": 100,
+                    "orderBy": "created",
+                    "startAt": 0
+                },
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "commentPage": "$"
+                }
+            },
+            "id": "comments-call",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "as": "comment",
+                "keepRecord": true,
+                "path": "commentPage.comments",
+                "keep": [
+                    "facts"
+                ]
+            },
+            "id": "fetched",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "==": [
+                                {
+                                    "var": "json.facts.watched"
+                                },
+                                true
+                            ]
+                        },
+                        {
+                            "!=": [
+                                {
+                                    "var": "json.settings.watchers"
+                                },
+                                false
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "watched",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/issue/{{issue.id}}/watchers",
+                "method": "GET",
+                "output": "watchers",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "watchers": "$"
+                }
+            },
+            "id": "watchers-call",
+            "type": "openconnector.source-call",
+            "onError": "continue"
+        },
+        {
+            "config": {
+                "mapping": "jira-watchers-to-followers",
+                "output": "fw"
+            },
+            "id": "followers",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "as": "follower",
+                "keepRecord": true,
+                "path": "fw.followers",
+                "keep": [
+                    "facts"
+                ]
+            },
+            "id": "follower-each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "userId": "{{follower}}",
+                "uuid": "{{facts.caseUuid}}"
+            },
+            "id": "follow",
+            "type": "openregister.object-follow",
+            "exit": true
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.__error.step"
+                        },
+                        "watchers-call"
+                    ]
+                }
+            },
+            "id": "watchers-failed",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "synchronization": "jira-issues"
+            },
+            "id": "watchers-error-commit",
+            "type": "openconnector.contract-commit",
+            "exit": true
+        }
+    ],
+    "slug": "jira-issue-children",
+    "trigger": "manual"
+}

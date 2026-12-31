@@ -1,0 +1,16 @@
+{
+    "timestamp": 1797976512714,
+    "webhookEvent": "worklog_updated",
+    "worklog": {
+        "self": "https://example.atlassian.net/rest/api/2/issue/10042/worklog/40001",
+        "author": {
+            "accountId": "acc-example-1",
+            "displayName": "Example User",
+            "active": true
+        },
+        "comment": "time-tracking",
+        "timeSpentSeconds": 3600,
+        "id": "40001",
+        "issueId": "10042"
+    }
+}

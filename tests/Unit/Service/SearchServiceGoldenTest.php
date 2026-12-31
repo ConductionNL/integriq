@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\SearchService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,9 +30,8 @@ use PHPUnit\Framework\TestCase;
  *
  * Regenerate the golden file on the code it must describe with
  * SEARCH_SERVICE_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\SearchService
  */
+#[CoversClass(\OCA\Integriq\Service\SearchService::class)]
 class SearchServiceGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/search/search-service-helpers.json';
@@ -125,4 +125,27 @@ class SearchServiceGoldenTest extends TestCase {
 			}
 		}
 	}//end testEveryCaseMatchesTheGoldenFile()
+
+	/**
+	 * `_limit`, `_page` and every other `_`-prefixed key leave the filters; the domain field stays.
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-special-query-params-are-stripped-from-filters
+	 *
+	 * @return void
+	 */
+	public function testSpecialQueryParamsAreStrippedAndTheDomainFieldStays(): void {
+		$constructor = (new \ReflectionClass(SearchService::class))->getConstructor();
+		$args = [];
+		if ($constructor !== null) {
+			foreach ($constructor->getParameters() as $param) {
+				$args[] = $this->createMock((string)$param->getType());
+			}
+		}
+
+		$filters = (new SearchService(...$args))->unsetSpecialQueryParams(
+			filters: ['_limit' => 10, '_page' => 2, '_order' => ['naam' => 'asc'], 'gemeente' => 'Tilburg']
+		);
+
+		$this->assertSame(['gemeente' => 'Tilburg'], $filters);
+	}//end testSpecialQueryParamsAreStrippedAndTheDomainFieldStays()
 }//end class

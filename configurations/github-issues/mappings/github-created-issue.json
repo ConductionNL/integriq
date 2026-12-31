@@ -1,0 +1,17 @@
+{
+    "cast": {},
+    "description": "The answer of `POST /repos/{owner}/{repo}/issues` as a published outcome. Reads `created` (the answer), `candidate` (from `case-to-github-issue`) and `settings`.",
+    "mapping": {
+        "number": "{{ created.number ?? '' }}",
+        "outcome": "published",
+        "reference": "{{ settings.adapter ~ ':' ~ candidate.repository|lower ~ '#' ~ (created.number ?? '') }}",
+        "repository": "{{ candidate.repository }}",
+        "url": "{{ created.html_url ?? '' }}"
+    },
+    "name": "Created GitHub issue to publish outcome",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-created-issue",
+    "slug": "github-created-issue",
+    "unset": [],
+    "version": "1.0.0"
+}

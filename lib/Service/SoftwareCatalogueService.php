@@ -147,7 +147,7 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 		// Extend all views.
 		all([$views, $model])
 			->then(
-				function ($data) use ($deferred, $openRegister) {
+				function ($data) use ($deferred) {
 					[$views, $model] = $data;
 
 					$promises = array_map(
@@ -166,8 +166,9 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 				}
 			);
 
+		// Marks the rejection as handled here; the caller's own handler reads the reason.
 		$deferred->promise()->catch(
-			function ($error) {
+			static function (): void {
 			}
 		);
 
@@ -204,18 +205,7 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 		$extendViewSchema = $this->schemaMapper->find('extendview');
 		unset($viewPromise['@self'], $viewPromise['id']);
 
-		$existingObjects = array_filter(
-			$this->existingViews,
-			function (ObjectEntity $view) use ($viewPromise) {
-				return $view->jsonSerialize()['identifier'] === $viewPromise['identifier'];
-			}
-		);
-
-		$id = null;
-
-		if ($existingObjects !== []) {
-			$id = array_shift($existingObjects)->getUuid();
-		}
+		$id = $this->existingViewUuid(identifier: $viewPromise['identifier']);
 
 		// Lets prepare the object service for saving to the extend view.
 		$openRegister->setSchema($extendViewSchema);
@@ -227,68 +217,115 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 
 		// Process both objects.
 		all([$viewPromise, $modelPromise, $nodes, $connections])
-			->then(
-				function (array $results) use ($deferred, $openRegister, $id) {
-					[$view, $model, $nodes, $connections] = $results;
-
-					if ($view === null || $model === null) {
-						$deferred->reject(new DoesNotExistException('View or model not found'));
-						return;
-					}
-
-					// Process each node in parallel using ReactPHP.
-					$promisesNodes = array_map([$this, 'extendNode'], $nodes);
-					$promisesConnections = array_map([$this, 'extendConnection'], $connections);
-
-					$promises = array_merge($promisesNodes, $promisesConnections);
-
-					// Wait for all node processing to complete.
-					all($promises)
-						->then(
-							function (array $results) use ($deferred, $view, $id, $model) {
-
-								$view['model'] = ($model['id'] ?? $model['@self']['id']);
-								// Update the view with the extended nodes.
-								$view['nodes'] = array_values(
-									array_filter(
-										$results,
-										function ($result) {
-											return $result['type'] !== 'Relationship';
-										}
-									)
-								);
-								$view['connections'] = array_values(
-									array_filter(
-										$results,
-										function ($result) {
-											return $result['type'] === 'Relationship';
-										}
-									)
-								);
-
-								// Save the updated view.
-								$this->objectService->getOpenRegisters()->saveObject($view, new ObjectSaveOptions(uuid: $id));
-							}
-						)
-						->otherwise(
-							function ($error) use ($deferred) {
-								$deferred->reject($error);
-							}
-						);
-				}
-			)
-			->otherwise(
-				function ($error) use ($deferred) {
-					$deferred->reject($error);
-				}
-			);
+			->then($this->onViewAndModel(deferred: $deferred, id: $id))
+			->otherwise($this->rejecter(deferred: $deferred));
+		// Marks the rejection as handled here; the caller's own handler reads the reason.
 		$deferred->promise()->catch(
-			function ($error) {
+			function (): void {
 			}
 		);
 
 		return $deferred->promise();
 	}//end extendView()
+
+	/**
+	 * The callback that extends every node and connection once the view and model resolved, then saves the view.
+	 *
+	 * @param Deferred    $deferred The deferred to reject when the view or model is missing or a step fails.
+	 * @param string|null $id       The uuid of the already stored view, or null for a new one.
+	 *
+	 * @return callable The callback for the resolved [view, model, nodes, connections].
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md
+	 */
+	private function onViewAndModel(Deferred $deferred, ?string $id): callable {
+		return function (array $results) use ($deferred, $id) {
+			[$view, $model, $nodes, $connections] = $results;
+
+			if ($view === null || $model === null) {
+				$deferred->reject(new DoesNotExistException('View or model not found'));
+				return;
+			}
+
+			// Extend every node and connection in parallel, then save the view once all are done.
+			$this->extendAll(nodes: $nodes, connections: $connections)
+				->then(fn (array $extended) => $this->saveExtendedView(view: $view, model: $model, results: $extended, id: $id))
+				->otherwise($this->rejecter(deferred: $deferred));
+		};
+	}//end onViewAndModel()
+
+	/**
+	 * The promise of every node and connection extended, processed in parallel with ReactPHP.
+	 *
+	 * @param array<int, mixed> $nodes       The view's nodes.
+	 * @param array<int, mixed> $connections The view's connections.
+	 *
+	 * @return PromiseInterface Resolves with the extended nodes and connections, in that order.
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md
+	 */
+	private function extendAll(array $nodes, array $connections): PromiseInterface {
+		return all(array_merge(array_map([$this, 'extendNode'], $nodes), array_map([$this, 'extendConnection'], $connections)));
+	}//end extendAll()
+
+	/**
+	 * The callback that rejects a deferred with the error it receives.
+	 *
+	 * @param Deferred $deferred The deferred to reject.
+	 *
+	 * @return callable The rejection callback.
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md
+	 */
+	private function rejecter(Deferred $deferred): callable {
+		return function ($error) use ($deferred) {
+			$deferred->reject($error);
+		};
+	}//end rejecter()
+
+	/**
+	 * The uuid of the already stored view with this identifier, or null when there is none.
+	 *
+	 * @param string $identifier The view identifier.
+	 *
+	 * @return string|null The uuid.
+	 */
+	private function existingViewUuid(string $identifier): ?string {
+		$existingObjects = array_filter(
+			$this->existingViews,
+			function (ObjectEntity $view) use ($identifier) {
+				return $view->jsonSerialize()['identifier'] === $identifier;
+			}
+		);
+
+		if ($existingObjects === []) {
+			return null;
+		}
+
+		return array_shift($existingObjects)->getUuid();
+	}//end existingViewUuid()
+
+	/**
+	 * Store the view with its extended nodes and connections (relationships) and its model.
+	 *
+	 * @param array       $view    The view.
+	 * @param array       $model   The model it belongs to.
+	 * @param array       $results The extended nodes and connections.
+	 * @param string|null $id      The uuid of the stored view, null for a new one.
+	 *
+	 * @return void
+	 */
+	private function saveExtendedView(array $view, array $model, array $results, ?string $id): void {
+		$view['model'] = ($model['id'] ?? $model['@self']['id']);
+		$view['nodes'] = array_values(
+			array_filter($results, fn ($result) => $result['type'] !== 'Relationship')
+		);
+		$view['connections'] = array_values(
+			array_filter($results, fn ($result) => $result['type'] === 'Relationship')
+		);
+
+		$this->objectService->getOpenRegisters()->saveObject($view, new ObjectSaveOptions(uuid: $id));
+	}//end saveExtendedView()
 
 	/**
 	 * Extends a single node using the global elements and relations.
@@ -316,9 +353,6 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 						$resolve($node);
 						return;
 					}
-
-					// Find relations for this element.
-					$relations = $this->findRelationsForElement(element: $element);
 
 					// Extend the node with element properties.
 					$node['element'] = $element;
@@ -426,11 +460,7 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 			return null;
 		}
 
-		$index = array_search(
-			needle: $node['elementRef'],
-			haystack: array_column(array: $this->elements, column_key: 'identifier'),
-			strict: true
-		);
+		$index = array_search(needle: $node['elementRef'], haystack: array_column(array: $this->elements, column_key: 'identifier'), strict: true);
 
 		if ($index !== false) {
 			return $this->elements[$index];
@@ -465,30 +495,4 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 
 		return null;
 	}//end findRelationForConnection()
-
-	/**
-	 * Finds all relations for a given element.
-	 *
-	 * @param array $element The element to find relations for.
-	 *
-	 * @return array Array of relations.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function findRelationsForElement(array $element): array {
-		$relations = [];
-		// Iterate over each relation to find those associated with the given element.
-		foreach ($this->relations as $relation) {
-			// Check if the element's ID matches the source or target of the relation.
-			if ($relation['source'] === $element['identifier']
-				|| $relation['target'] === $element['identifier']
-			) {
-				// Add the matching relation to the relations array.
-				$relations[] = $relation;
-			}
-		}
-
-		// Return the array of found relations.
-		return $relations;
-	}//end findRelationsForElement()
 }//end class

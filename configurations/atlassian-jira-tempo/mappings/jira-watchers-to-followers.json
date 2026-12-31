@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "followers": "jsonToArray"
+    },
+    "description": "The watchers of an issue as the Nextcloud users who follow its case. Reads `watchers` (the answer of `/issue/{id}/watchers`) and `settings`. A watcher follows when they resolve to an account through `resolveUser` (the user map entry, then a unique e-mail address, then a unique display name), each once; nobody else follows.",
+    "mapping": {
+        "followers": "{% set _users = [] %}{% for _w in (watchers.watchers ?? []) %}{% if _w is iterable %}{% set _u = resolveUser((settings.userMap[(_w.accountId ?? '') ~ ''] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((_w.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser((_w.displayName ?? '') ~ '') %}{% endif %}{% if _u is not null and (_u ~ '') not in _users %}{% set _users = _users|merge([_u ~ '']) %}{% endif %}{% endif %}{% endfor %}{{ _users|json_encode(320) }}"
+    },
+    "name": "Jira watchers to case followers",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-watchers-to-followers",
+    "slug": "jira-watchers-to-followers",
+    "unset": [],
+    "version": "1.1.0"
+}

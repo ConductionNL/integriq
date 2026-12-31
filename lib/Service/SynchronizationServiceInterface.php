@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Synchronization\SourceReadScope;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use OCA\Integriq\Exception\FormsFeatureDisabledException;
@@ -63,6 +64,12 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public const DESTRUCTION_NO_CONTRACT = 'no_contract';
+
+	/**
+	 * Safety cap on the pages one synchronization reads when its source
+	 * configuration sets no `maxPages`.
+	 */
+	public const DEFAULT_MAX_PAGES = 50;
 
 	/**
 	 * Minimum number of existing contracts a synchronization must have before
@@ -594,6 +601,28 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	): array;
 
 	/**
+	 * Fetch ONE page of a synchronization's API source, from a cursor.
+	 *
+	 * `next` is the cursor of the page after this one, or null when this page
+	 * was the last, was empty, or failed. Pass it back to read that page.
+	 *
+	 * @param array      $synchronization The synchronization.
+	 * @param array|null $cursor          The `next` of the previous page, or null for the first page.
+	 * @param SourceReadScope|null $scope The template variables and the cursor key of a flow read, or null.
+	 *
+	 * @return array{objects: array, page: int, endpoint: string, failed: bool, status: int|null,
+	 *               complete: bool, failureReason: string|null, next: array<string, mixed>|null}
+	 *
+	 * @throws GuzzleException
+	 * @throws LoaderError
+	 * @throws SyntaxError
+	 * @throws \OCP\DB\Exception
+	 *
+	 * @spec exclude declaration only, the behaviour and its spec live on SynchronizationService::fetchSourcePage()
+	 */
+	public function fetchSourcePage(array $synchronization, ?array $cursor=null, ?SourceReadScope $scope=null): array;
+
+	/**
 	 * Retrieves the next link for pagination from the API response body.
 	 *
 	 * @param array $body The decoded JSON body of the API response.
@@ -683,6 +712,19 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function runFetchFileRule(string $ruleId, array $data, ?string $objectId = null): array;
+
+	/**
+	 * Reset and read how many files the inline fetches saved, failed and skipped since the last read.
+	 *
+	 * An inline (`sync`) fetch swallows a file's failure so its siblings go on;
+	 * this tally is the only way a caller learns whether a file arrived. An
+	 * `async` fetch counts nothing here, because it runs later in a job.
+	 *
+	 * @return array{succeeded: int, failed: int, skipped: int} The tally since the last read.
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	public function takeFileFetchTally(): array;
 
 	/**
 	 * Public entry point for {@see \OCA\Integriq\Service\Synchronization\FetchFilesJob}.

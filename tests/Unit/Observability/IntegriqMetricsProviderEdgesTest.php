@@ -24,6 +24,8 @@ use OCA\Integriq\Observability\IntegriqMetricsProvider;
 use OCA\OpenRegister\AppHost\Observability\MetricSample;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -32,10 +34,8 @@ use RuntimeException;
 /**
  * How the provider reads entity shapes, degrades when a service is missing,
  * and bounds the latency window.
- *
- * @covers \OCA\Integriq\Observability\IntegriqMetricsProvider
- * @uses \OCA\OpenRegister\AppHost\Observability\MetricSample
  */
+#[CoversClass(\OCA\Integriq\Observability\IntegriqMetricsProvider::class)]
 class IntegriqMetricsProviderEdgesTest extends TestCase {
 
 	/**
@@ -99,10 +99,10 @@ class IntegriqMetricsProviderEdgesTest extends TestCase {
 	 *
 	 * @param string $id The service that throws.
 	 *
-	 * @dataProvider missing
 	 *
 	 * @return void
 	 */
+	#[DataProvider('missing')]
 	public function testAMissingServiceDegradesToPlaceholders(string $id): void {
 		$searched = 0;
 		$objectService = new class ($searched) {
@@ -188,6 +188,50 @@ class IntegriqMetricsProviderEdgesTest extends TestCase {
 		$this->assertSame([0, 0, 0], array_column($sample->samples, 'value'));
 		$this->assertContains('integriq: api_product_latency_seconds query failed: DB unavailable', $warnings);
 	}//end testAFailingLatencyQueryIsLogged()
+
+	/**
+	 * A failing circuit-breaker query is logged and degrades to one zero sample.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-metrics-query-failure-falls-back-to-zero
+	 */
+	public function testAFailingCircuitBreakerQueryIsLogged(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$warnings = [];
+		$logger->method('warning')->willReturnCallback(
+			static function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+
+		$objectService = new class {
+			/**
+			 * Search; always fails.
+			 *
+			 * @param array   $query          The query.
+			 * @param boolean $_rbac          RBAC.
+			 * @param boolean $_multitenancy Multitenancy.
+			 *
+			 * @return array
+			 */
+			public function searchObjects(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
+				throw new RuntimeException('DB unavailable');
+			}
+		};
+
+		$provider = $this->provider(
+			objectService: $objectService,
+			schemas: [['id' => 7, 'title' => 'Source']],
+			registers: [['id' => 3, 'schemas' => [7]]],
+			logger: $logger,
+		);
+
+		$sample = $this->sample($provider->metrics(), 'circuit_breaker_state');
+
+		$this->assertSame([0], array_column($sample->samples, 'value'));
+		$this->assertContains('integriq: circuit_breaker_state query failed: DB unavailable', $warnings);
+	}//end testAFailingCircuitBreakerQueryIsLogged()
 
 	/**
 	 * The sample with the given name.

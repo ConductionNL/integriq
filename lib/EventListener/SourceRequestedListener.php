@@ -245,11 +245,7 @@ class SourceRequestedListener implements IEventListener {
 		}
 
 		if ($owned === true) {
-			if (isset($parsed['fragment']) === true) {
-				return 'the URL of a Source of its own may not carry a fragment';
-			}
-
-			return null;
+			return self::ownedRefusal(parsed: $parsed);
 		}
 
 		$path = (string)($parsed['path'] ?? '');
@@ -259,6 +255,21 @@ class SourceRequestedListener implements IEventListener {
 
 		return null;
 	}//end extraPartsRefusal()
+
+	/**
+	 * The refusal for the URL of a Source of its own, which may keep a path and query but no fragment.
+	 *
+	 * @param array<string, mixed> $parsed The `parse_url()` result.
+	 *
+	 * @return string|null The refusal.
+	 */
+	private static function ownedRefusal(array $parsed): ?string {
+		if (isset($parsed['fragment']) === true) {
+			return 'the URL of a Source of its own may not carry a fragment';
+		}
+
+		return null;
+	}//end ownedRefusal()
 
 	/**
 	 * The Source a request creates: enabled, no credentials, provenance in the description.

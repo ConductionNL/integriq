@@ -127,15 +127,37 @@ class IdpBrokerController extends Controller {
 				presentedSecret: $presentedSecret
 			);
 		} catch (IdpAssertionException $exception) {
-			// One undifferentiated 401 for every refusal. A caller that can
-			// tell "unknown code" from "wrong secret" from "already redeemed"
-			// can probe for all three.
-			return new JSONResponse(['error' => 'unauthorized'], Http::STATUS_UNAUTHORIZED);
+			return $this->refusedExchange(consumer: $consumer, refusal: $exception);
 		}
 
 		return new JSONResponse(['envelope' => $envelope]);
 
 	}//end exchange()
+
+	/**
+	 * The answer to a refused redemption: audit-logged, never explained.
+	 *
+	 * One undifferentiated 401 for every refusal: a caller that can tell
+	 * "unknown code" from "wrong secret" from "already redeemed" can probe for
+	 * all three. The log carries the consumer and the reason, never the code
+	 * or the secret.
+	 *
+	 * @param string $consumer The consuming app that asked.
+	 * @param IdpAssertionException $refusal Why the redemption was refused.
+	 *
+	 * @return JSONResponse The 401.
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-envelope-code-is-redeemed-exactly-once
+	 */
+	private function refusedExchange(string $consumer, IdpAssertionException $refusal): JSONResponse {
+		$this->logger->warning(
+			'Integriq idp-broker: an envelope code redemption was refused: ' . $refusal->getMessage(),
+			['consumer' => $consumer]
+		);
+
+		return new JSONResponse(['error' => 'unauthorized'], Http::STATUS_UNAUTHORIZED);
+
+	}//end refusedExchange()
 
 	/**
 	 * Start a government login and send the browser to the identity provider.
@@ -344,11 +366,7 @@ class IdpBrokerController extends Controller {
 		$response = new TemplateResponse(
 			appName: $this->appName,
 			templateName: 'idp-error',
-			params: [
-				'title' => $this->l10n->t('You cannot sign in right now'),
-				'message' => $this->l10n->t('Go back to the page you came from and try again.'),
-				'hint' => $this->l10n->t('Still stuck? Contact the organisation whose page sent you here.'),
-			],
+			params: $this->errorParams(),
 			renderAs: TemplateResponse::RENDER_AS_GUEST
 		);
 		$response->setStatus(status: Http::STATUS_BAD_REQUEST);
@@ -356,5 +374,19 @@ class IdpBrokerController extends Controller {
 		return $response;
 
 	}//end errorPage()
+
+	/**
+	 * The translated texts of the sign-in error page.
+	 *
+	 * @return array<string,string> The template params.
+	 */
+	private function errorParams(): array {
+		return [
+			'title' => $this->l10n->t('You cannot sign in right now'),
+			'message' => $this->l10n->t('Go back to the page you came from and try again.'),
+			'hint' => $this->l10n->t('Still stuck? Contact the organisation whose page sent you here.'),
+		];
+
+	}//end errorParams()
 
 }//end class

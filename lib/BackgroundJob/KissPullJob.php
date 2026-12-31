@@ -56,6 +56,10 @@ class KissPullJob extends TimedJob {
 	/**
 	 * KissPullJob constructor.
 	 *
+	 * Klantcontact pulls are not strictly time-sensitive.
+	 *
+	 * Only one sweep at a time to avoid double-pulling a cursor window.
+	 *
 	 * @param ITimeFactory $time Time factory for job scheduling.
 	 * @param KissSyncServiceInterface $syncService The KISS sync service.
 	 * @param LoggerInterface $logger Logger for sweep outcomes and containment.
@@ -71,10 +75,8 @@ class KissPullJob extends TimedJob {
 
 		$this->setInterval(seconds: self::DEFAULT_INTERVAL);
 
-		// Klantcontact pulls are not strictly time-sensitive.
 		$this->setTimeSensitivity(sensitivity: IJob::TIME_INSENSITIVE);
 
-		// Only one sweep at a time to avoid double-pulling a cursor window.
 		$this->setAllowParallelRuns(allow: false);
 
 	}//end __construct()

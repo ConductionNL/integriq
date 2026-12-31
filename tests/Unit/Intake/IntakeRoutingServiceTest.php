@@ -26,8 +26,10 @@ use OCA\Integriq\Exception\IntakeRoutingException;
 use OCA\Integriq\Intake\Adapter\FormSubmissionAdapter;
 use OCA\Integriq\Intake\Adapter\MessagingChannelAdapter;
 use OCA\Integriq\Intake\Adapter\PublicSpaceReportAdapter;
+use OCA\Integriq\Intake\ChannelCapabilities;
 use OCA\Integriq\Intake\HeldMessageFiles;
 use OCA\Integriq\Intake\InboundMessage;
+use OCA\Integriq\Intake\IntakeChannelAdapterInterface;
 use OCA\Integriq\Intake\IntakeChannelRegistry;
 use OCA\Integriq\Intake\IntakeChannelSourceResolver;
 use OCA\Integriq\Intake\IntakeReplyService;
@@ -164,6 +166,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * Two channels land on the two case types their rules name.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-two-channels-land-on-two-different-case-types
 	 */
 	public function testTwoChannelsLandOnTwoDifferentCaseTypes(): void {
 		$this->rules = [
@@ -209,9 +213,67 @@ class IntakeRoutingServiceTest extends TestCase {
 	}//end testTwoChannelsLandOnTwoDifferentCaseTypes()
 
 	/**
+	 * A channel the app has never seen arrives as an adapter: it is registered, its payload is normalised, and a rule routes it, with no change anywhere else.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-new-channel-arrives-as-an-adapter-not-a-release-of-the-consumer
+	 */
+	public function testANewChannelArrivesAsAnAdapter(): void {
+		$adapter = new class implements IntakeChannelAdapterInterface {
+			public function getChannelId(): string {
+				return 'smoke-signal';
+			}
+
+			public function describe(): ChannelCapabilities {
+				return new ChannelCapabilities(channelId: 'smoke-signal', label: 'Smoke signal', canReply: false, supportsLocation: false, supportsMedia: false, fields: []);
+			}
+
+			public function receive(array $payload): InboundMessage {
+				return new InboundMessage('smoke-signal', (string)$payload['n'], [], (string)$payload['puff'], [], null, [], [], '2026-09-15T12:00:00+02:00', $payload);
+			}
+
+			public function reply(InboundMessage $message, string $text): ReplyResult {
+				return ReplyResult::unsupported(channelId: 'smoke-signal');
+			}
+		};
+		$registry = new IntakeChannelRegistry($this->createMock(LoggerInterface::class), [$adapter]);
+		$this->assertSame($adapter, $registry->get('smoke-signal'));
+
+		$this->rules = [
+			[
+				'name' => 'Rooksignalen',
+				'channelId' => 'smoke-signal',
+				'targetSchema' => 'algemene_vraag',
+				'fieldMapping' => ['vraag' => 'text'],
+				'isEnabled' => true,
+				'order' => 10,
+			],
+		];
+		$seen = [];
+		$this->listenWith(
+			static function (IntakeMessageRoutedEvent $event) use (&$seen): void {
+				$seen[] = ['target' => $event->getTargetSchema(), 'payload' => $event->getTargetPayload()];
+				$event->setCreatedRef('zaak/1');
+			}
+		);
+
+		$message = $registry->get('smoke-signal')->receive(['n' => 'S-1', 'puff' => 'Twee lange, een korte.']);
+		$this->service->route($message);
+
+		$this->assertSame('smoke-signal', $message->getChannelId());
+		$this->assertSame('algemene_vraag', $seen[0]['target']);
+		$this->assertSame('Twee lange, een korte.', $seen[0]['payload']['vraag']);
+	}//end testANewChannelArrivesAsAnAdapter()
+
+	/**
 	 * A message matching no rule is held with its reason, and no case opens.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-without-an-enabled-rule-the-message-is-held
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-unroutable-message-is-held-not-lost
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-message-matching-no-rule-is-held-with-its-reason
 	 */
 	public function testAnUnroutableMessageIsHeldNotLost(): void {
 		$this->rules = [];
@@ -221,6 +283,7 @@ class IntakeRoutingServiceTest extends TestCase {
 		$object = $stored->getObject();
 
 		$this->assertSame(IntakeRoutingService::STATUS_HELD, $object['status']);
+		$this->assertStringContainsString('No routing rule matched', $object['reason']);
 		$this->assertStringContainsString('messaging', $object['reason']);
 		$this->assertSame('', (string)($object['targetRef'] ?? ''));
 
@@ -236,6 +299,7 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-enabled-rule-routes-a-message-from-the-intake-account
 	 */
 	public function testAnEnabledRuleRoutesWhenTheCallerCannotReadRules(): void {
 		$this->rulesReadableByCaller = false;
@@ -331,6 +395,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * One message that cannot be handled does not stop its batch.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-one-bad-message-does-not-stop-the-channel
 	 */
 	public function testOneBadMessageDoesNotStopTheChannel(): void {
 		$this->rules = [
@@ -378,6 +444,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * rule is saved, naming the field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-mapping-onto-a-field-that-does-not-exist-fails-at-configuration-time
 	 */
 	public function testAMappingOntoAMissingFieldIsRefusedAtSave(): void {
 		$this->schemaMapper->method('find')->willReturn($this->caseType(['omschrijving', 'locatie']));
@@ -461,6 +529,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * A reply on a channel that cannot carry one reports it and sends nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-describe-says-what-a-channel-can-do
 	 */
 	public function testAReplyOnAOneWayChannelIsUnsupported(): void {
 		$stored = ObjectServiceMockBuilder::objectEntity(
@@ -783,6 +853,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * A fixed value whose shape is wrong is refused at save, naming the field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-malformed-fixed-value-is-refused-at-save
 	 */
 	public function testAMalformedFixedValueIsRefusedAtSave(): void {
 		$this->schemaMapper->method('find')->willReturn($this->caseType(['title', 'caseType']));

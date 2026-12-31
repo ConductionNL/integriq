@@ -1,0 +1,95 @@
+{
+    "auth": "basic",
+    "configuration": {
+        "auth": [
+            "{{ source.configuration.authentication.username }}",
+            "{{ source.configuration.authentication.password }}"
+        ],
+        "authentication": {
+            "password": {
+                "credentialRef": {
+                    "credentialName": "jira-cloud-api-token"
+                }
+            },
+            "username": ""
+        },
+        "headers": {
+            "Accept": "application/json"
+        },
+        "probeEndpoint": "/rest/api/3/myself",
+        "probeExpect": {
+            "bodyHas": "accountId"
+        },
+        "webhook": {
+            "flow": "jira-webhook",
+            "registration": {
+                "create": {
+                    "body": {
+                        "events": [
+                            "jira:issue_created",
+                            "jira:issue_updated",
+                            "jira:issue_deleted",
+                            "comment_created",
+                            "comment_updated",
+                            "comment_deleted",
+                            "issuelink_created",
+                            "issuelink_deleted"
+                        ],
+                        "excludeBody": false,
+                        "filters": {
+                            "issue-related-events-section": "{% if variables.projects|default([])|length > 0 %}project in (\"{{ variables.projects|join('\", \"') }}\"){% endif %}"
+                        },
+                        "name": "Integriq Jira and Tempo sync",
+                        "secret": "{{ secret }}",
+                        "url": "{{ hookUrl }}"
+                    },
+                    "method": "POST",
+                    "path": "/rest/webhooks/1.0/webhook"
+                },
+                "delete": {
+                    "method": "DELETE",
+                    "path": "/rest/webhooks/1.0/webhook/{{ id }}"
+                },
+                "idPath": "self",
+                "idPattern": "#/webhook/([0-9]+)$#"
+            },
+            "secret": {
+                "credentialRef": {
+                    "credentialName": "jira-cloud-webhook-secret"
+                }
+            },
+            "variables": {
+                "projects": []
+            }
+        }
+    },
+    "description": "Jira Cloud REST API v3. Set the location to https://<site>.atlassian.net and the username to the e-mail address of the Jira account, register its API token with the credential broker as `jira-cloud-api-token` (provider generic-basic) and the webhook signing secret as `jira-cloud-webhook-secret`, then enable the source. Read only, except for the one admin webhook `webhooks-ensure` registers.",
+    "documentation": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/",
+    "isEnabled": false,
+    "location": "",
+    "name": "Jira Cloud",
+    "pace": {
+        "maxCalls": 4,
+        "minRemaining": 5,
+        "perSeconds": 1,
+        "remainingHeader": "X-RateLimit-Remaining",
+        "resetHeader": "X-RateLimit-Reset"
+    },
+    "retryPolicy": {
+        "backoffStrategy": "exponential",
+        "baseDelayMs": 1000,
+        "jitter": true,
+        "maxAttempts": 4,
+        "maxDelayMs": 30000,
+        "retryableStatusCodes": [
+            429,
+            502,
+            503,
+            504
+        ]
+    },
+    "slug": "jira-cloud",
+    "test": false,
+    "type": "api",
+    "version": "2.0.0"
+}

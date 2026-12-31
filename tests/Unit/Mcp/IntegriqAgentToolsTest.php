@@ -51,6 +51,7 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -247,6 +248,16 @@ class IntegriqAgentToolsTest extends TestCase {
 
 	// ---- REQ-MCP-105 / REQ-MCP-101: the catalogue, read by OpenRegister's own scanner.
 
+	/**
+	 * OpenRegister's scanner finds exactly the six curated tools, so no tool
+	 * exists for a refused or deferred action (job enable/disable, resetCursor,
+	 * circuit breakers, contracts, event subscriptions, promotion, config import).
+	 *
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-refused-and-deferred-actions-stay-absent
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-the-curated-surface-is-exactly-six-tools-with-the-declared-metadata
+	 *
+	 * @return void
+	 */
 	public function testOpenRegisterFindsExactlySixToolsWithTheirScopeAndHints(): void {
 		$this->assertSame([IntegriqAgentTools::class], (new IntegriqScannableServices())->getScannableServiceClasses());
 
@@ -257,6 +268,9 @@ class IntegriqAgentToolsTest extends TestCase {
 			['integriq.discardDeadLetters', 'integriq.listDeadLetters', 'integriq.replayDeadLetters', 'integriq.runSynchronization', 'integriq.testSource', 'integriq.testSynchronization'],
 			array_keys($byId)
 		);
+		foreach (array_keys($byId) as $id) {
+			$this->assertDoesNotMatchRegularExpression('/enable|disable|cursor|breaker|contract|subscription|promot|import|export/i', $id, $id . ' is a refused or deferred action.');
+		}
 
 		$this->assertSame('update', $byId['integriq.runSynchronization']['scope']);
 		$this->assertSame('update', $byId['integriq.replayDeadLetters']['scope']);
@@ -280,6 +294,17 @@ class IntegriqAgentToolsTest extends TestCase {
 		$this->assertSame('external', IntegriqAgentTools::REACH['testSource']);
 		$this->assertSame('external', IntegriqAgentTools::REACH['replayDeadLetters']);
 		$this->assertSame('instance', IntegriqAgentTools::REACH['discardDeadLetters']);
+		$this->assertSame('instance', IntegriqAgentTools::REACH['listDeadLetters']);
+		$reachNames = array_keys(IntegriqAgentTools::REACH);
+		sort($reachNames);
+		$this->assertSame(array_map(static fn (string $id): string => substr($id, strlen('integriq.')), array_keys($byId)), $reachNames, 'every curated tool declares a reach.');
+		foreach (['testSynchronization', 'testSource', 'listDeadLetters'] as $ungated) {
+			$this->assertStringNotContainsString('Needs approval', $byId['integriq.' . $ungated]['description'], $ungated . ' is confirm-classified, not approval-gated.');
+		}
+
+		foreach (array_keys($byId) as $id) {
+			$this->assertSame(2, count(explode('.', $id)), $id . ' is not a 2-segment tool id.');
+		}
 	}
 
 	public function testNoDeadLetterSchemaDeclaresTheMcpDialect(): void {
@@ -363,6 +388,39 @@ class IntegriqAgentToolsTest extends TestCase {
 		$this->assertSame(['source', 'outcome', 'statusCode', 'statusMessage', 'error'], array_keys($answer));
 		$this->assertStringNotContainsString('secret upstream', json_encode($answer));
 	}
+
+	/**
+	 * A synchronization test, a source test and the dead-letter list answer in
+	 * one call: no proposal is staged, no binding is handed out.
+	 *
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-tests-and-the-dead-letter-list-are-single-phase
+	 *
+	 * @return void
+	 */
+	public function testTestsAndTheDeadLetterListAnswerInOneCall(): void {
+		$this->synchronization->expects($this->once())->method('synchronize')->willReturn(['result' => ['objects' => ['found' => 1]]]);
+		$this->sourceTest->expects($this->once())->method('run')->willReturn(
+			['outcome' => 'response', 'result' => [], 'statusCode' => 200, 'statusMessage' => 'OK', 'error' => '']
+		);
+		$tools = $this->tools();
+
+		$answers = [
+			$tools->testSynchronization(synchronizationId: self::SYNC, agentId: self::AGENT),
+			$tools->testSource(sourceId: self::SOURCE, agentId: self::AGENT),
+			$tools->listDeadLetters(synchronization: self::SYNC, agentId: self::AGENT),
+		];
+
+		foreach ($answers as $answer) {
+			foreach (['proposal', 'binding', 'status'] as $twoPhaseKey) {
+				$this->assertArrayNotHasKey($twoPhaseKey, $answer);
+			}
+		}
+
+		foreach ($this->objects->actions() as $record) {
+			$this->assertNotSame('staged', $record['outcome']);
+		}
+
+	}//end testTestsAndTheDeadLetterListAnswerInOneCall()
 
 	// ---- REQ-TEN-001: an agent acts for the session user, inside their organisation.
 
@@ -453,8 +511,11 @@ class IntegriqAgentToolsTest extends TestCase {
 	}
 
 	/**
-	 * @dataProvider refusals
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-a-token-cannot-be-replayed-onto-another-batch
+	 *
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-a-client-without-a-token-never-executes
 	 */
+	#[DataProvider('refusals')]
 	public function testPhaseTwoRefusesAndTheBatchStaysStaged(callable $pick): void {
 		$tools = $this->tools();
 		$a     = $tools->replayDeadLetters(ids: [self::DL_A], agentId: self::AGENT);

@@ -1,0 +1,278 @@
+{
+ "doc": {
+  "type": "doc",
+  "content": [
+   {
+    "type": "heading",
+    "attrs": {
+     "level": 2
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "Stappen"
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "text",
+      "text": "Klik "
+     },
+     {
+      "type": "text",
+      "text": "zoeken",
+      "marks": [
+       {
+        "type": "strong"
+       },
+       {
+        "type": "link",
+        "attrs": {
+         "href": "https://example.org/z"
+        }
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": " en "
+     },
+     {
+      "type": "text",
+      "text": "x=1",
+      "marks": [
+       {
+        "type": "code"
+       }
+      ]
+     },
+     {
+      "type": "hardBreak"
+     },
+     {
+      "type": "mention",
+      "attrs": {
+       "text": "@Jan"
+      }
+     },
+     {
+      "type": "emoji",
+      "attrs": {
+       "shortName": ":smile:",
+       "text": ""
+      }
+     },
+     {
+      "type": "text",
+      "text": "oud",
+      "marks": [
+       {
+        "type": "strike"
+       },
+       {
+        "type": "em"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "orderedList",
+    "attrs": {
+     "order": 3
+    },
+    "content": [
+     {
+      "type": "listItem",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "een"
+         }
+        ]
+       },
+       {
+        "type": "bulletList",
+        "content": [
+         {
+          "type": "listItem",
+          "content": [
+           {
+            "type": "paragraph",
+            "content": [
+             {
+              "type": "text",
+              "text": "genest"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "listItem",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "twee"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "codeBlock",
+    "attrs": {
+     "language": "php"
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "echo 1;"
+     }
+    ]
+   },
+   {
+    "type": "blockquote",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "regel a"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "regel b"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "panel",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "let op"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "rule"
+   },
+   {
+    "type": "table",
+    "content": [
+     {
+      "type": "tableRow",
+      "content": [
+       {
+        "type": "tableHeader",
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "a | b"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "tableHeader",
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "c"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "tableRow",
+      "content": [
+       {
+        "type": "tableCell",
+        "content": [
+         {
+          "type": "paragraph",
+          "content": [
+           {
+            "type": "text",
+            "text": "  d\n e "
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "mediaSingle",
+    "content": [
+     {
+      "type": "media",
+      "attrs": {
+       "id": "m1",
+       "alt": "scherm.png"
+      }
+     }
+    ]
+   },
+   {
+    "type": "blockCard",
+    "attrs": {
+     "url": "https://example.org/card"
+    }
+   },
+   {
+    "type": "paragraph",
+    "content": [
+     {
+      "type": "inlineCard",
+      "attrs": {
+       "url": "https://example.org/i"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "markdown": "## Stappen\n\nKlik [**zoeken**](https://example.org/z) en `x=1`  \n@Jan:smile:*~~oud~~*\n\n3. een\n   - genest\n4. twee\n\n```php\necho 1;\n```\n\n> regel a\n>\n> regel b\n\n> let op\n\n---\n\n| a \\| b | c |\n| --- | --- |\n| d e |  |\n\n[attachment: scherm.png]\n\nhttps://example.org/card\n\nhttps://example.org/i"
+}

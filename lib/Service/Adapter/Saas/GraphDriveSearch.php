@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -31,7 +31,7 @@ namespace OCA\Integriq\Service\Adapter\Saas;
 /**
  * Builds the Graph search request and reads its answers.
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
  */
 final class GraphDriveSearch {
 
@@ -53,7 +53,7 @@ final class GraphDriveSearch {
 	 *
 	 * @return array{searchDrive: bool, notices: array<int, string>} Whether drive items are searched.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	public function plan(string $terms, array $entityTypes): array {
 		$asked = $entityTypes;
@@ -67,10 +67,7 @@ final class GraphDriveSearch {
 			$notices[] = 'delegated-grant-missing';
 		}
 
-		return [
-			'searchDrive' => (in_array('driveItem', $types, true) === true && trim($terms) !== ''),
-			'notices' => $notices,
-		];
+		return ['searchDrive' => (in_array('driveItem', $types, true) === true && trim($terms) !== ''), 'notices' => $notices];
 	}//end plan()
 
 	/**
@@ -80,7 +77,7 @@ final class GraphDriveSearch {
 	 *
 	 * @return string The JSON body.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	public function requestBody(DriveSearchQuery $query): string {
 		$request = [
@@ -101,7 +98,7 @@ final class GraphDriveSearch {
 	 *
 	 * @return string The filters, each with a leading space.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	private function dateFilters(DriveSearchQuery $query): string {
 		$filters = '';
@@ -124,7 +121,7 @@ final class GraphDriveSearch {
 	 *
 	 * @return array{hits: array<int, array<string, mixed>>, moreCount: int, notices: array<int, string>}
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	public function answer(?array $response, string $sourceSlug, int $limit, array $notices): array {
 		$status = (int)($response['status'] ?? 403);
@@ -159,7 +156,7 @@ final class GraphDriveSearch {
 	 *
 	 * @return string|null The path.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function itemPath(string $handle): ?string {
 		$parts = explode(':', $handle);
@@ -183,7 +180,7 @@ final class GraphDriveSearch {
 	 *
 	 * @return array{fileName: string, mimeType: string, content: string}|null
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function file(?array $meta, ?array $content): ?array {
 		if ((int)($meta['status'] ?? 0) !== 200 || (int)($content['status'] ?? 0) !== 200) {

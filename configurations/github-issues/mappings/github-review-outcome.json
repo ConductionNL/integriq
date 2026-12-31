@@ -1,0 +1,16 @@
+{
+    "cast": {
+        "proposal": "jsonToArray"
+    },
+    "description": "A candidate the content scrub blocked, as a needs-review outcome whose proposal is the redacted title and body. Reads `candidate` after the scrub.",
+    "mapping": {
+        "outcome": "needs-review",
+        "proposal": "{{ {'title': candidate.title ~ '', 'body': candidate.body ~ ''}|json_encode(320) }}"
+    },
+    "name": "Scrub findings to review outcome",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-review-outcome",
+    "slug": "github-review-outcome",
+    "unset": [],
+    "version": "1.0.0"
+}

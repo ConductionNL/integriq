@@ -44,6 +44,7 @@ use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCA\OpenRegister\Service\SystemOperationContext;
 use OCP\Files\IRootFolder;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -55,9 +56,8 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * Branches of the synchronization engine the other suites leave untouched.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
 class SynchronizationServiceTail2Test extends TestCase {
 
 	/**
@@ -212,7 +212,7 @@ class SynchronizationServiceTail2Test extends TestCase {
 		$inContext = null;
 		$this->orObjectService->expects($this->once())->method('saveObject')->willReturnCallback(
 			function () use (&$inContext): ObjectEntity {
-				$inContext = SystemOperationContext::isActive();
+				$inContext = (new SystemOperationContext())->isActive();
 				return new ObjectEntity();
 			}
 		);

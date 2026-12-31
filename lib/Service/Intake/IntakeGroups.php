@@ -216,10 +216,7 @@ class IntakeGroups implements IntakeGroupsInterface {
 			$group->removeUser($user);
 			$this->logger->info('[IntakeGroups] removed ' . $userId . ' from ' . $groupId);
 		} catch (Throwable $exception) {
-			$this->logger->error(
-				'[IntakeGroups] could not remove ' . $userId . ' from ' . $groupId,
-				['exception' => $exception->getMessage()]
-			);
+			$this->logger->error('[IntakeGroups] could not remove ' . $userId . ' from ' . $groupId, ['exception' => $exception->getMessage()]);
 		}
 
 	}//end withdraw()

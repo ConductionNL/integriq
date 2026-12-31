@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Réimse dáta don tréimhse",
+        "None: the widget does not follow the period": "Dada: ní leanann an giuirléid an tréimhse",
+        "Report a bug": "Tuairiscigh fabht",
+        "View": "Amharc",
+        "The administrator has not set a start date field.": "Níor shocraigh an riarthóir réimse dáta tosaithe.",
+        "Starts {weekday}": "Tosaíonn {weekday}",
+        "Selection": "Roghnú",
+        "People by filter": "Daoine de réir scagaire",
+        "New colleagues": "Comhghleacaithe nua",
+        "Started in the last (days, 1–90)": "Thosaigh le (laethanta, 1–90) anuas",
+        "Starts within (days, 0–30)": "Tosóidh sna (laethanta, 0–30) atá romhainn",
+        "Must be between {min} and {max}": "Caithfidh sé a bheith idir {min} agus {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "sioncronuithe",
         "A signing secret is configured (hidden).": "Tá rún sínithe cumraithe (i bhfolach).",
         "Copied to clipboard": "Cóipeáilte chuig an ngearrthaisce",
@@ -488,7 +501,13 @@ OC.L10N.register(
         "What each synchronisation moved, skipped or refused.": "Cad a bhog, a scipeáil nó a dhiúltaigh gach sioncrónú.",
         "Events published and delivered, with their outcome.": "Imeachtaí foilsithe agus seachadta, lena dtoradh.",
         "Reports": "Tuairiscí",
-        "Pick a report to open it.": "Roghnaigh tuairisc chun í a oscailt."
+        "Pick a report to open it.": "Roghnaigh tuairisc chun í a oscailt.",
+        "New": "Nua",
+        "Unchanged": "Gan athrú",
+        "Created as a disabled draft. Publish it to use it.": "Cruthaithe mar dhréacht díchumasaithe. Foilsigh é chun é a úsáid.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Leagan dréachta nua {version}. Leanann an leagan foilsithe ag rith go dtí go bhfoilsíonn tú an dréacht.",
+        "Updates draft version {version}.": "Nuashonraíonn sé leagan dréachta {version}.",
+        "Details updated. The version stays the same.": "Sonraí nuashonraithe. Fanann an leagan mar an gcéanna."
     },
     "nplurals=2; plural=(n != 1);"
 )

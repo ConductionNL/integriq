@@ -162,6 +162,13 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-consumers-account
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-consumers-account
 	 */
 	#[DataProvider('webhooks')]
 	public function testASignedDeliveryIsStoredAsTheConnectionsAccount(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
@@ -182,6 +189,38 @@ class XmlWebhooksConsumerTest extends TestCase {
 	}//end testASignedDeliveryIsStoredAsTheConnectionsAccount()
 
 	/**
+	 * A StUF-ZKN delivery whose account may not write the zaak: OpenRegister's refusal
+	 * comes back as a Fo03, and a `failed` stuf_message row records it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-write-the-account-may-not-make-is-answered-with-a-fo03
+	 */
+	public function testAStufZknWriteTheAccountMayNotMakeIsAnsweredWithAFo03(): void {
+		$body = self::webhooks()['stuf-zkn kennisgeving'][2];
+		$this->resetWorld();
+		$this->addAccount(uid: self::ACCOUNT, grants: ['read']);
+		$this->addWebhookConsumer(profile: WebhookProfiles::stufZkn(), userId: self::ACCOUNT);
+		$objectService = $this->buildWorldObjectService();
+
+		$response = $this->controller(profile: 'stufZkn', objectService: $objectService, body: $body, signature: $this->signWebhook($body))->inbound();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus(), 'a StUF failure is answered in StUF, not with an HTTP error');
+		$answer = (string)$response->render();
+		$this->assertStringContainsString('<StUF:berichtcode>Fo03</StUF:berichtcode>', $answer);
+		$this->assertStringContainsString('<StUF:crossRefnummer>REF-1</StUF:crossRefnummer>', $answer);
+		$this->assertStringNotContainsString('Bv03Bericht', $answer);
+
+		$this->assertSame([], $this->writesTo('zaak'), 'no zaak is written');
+		$rows = array_values(array_filter($this->worldWrites, static fn (array $write): bool => $write['schema'] === 'stuf_message'));
+		$this->assertCount(1, $rows);
+		$this->assertSame('failed', $rows[0]['object']['status']);
+		$this->assertSame('REF-1', $rows[0]['object']['referentienummer']);
+		$this->assertStringContainsString("does not have permission to 'create' objects in schema 'zaak'", $rows[0]['object']['error']);
+		$this->assertFalse($rows[0]['rbac'], 'the audit row is written by the engine, not as the account');
+	}//end testAStufZknWriteTheAccountMayNotMakeIsAnsweredWithAFo03()
+
+	/**
 	 * Without an account: 503 with the webhook's error code, an alert, and nothing written.
 	 *
 	 * @param string                    $profile  The WebhookProfiles factory.
@@ -193,6 +232,13 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-connection-without-a-usable-account-refuses-with-503
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-connection-without-a-usable-account-refuses-with-503
 	 */
 	#[DataProvider('webhooks')]
 	public function testAConnectionWithoutAnAccountAnswers503(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
@@ -223,6 +269,23 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-wrong-signature-is-refused-with-401
 	 */
 	#[DataProvider('webhooks')]
+	/**
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-an-unsigned-retour-is-rejected-before-processing
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-wrong-signature-is-refused-with-401
+	 *
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-wrong-signature-answers-401
+	 *
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-wrong-signature-answers-401
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-wrong-signature-answers-401
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-wrong-signature-answers-401
+	 *
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-wrong-signature-answers-401
+	 *
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-wrong-signature-answers-401
+	 */
 	public function testAWrongSignatureAnswers401(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
 		$objectService = $this->world(profile: WebhookProfiles::$profile(), outbound: $outbound, schema: $schema);
 
@@ -237,6 +300,39 @@ class XmlWebhooksConsumerTest extends TestCase {
 		$this->assertSame([], $this->worldWrites);
 
 	}//end testAWrongSignatureAnswers401()
+
+	/**
+	 * A StUF-ZKN kennisgeving that is unsigned, signed with the wrong secret, or altered after
+	 * signing is refused with the same 401 body each time, and nothing is processed or stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-an-unsigned-or-tampered-request-is-rejected-before-any-processing
+	 */
+	public function testAnUnsignedOrTamperedStufZknKennisgevingIsRefusedAlikeAndNothingIsProcessed(): void {
+		$stuf = self::webhooks()['stuf-zkn kennisgeving'];
+		$body = $stuf[2];
+		$tampered = str_replace('</soap:Envelope>', '<!-- altered --></soap:Envelope>', $body);
+
+		$attempts = [
+			'unsigned' => [$body, ''],
+			'wrong secret' => [$body, $this->signWebhook($body, secret: 'not-the-secret')],
+			'tampered' => [$tampered, $this->signWebhook($body)],
+		];
+
+		$bodies = [];
+		foreach ($attempts as $label => [$sent, $signature]) {
+			$objectService = $this->world(profile: WebhookProfiles::stufZkn(), outbound: $stuf[3], schema: $stuf[4]);
+			$response = $this->controller(profile: 'stufZkn', objectService: $objectService, body: $sent, signature: $signature)->inbound();
+
+			$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus(), $label . ' must be refused with 401');
+			$this->assertSame([], $this->worldWrites, $label . ' must not reach receiveInbound: nothing is stored');
+			$bodies[$label] = $response->getData();
+		}
+
+		$this->assertCount(1, array_unique(array_map('json_encode', $bodies)), 'the error body does not say which check failed');
+
+	}//end testAnUnsignedOrTamperedStufZknKennisgevingIsRefusedAlikeAndNothingIsProcessed()
 
 	/**
 	 * A StUF-ZKN kennisgeving over the body ceiling: 413 before the signature is checked, nothing written.

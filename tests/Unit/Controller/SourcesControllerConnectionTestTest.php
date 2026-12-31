@@ -28,14 +28,14 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The call a connection test builds from the request, and how each test outcome is answered.
- *
- * @covers \OCA\Integriq\Controller\SourcesController
  */
+#[CoversClass(\OCA\Integriq\Controller\SourcesController::class)]
 final class SourcesControllerConnectionTestTest extends TestCase {
 
 	/** @var OrObjectService&MockObject */
@@ -111,6 +111,26 @@ final class SourcesControllerConnectionTestTest extends TestCase {
 	}//end testTheRequestBecomesTheCall()
 
 	/**
+	 * A reachable source's test answers the upstream status code and body.
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-reachable-source-returns-status-and-body
+	 *
+	 * @return void
+	 */
+	public function testAReachableSourceAnswersTheUpstreamStatusAndBody(): void {
+		$this->objects->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://api'], 'src-1'));
+		$this->tester->method('run')->willReturn(
+			['outcome' => 'ok', 'result' => ['response' => ['statusCode' => 201, 'body' => '{"zaken":[]}']]]
+		);
+
+		$response = $this->controller()->test($this->tester, 'src-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(201, $response->getData()['response']['statusCode']);
+		$this->assertSame('{"zaken":[]}', $response->getData()['response']['body']);
+	}//end testAReachableSourceAnswersTheUpstreamStatusAndBody()
+
+	/**
 	 * Without parameters the test is a GET of the source's root with no options.
 	 *
 	 * @return void
@@ -147,6 +167,8 @@ final class SourcesControllerConnectionTestTest extends TestCase {
 	 * A failed test answers 502 with the reason, a test without a response 502 saying so.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-unreachable-source-returns-a-descriptive-error
 	 */
 	public function testFailedOutcomesAnswer502(): void {
 		$this->objects->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'src-1'));
@@ -164,6 +186,45 @@ final class SourcesControllerConnectionTestTest extends TestCase {
 		$this->assertSame(502, $empty->getStatus());
 		$this->assertSame(['error' => 'The source test returned no response data.'], $empty->getData());
 	}//end testFailedOutcomesAnswer502()
+
+	/**
+	 * An early exit answers 502 with the CallLog's own code and message, not a generic line (F8).
+	 *
+	 * @return void
+	 */
+	public function testAnEarlyExitAnswersItsReason(): void {
+		$this->objects->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'src-1'));
+		$this->tester->method('run')->willReturn(
+			[
+				'outcome' => SourceTestServiceInterface::OUTCOME_NO_RESPONSE,
+				'result'  => ['statusCode' => 409, 'statusMessage' => 'This source is disabled.'],
+			]
+		);
+
+		$early = $this->controller()->test($this->tester, 'src-1');
+
+		$this->assertSame(502, $early->getStatus());
+		$this->assertSame(['error' => 'The source test stopped before the call (409): This source is disabled.'], $early->getData());
+	}//end testAnEarlyExitAnswersItsReason()
+
+	/**
+	 * A refused probe answers 502 with the reason, so the modal shows why the credential failed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 */
+	public function testARefusedProbeAnswers502(): void {
+		$this->objects->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'src-1'));
+		$this->tester->method('run')->willReturn(
+			['outcome' => SourceTestServiceInterface::OUTCOME_REFUSED, 'statusCode' => 200, 'error' => 'no `accountId`']
+		);
+
+		$refused = $this->controller()->test($this->tester, 'src-1');
+
+		$this->assertSame(expected: 502, actual: $refused->getStatus());
+		$this->assertSame(expected: ['error' => 'The source test was refused: no `accountId`'], actual: $refused->getData());
+	}//end testARefusedProbeAnswers502()
 
 	/**
 	 * An unknown source answers 404, and no user 401, without a test.

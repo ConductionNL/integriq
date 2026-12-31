@@ -99,6 +99,8 @@ class JsonRegistrationLegTest extends TestCase {
 	/**
 	 * A body that does not match the schema is mapping-failed and nothing is posted.
 	 *
+	 * @spec openspec/specs/submission-registration/spec.md#scenario-a-request-is-posted-as-json
+	 *
 	 * @return void
 	 */
 	public function testABodyThatDoesNotMatchIsRefusedWithoutAPost(): void {
@@ -117,6 +119,8 @@ class JsonRegistrationLegTest extends TestCase {
 
 	/**
 	 * A 503 is source-unavailable and retryable; a 400 is outside-refused and not.
+	 *
+	 * @spec openspec/specs/submission-registration/spec.md#scenario-the-case-system-is-down
 	 *
 	 * @return void
 	 */

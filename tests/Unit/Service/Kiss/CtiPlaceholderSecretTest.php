@@ -25,16 +25,17 @@ use OCA\Integriq\Service\Kiss\LogCtiProvider;
 use OCA\Integriq\Service\Kiss\WebhookCtiProvider;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\WebhookSignatureService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Shared-secret verification of both CTI providers.
- *
- * @covers \OCA\Integriq\Service\Kiss\LogCtiProvider
- * @covers \OCA\Integriq\Service\Kiss\WebhookCtiProvider
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Service\Kiss\LogCtiProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Kiss\WebhookCtiProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class CtiPlaceholderSecretTest extends TestCase {
 
 	/**
@@ -72,6 +73,8 @@ class CtiPlaceholderSecretTest extends TestCase {
 	 * A real secret still admits the matching key and only that key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-an-unsigned-pbx-post-is-refused
 	 */
 	public function testARealSecretAdmitsOnlyItsKey(): void {
 		foreach ($this->providers() as $name => $provider) {

@@ -75,22 +75,9 @@ class RegistryUpdateClient implements RegistryUpdateClientInterface {
 		$encodedBody = self::encodedBody(payload: $payload);
 
 		try {
-			$response = $this->clientService->newClient()->post(
-				$url,
-				[
-					'body' => $encodedBody,
-					'headers' => $headers,
-					'timeout' => 15,
-				]
-			);
+			$response = $this->clientService->newClient()->post($url, [ 'body' => $encodedBody, 'headers' => $headers, 'timeout' => 15, ]);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'registry-subscription.update.failed',
-				[
-					'registry' => $registryId,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logger->warning('registry-subscription.update.failed', [ 'registry' => $registryId, 'error' => $e->getMessage(), ]);
 
 			return 0;
 		}//end try

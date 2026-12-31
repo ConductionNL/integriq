@@ -10,7 +10,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
  */
 
 declare(strict_types=1);
@@ -21,14 +21,13 @@ use OCA\Integriq\Service\Adapter\Saas\Microsoft365Adapter;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IAppConfig;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\Adapter\Saas\Microsoft365Adapter
- * @covers \OCA\Integriq\Service\Adapter\Saas\GraphDriveSearch
- */
+#[CoversClass(\OCA\Integriq\Service\Adapter\Saas\Microsoft365Adapter::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\Saas\GraphDriveSearch::class)]
 class Microsoft365DocumentSearchTest extends TestCase {
 
 	private CredentialBrokerService&MockObject $broker;

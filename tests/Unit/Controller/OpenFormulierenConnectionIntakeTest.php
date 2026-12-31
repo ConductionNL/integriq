@@ -178,9 +178,9 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 					fieldMapper: new FormFieldMapper(),
 					formSubmit: $this->formSubmit(),
 					userSession: $this->worldSession,
-					dispatcher: $this->createMock(originalClassName: IEventDispatcher::class)
+					dispatcher: $this->createMock(IEventDispatcher::class)
 				),
-				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
+				attachments: new AttachmentHandover(jobList: $this->createMock(IJobList::class), logger: new NullLogger()),
 				userSession: $this->worldSession
 			)
 		);
@@ -235,7 +235,12 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 * A signed submit without a login creates its case as the connection's
 	 * account, in the same request, and stages no submission.
 	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-case-is-created-as-the-configured-account
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-valid-open-formulieren-signature-resolves-to-the-consumer-s-account
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-valid-open-formulieren-signature-resolves-to-the-consumers-account
 	 */
 	public function testASignedSubmissionCreatesItsCaseAsTheConnectionAccount(): void {
 		$this->assertNull($this->worldSession->getUser(), 'precondition: no login');
@@ -291,11 +296,30 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	}//end testABadSignatureAnswers401AndWritesNothing()
 
 	/**
+	 * No signature header at all answers 401 and writes nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-missing-signature-is-rejected
+	 */
+	public function testAMissingSignatureAnswers401AndWritesNothing(): void {
+		$this->signature = '';
+
+		$response = $this->controller()->inbound();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame([], $this->worldWrites);
+		$this->assertSame([], $this->created);
+
+	}//end testAMissingSignatureAnswers401AndWritesNothing()
+
+	/**
 	 * No Open Formulieren connection: 503, nothing written, admins alerted.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
 	 */
 	public function testNoConnectionAnswers503AndWritesNothing(): void {
 		$this->worldConsumers = [];
@@ -315,6 +339,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-a-missing-account-fails-loud
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-missing-account-fails-loud
 	 */
 	public function testAConnectionWithoutAnAccountAnswers503(): void {
 		$this->addOpenFormulierenConsumer(userId: '');
@@ -353,6 +378,8 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-writes-nothing-half
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-account-without-create-on-a-destination-writes-nothing
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-writes-nothing
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public function testAnAccountWithoutCreateOnTheDestinationWritesNothing(): void {
@@ -408,6 +435,8 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 
 	/**
 	 * A destination that cannot be written now answers 503 so the sender retries.
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-submission-that-was-not-stored-is-answered-with-503
 	 */
 	public function testARefusedWriteAnswers503(): void {
 		$this->refuseWith = 503;

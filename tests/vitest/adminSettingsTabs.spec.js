@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  *
  * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { adminSettingsTabs } from '@/views/admin/adminSettingsTabs.js'
@@ -90,9 +91,13 @@ vi.mock('@/views/admin/EudiIssuerKeySettings.vue', () =>
 vi.mock('@/views/admin/ExpressionSourceSettings.vue', () =>
 	sectionStub('ExpressionSourceSettings'),
 )
+vi.mock('@/views/admin/GitHubAppSettings.vue', () =>
+	sectionStub('GitHubAppSettings'),
+)
 vi.mock('@/views/admin/IdpRegistrationSettings.vue', () =>
 	sectionStub('IdpRegistrationSettings'),
 )
+vi.mock('@/views/admin/IssueSyncPointer.vue', () => sectionStub('IssueSyncPointer'))
 vi.mock('@/views/admin/MappingLookupSettings.vue', () =>
 	sectionStub('MappingLookupSettings'),
 )
@@ -145,7 +150,7 @@ describe('adminSettingsTabs', () => {
 
 	it('puts every section on exactly one tab, each with a title', () => {
 		expect(new Set(COMPONENTS).size).toBe(COMPONENTS.length)
-		expect(COMPONENTS).toHaveLength(19)
+		expect(COMPONENTS).toHaveLength(21)
 		for (const tab of adminSettingsTabs()) {
 			expect(tab.label).not.toBe('')
 			expect(tab.sections.length).toBeGreaterThan(0)

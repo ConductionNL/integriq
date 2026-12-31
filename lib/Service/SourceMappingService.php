@@ -111,14 +111,8 @@ class SourceMappingService implements SourceMappingServiceInterface {
 		$object['document'] = $data;
 		$object['document']['id'] = $object['document']['_id'] = Uuid::v4();
 
-		$result = $client->post(
-			uri: 'action/insertOne',
-			options: ['json' => $object],
-		);
-		$resultData = json_decode(
-			json: $result->getBody()->getContents(),
-			associative: true
-		);
+		$result = $client->post(uri: 'action/insertOne', options: ['json' => $object]);
+		$resultData = json_decode(json: $result->getBody()->getContents(), associative: true);
 		$id = $resultData['insertedId'];
 
 		return $this->findObject(filters: ['_id' => $id], config: $config);
@@ -178,15 +172,9 @@ class SourceMappingService implements SourceMappingServiceInterface {
 		$object['filter'] = $filters;
 		$object['dataSource'] = $config['mongodbCluster'];
 
-		$returnData = $client->post(
-			uri: 'action/findOne',
-			options: ['json' => $object]
-		);
+		$returnData = $client->post(uri: 'action/findOne', options: ['json' => $object]);
 
-		$result = json_decode(
-			json: $returnData->getBody()->getContents(),
-			associative: true
-		);
+		$result = json_decode(json: $returnData->getBody()->getContents(), associative: true);
 
 		return $result['document'];
 	}//end findObject()
@@ -239,15 +227,9 @@ class SourceMappingService implements SourceMappingServiceInterface {
 		$object['pipeline'] = $pipeline;
 		$object['dataSource'] = $config['mongodbCluster'];
 
-		$returnData = $client->post(
-			uri: 'action/aggregate',
-			options: ['json' => $object]
-		);
+		$returnData = $client->post(uri: 'action/aggregate', options: ['json' => $object]);
 
-		return json_decode(
-			json: $returnData->getBody()->getContents(),
-			associative: true
-		);
+		return json_decode(json: $returnData->getBody()->getContents(), associative: true);
 
 	}//end aggregateObjects()
 

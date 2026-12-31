@@ -9,6 +9,9 @@ name: Spec Validation
 #     app-manifest.schema.json (catches invented page/widget/action shapes)
 #   - check:register     — structural checks: schema shape, slug uniqueness,
 #     lifecycle `requires:` → PHP class exists, "schema looks clobbered" heuristic
+#   - check:package-collections — a configuration package and its Newman copy agree;
+#     a change under configurations/ or tests/postman/ runs it on the pull request
+#     and again on the push to main
 #
 # To make these BLOCK a merge, add the "Spec Validation / validate" check to the
 # branch-protection ruleset's required-status-checks list (org settings).
@@ -24,8 +27,12 @@ on:
       - 'tests/schemas/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'configurations/**'
+      - 'tests/postman/**'
+      - 'scripts/build-package-collections.js'
       - '.github/workflows/spec-validation.yml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*']
     paths:
       - 'src/manifest.json'
@@ -35,6 +42,9 @@ on:
       - 'tests/schemas/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'configurations/**'
+      - 'tests/postman/**'
+      - 'scripts/build-package-collections.js'
       - '.github/workflows/spec-validation.yml'
   workflow_dispatch:
 
@@ -43,6 +53,7 @@ permissions:
 
 jobs:
   validate:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     # Checkout + `npm ci` + `npm run check:specs`. Read-only: no repo write, no
     # PR comment, no artifact upload. `packages: read` is deliberately absent —

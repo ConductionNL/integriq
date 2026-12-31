@@ -87,7 +87,7 @@ final class PassworkSessionTest extends TestCase {
 		$response = $session->call(self::CREDENTIAL, self::BASE, self::HASH, $this->vaults(sent: $sent));
 
 		self::assertSame(200, $response->getStatusCode());
-		self::assertSame('{"vaults":[]}', (string) $response->getBody());
+		self::assertSame('{"vaults":[]}', (string)$response->getBody());
 		self::assertSame(['access-1', 'access-2'], $sent);
 		self::assertSame(['accessToken' => 'access-2', 'refreshToken' => 'refresh-2'], $this->stored[self::CREDENTIAL]);
 
@@ -225,6 +225,48 @@ final class PassworkSessionTest extends TestCase {
 	}//end testARefusedRefreshFailsTheCall()
 
 	/**
+	 * A refresh that cannot reach Passwork fails the call by class only and leaves the stored pair alone.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreachableRefreshFailsTheCallByClassOnly(): void {
+		$client = $this->createMock(ClientInterface::class);
+		$client->method('request')->willThrowException(new \RuntimeException('connection reset: secret-detail'));
+		$session = new PassworkSession(store: $this->store(), client: $client);
+		$sent = [];
+
+		try {
+			$session->call(self::CREDENTIAL, self::BASE, self::HASH, $this->vaults(sent: $sent));
+			self::fail('An unreachable refresh must fail the call.');
+		} catch (PassworkSessionException $refusal) {
+			self::assertSame('The Passwork session refresh failed (RuntimeException).', $refusal->getMessage());
+		}
+
+		self::assertSame('access-1', $this->stored[self::CREDENTIAL]['accessToken']);
+	}//end testAnUnreachableRefreshFailsTheCallByClassOnly()
+
+	/**
+	 * A refresh answer without a usable pair fails the call and stores nothing.
+	 *
+	 * @return void
+	 */
+	public function testARefreshAnswerWithoutAPairFailsTheCall(): void {
+		$client = $this->createMock(ClientInterface::class);
+		$client->method('request')->willReturn(new Response(200, [], '{"accessToken":"access-2"}'));
+		$session = new PassworkSession(store: $this->store(), client: $client);
+		$sent = [];
+
+		try {
+			$session->call(self::CREDENTIAL, self::BASE, self::HASH, $this->vaults(sent: $sent));
+			self::fail('A refresh without a pair must fail the call.');
+		} catch (PassworkSessionException $refusal) {
+			self::assertSame('The Passwork session refresh answered without an accessToken and refreshToken.', $refusal->getMessage());
+		}
+
+		self::assertSame(['accessToken' => 'access-1', 'refreshToken' => 'refresh-1'], $this->stored[self::CREDENTIAL]);
+	}//end testARefreshAnswerWithoutAPairFailsTheCall()
+
+	/**
 	 * Passwork's `GET /api/v1/vaults`: 200 for the live token, token-expired otherwise.
 	 *
 	 * @param list<string> $sent Collects the access tokens the call was sent with.
@@ -271,13 +313,15 @@ final class PassworkSessionTest extends TestCase {
 	private function store(): PassworkCredentialStore {
 		$test = $this;
 
-		return new class ($test) implements PassworkCredentialStore {
+		return new class($test) implements PassworkCredentialStore {
 			/**
 			 * Constructor.
 			 *
 			 * @param PassworkSessionTest $test The test holding the state.
 			 */
-			public function __construct(private readonly PassworkSessionTest $test) {
+			public function __construct(
+				private readonly PassworkSessionTest $test,
+			) {
 			}//end __construct()
 
 			/**
@@ -310,8 +354,8 @@ final class PassworkSessionTest extends TestCase {
 	/**
 	 * Store a pair (store seam), or refuse like a broker that denies the write.
 	 *
-	 * @param string                                           $credentialId The credential id.
-	 * @param array{accessToken: string, refreshToken: string} $pair         The pair.
+	 * @param string $credentialId The credential id.
+	 * @param array{accessToken: string, refreshToken: string} $pair The pair.
 	 *
 	 * @return void
 	 *

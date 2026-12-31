@@ -199,10 +199,7 @@ class ApiDocumentExport {
 	 * @throws InvalidArgumentException When the answer holds no OpenAPI document.
 	 */
 	private function export(ApiDocumentExportSettings $settings, array $data): array {
-		$apiId = trim((string)($data['gatewayApiId'] ?? ''));
-		if ($apiId === '') {
-			throw new InvalidArgumentException('The API has no gateway id to export it by.');
-		}
+		$apiId = $this->requiredApiId(data: $data);
 
 		$answer = $this->sourceCall->json(
 			slug: $settings->gateway,
@@ -219,6 +216,25 @@ class ApiDocumentExport {
 
 		return $this->credentials->withoutSecretShapes(document: $document);
 	}//end export()
+
+	/**
+	 * The gateway id the API is exported by.
+	 *
+	 * @param array<string,mixed> $data The API record.
+	 *
+	 * @return string The gateway id.
+	 *
+	 * @throws InvalidArgumentException When the API has no gateway id.
+	 */
+	private function requiredApiId(array $data): string {
+		$apiId = trim((string)($data['gatewayApiId'] ?? ''));
+		if ($apiId === '') {
+			throw new InvalidArgumentException('The API has no gateway id to export it by.');
+		}
+
+		return $apiId;
+
+	}//end requiredApiId()
 
 	/**
 	 * The document the export answer holds, or the one behind the link it holds.

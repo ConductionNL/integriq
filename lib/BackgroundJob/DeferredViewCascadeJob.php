@@ -26,11 +26,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Service\Deferral\DeferredListenerContext;
-use OCA\OpenRegister\Service\OrganisationService;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\IUserManager;
-use OCP\IUserSession;
-use Psr\Log\LoggerInterface;
 
 /**
  * Deletes the `extendview` objects that belonged to a deleted `view`.
@@ -67,32 +63,26 @@ class DeferredViewCascadeJob extends ActorForwardedJob {
 	/**
 	 * Constructor.
 	 *
-	 * @param ITimeFactory $time The time factory.
-	 * @param IUserSession $userSession Session used to re-establish the acting user.
-	 * @param IUserManager $userManager Resolver for the captured user id.
-	 * @param OrganisationService $organisation Active-organisation resolver (drift logging).
-	 * @param LoggerInterface $logger The logger.
+	 * @param ITimeFactory                  $time          The time factory.
+	 * @param ActorForwardedJobServices     $actor         The session, user manager, organisation resolver and logger the work runs with.
 	 * @param SourceMappingServiceInterface $objectService Service providing access to the OR object layer.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#requirement-work-deferred-off-a-request-runs-on-the-cron-worker-with-its-dispatch-time-context-req-007
 	 */
 	public function __construct(
 		ITimeFactory $time,
-		IUserSession $userSession,
-		IUserManager $userManager,
-		OrganisationService $organisation,
-		LoggerInterface $logger,
+		ActorForwardedJobServices $actor,
 		private readonly SourceMappingServiceInterface $objectService,
 	) {
-		parent::__construct(
-			time: $time,
-			userSession: $userSession,
-			userManager: $userManager,
-			organisation: $organisation,
-			logger: $logger
-		);
+		parent::__construct(...$actor->parentArguments(time: $time));
 	}//end __construct()
 
 	/**
 	 * Delete the extended views recorded in each entry.
+	 *
+	 * OpenRegister disabled between dispatch and this run. Nothing to cascade onto, and
+	 * inventing a fallback would be worse than saying so — the entries are dropped and the
+	 * reason is recorded.
 	 *
 	 * @param DeferredListenerContext $context The captured dispatch-time context.
 	 *
@@ -103,9 +93,6 @@ class DeferredViewCascadeJob extends ActorForwardedJob {
 	protected function runDeferred(DeferredListenerContext $context): void {
 		$openRegister = $this->objectService->getOpenRegisters();
 		if ($openRegister === null) {
-			// OpenRegister disabled between dispatch and this run. Nothing to
-			// cascade onto, and inventing a fallback would be worse than saying
-			// so — the entries are dropped and the reason is recorded.
 			$this->logger->warning(
 				'Integriq: extended-view cascade skipped, OpenRegister object service unavailable',
 				['entries' => count($context->getEntries())]
@@ -134,26 +121,8 @@ class DeferredViewCascadeJob extends ActorForwardedJob {
 			return;
 		}
 
-		try {
-			$extendedViews = $openRegister->findAll(
-				[
-					'filters' => [
-						'register' => $register,
-						'schema' => $schema,
-						'identifier' => $identifier,
-					],
-					// Bounded on purpose (ADR-078 fix action 2). An `extendview`
-					// set for one view identifier is a handful of rows; a result
-					// at the cap means the data is not what this cascade assumes,
-					// which is worth a warning rather than a silent full scan.
-					'limit' => self::CASCADE_LIMIT,
-				]
-			);
-		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'Integriq: extended-view cascade lookup failed',
-				['identifier' => $identifier, 'exception' => $e->getMessage()]
-			);
+		$extendedViews = $this->lookupRows(openRegister: $openRegister, register: $register, schema: $schema, identifier: $identifier);
+		if ($extendedViews === null) {
 			return;
 		}
 
@@ -172,6 +141,42 @@ class DeferredViewCascadeJob extends ActorForwardedJob {
 			schema: $schema
 		);
 	}//end cascadeOne()
+
+	/**
+	 * Look up the extended-view rows of one identifier, or null when the lookup fails.
+	 *
+	 * @param \OCA\OpenRegister\Service\ObjectService $openRegister The OR object service.
+	 * @param mixed  $register   The register.
+	 * @param mixed  $schema     The schema.
+	 * @param string $identifier The view identifier.
+	 *
+	 * @return array<int, mixed>|null The rows, or null after a logged failure.
+	 */
+	private function lookupRows(\OCA\OpenRegister\Service\ObjectService $openRegister, mixed $register, mixed $schema, string $identifier): ?array {
+		try {
+			return $openRegister->findAll(
+				[
+					'filters' => [
+						'register' => $register,
+						'schema' => $schema,
+						'identifier' => $identifier,
+					],
+					// Bounded on purpose (ADR-078 fix action 2). An `extendview`
+					// set for one view identifier is a handful of rows; a result
+					// at the cap means the data is not what this cascade assumes,
+					// which is worth a warning rather than a silent full scan.
+					'limit' => self::CASCADE_LIMIT,
+				]
+			);
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'Integriq: extended-view cascade lookup failed',
+				['identifier' => $identifier, 'exception' => $e->getMessage()]
+			);
+			return null;
+		}
+
+	}//end lookupRows()
 
 	/**
 	 * Delete one batch of extended-view rows, one row at a time.

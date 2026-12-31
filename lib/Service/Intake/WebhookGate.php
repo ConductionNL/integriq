@@ -91,14 +91,25 @@ class WebhookGate implements WebhookGateInterface {
 				headerOf: static fn (string $name): string => (string)$request->getHeader($name)
 			);
 		} catch (DsoSignatureException) {
-			// Undifferentiated error body: never leak which check failed.
-			$this->logger->warning('[WebhookGate] ' . $profile->label . ' webhook signature validation failed');
-			return new JSONResponse(['error' => 'invalid signature'], Http::STATUS_UNAUTHORIZED);
+			return $this->invalidSignature(profile: $profile);
 		} catch (DsoConnectionUnavailableException $exception) {
 			return $this->refusedConnection(profile: $profile, exception: $exception);
 		}//end try
 
 	}//end identify()
+
+	/**
+	 * The undifferentiated 401 for a failed signature check: never leak which check failed.
+	 *
+	 * @param WebhookProfile $profile The profile whose signature failed.
+	 *
+	 * @return JSONResponse The 401 answer.
+	 */
+	private function invalidSignature(WebhookProfile $profile): JSONResponse {
+		$this->logger->warning('[WebhookGate] ' . $profile->label . ' webhook signature validation failed');
+
+		return new JSONResponse(['error' => 'invalid signature'], Http::STATUS_UNAUTHORIZED);
+	}//end invalidSignature()
 
 	/**
 	 * Resolve the account of a webhook whose delivery the caller checks itself.

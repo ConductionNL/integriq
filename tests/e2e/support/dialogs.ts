@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * Copyright (C) 2026 Conduction B.V.
  *
@@ -23,6 +23,7 @@
  * helper and the naive locator agree. It exists so that when the setup step
  * regresses the specs fail honestly instead of passing against NC chrome.
  */
+
 import type { Locator, Page } from '@playwright/test'
 
 /** Selectors for overlays that are not the application's own modal. */

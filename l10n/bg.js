@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Поле за дата за периода",
+        "None: the widget does not follow the period": "Няма: джаджата не следва периода",
+        "Report a bug": "Докладване на грешка",
+        "View": "Преглед",
+        "The administrator has not set a start date field.": "Администраторът не е задал поле за начална дата.",
+        "Starts {weekday}": "Започва {weekday}",
+        "Selection": "Избор",
+        "People by filter": "Хора по филтър",
+        "New colleagues": "Нови колеги",
+        "Started in the last (days, 1–90)": "Започнали през последните (дни, 1–90)",
+        "Starts within (days, 0–30)": "Започват през следващите (дни, 0–30)",
+        "Must be between {min} and {max}": "Трябва да е между {min} и {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "синхронизации",
         "A signing secret is configured (hidden).": "Конфигуриран е таен ключ за подписване (скрит).",
         "Copied to clipboard": "Копирано в клипборда",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Повторно изпращане на %n извикване","Повторно изпращане на %n извиквания"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} дейност пристигна без imow-id или id на дейност и не може да бъде съпоставена.","{count} дейности пристигнаха без imow-id или id на дейност и не могат да бъдат съпоставени."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n писмо от Berichtenbox чака резултат от Logius повече от 24 часа. Статусът му остава „изпратено“; проверете адаптера ebMS и Leveranciersportaal.","%n писма от Berichtenbox чакат резултат от Logius повече от 24 часа. Статусът им остава „изпратено“; проверете адаптера ebMS и Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["В тази група има {count} акаунт.","В тази група има {count} акаунта."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["В тази група има {count} акаунт.","В тази група има {count} акаунта."],
+        "New": "Нов",
+        "Unchanged": "Непроменено",
+        "Created as a disabled draft. Publish it to use it.": "Създаден като изключена чернова. Публикувайте го, за да го използвате.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Нова чернова версия {version}. Публикуваната версия продължава да работи, докато не публикувате черновата.",
+        "Updates draft version {version}.": "Обновява чернова версия {version}.",
+        "Details updated. The version stays the same.": "Данните са обновени. Версията остава същата."
     },
     "nplurals=2; plural=(n != 1);"
 )

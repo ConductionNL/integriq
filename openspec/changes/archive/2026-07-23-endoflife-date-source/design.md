@@ -144,6 +144,17 @@ boolean landing in a `string`-typed OR property. `lts` is left as-is
 inconsistency) with no cast, since a boolean-or-date mixed type is exactly
 what `eolCycle.lts`'s (untyped-scalar) property description documents.
 
+**Superseded for `lts` (30 Dec 2026, integriq#5958):** leaving `lts`
+untyped did not survive OpenRegister's import, which gives an untyped
+property `type: string`; every cycle with a boolean `lts` was then rejected
+(63,210 dead letters on cloud.conduction.nl in one week). A type list such
+as `["boolean", "string", "null"]` passes the validator but makes
+OpenRegister store the property in a JSON column, where a bare ISO date is
+not valid JSON. So `lts` is now `type: string`, and the mapping turns
+upstream's shapes into `"true"`, the ISO date, or an empty string with
+`{{ lts|default(false) is same as(true) ? 'true' : lts|default('') }}`.
+A plain `cast: string` would have written `"1"` for `true`.
+
 ### Decision 7: `deletionRatioThreshold` is raised to `0.5` per product Synchronization
 
 **Why:** the default guard (`synchronization-engine` REQ-010, 0.10) is

@@ -111,10 +111,7 @@ class RemoveRetiredActions implements IRepairStep {
 			$this->actionAuth->setMatrix($kept);
 			$output->info('Removed ' . (count($matrix) - count($kept)) . ' retired actions from the action matrix.');
 		} catch (Throwable $exception) {
-			$this->logger->warning(
-				'[RemoveRetiredActions] could not prune the action matrix',
-				['exception' => $exception->getMessage()]
-			);
+			$this->logger->warning('[RemoveRetiredActions] could not prune the action matrix', ['exception' => $exception->getMessage()]);
 		}
 
 	}//end run()

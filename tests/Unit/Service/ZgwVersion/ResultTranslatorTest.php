@@ -133,4 +133,19 @@ class ResultTranslatorTest extends TestCase {
 		$this->assertSame(expected: $payload['toelichting'], actual: $roundTripped['toelichting']);
 		$this->assertSame(expected: $payload['toelichting'], actual: $roundTripped['resultaattoelichting']);
 	}//end testRoundTripPreservesCanonicalFieldButRegeneratesLegacyDuplicate()
+	/**
+	 * Both directions of the verified resultaattoelichting delta on one payload.
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-resultaat-translates-the-verified-resultaattoelichting-delta-both-directions
+	 *
+	 * @return void
+	 */
+	public function testResultaattoelichtingIsDroppedToV16AndMirroredBackToV1x(): void {
+		$v16 = $this->translator->translateToV16(payload: $this->conformantPayload());
+		$this->assertArrayNotHasKey(key: 'resultaattoelichting', array: $v16);
+
+		$legacy = $this->translator->translateToV1x(payload: $v16);
+		$this->assertSame(expected: $legacy['toelichting'], actual: $legacy['resultaattoelichting']);
+		$this->assertSame(expected: 'Afgehandeld', actual: $legacy['resultaattoelichting']);
+	}//end testResultaattoelichtingIsDroppedToV16AndMirroredBackToV1x()
 }//end class

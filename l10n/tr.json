@@ -599,7 +599,13 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "Bu grupta {count} hesap var.",
             "Bu grupta {count} hesap var."
-        ]
+        ],
+        "New": "Yeni",
+        "Unchanged": "Değişmedi",
+        "Created as a disabled draft. Publish it to use it.": "Devre dışı bir taslak olarak oluşturuldu. Kullanmak için yayımlayın.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Yeni taslak sürüm {version}. Taslağı yayımlayana kadar yayımlanmış sürüm çalışmaya devam eder.",
+        "Updates draft version {version}.": "{version} numaralı taslak sürümü günceller.",
+        "Details updated. The version stays the same.": "Ayrıntılar güncellendi. Sürüm aynı kalır."
     },
     "plurals": {}
 }

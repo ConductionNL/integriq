@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
@@ -56,22 +56,45 @@ function connectionsTab() {
 	return {
 		id: 'connections',
 		label: t('integriq', 'Connections'),
-		sections: [
-			section(
-				'WebhookConnectionsSettings',
-				t('integriq', 'Webhook connections'),
-			),
-			section(
-				'ConnectionAlertSettings',
-				t('integriq', 'Who hears about connection alerts'),
-			),
-			section(
-				'OpenFormulierenConnectionSettings',
-				t('integriq', 'Open Formulieren connection'),
-			),
-			section('OutlookAddinSettings', t('integriq', 'Outlook add-in')),
-		],
+		sections: [...inboundConnectionSections(), ...outboundConnectionSections()],
 	}
+}
+
+/**
+ * The Connections tab's sections for what comes in: webhooks, their alerts and Open Formulieren.
+ *
+ * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
+ * @return {Array<{component: string, title: string}>} The sections.
+ */
+function inboundConnectionSections() {
+	return [
+		section('WebhookConnectionsSettings', t('integriq', 'Webhook connections')),
+		section(
+			'ConnectionAlertSettings',
+			t('integriq', 'Who hears about connection alerts'),
+		),
+		section(
+			'OpenFormulierenConnectionSettings',
+			t('integriq', 'Open Formulieren connection'),
+		),
+	]
+}
+
+/**
+ * The Connections tab's sections for apps and trackers outside: the Outlook add-in, the GitHub App
+ * (the registration of the `github-app` source) and the pointer to the issue sync's flows.
+ *
+ * @spec openspec/changes/integrations-as-flow-configuration/specs/issue-tracker-sync/spec.md#requirement-the-old-github-issue-sync-runs-no-more-req-its-021
+ * @spec openspec/specs/github-app-connection/spec.md#requirement-the-github-app-is-connected-through-the-github-app-sources-registration-req-gha-011
+ * @return {Array<{component: string, title: string}>} The sections.
+ */
+function outboundConnectionSections() {
+	return [
+		section('OutlookAddinSettings', t('integriq', 'Outlook add-in')),
+		section('GitHubAppSettings', t('integriq', 'GitHub App')),
+		// The old sync screen is retired: GitHub issues sync as flows (REQ-ITS-021).
+		section('IssueSyncPointer', t('integriq', 'Issue sync')),
+	]
 }
 
 /**

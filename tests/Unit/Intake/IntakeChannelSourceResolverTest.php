@@ -31,13 +31,13 @@ use OCA\Integriq\Intake\IntakeRoutingService;
 use OCA\Integriq\Service\BrokeredCallConfigurationException;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Resolving a channel id to its enabled intake-channel source.
- *
- * @covers \OCA\Integriq\Intake\IntakeChannelSourceResolver
  */
+#[CoversClass(\OCA\Integriq\Intake\IntakeChannelSourceResolver::class)]
 class IntakeChannelSourceResolverTest extends TestCase {
 
 	/**

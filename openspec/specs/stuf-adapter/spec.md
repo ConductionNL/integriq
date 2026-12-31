@@ -14,6 +14,7 @@ The adapter MUST expose a SOAP endpoint that accepts StUF-BG 3.10 `npsLv01` (per
 #### Scenario: Person query by BSN returns npsLa01
 - **WHEN** the StUF-BG endpoint is registered in Integriq and a legacy application sends a `npsLv01` SOAP request with BSN `999993653`
 - **THEN** the adapter extracts the BSN from the StUF-BG XML, queries OpenRegister for the matching person object (using the BRP schema), and returns a `npsLa01` SOAP response with the person's geslachtsnaam, voorvoegsel, voornamen, geboortedatum, and verblijfsadres
+- @e2e exclude covered by `tests/Unit/Service/StUFXMLBuilderTest.php::testBuildNpsLa01ContainsPersonData` and `::testBuildNpsLa01ContainsCorrectNamespaces` (phpunit); the response builder, not the BSN lookup; backend behaviour with no browser surface
 
 #### Scenario: Partial name query returns multiple records
 - **WHEN** a `npsLv01` request queries by geslachtsnaam "Moulin" (partial match) and the adapter searches OpenRegister
@@ -22,14 +23,17 @@ The adapter MUST expose a SOAP endpoint that accepts StUF-BG 3.10 `npsLv01` (per
 #### Scenario: Scope element limits returned fields
 - **WHEN** a `npsLv01` request includes a `scope` element requesting only BSN and naam fields and the adapter builds the response
 - **THEN** only the requested fields are included in the `npsLa01` response, with unrequested fields omitted (not set to `geenWaarde`)
+- @e2e exclude covered by `tests/Unit/Service/StUFXMLBuilderTest.php::testNpsLa01WithScopeFiltersFields` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Unknown BSN returns empty response
 - **WHEN** a `npsLv01` request specifies a BSN that does not exist in OpenRegister and the adapter searches
 - **THEN** it returns an empty `npsLa01` response (zero records) with correct stuurgegevens but no error
+- @e2e exclude covered in part by `tests/Unit/Service/StUFXMLBuilderTest.php::testBuildNpsLa01WithNoPersons` (phpunit); the empty response builder, not the search for an unknown BSN; backend behaviour with no browser surface
 
 #### Scenario: Malformed request returns Fo01 fault
 - **WHEN** a `npsLv01` request has malformed XML or missing required StUF elements and the adapter validates the request
 - **THEN** it returns a StUF `Fo01` fault message with diagnostic information including the specific validation error
+- @e2e exclude covered by `tests/Unit/Service/StUFXMLBuilderTest.php::testBuildFo01ProducesValidFault` and `tests/Unit/Service/StUFXMLBuilderFaultGoldenTest.php::testTheFaultsMatchTheRecording` (phpunit); the fault builder, not the request parsing; backend behaviour with no browser surface
 
 ### Requirement: StUF-BG Field Mapping (REQ-STUF-002)
 
@@ -40,18 +44,22 @@ The adapter MUST map StUF-BG person fields to OpenRegister object properties usi
 #### Scenario: Default mapping produces correct StUF-BG XML
 - **WHEN** the default BRP field mapping is loaded and an OpenRegister person object has `{"burgerservicenummer": "999993653", "geslachtsnaam": "Moulin", "voornamen": "Suzanne"}` and the adapter builds a `npsLa01` response
 - **THEN** the XML contains `<inp.bsn>999993653</inp.bsn>`, `<geslachtsnaam>Moulin</geslachtsnaam>`, and `<voornamen>Suzanne</voornamen>` in the correct StUF-BG namespace
+- @e2e exclude covered by `tests/Unit/Service/StUFFieldMapperTest.php::testMapPersonToStUF` and `::testMapPersonWithVerblijfsadres` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Custom field name mapping is honored
 - **WHEN** a municipality uses a custom field name "achternaam" instead of "geslachtsnaam" in their OpenRegister schema and updates the StUF-BG mapping to map `geslachtsnaam` -> `achternaam`
 - **THEN** the adapter uses the custom mapping for all subsequent `npsLa01` responses
+- @e2e exclude covered by `tests/Unit/Service/StUFFieldMapperTest.php::testCustomFieldMapping` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Date transformed to StUF format
 - **WHEN** an OpenRegister person has a geboortedatum stored in ISO 8601 format ("1990-05-15") and the adapter maps to StUF-BG
 - **THEN** the date is transformed to StUF format `YYYYMMDD` ("19900515") using the date transformation rule
+- @e2e exclude covered by `tests/Unit/Service/StUFFieldMapperTest.php::testIsoDateToStUF` and `::testInvalidIsoDateReturnsUnchanged` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Nested address mapped into element hierarchy
 - **WHEN** a person's verblijfsadres is stored as a nested object in OpenRegister and the adapter maps to StUF-BG
 - **THEN** the nested fields are correctly placed into the StUF-BG `verblijfsadres` element hierarchy
+- @e2e exclude covered by `tests/Unit/Service/StUFFieldMapperTest.php::testMapAddressToStUF` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: StUF-BG Address Query (adrLv01/adrLa01) (REQ-STUF-004)
 
@@ -62,6 +70,7 @@ The adapter MUST expose `adrLv01` (adres opvragen) and `adrLa01` (adres antwoord
 #### Scenario: Address query by postcode and huisnummer
 - **WHEN** a legacy application queries an address by postcode "1234AB" and huisnummer "10" and the adapter receives the `adrLv01` request
 - **THEN** it queries the BAG schema in OpenRegister and returns an `adrLa01` response with the matching nummeraanduiding(en)
+- @e2e exclude covered in part by `tests/Unit/Service/StUFXMLBuilderTest.php::testBuildAdrLa01ContainsAddressData` (phpunit); the response is built, the postcode and huisnummer lookup is not asserted; backend behaviour with no browser surface
 
 #### Scenario: Query without huisnummer returns all matches
 - **WHEN** the BAG register contains 3 addresses matching postcode "1234AB" and the query does not specify huisnummer
@@ -183,6 +192,7 @@ The adapter MUST expose SOAP endpoints for StUF-ZKN 3.10 zaak operations: `zakLk
 #### Scenario: Invalid zakLk01 returns Fo03
 - **WHEN** the `zakLk01` message contains invalid data (e.g., missing required zaaktype) and validation fails
 - **THEN** the adapter returns a `Fo03` foutmelding with the specific validation error
+- @e2e exclude covered by `tests/Unit/Service/StUFXMLBuilderTest.php::testBuildFo03ProducesValidFault` (phpunit); the fault builder, not the validation of the zakLk01; backend behaviour with no browser surface
 
 #### Scenario: Query by zaaktype and date range
 - **WHEN** a `zakLv01` request queries by zaaktype and date range and the adapter processes the query
@@ -251,6 +261,7 @@ The adapter MUST correctly handle XML namespaces for `StUF`, `BG`, `ZKN`, `xsi`,
 #### Scenario: Correct namespace declarations in npsLa01
 - **WHEN** the adapter generates a `npsLa01` response and the XML is built
 - **THEN** it includes the correct namespace declarations: `xmlns:StUF="http://www.egem.nl/StUF/StUF0301"`, `xmlns:BG="http://www.egem.nl/StUF/sector/bg/0310"`, etc.
+- @e2e exclude covered by `tests/Unit/Service/StUFXMLBuilderTest.php::testBuildNpsLa01ContainsCorrectNamespaces` and `::testEveryMessageIsWellFormedXml` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Response validates against StUF XSD
 - **WHEN** a legacy consumer validates responses against the StUF XSD and the adapter sends a response
@@ -259,6 +270,7 @@ The adapter MUST correctly handle XML namespaces for `StUF`, `BG`, `ZKN`, `xsi`,
 #### Scenario: Non-standard prefix resolved by URI
 - **WHEN** the adapter processes an incoming message with a non-standard namespace prefix and it parses the XML
 - **THEN** it resolves elements by namespace URI (not prefix) ensuring interoperability with different StUF implementations
+- @e2e exclude covered in part by `tests/Unit/Service/StufNamespaceHintGoldenTest.php::testTheUriAHintResolvesTo` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Stuurgegevens Population (REQ-STUF-042)
 
@@ -269,6 +281,7 @@ The adapter MUST correctly populate StUF `stuurgegevens` on all outbound message
 #### Scenario: Response stuurgegevens reference inbound request
 - **WHEN** the adapter sends a `npsLa01` response to an inbound `npsLv01` request and stuurgegevens are populated
 - **THEN** `zender` contains the adapter's OIN and application name, `ontvanger` contains the requesting system's code (from the request's zender), `referentienummer` is a unique UUID, `tijdstipBericht` is the current datetime in StUF format, and `crossRefnummer` is the request's referentienummer
+- @e2e exclude covered in part by `tests/Unit/Service/StUFXMLBuilderTest.php::testStuurgegevensArePopulated` and `tests/Unit/Service/StufZkn/ReplyStuurgegevensTest.php::testOrganisationsAreKeyedBySenderAndReceiver` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Outbound query stuurgegevens use Source config
 - **WHEN** the adapter sends an outbound `npsLv01` query to a BRP system and stuurgegevens are populated
@@ -334,7 +347,8 @@ The adapter MUST support value transformations in field mappings: date format co
 
 #### Scenario: Date transformation to ISO 8601
 - **WHEN** a date transformation is configured for geboortedatum and the adapter maps StUF "19900515" to OpenRegister
-- **THEN** the stored value is "1990-05-15T00:00:00Z" in ISO 8601 format
+- **THEN** the stored value is the date "1990-05-15" in ISO 8601 format, the form the person schemas' `format: date` (JSON Schema) and `xs:date` (XSD) expect for geboortedatum
+- @e2e exclude covered by `tests/Unit/Service/StUFFieldMapperTest.php::testStufDateToISO` and `::testInvalidStUFDateReturnsUnchanged` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Code list lookup both directions
 - **WHEN** a code list transformation maps geslachtsaanduiding and StUF sends "V"

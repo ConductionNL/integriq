@@ -48,8 +48,13 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use Closure;
+use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCA\OpenRegister\Service\Flow\FlowRunMode;
 use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCP\IL10N;
+use Psr\Log\LoggerInterface;
+use Throwable;
 use UnexpectedValueException;
 
 /**
@@ -89,6 +94,13 @@ final class FlowNodeSupport {
 	public const ERROR_KEY = '__error';
 
 	/**
+	 * The context key OpenRegister carries the executing run's uuid under (`FlowRunContext::CONTEXT_RUN`).
+	 *
+	 * @var string
+	 */
+	public const RUN_CONTEXT_KEY = 'x-openregister-attribution-run';
+
+	/**
 	 * The step's id, for error messages and item-borne error state.
 	 *
 	 * @param array $config The step's authored configuration.
@@ -117,6 +129,34 @@ final class FlowNodeSupport {
 	}//end stepId()
 
 	/**
+	 * Whether the run is a dry run, by the context the engine passes.
+	 *
+	 * Asks OpenRegister's one dry-run flag, so integriq never reads a key of its own.
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	public static function isDryRun(array $context): bool {
+		return (new FlowRunMode())->isDryRun(context: $context);
+	}//end isDryRun()
+
+	/**
+	 * The uuid of the executing flow run, or '' when the step runs outside a run (the flow tester, a unit test).
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return string The run uuid, or ''.
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public static function runUuid(array $context): string {
+		return trim((string)($context[self::RUN_CONTEXT_KEY] ?? ($context['runUuid'] ?? '')));
+	}//end runUuid()
+
+	/**
 	 * The step's `onError` policy as the node can see it.
 	 *
 	 * Defaults to `stop`: a failure that nobody has explicitly asked to be
@@ -137,18 +177,35 @@ final class FlowNodeSupport {
 		];
 
 		foreach ($candidates as $candidate) {
-			if (is_string($candidate) === false) {
-				continue;
-			}
-
-			$policy = strtolower(trim($candidate));
-			if (in_array($policy, self::ON_ERROR_POLICIES, true) === true) {
+			$policy = self::knownPolicy(candidate: $candidate);
+			if ($policy !== null) {
 				return $policy;
 			}
 		}
 
 		return 'stop';
 	}//end onErrorPolicy()
+
+	/**
+	 * The on-error policy a configured value spells, or null when it is not one.
+	 *
+	 * @param mixed $candidate The configured value.
+	 *
+	 * @return string|null The lowercase policy, or null.
+	 */
+	private static function knownPolicy(mixed $candidate): ?string {
+		if (is_string($candidate) === false) {
+			return null;
+		}
+
+		$policy = strtolower(trim($candidate));
+		if (in_array($policy, self::ON_ERROR_POLICIES, true) === true) {
+			return $policy;
+		}
+
+		return null;
+
+	}//end knownPolicy()
 
 	/**
 	 * Reject an `onError` value outside the known policies, at flow-save time.
@@ -172,15 +229,27 @@ final class FlowNodeSupport {
 
 		$policy = strtolower(trim((string)$config['onError']));
 		if (in_array($policy, self::ON_ERROR_POLICIES, true) === false) {
-			throw new UnexpectedValueException(
-				$l10n->t(
-					'The "onError" field must be one of %1$s.',
-					[implode(', ', self::ON_ERROR_POLICIES)]
-				)
-			);
+			throw new UnexpectedValueException($l10n->t( 'The "onError" field must be one of %1$s.', [implode(', ', self::ON_ERROR_POLICIES)] ));
 		}
 
 	}//end assertOnError()
+
+	/**
+	 * Refuse a step's configuration at flow-save time with an already translated message.
+	 *
+	 * Lets a node reject its own config without depending on the exception type itself.
+	 *
+	 * @param string $message The translated rejection message.
+	 *
+	 * @return never
+	 *
+	 * @throws UnexpectedValueException Always.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	public static function refuseConfig(string $message): never {
+		throw new UnexpectedValueException($message);
+	}//end refuseConfig()
 
 	/**
 	 * The config-form field of a page-level node's on-error policy.
@@ -268,4 +337,96 @@ final class FlowNodeSupport {
 
 		$handle->put(key: $key, value: $report);
 	}//end report()
+
+	/**
+	 * The run of one node's step: the step id, policy and output key read from the call.
+	 *
+	 * `$node` names the node: `id` (its node id), `name` (its class name, for the
+	 * log line), `output` (its default output key), `logger`, and `failure`,
+	 * fn (string $stepId, Throwable $error): FlowNodeException.
+	 *
+	 * @param FlowNodeCall                                                                               $call The call.
+	 * @param array{id: string, name: string, output: string, logger: LoggerInterface, failure: Closure} $node The node.
+	 *
+	 * @return FlowItemRun The run.
+	 */
+	public static function itemRun(FlowNodeCall $call, array $node): FlowItemRun {
+		$stepId = self::stepId(config: $call->config, context: $call->context, nodeId: $node['id']);
+		return new FlowItemRun(
+			step: [
+				'stepId' => $stepId,
+				'onError' => self::onErrorPolicy(config: $call->config, context: $call->context),
+				'output' => self::outputKey(config: $call->config, default: $node['output']),
+				'node' => $node['name'],
+				'logger' => $node['logger'],
+				'failure' => fn (Throwable $error): Throwable => ($node['failure'])($stepId, $error),
+			]
+		);
+	}//end itemRun()
+
+	/**
+	 * The json key a node writes its result to: the config's `output`, else the node's default.
+	 *
+	 * @param array<string, mixed> $config  The node config.
+	 * @param string               $default The node's default output key.
+	 *
+	 * @return string The output key.
+	 */
+	private static function outputKey(array $config, string $default): string {
+		$output = trim((string)($config['output'] ?? ''));
+		if ($output === '') {
+			return $default;
+		}
+
+		return $output;
+	}//end outputKey()
+
+	/**
+	 * The item key a refused item carries its refusal under: `{reason}`, plus the `mapping` and `step` that refused it.
+	 *
+	 * A mapping refuses an item by answering `{"_rejected": {"reason": "..."}}`
+	 * (OpenRegister's mapping `fail()`); a flow can set the same key itself, for
+	 * example on the branch a filter or route sends refused items to. A
+	 * contract-commit step records the reason as the contract's `lastError`.
+	 *
+	 * @var string
+	 */
+	public const REJECTED_KEY = '_rejected';
+
+	/**
+	 * The refusal a mapped result carries, or null when the mapping did not refuse the item.
+	 *
+	 * @param mixed $mapped The mapped result.
+	 *
+	 * @return array{reason: string}|null The refusal.
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
+	 */
+	public static function rejectionOf(mixed $mapped): ?array {
+		if (is_array($mapped) === false || array_key_exists(self::REJECTED_KEY, $mapped) === false) {
+			return null;
+		}
+
+		return ['reason' => trim(self::reasonText(rejected: $mapped[self::REJECTED_KEY]))];
+	}//end rejectionOf()
+
+	/**
+	 * The reason text of a refusal: its `reason` when it is a list, else itself, empty when not a scalar.
+	 *
+	 * @param mixed $rejected The value under the rejected key.
+	 *
+	 * @return string
+	 */
+	private static function reasonText(mixed $rejected): string {
+		$reason = $rejected;
+		if (is_array($rejected) === true) {
+			$reason = ($rejected['reason'] ?? '');
+		}
+
+		if (is_scalar($reason) === false) {
+			return '';
+		}
+
+		return (string)$reason;
+	}//end reasonText()
 }//end class

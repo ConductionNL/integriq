@@ -15,3 +15,4 @@ once read, and nothing while loading or while the endpoint is unavailable.
 
 - **GIVEN** an object that no synchronization created, in a linked card
 - **THEN** the leaf reports count 0 with the noun "synchronizations"
+- @e2e exclude covered by `tests/vitest/syncedFromTabLeafReport.spec.js::reports an empty summary and draws nothing` (vitest); a leaf's report to its host, no screen of its own

@@ -1,0 +1,121 @@
+## ADDED Requirements
+
+### Requirement: An administrator configures which issues sync to which cases (REQ-ITS-001)
+
+integriq MUST hold an `issueTrackerSync` configuration with: the adapter (`github`), the repositories in scope (`owner/name`), a map from issue label to case type, a user map from GitHub login or email to a Nextcloud user id, the status map (REQ-ITS-005) and a `dryRun` switch. An issue in a repository outside the scope MUST NOT be read or written. An issue whose labels map to no case type MUST use the configuration's default case type, or be skipped when there is none.
+
+#### Scenario: An issue in scope becomes a case of the mapped case type
+@e2e exclude a server-side sync with no screen of its own; covered by the Newman collection tests/newman/issue-tracker-sync with recorded GitHub payloads
+- **GIVEN** a configuration with repository `example-org/example-repo` in scope and label `bug` mapped to case type `Issue`
+- **WHEN** the webhook receives an `issues.opened` event for an issue labelled `bug` in that repository
+- **THEN** a case of type `Issue` exists with the issue's title and body, the repository, the issue number and the issue URL as its external key
+
+#### Scenario: An issue outside the scope is left alone
+@e2e exclude a server-side sync with no screen of its own; covered by the Newman collection tests/newman/issue-tracker-sync
+- **GIVEN** a configuration that does not list repository `example-org/other-repo`
+- **WHEN** the webhook receives an `issues.opened` event for that repository
+- **THEN** no case is created and the delivery is logged as out of scope
+
+### Requirement: The sync authenticates as a GitHub App installation within a request budget (REQ-ITS-002)
+
+The GitHub adapter MUST authenticate with an installation token it mints from a GitHub App private key and installation id held in OpenRegister's credential broker. It MUST NOT accept a personal access token. The token MUST NOT be stored or logged. A run MUST pause when `X-RateLimit-Remaining` drops below the configured floor (default 500) and resume after `X-RateLimit-Reset`.
+
+#### Scenario: A personal access token is refused
+@e2e exclude a configuration check with no screen of its own; covered by PHPUnit on the configuration validator
+- **GIVEN** an administrator who stores a credential of type personal access token for the GitHub adapter
+- **WHEN** the configuration is saved
+- **THEN** it is refused with a message that the sync needs a GitHub App installation
+
+#### Scenario: The budget floor pauses a backfill
+@e2e exclude a server-side run with no screen of its own; covered by PHPUnit with a recorded rate-limit response
+- **GIVEN** a backfill and a GitHub answer with `X-RateLimit-Remaining: 499`
+- **WHEN** the next page is due
+- **THEN** the run pauses until `X-RateLimit-Reset` and logs why, and no further GitHub call is made before then
+
+### Requirement: GitHub events update the case (REQ-ITS-003)
+
+integriq MUST offer a webhook endpoint for the GitHub events `issues`, `issue_comment` and `label`, and MUST verify `X-Hub-Signature-256` with the `github` scheme of REQ-WHS-003 before it reads the body. A verified event MUST update the case's title, body, status, labels, assignees and milestone, and a new comment MUST become a case note. An unmapped login MUST be kept as the login and logged.
+
+#### Scenario: An unsigned delivery is refused
+@e2e exclude a webhook call with no screen of its own; covered by the Newman collection tests/newman/issue-tracker-sync
+- **GIVEN** the webhook endpoint with a webhook secret
+- **WHEN** a delivery arrives without a valid `X-Hub-Signature-256`
+- **THEN** the answer is 401, and no case changes
+
+#### Scenario: A comment becomes a case note
+@e2e exclude a webhook call with no screen of its own; covered by the Newman collection tests/newman/issue-tracker-sync
+- **GIVEN** a synced issue and its case
+- **WHEN** an `issue_comment.created` event arrives from a mapped user
+- **THEN** the case has a note with the comment text, authored by the mapped Nextcloud user, with a link to the comment
+
+### Requirement: Polling backfills and catches missed events (REQ-ITS-004)
+
+The sync MUST poll each repository in scope on a schedule and on demand, fetching only the issues changed since the stored cursor (REQ-016). The cursor MUST advance only after a complete fetch (REQ-017). The first run of a repository MUST backfill its open issues. Closed issues MUST be backfilled only when the configuration asks for it.
+
+#### Scenario: A missed webhook is caught by polling
+@e2e exclude a background job with no screen of its own; covered by PHPUnit with recorded list responses
+- **GIVEN** a synced issue whose title changed on GitHub while the webhook was down
+- **WHEN** the polling job runs
+- **THEN** the case carries the new title, and the cursor moves to the newest `updated_at` seen
+
+### Requirement: Case changes write back to the issue (REQ-ITS-005)
+
+A change to a synced case's title, body, status, labels or notes MUST be written to the issue: title and body as edits, status through the configured status map to `state` and `state_reason`, labels as the mapped label set, and a new case note as an issue comment. A case status with no entry in the status map MUST NOT change the issue state; the sync MUST log it. Case notes marked internal MUST NOT be written to GitHub.
+
+#### Scenario: Closing the case closes the issue as completed
+@e2e exclude a server-side write with no screen of its own; covered by PHPUnit against a recorded GitHub API
+- **GIVEN** a status map with case status `Afgehandeld` mapped to `closed` with `state_reason: completed`
+- **WHEN** the case moves to `Afgehandeld`
+- **THEN** the adapter sends `PATCH /repos/{owner}/{repo}/issues/{n}` with `state: closed` and `state_reason: completed`
+
+#### Scenario: An internal note stays in the case
+@e2e exclude a server-side write with no screen of its own; covered by PHPUnit against a recorded GitHub API
+- **GIVEN** a synced case
+- **WHEN** a case worker adds a note marked internal
+- **THEN** no comment is posted to the issue
+
+### Requirement: The later write wins per field and the loser is kept (REQ-ITS-006)
+
+For each synced field the sync MUST compare a stored hash of the last synced value with both sides. When only one side changed, it MUST copy that side. When both changed, the later change MUST win, and the losing value MUST be written to the case's audit trail as an `issue-sync.conflict` entry naming the field, both values and both times. A losing value MUST NOT be dropped silently.
+
+#### Scenario: Both sides edit the title
+@e2e exclude a reconciliation rule with no screen of its own; covered by PHPUnit with two recorded changes
+- **GIVEN** a case title edited at 10:00 and the issue title edited at 10:05, both after the last sync
+- **WHEN** the sync reconciles the pair
+- **THEN** both carry the issue's title, and the case's audit trail has an `issue-sync.conflict` entry with the case's 10:00 title
+
+### Requirement: The sync never answers its own writes (REQ-ITS-007)
+
+The sync MUST record the hashes of every value it writes before the write returns. An incoming event whose values equal the recorded hashes MUST change nothing. A webhook delivery whose `X-GitHub-Delivery` id was already processed MUST be ignored. An event sent by the GitHub App's own account MUST NOT trigger an outbound write.
+
+#### Scenario: The echo of an outbound write is ignored
+@e2e exclude a loop rule with no screen of its own; covered by the Newman collection tests/newman/issue-tracker-sync
+- **GIVEN** the sync just wrote a new title to an issue
+- **WHEN** GitHub sends the `issues.edited` event for that write
+- **THEN** the case does not change, no audit trail entry is written, and no outbound call follows
+
+#### Scenario: A repeated delivery is ignored
+@e2e exclude a webhook call with no screen of its own; covered by the Newman collection tests/newman/issue-tracker-sync
+- **GIVEN** a processed delivery with id `d-1`
+- **WHEN** a delivery with id `d-1` arrives again
+- **THEN** the answer is 200, and nothing changes
+
+### Requirement: A dry run writes nothing (REQ-ITS-008)
+
+With `dryRun: true` the sync MUST compute every change in both directions and write them to the run log as planned writes. It MUST NOT create or change a case and MUST NOT send a write to GitHub.
+
+#### Scenario: A dry-run backfill only logs
+@e2e exclude a server-side run with no screen of its own; covered by PHPUnit with recorded list responses
+- **GIVEN** a configuration with `dryRun: true` and three open issues in scope
+- **WHEN** the backfill runs
+- **THEN** the run log lists three planned case creations, no case exists, and GitHub received only read calls
+
+### Requirement: The sync has an admin screen drawn first (REQ-ITS-009)
+
+integriq MUST offer an admin screen for the configuration of REQ-ITS-001 and the run log, including conflicts and unmapped users. The screen MUST follow a board published on identity.conduction.nl/screens before it is built.
+
+#### Scenario: An administrator sees the last run and its conflicts
+- @e2e tests/e2e/issue-tracker-sync.spec.ts
+- **GIVEN** a sync that ran with one conflict and one unmapped user
+- **WHEN** the administrator opens the issue-tracker sync screen
+- **THEN** the last run shows the counts of created, updated and skipped cases, the conflict with both values, and the unmapped login

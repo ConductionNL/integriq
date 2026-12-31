@@ -1,0 +1,91 @@
+{
+  "change": "eboekhouden-shillinq-package",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5169,
+  "feature_branch": "feature/5169/eboekhouden-shillinq-package",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "0. integriq#5018 (read-only source guard) merged.",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "title": "1. shillinq side checked (22 Dec): #4059 is built and pulls through `AccountingSourcePullRequestedEvent`; D5 keeps that contract.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "1b. Generic pull (22 Dec, REQ-ASP-001): `Event/AccountingSourcePullRequestedEvent` and its listener ported from #4915 (same FQCN, shillinq dispatches it); new `Service/AccountingSource/AccountingSourcePullService` resolv",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "2. Pointer (22 Dec): the closest existing shape is Passwork's: source `auth: \"passwork-session\"` → `PassworkSourceCall::applies()` → `CallService::sendOnce()` hands the send to a session wrapper that logs in and refreshe",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "2a. D3 decided (22 Dec): a source `auth: \"session-login\"` (REQ-SLG-001), not a WP5 exchange kind (those send with their own client, outside the guard). Built as `Service/Call/SessionLoginSourceCall` + `SessionLoginSettin",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "3. `configurations/eboekhouden-shillinq/sources/eboekhouden-api.json`: `readOnly: true`, `readOnlyAllow` session calls, `credentialRef` `eboekhouden-api-token`, `pace`, `retryPolicy`.",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "4. Mappings ported from #4915 (22 Dec): `eboekhouden-settings` (vendor facts: P categories `VW`, the PROVISIONAL `counterLedgerSide` per type 1–6, page limit 2000, administration from the overlay), `eboekhouden-ledger` (",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "5. Flows (D6). Built (22 Dec): `flows/eboekhouden-pull.json`, option (b)-free and (a)-free: each list is read, then a `route` sends an empty list to a `set-fields` that sets it `[]`, and a non-empty list to `explode` → p",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "6. README (22 Dec): what the pull flow does, read-only, token only on the laptop, the order. Was: README: token only on the laptop, only with the guard on; the order (guard, package, Ruben's go).",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "6b. Live dry-run follow-ups (22 Dec): the session login is written to the call log (method, path, status, duration; never body or token) through `Service/Call/SessionCallRecorder` / `SessionCallLog`; a dry run sends the ",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "6c. Bounded first read (22 Dec, lane iafc-eboekhouden-pull-size): `AccountingSourcePullRequestedEvent` carries an optional `pageLimit` and `reads` (`all`, or `mutations` for a later page), the service puts it on `context",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "6d. Staging gaps from the first full read (23 Dec, lane iafc-eboekhouden-staging-gaps): `transactionId` falls back to the mutation `id` when e-Boekhouden's `entryNumber` is empty (`eboekhouden-mutation` 0.2.0); the admin",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "6e. Relation detail only when new or changed (23 Dec, lane iafc-eboekhouden-staging-gaps item 3): `AccountingSourcePullRequestedEvent` takes an optional `known` (source reference => hash of the source's list item, what t",
+      "status": "done"
+    },
+    {
+      "id": 14,
+      "title": "6f. The booking block (23 Dec, lane iafc-eboekhouden-booking, shillinq ledger-booking-types task 5.2): `eboekhouden-mutation` 0.3.0 also answers `booking`, the mutation in shillinq's booking system: `type` (1-7), the mut",
+      "status": "done"
+    },
+    {
+      "id": 15,
+      "title": "6g. The source's own VAT on each booking row (23 Dec, lane iafc-eboekhouden-booking): `eboekhouden-mutation` 0.4.0 states a row's `vatAmount` in cents on its booking line when the row has VAT, so shillinq's `BookingJourn",
+      "status": "done"
+    },
+    {
+      "id": 16,
+      "title": "7. Close #4915 as superseded (branch kept).",
+      "status": "pending"
+    }
+  ]
+}

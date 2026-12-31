@@ -77,6 +77,8 @@ class ServiceFetchControllerTest extends TestCase {
 	 * path or mappings.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-fetch/spec.md#scenario-the-designer-picks-a-fetch
 	 */
 	public function testTheDesignerSeesOnlyTheFetchesTheAppMayCall(): void {
 		$kadaster = [

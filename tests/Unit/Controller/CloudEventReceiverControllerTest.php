@@ -29,6 +29,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -36,12 +38,12 @@ use RuntimeException;
 /**
  * The receiver URL: signature first, then the envelope, then store once and route.
  *
- * @covers \OCA\Integriq\Controller\CloudEventReceiverController
- * @uses   \OCA\Integriq\Broker\CloudEventHttpBinding
- * @uses   \OCA\Integriq\Service\Dso\DsoIdentity
  *
  * @spec openspec/changes/archive/2026-11-20-cloudevents-receiver/specs/events-cloudevents/spec.md#requirement-outside-systems-shall-send-cloudevents-to-a-receiver-that-checks-and-routes-them-req-017
  */
+#[CoversClass(\OCA\Integriq\Controller\CloudEventReceiverController::class)]
+#[UsesClass(\OCA\Integriq\Broker\CloudEventHttpBinding::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoIdentity::class)]
 class CloudEventReceiverControllerTest extends TestCase {
 
 	/**
@@ -126,6 +128,8 @@ class CloudEventReceiverControllerTest extends TestCase {
 	 * A valid structured event is checked against its source's profile, stored and answered 202.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/cloud-event-management/spec.md#scenario-valid-cloudevents-envelope-is-persisted-and-routed
 	 */
 	public function testAValidEventIsStoredAndAnswered202(): void {
 		$body = $this->structured();
@@ -191,6 +195,24 @@ class CloudEventReceiverControllerTest extends TestCase {
 		$this->assertSame(400, $response->getStatus());
 		$this->assertSame(['error' => 'The CloudEvent has no type.'], $response->getData());
 	}//end testAnEnvelopeWithoutATypeIsRefusedWith400()
+
+	/**
+	 * An envelope without specversion is a 400 naming it, and nothing is stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/cloud-event-management/spec.md#scenario-envelope-missing-specversion-is-rejected
+	 */
+	public function testAnEnvelopeWithoutASpecversionIsRefusedWith400(): void {
+		$this->admit();
+		$this->receiver->expects($this->never())->method('receive');
+
+		$body = (string)json_encode(['id' => 'a1', 'source' => '/shop', 'type' => 'nl.example.order.created']);
+		$response = $this->controller(rawBody: $body, headers: ['Content-Type' => 'application/cloudevents+json'])->receive(source: 'webshop');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['error' => 'The CloudEvent has no specversion.'], $response->getData());
+	}//end testAnEnvelopeWithoutASpecversionIsRefusedWith400()
 
 	/**
 	 * A repeated id answers 200 without routing it again.

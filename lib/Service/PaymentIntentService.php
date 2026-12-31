@@ -35,7 +35,6 @@ use DateTime;
 use InvalidArgumentException;
 use OCA\Integriq\Exception\PaymentProviderException;
 use OCA\Integriq\Exception\PaymentSourceMissingException;
-use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Payment\LogPaymentProvider;
 use OCA\Integriq\Service\Payment\MolliePaymentProvider;
 use OCA\Integriq\Service\Payment\PaymentProviderInterface;
@@ -44,6 +43,7 @@ use OCA\Integriq\Service\Payment\PaymentProviderRegistry;
 use OCA\Integriq\Service\Payment\PaymentSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
@@ -487,7 +487,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 *
 	 * @throws PaymentProviderException When the provider is unreachable or errors.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function listTerminals(string $sourceSlug): ?array {
 		try {
@@ -652,7 +652,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 * @return ObjectSaveOptions
 	 */
 	private function intentSaveOptions(?string $uuid = null): ObjectSaveOptions {
-		return RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_PAYMENT_INTENT, uuid: $uuid);
+		return new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA_PAYMENT_INTENT), uuid: $uuid);
 
 	}//end intentSaveOptions()
 }//end class

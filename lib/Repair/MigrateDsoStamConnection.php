@@ -60,6 +60,7 @@ class MigrateDsoStamConnection implements IRepairStep {
 	 * @param IAppConfig                  $appConfig         The legacy `dso_pki_*` keys.
 	 * @param SignedPayloadVerifierInterface $signatureVerifier Normalises the legacy mode name.
 	 * @param ContainerInterface          $container         Resolves the OpenRegister-backed services lazily.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-5
 	 */
@@ -67,6 +68,7 @@ class MigrateDsoStamConnection implements IRepairStep {
 		private readonly IAppConfig $appConfig,
 		private readonly SignedPayloadVerifierInterface $signatureVerifier,
 		private readonly ContainerInterface $container,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 
 	}//end __construct()
@@ -113,21 +115,31 @@ class MigrateDsoStamConnection implements IRepairStep {
 
 		$this->runAsSystem(
 			operation: static fn () => $objectService->saveObject(
-				object: [
-					'name' => 'DSO-LV (STAM)',
-					'description' => 'The STAM koppelvlak of the Omgevingsloket (DSO-LV). Every push is stored as the account in userId.',
-					'authorizationType' => PortalConnectionInterface::AUTHORIZATION_TYPE,
-					'authorizationConfiguration' => $trust,
-					'userId' => '',
-				],
+				object: self::consumerRow(trust: $trust),
 				options: RegisterSave::options(register: PortalConnectionInterface::REGISTER, schema: PortalConnectionInterface::SCHEMA_CONSUMER)
 			)
 		);
 
 		$alerts->notify(reason: PortalConnectionAlertsInterface::REASON_CHOOSE_ACCOUNT);
 		$output->info('Created the dso-stam consumer from the dso_pki_* app config. Choose the account the DSO intake acts as.');
-
 	}//end run()
+
+	/**
+	 * The dso-stam consumer row built from the legacy trust configuration.
+	 *
+	 * @param array<string, string> $trust The legacy trust configuration.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function consumerRow(array $trust): array {
+		return [
+			'name' => 'DSO-LV (STAM)',
+			'description' => 'The STAM koppelvlak of the Omgevingsloket (DSO-LV). Every push is stored as the account in userId.',
+			'authorizationType' => PortalConnectionInterface::AUTHORIZATION_TYPE,
+			'authorizationConfiguration' => $trust,
+			'userId' => '',
+		];
+	}//end consumerRow()
 
 	/**
 	 * Write the app's own configuration on nobody's behalf.
@@ -135,12 +147,9 @@ class MigrateDsoStamConnection implements IRepairStep {
 	 * @param callable $operation The write.
 	 *
 	 * @return mixed What the write returns.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite exposes only a static
-	 * entrypoint, as in MigrateStoredJobClasses; isolated in this helper.
 	 */
 	private function runAsSystem(callable $operation): mixed {
-		return SystemWrite::run(what: 'the DSO connection migration', operation: $operation);
+		return $this->systemWrite->run(what: 'the DSO connection migration', operation: $operation);
 
 	}//end runAsSystem()
 

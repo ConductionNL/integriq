@@ -59,15 +59,18 @@ was marked implemented while no receiver route existed.
 - **WHEN** the inbound handler processes it
 - **THEN** the event is persisted as an `event` object and routed to matching
   pipelines
+- @e2e exclude covered by `tests/Unit/Controller/CloudEventReceiverControllerTest.php::testAValidEventIsStoredAndAnswered202` and `tests/Unit/Service/Event/CloudEventReceiverTest.php::testANewEventIsStoredAndRouted` (phpunit); a valid envelope is answered 202, saved as an event object and handed to processEvent for routing
 
 #### Scenario: envelope missing specversion is rejected
 
 - **GIVEN** an envelope missing the required `specversion` field
 - **WHEN** the inbound handler validates it
 - **THEN** HTTP 400 is returned with a validation error and nothing is persisted
+- @e2e exclude covered by `tests/Unit/Controller/CloudEventReceiverControllerTest.php::testAnEnvelopeWithoutASpecversionIsRefusedWith400` (phpunit); 400 'The CloudEvent has no specversion.' and the receiver (which stores) is never called
 
 #### Scenario: matching type invokes the synchronization
 
 - **GIVEN** an event whose `type` matches a configured synchronization trigger
 - **WHEN** routing runs
-- **THEN** the matching synchronization is invoked with the event payload
+- **THEN** the matching synchronization is run, and the event is recorded on the delivered message (the synchronization reads its own source; the payload is not passed to it)
+- @e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testOnlyAMatchingEventTypeRunsTheSubscribedSynchronization` (phpunit); an event whose type is in the subscription's `types` runs its synchronization action and is recorded on the delivered message, an event of another type runs nothing

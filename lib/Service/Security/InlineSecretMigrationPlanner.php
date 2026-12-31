@@ -433,6 +433,20 @@ class InlineSecretMigrationPlanner implements InlineSecretMigrationPlannerInterf
 			$needsReview += $plan['needsReview'];
 		}
 
+		return $this->totals(schemas: $schemas, wouldMigrate: $wouldMigrate, needsReview: $needsReview);
+
+	}//end planEverything()
+
+	/**
+	 * Wrap the per-schema plans with their totals.
+	 *
+	 * @param array<string,mixed> $schemas      Plan per schema.
+	 * @param int                 $wouldMigrate Fields that would migrate.
+	 * @param int                 $needsReview  Fields that need a human look.
+	 *
+	 * @return array<string,mixed> The overall plan.
+	 */
+	private function totals(array $schemas, int $wouldMigrate, int $needsReview): array {
 		return [
 			'schemas' => $schemas,
 			'wouldMigrate' => $wouldMigrate,
@@ -440,7 +454,7 @@ class InlineSecretMigrationPlanner implements InlineSecretMigrationPlannerInterf
 			'clean' => ($wouldMigrate === 0 && $needsReview === 0),
 		];
 
-	}//end planEverything()
+	}//end totals()
 
 	/**
 	 * Build the full fleet plan across every `source` object.

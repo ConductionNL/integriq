@@ -655,7 +655,13 @@
             "{count} računa sta v tej skupini.",
             "{count} računi so v tej skupini.",
             "{count} računov je v tej skupini."
-        ]
+        ],
+        "New": "Novo",
+        "Unchanged": "Nespremenjeno",
+        "Created as a disabled draft. Publish it to use it.": "Ustvarjeno kot onemogočen osnutek. Objavite ga, da ga boste lahko uporabljali.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nova različica osnutka {version}. Objavljena različica deluje, dokler ne objavite osnutka.",
+        "Updates draft version {version}.": "Posodobi različico osnutka {version}.",
+        "Details updated. The version stays the same.": "Podrobnosti posodobljene. Različica ostane enaka."
     },
     "plurals": {},
     "pluralForm": "nplurals=4; plural=(n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3);"

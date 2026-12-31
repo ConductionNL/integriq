@@ -199,6 +199,10 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'registrationTarget#test', 'url' => '/api/registration-targets/{slug}/test', 'verb' => 'POST'],
 		// Where a record was synchronized from, answered after a read check under OpenRegister's rights.
 		['name' => 'recordProvenance#show', 'url' => '/api/provenance', 'verb' => 'GET'],
+		// The outside records a core object is linked to, answered after a read check under OpenRegister's rights.
+		['name' => 'recordProvenance#links', 'url' => '/api/contracts/links/{uuid}', 'verb' => 'GET'],
+		// The core objects an outside key (a Jira key) is linked to, kept to the ones the caller may read.
+		['name' => 'recordProvenance#byKey', 'url' => '/api/contracts/by-key/{key}', 'verb' => 'GET'],
 
 		// SCIM 2.0 provisioning. `Users` and `Groups` only: a deactivation
 		// disables the Nextcloud account and never deletes it, so DELETE on a
@@ -244,6 +248,14 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'notifyNl#send', 'url' => '/api/notifynl/messages', 'verb' => 'POST'],
 		['name' => 'notifyNl#status', 'url' => '/api/notifynl/messages/{id}', 'verb' => 'GET'],
 		['name' => 'notifyNl#inbound', 'url' => '/api/notifynl/inbound', 'verb' => 'POST'],
+		// Issue-tracker sync (openspec/changes/issue-tracker-sync): GitHub issue events, gated by the
+		// github-issues-webhook consumer's signature (X-Hub-Signature-256), not an NC session.
+		['name' => 'issueTrackerWebhook#github', 'url' => '/api/issue-tracker/github/webhook', 'verb' => 'POST'],
+		// Its admin screen (REQ-ITS-009): the configuration and the journal of the last run.
+		['name' => 'issueTrackerSettings#show', 'url' => '/api/issue-tracker/settings', 'verb' => 'GET'],
+		['name' => 'issueTrackerSettings#update', 'url' => '/api/issue-tracker/settings', 'verb' => 'PUT'],
+		// Publish a reviewed case as a new issue (case-publish-to-github, REQ-ITS-010), admin only.
+		['name' => 'issueTrackerPublish#publish', 'url' => '/api/issue-tracker/publish', 'verb' => 'POST'],
 		// A NotifyNL e-mail (REQ-SMSP-005), behind the notifynl.email action.
 		['name' => 'notifyNl#sendEmail', 'url' => '/api/notifynl/emails', 'verb' => 'POST'],
 
@@ -510,6 +522,13 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// Circuit breaker manual trip/reset (admin-only, CSRF intact — REQ-009).
 		['name' => 'sources#tripCircuitBreaker', 'url' => '/api/sources/{id}/circuit-breaker/trip', 'verb' => 'POST'],
 		['name' => 'sources#resetCircuitBreaker', 'url' => '/api/sources/{id}/circuit-breaker/reset', 'verb' => 'POST'],
+		// Register, keep or remove the webhook a source declares (source-webhook-registration, REQ-SWH-001).
+		['name' => 'sourceWebhook#ensure', 'url' => '/api/sources/{id}/webhook', 'verb' => 'POST'],
+		// Create and connect a provider app from a source's registration (provider-app-registration, REQ-PAR-001).
+		['name' => 'appRegistration#start', 'url' => '/api/sources/{id}/app-registration/start', 'verb' => 'POST'],
+		['name' => 'appRegistration#callback', 'url' => '/api/sources/{id}/app-registration/callback', 'verb' => 'GET'],
+		['name' => 'appRegistration#disconnect', 'url' => '/api/sources/{id}/app-registration', 'verb' => 'DELETE'],
+		['name' => 'appRegistration#manual', 'url' => '/api/sources/{id}/app-registration/manual', 'verb' => 'POST'],
 		// sources-sftp-adapter: show the host key an SFTP source's server presents, and pin it once confirmed.
 		['name' => 'sourceHostKey#show', 'url' => '/api/sources/{id}/host-key', 'verb' => 'GET'],
 		['name' => 'sourceHostKey#pin', 'url' => '/api/sources/{id}/host-key', 'verb' => 'POST'],

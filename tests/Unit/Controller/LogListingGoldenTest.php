@@ -32,6 +32,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -43,11 +45,10 @@ use RuntimeException;
  *
  * Regenerate the golden file on the code it must describe with
  * LOG_LISTING_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Controller\JobsController
- * @covers \OCA\Integriq\Controller\SynchronizationsController
- * @uses   \OCA\Integriq\Service\SearchService
  */
+#[CoversClass(\OCA\Integriq\Controller\JobsController::class)]
+#[CoversClass(\OCA\Integriq\Controller\SynchronizationsController::class)]
+#[UsesClass(\OCA\Integriq\Service\SearchService::class)]
 class LogListingGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/controller/log-listing.json';
@@ -128,6 +129,26 @@ class LogListingGoldenTest extends TestCase {
 
 		return ['status' => $response->getStatus(), 'data' => $response->getData(), 'queries' => $queries];
 	}//end listing()
+
+	/**
+	 * A request cannot point a log listing at another register or schema: the
+	 * listing's own register and schema win over `register` and `schema`
+	 * request parameters, and the other filters still pass through.
+	 *
+	 * @return void
+	 */
+	public function testARequestCannotOverrideTheRegisterOrSchema(): void {
+		$page = ['results' => [], 'total' => 0];
+		foreach (['jobs', 'synchronizations'] as $controller) {
+			$own     = $this->listing(controller: $controller, params: [], answer: $page)['queries'][0]['filters'];
+			$filters = $this->listing(controller: $controller, params: ['register' => 'other', 'schema' => 'secret', 'name' => 'n'], answer: $page)['queries'][0]['filters'];
+
+			$this->assertSame('integriq', $filters['register'], $controller);
+			$this->assertSame($own['schema'], $filters['schema'], $controller);
+			$this->assertNotSame('secret', $filters['schema'], $controller);
+			$this->assertSame('n', $filters['name'], $controller);
+		}
+	}//end testARequestCannotOverrideTheRegisterOrSchema()
 
 	/**
 	 * Every listing behaves as the golden file records.

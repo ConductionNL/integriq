@@ -56,15 +56,11 @@ class PropertySourceRegistry implements PropertySourceRegistryInterface {
 	 * @return bool True when this provider took the id.
 	 */
 	public function register(PropertySourceProviderInterface $provider): bool {
-		$id = $provider->id();
+		$id = $provider->sourceId();
 		if (isset($this->providers[$id]) === true) {
 			$this->logger?->warning(
 				'property-source.collision',
-				[
-					'id' => $id,
-					'kept' => get_class($this->providers[$id]),
-					'ignored' => get_class($provider),
-				]
+				['id' => $id, 'kept' => get_class($this->providers[$id]), 'ignored' => get_class($provider)]
 			);
 			return false;
 		}
@@ -116,6 +112,6 @@ class PropertySourceRegistry implements PropertySourceRegistryInterface {
 	 * @return array<int,array<string,mixed>> Provider descriptions.
 	 */
 	public function describeAll(): array {
-		return array_values(array_map(static fn (PropertySourceProviderInterface $p): array => $p->describe(), $this->providers));
+		return array_values(array_map(static fn (PropertySourceProviderInterface $provider): array => $provider->describe(), $this->providers));
 	}//end describeAll()
 }//end class

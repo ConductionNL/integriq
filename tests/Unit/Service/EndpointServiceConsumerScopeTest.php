@@ -130,7 +130,7 @@ class EndpointServiceConsumerScopeTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->consumerScopeService,
 			$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class)
@@ -217,7 +217,11 @@ class EndpointServiceConsumerScopeTest extends TestCase {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-1');
 		$consumer = ObjectServiceMockBuilder::objectEntity(
 			$this,
-			['authorizationType' => 'apiKey', 'ips' => ['203.0.113.4']],
+			[
+				'authorizationType' => 'apiKey',
+				'ips'               => ['203.0.113.4'],
+				'rateLimit'         => ['requestsPerWindow' => 2, 'windowSeconds' => 60],
+			],
 			'consumer-uuid-1'
 		);
 
@@ -239,8 +243,7 @@ class EndpointServiceConsumerScopeTest extends TestCase {
 			$this->createMock(IRequest::class),
 			'/api/test',
 			new FlowToken(),
-			[],
-			true
+			new \OCA\Integriq\Service\Endpoint\RuleOutcome(ruleResult: [], enforceRateLimit: true)
 		);
 
 		$this->assertInstanceOf(JSONResponse::class, $response);

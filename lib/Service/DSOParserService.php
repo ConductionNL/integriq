@@ -108,10 +108,8 @@ class DSOParserService implements PortalRequestParserInterface {
 
 		// Check required fields.
 		foreach (self::REQUIRED_FIELDS as $field) {
-			if (isset($payload[$field]) === false
-				|| $payload[$field] === ''
-				|| $payload[$field] === null
-			) {
+			// A null value already fails the isset check.
+			if (isset($payload[$field]) === false || $payload[$field] === '') {
 				$errors[] = [
 					'field' => $field,
 					'error' => 'required_field_missing',
@@ -487,20 +485,10 @@ class DSOParserService implements PortalRequestParserInterface {
 	 * @SuppressWarnings(PHPMD.UndefinedVariable) $matches is populated by reference by preg_match.
 	 */
 	private function convertGMLToGeoJSON(string $gml): ?array {
-		$matchCount = preg_match(
-			pattern: '/<gml:pos>([\d.]+)\s+([\d.]+)<\/gml:pos>/',
-			subject: $gml,
-			matches: $matches
-		);
+		$matchCount = preg_match(pattern: '/<gml:pos>([\d.]+)\s+([\d.]+)<\/gml:pos>/', subject: $gml, matches: $matches);
 
 		if ($matchCount === 1) {
-			return [
-				'type' => 'Point',
-				'coordinates' => [
-					(float)$matches[2],
-					(float)$matches[1],
-				],
-			];
+			return ['type' => 'Point', 'coordinates' => [ (float)$matches[2], (float)$matches[1], ]];
 		}
 
 		$this->logger->info('DSO: GML conversion not fully implemented for complex geometries');

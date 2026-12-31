@@ -353,6 +353,8 @@ class ConnectionHandoverServiceTest extends TestCase {
 	 * Every part handed to an empty source is taken; the secrets become verified references.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-pipelinqs-brp-settings-arrive-in-an-empty-source
 	 */
 	public function testAnEmptySourceTakesEveryPartAndHoldsFourReferences(): void {
 		$this->seedEmptySource();
@@ -422,6 +424,8 @@ class ConnectionHandoverServiceTest extends TestCase {
 	 * A base URL already set is kept and the answer reports the conflict.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-a-value-already-set-is-kept
 	 */
 	public function testAValueAlreadySetIsKeptAndReportedAsAConflict(): void {
 		$this->seedEmptySource();

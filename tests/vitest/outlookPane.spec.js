@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  *
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-outlook-user-sends-the-open-message-to-intake-from-a-task-pane-req-ire-004
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import {
 	basicAuth,
@@ -49,10 +50,11 @@ const STRINGS = {
  */
 function paneElement(sourceId = 'mailbox-1') {
 	const root = document.createElement('main')
-	root.dataset.sourceId = sourceId
-	root.dataset.strings = JSON.stringify(STRINGS)
+	const config = JSON.stringify({ sourceId, strings: STRINGS })
 	root.innerHTML =
-		'<p class="integriq-outlook-pane__status"></p><div class="integriq-outlook-pane__actions"></div>'
+		'<script type="application/json">'
+		+ config
+		+ '</script><p class="integriq-outlook-pane__status"></p><div class="integriq-outlook-pane__actions"></div>'
 	return root
 }
 
@@ -256,6 +258,26 @@ describe('Pane', () => {
 		const fetch = fakeFetch({ imported: { status: 403, body: {} } })
 		await new Pane(root, { fetch, office: fakeOffice(), here: HERE }).send()
 		expect(root.textContent).toContain(STRINGS.notAllowed)
+	})
+
+	it('keeps saying the sign-in failed after it offers sign-in again', async () => {
+		const root = paneElement()
+		const fetch = vi.fn(async () => {
+			throw new Error('offline')
+		})
+		const pane = new Pane(root, {
+			fetch,
+			office: fakeOffice({ credential: null }),
+			here: HERE,
+		})
+		await pane.signIn()
+		// The status line itself: root.textContent also holds the config JSON.
+		expect(
+			root.querySelector('.integriq-outlook-pane__status').textContent,
+		).toBe(STRINGS.failed)
+		expect(
+			[...root.querySelectorAll('button')].map((b) => b.textContent),
+		).toEqual([STRINGS.signIn])
 	})
 
 	it('signs out when the app password no longer works', async () => {

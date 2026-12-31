@@ -35,7 +35,6 @@ use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RuleService;
 use OCA\Integriq\Service\SoftwareCatalogueService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
-use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -127,18 +126,18 @@ class EndpointRulePluginTest extends TestCase {
 	private function ruleService(?EndpointRulePluginRegistry $registry): RuleService {
 		return new RuleService(
 			$this->createMock(ObjectService::class),
-			$this->createMock(RegisterMapper::class),
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(CallService::class),
 			ObjectServiceMockBuilder::make($this),
 			($registry ?? new EndpointRulePluginRegistry(plugins: [new ConnectRelationsPlugin(catalogueService: $this->catalogueService)])),
-			null,
 		);
 	}//end ruleService()
 
 	/**
 	 * GIVEN a sibling app that registered `bsn-mask`, WHEN a custom rule names
 	 * it, THEN the plug-in's output is what the pipeline carries on with.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-a-sibling-app-adds-its-own-step-to-an-endpoint
 	 *
 	 * @return void
 	 */

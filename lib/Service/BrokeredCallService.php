@@ -55,6 +55,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionException;
 use ReflectionMethod;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -87,6 +88,22 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @var array<int, string>
 	 */
 	private const TLS_IDENTITY_KEYS = ['cert', 'ssl_key'];
+
+	/**
+	 * Refusal for a broker without app-side injection.
+	 */
+	private const NO_APP_SIDE_INJECTION = 'This source uses an app-injected credential (a credentialRef placeholder under '
+		. 'authentication), but the installed OpenRegister credential broker does not support '
+		. 'app-side injection yet. Upgrade OpenRegister to a version whose CredentialBrokerService '
+		. 'provides resolveInjectable(), or embed the secret via the broker proxy instead.';
+
+	/**
+	 * Refusal for a proxy credential referenced as an injectable one.
+	 */
+	private const PROXY_NOT_INJECTABLE = 'The referenced credential is a host-locked proxy credential and cannot be injected '
+		. 'app-side — its secret never leaves OpenRegister. Reference a generic (inject-only) '
+		. 'credential for app-side injection, or dispatch the whole call through the broker with a '
+		. 'top-level authentication.credentialRef instead.';
 
 	/**
 	 * The field of a multi-field credential a placeholder reads when it names none: the secret itself.
@@ -125,6 +142,13 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @var string
 	 */
 	public const BROKER_CLASS = 'OCA\OpenRegister\Service\Credential\CredentialBrokerService';
+
+	/**
+	 * OpenRegister's contract that resolves an inject-only secret inside its system operation.
+	 *
+	 * @var string
+	 */
+	public const INJECTION_CONTRACT = 'OCA\OpenRegister\Kernel\Contracts\Integrations\CredentialBrokerInjectionInterface';
 
 	/**
 	 * OR register slug holding `brokeredcredential` metadata objects.
@@ -175,6 +199,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @param IUserManager $userManager User manager used to assert the pinned owner still exists and is enabled.
 	 * @param LoggerInterface $logger Logger for secret-free refusal diagnostics.
 	 * @param ContainerInterface $container App container the OpenRegister credential broker is resolved from.
+	 * @param CredentialOwner|null $credentialOwner The pinned owner a background call resolves its secret as; read from the container when absent.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -183,6 +208,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		private readonly IUserManager $userManager,
 		private readonly LoggerInterface $logger,
 		private readonly ContainerInterface $container,
+		private readonly ?CredentialOwner $credentialOwner = null,
 	) {
 
 	}//end __construct()
@@ -396,6 +422,21 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		return $this->resolveInjectableSecret(ref: $ref);
 
 	}//end resolveCredentialRef()
+
+	/**
+	 * The credential id an inner reference names, resolving a `credentialName` the way a call does.
+	 *
+	 * @param array $ref The inner reference, `{credentialId}` or `{credentialName}`.
+	 *
+	 * @return string The credential UUID.
+	 *
+	 * @throws BrokeredCallConfigurationException When the reference is malformed or names no credential.
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-provider-secret-is-stored-by-credential-name-or-the-registration-is-undone
+	 */
+	public function credentialIdOf(array $ref): string {
+		return $this->resolveCredentialId(ref: $this->validateInnerRef(ref: $ref));
+	}//end credentialIdOf()
 
 	/**
 	 * Whether a configuration carries a credential placeholder outside its secret positions.
@@ -704,17 +745,24 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		$credential = $this->loadCredential(credentialId: $credentialId, ref: $validated);
 		$actingUserId = $this->resolveActingUser(credential: $credential, credentialId: $credentialId);
 
-		$broker = $this->resolveBroker();
-		if (method_exists($broker, 'resolveInjectable') === false) {
-			throw new BrokeredCallConfigurationException(
-				message: 'This source uses an app-injected credential (a credentialRef placeholder under '
-					. 'authentication), but the installed OpenRegister credential broker does not support '
-					. 'app-side injection yet. Upgrade OpenRegister to a version whose CredentialBrokerService '
-					. 'provides resolveInjectable(), or embed the secret via the broker proxy instead.'
-			);
-		}
+		return $this->systemOperationSecret(credentialId: $credentialId, sessionless: ($actingUserId !== null))
+			?? $this->brokerSecret(credentialId: $credentialId, actingUserId: $actingUserId);
+	}//end resolveInjectableSecret()
 
-		// Positional (not named) arguments: $broker is only known to be an object with a
+	/**
+	 * The broker's resolveInjectable() answer for a credential, as the acting user when sessionless.
+	 *
+	 * @param string      $credentialId The credential UUID.
+	 * @param string|null $actingUserId The pinned owner of a sessionless call, null with a session.
+	 *
+	 * @return string The resolved plaintext secret.
+	 *
+	 * @throws BrokeredCallConfigurationException On a refusal, or for a proxy credential.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	private function brokerSecret(string $credentialId, string|null $actingUserId): string {
+		// Positional (not named) arguments: the broker is only known to be an object with a
 		// resolveInjectable() method, so its parameter names cannot be verified statically.
 		$arguments = [$credentialId, self::APP_ID];
 		if ($actingUserId !== null) {
@@ -722,34 +770,113 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		}
 
 		try {
-			$secret = $broker->resolveInjectable(...$arguments);
+			$secret = $this->injectingBroker()->resolveInjectable(...$arguments);
 		} catch (CredentialAccessDeniedException $exception) {
-			$this->logger->warning(
-				'[BrokeredCallService] credential broker refused an app-side injection',
-				[
-					'credentialId' => $credentialId,
-					'sessionless' => ($actingUserId !== null),
-					'reason' => $exception->getMessage(),
-				]
-			);
-			throw new BrokeredCallConfigurationException(
-				message: 'The credential broker refused to resolve the app-injected credential ('
-					. $exception->getMessage() . '). Add "' . self::APP_ID . '" to the credential\'s allowedApps and '
-					. 'ensure the acting user owns it.'
-			);
-		}//end try
+			throw $this->refusedInjection(exception: $exception, call: ['credentialId' => $credentialId, 'sessionless' => ($actingUserId !== null)]);
+		}
 
 		if ($secret === null) {
-			throw new BrokeredCallConfigurationException(
-				message: 'The referenced credential is a host-locked proxy credential and cannot be injected '
-					. 'app-side — its secret never leaves OpenRegister. Reference a generic (inject-only) '
-					. 'credential for app-side injection, or dispatch the whole call through the broker with a '
-					. 'top-level authentication.credentialRef instead.'
-			);
+			throw new BrokeredCallConfigurationException(message: self::PROXY_NOT_INJECTABLE);
 		}
 
 		return $secret;
-	}//end resolveInjectableSecret()
+	}//end brokerSecret()
+
+	/**
+	 * The broker, refused when it cannot inject secrets app-side.
+	 *
+	 * @return object The broker.
+	 *
+	 * @throws BrokeredCallConfigurationException When the broker has no resolveInjectable().
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	private function injectingBroker(): object {
+		$broker = $this->resolveBroker();
+		if (method_exists($broker, 'resolveInjectable') === false) {
+			throw new BrokeredCallConfigurationException(message: self::NO_APP_SIDE_INJECTION);
+		}
+
+		return $broker;
+	}//end injectingBroker()
+
+	/**
+	 * Log a refused injection (no secret) and build the configuration error for it.
+	 *
+	 * @param CredentialAccessDeniedException                $exception The broker's refusal.
+	 * @param array{credentialId: string, sessionless: bool} $call      The refused call.
+	 *
+	 * @return BrokeredCallConfigurationException The error to throw.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-secret-hygiene-and-refusal-logging-for-brokered-calls-req-sbc-004
+	 */
+	private function refusedInjection(CredentialAccessDeniedException $exception, array $call): BrokeredCallConfigurationException {
+		$this->logger->warning(
+			'[BrokeredCallService] credential broker refused an app-side injection',
+			$call + ['reason' => $exception->getMessage()]
+		);
+
+		return new BrokeredCallConfigurationException(
+			message: 'The credential broker refused to resolve the app-injected credential ('
+				. $exception->getMessage() . '). Add "' . self::APP_ID . '" to the credential\'s allowedApps and '
+				. 'ensure the acting user owns it.'
+		);
+	}//end refusedInjection()
+
+	/**
+	 * A background call's inject-only secret, resolved inside OpenRegister's system operation.
+	 *
+	 * Null when there is a session, when OpenRegister has no such resolve, for a proxy
+	 * credential, or on a refusal (logged); the owner-pinned resolve then runs as before.
+	 *
+	 * @param string $credentialId The credential UUID.
+	 * @param bool   $sessionless  Whether the call runs without a user session.
+	 *
+	 * @return string|null The secret, or null to use the owner-pinned resolve.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
+	 */
+	private function systemOperationSecret(string $credentialId, bool $sessionless): string|null {
+		if ($sessionless === false || interface_exists(self::INJECTION_CONTRACT) === false) {
+			return null;
+		}
+
+		try {
+			return $this->resolveAsOwner(credentialId: $credentialId);
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'[BrokeredCallService] system-operation resolve refused, using the owner-pinned resolve',
+				['credentialId' => $credentialId, 'reason' => $exception->getMessage()]
+			);
+		}
+
+		return null;
+	}//end systemOperationSecret()
+
+	/**
+	 * The secret OpenRegister's injection contract resolves for a credential, as its owner.
+	 *
+	 * @param string $credentialId The credential UUID.
+	 *
+	 * @return string|null The secret, or null when the credential has no owner to act as.
+	 *
+	 * @throws RuntimeException When OpenRegister answers with something other than a secret.
+	 */
+	private function resolveAsOwner(string $credentialId): string|null {
+		$owner      = ($this->credentialOwner ?? new CredentialOwner(container: $this->container));
+		$actingUser = $owner->ownerOf(credentialId: $credentialId);
+		if ($actingUser === null) {
+			$this->logger->warning('[BrokeredCallService] background resolve not served, no credential owner', ['credentialId' => $credentialId]);
+			return null;
+		}
+
+		$secret = $this->container->get(self::INJECTION_CONTRACT)->resolveInjectable($credentialId, self::APP_ID, $actingUser);
+		if ($secret !== null && is_string($secret) === false) {
+			throw new RuntimeException('OpenRegister answered the resolve with something other than a secret.');
+		}
+
+		return $secret;
+	}//end resolveAsOwner()
 
 	/**
 	 * Validates an inner credential reference (`{credentialId|credentialName}`) shape.
@@ -915,39 +1042,63 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		try {
 			$result = $broker->request(...$arguments);
 		} catch (CredentialAccessDeniedException $exception) {
-			// Refusal logging is guard-family only (REQ-SBC-004): the broker's
-			// message is secret-free by contract; the request payload and
-			// headers are deliberately NOT logged.
-			$this->logger->warning(
-				'[BrokeredCallService] credential broker refused the call',
-				[
-					'credentialId' => $credentialId,
-					'sessionless' => ($actingUserId !== null),
-					'reason' => $exception->getMessage(),
-				]
+			return $this->refusalResponse(
+				exception: $exception,
+				call: ['credentialId' => $credentialId, 'sessionless' => ($actingUserId !== null), 'method' => $method]
 			);
-			$message = $this->buildRefusalMessage(
-				brokerReason: $exception->getMessage(),
-				method: $method,
-				sessionless: ($actingUserId !== null)
-			);
-
-			return new Response(status: 403, headers: [], body: $message, version: '1.1', reason: $message);
 		} catch (CredentialUpstreamException $exception) {
-			$this->logger->warning(
-				'[BrokeredCallService] credential broker upstream request failed',
-				[
-					'credentialId' => $credentialId,
-					'reason' => $exception->getMessage(),
-				]
-			);
-			$message = 'Credential broker upstream request failed (' . $exception->getMessage() . ').';
-
-			return new Response(status: 502, headers: [], body: $message, version: '1.1', reason: $message);
+			return $this->upstreamFailureResponse(exception: $exception, credentialId: $credentialId);
 		}//end try
 
 		return $this->adaptBrokerResponse(result: $result);
 	}//end dispatch()
+
+	/**
+	 * Logs a broker refusal (guard family only) and maps it to a synthetic 403 response.
+	 *
+	 * Refusal logging is guard-family only (REQ-SBC-004): the broker's message is
+	 * secret-free by contract; the request payload and headers are deliberately NOT logged.
+	 *
+	 * @param CredentialAccessDeniedException $exception The broker's refusal.
+	 * @param array{credentialId: string, sessionless: bool, method: string} $call The call that was refused.
+	 *
+	 * @return Response The synthetic 403 response naming the refusal.
+	 */
+	private function refusalResponse(CredentialAccessDeniedException $exception, array $call): Response {
+		$reason = $exception->getMessage();
+		$this->logger->warning(
+			'[BrokeredCallService] credential broker refused the call',
+			['credentialId' => $call['credentialId'], 'sessionless' => $call['sessionless'], 'reason' => $reason]
+		);
+		$message = $this->buildRefusalMessage(
+			brokerReason: $reason,
+			method: $call['method'],
+			sessionless: $call['sessionless']
+		);
+
+		return new Response(status: 403, headers: [], body: $message, version: '1.1', reason: $message);
+	}//end refusalResponse()
+
+	/**
+	 * Logs a broker upstream failure and maps it to a synthetic 502 response.
+	 *
+	 * @param CredentialUpstreamException $exception The broker's transport failure.
+	 * @param string $credentialId The credential the call used.
+	 *
+	 * @return Response The synthetic 502 response.
+	 */
+	private function upstreamFailureResponse(CredentialUpstreamException $exception, string $credentialId): Response {
+		$this->logger->warning(
+			'[BrokeredCallService] credential broker upstream request failed',
+			[
+				'credentialId' => $credentialId,
+				'reason' => $exception->getMessage(),
+			]
+		);
+		$message = 'Credential broker upstream request failed (' . $exception->getMessage() . ').';
+
+		return new Response(status: 502, headers: [], body: $message, version: '1.1', reason: $message);
+	}//end upstreamFailureResponse()
 
 	/**
 	 * Builds the secret-free 403 refusal message for a broker access denial.
@@ -1376,38 +1527,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 			return $this->nameResolutionCache[$cacheKey];
 		}
 
-		try {
-			$matches = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => self::CREDENTIAL_REGISTER,
-						'schema' => self::CREDENTIAL_SCHEMA,
-						'name' => $name,
-					],
-				]
-			);
-		} catch (Throwable $exception) {
-			throw new BrokeredCallConfigurationException(
-				message: 'credentialRef.credentialName "' . $name . '" could not be resolved: ' . $exception->getMessage()
-			);
-		}
-
-		$rows = ($matches['results'] ?? $matches);
-		if (is_array($rows) === false) {
-			$rows = [];
-		}
-
-		// Scope the match to the acting user's credentials when a session exists.
-		if ($actingUid !== '') {
-			$rows = array_values(
-				array_filter(
-					$rows,
-					function ($row) use ($actingUid) {
-						return ($row instanceof ObjectEntity && $row->getOwner() === $actingUid);
-					}
-				)
-			);
-		}
+		$rows = $this->findCredentialsByName(name: $name, actingUid: $actingUid);
 
 		$count = count($rows);
 		if ($count !== 1) {
@@ -1422,6 +1542,58 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 
 		return $credentialId;
 	}//end resolveCredentialId()
+
+	/**
+	 * Finds the credential metadata objects carrying a name.
+	 *
+	 * With a session the match is scoped to the acting user's credentials;
+	 * a sessionless caller sees every match (the owner is not yet known).
+	 *
+	 * @param string $name      The credential name to match.
+	 * @param string $actingUid The acting user's UID, or '' without a session.
+	 *
+	 * @return array<int, mixed> The matching rows.
+	 *
+	 * @throws BrokeredCallConfigurationException When the lookup itself fails.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	private function findCredentialsByName(string $name, string $actingUid): array {
+		$rows = $this->readCredentialRows(name: $name);
+		if ($actingUid === '') {
+			return $rows;
+		}
+
+		// Scope the match to the acting user's credentials when a session exists.
+		return array_values(array_filter($rows, fn ($row) => ($row instanceof ObjectEntity && $row->getOwner() === $actingUid)));
+	}//end findCredentialsByName()
+
+	/**
+	 * Reads every credential metadata row that carries a name.
+	 *
+	 * @param string $name The credential name to match.
+	 *
+	 * @return array<int, mixed> The matching rows, whoever owns them.
+	 *
+	 * @throws BrokeredCallConfigurationException When the lookup itself fails.
+	 */
+	private function readCredentialRows(string $name): array {
+		try {
+			$filters = ['register' => self::CREDENTIAL_REGISTER, 'schema' => self::CREDENTIAL_SCHEMA, 'name' => $name];
+			$matches = $this->objectService->findAll(config: ['filters' => $filters]);
+		} catch (Throwable $exception) {
+			throw new BrokeredCallConfigurationException(
+				message: 'credentialRef.credentialName "' . $name . '" could not be resolved: ' . $exception->getMessage()
+			);
+		}
+
+		$rows = ($matches['results'] ?? $matches);
+		if (is_array($rows) === false) {
+			return [];
+		}
+
+		return $rows;
+	}//end readCredentialRows()
 
 	/**
 	 * Loads the credential metadata object; a missing credential is a hard config error.

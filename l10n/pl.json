@@ -657,7 +657,13 @@
             "W tej grupie jest {count} konta."
         ],
         "New rule": "Nowa reguła",
-        "Failed to create the rule": "Nie udało się utworzyć reguły"
+        "Failed to create the rule": "Nie udało się utworzyć reguły",
+        "New": "Nowy",
+        "Unchanged": "Niezmieniony",
+        "Created as a disabled draft. Publish it to use it.": "Utworzono jako wyłączony szkic. Opublikuj go, aby go używać.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nowa wersja szkicu {version}. Opublikowana wersja działa, dopóki nie opublikujesz szkicu.",
+        "Updates draft version {version}.": "Aktualizuje wersję szkicu {version}.",
+        "Details updated. The version stays the same.": "Szczegóły zaktualizowane. Wersja pozostaje taka sama."
     },
     "plurals": {},
     "pluralForm": "nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);"

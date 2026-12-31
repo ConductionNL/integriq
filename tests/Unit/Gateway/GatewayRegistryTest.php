@@ -139,6 +139,8 @@ class GatewayRegistryTest extends TestCase {
 	 * An undeclared jurisdiction reads `unknown`, and says it was never
 	 * declared, so it cannot be read as a checked answer.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-an-undeclared-jurisdiction-says-unknown
+	 *
 	 * @return void
 	 */
 	public function testAnUndeclaredJurisdictionReadsUnknown(): void {
@@ -165,6 +167,10 @@ class GatewayRegistryTest extends TestCase {
 		$export = $registry->exportOverview();
 
 		$this->assertCount(2, $registry->overview());
+		$this->assertSame(
+			['id' => 'corv', 'label' => 'CORV', 'standard' => 'CORV koppelvlak', 'claimLevel' => GatewayDescriptor::CLAIM_PLANNED, 'jurisdiction' => 'NL', 'jurisdictionDeclared' => true],
+			array_diff_key($registry->overview()[0], ['transport' => true])
+		);
 		$this->assertStringContainsString('id,label,standard,claimLevel,jurisdiction,transport', $export);
 		$this->assertStringContainsString('"corv"', $export);
 		$this->assertStringContainsString('"EU"', $export);
@@ -204,6 +210,8 @@ class GatewayRegistryTest extends TestCase {
 	/**
 	 * A received message carries the route it arrived on and the obligations
 	 * that route met at that moment.
+	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-a-received-message-carries-its-route-and-its-obligations
 	 *
 	 * @return void
 	 */

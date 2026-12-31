@@ -309,6 +309,30 @@ class SynchronizationSourceReadHelpersTest extends TestCase {
 	}//end testFormSourceWithoutFormIdIsRefused()
 
 	/**
+	 * A form source, dispatched by source type, hands every submission the
+	 * Forms adapter returned to the run unchanged, as the api branch does.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-source-fetch-dispatches-to-the-forms-adapter
+	 */
+	public function testFormSourceDispatchesToTheFormsAdapter(): void {
+		$source = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'forms'], 'src-forms');
+		$this->orObjectService->method('find')->willReturn($source);
+		$submissions = [['id' => 1, 'answers' => ['naam' => 'Anja']], ['id' => 2, 'answers' => ['naam' => 'Bram']]];
+		$forms = $this->createMock(FormsSyncAdapter::class);
+		$forms->expects($this->once())->method('assertEnabled');
+		$forms->expects($this->once())->method('fetchAllSubmissions')->with($source, 12)->willReturn($submissions);
+
+		$objects = $this->service(null, $forms)->getAllObjectsFromSource(
+			['sourceType' => 'nextcloud-form', 'sourceId' => 'src-forms', 'sourceConfig' => ['formId' => '12']]
+		);
+
+		$this->assertSame($submissions, $objects);
+
+	}//end testFormSourceDispatchesToTheFormsAdapter()
+
+	/**
 	 * A test run of a form source, dispatched by source type, returns only the first submission.
 	 *
 	 * @return void
@@ -379,6 +403,35 @@ class SynchronizationSourceReadHelpersTest extends TestCase {
 		$this->assertSame('no_fetch_for_source_type:register/schema', $fetchInfo['failureReason']);
 
 	}//end testRegisterSchemaSourceFetchesNothing()
+
+	/**
+	 * A source type the switch does not know matches no case: nothing is
+	 * looked up, no adapter is asked, and an empty list comes back.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-unrecognised-source-type-remains-a-silent-no-op-unchanged
+	 *
+	 * @return void
+	 */
+	public function testAnUnrecognisedSourceTypeIsASilentNoOp(): void {
+		$this->orObjectService->expects($this->never())->method('find');
+		$forms = $this->createMock(FormsSyncAdapter::class);
+		$forms->expects($this->never())->method($this->anything());
+		$tables = $this->createMock(TablesSyncAdapter::class);
+		$tables->expects($this->never())->method($this->anything());
+		$fetchInfo = null;
+
+		$objects = $this->service($tables, $forms)->getAllObjectsFromSource(
+			['sourceType' => 'some-future-type', 'sourceId' => 'src-1', 'sourceConfig' => ['formId' => '12', 'tableId' => 3]],
+			false,
+			[],
+			$fetchInfo
+		);
+
+		$this->assertSame([], $objects);
+		$this->assertFalse($fetchInfo['complete'], 'An unknown type read nothing, so it is no basis for deletion');
+		$this->assertSame('no_fetch_for_source_type:some-future-type', $fetchInfo['failureReason']);
+
+	}//end testAnUnrecognisedSourceTypeIsASilentNoOp()
 
 	/**
 	 * A raw source read that fails falls back to the rendered source, with a warning.

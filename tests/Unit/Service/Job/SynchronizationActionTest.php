@@ -106,4 +106,23 @@ class SynchronizationActionTest extends TestCase {
 		$this->assertSame('ERROR', $response['level']);
 		$this->assertSame('Failed to synchronize: TypeError: bad type', $response['message']);
 	}//end testAnErrorFromTheRunIsReportedWithItsClass()
+
+	/**
+	 * A job without a synchronizationId fails with a log line saying so, and synchronises nothing.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-job-without-a-synchronization-says-so
+	 *
+	 * @return void
+	 */
+	public function testAJobWithoutASynchronizationIdSaysSoAndRunsNothing(): void {
+		$service = $this->createMock(SynchronizationService::class);
+		$service->expects($this->never())->method('getSynchronization');
+		$service->expects($this->never())->method('synchronize');
+
+		$response = (new SynchronizationAction($service))->run(['force' => true]);
+
+		$this->assertSame('ERROR', $response['level']);
+		$this->assertSame('No synchronization ID provided', $response['message']);
+		$this->assertContains('No synchronization ID provided', $response['stackTrace']);
+	}//end testAJobWithoutASynchronizationIdSaysSoAndRunsNothing()
 }//end class

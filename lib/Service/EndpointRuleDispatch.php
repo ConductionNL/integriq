@@ -115,6 +115,28 @@ class EndpointRuleDispatch {
 	public ObjectEntity $rule;
 
 	/**
+	 * Start a rule pipeline run for one endpoint, request and timing.
+	 *
+	 * The optional inputs (object id, flow token, resume order, trace, dry run)
+	 * keep their defaults; set them on the returned run where a caller needs them.
+	 *
+	 * @param ObjectEntity $endpoint The endpoint being processed.
+	 * @param IRequest     $request  The incoming request.
+	 * @param string       $timing   The rule timing to run: "before" or "after".
+	 *
+	 * @return self The new run.
+	 */
+	public static function forRun(ObjectEntity $endpoint, IRequest $request, string $timing): self {
+		$run = new self();
+		$run->endpoint = $endpoint;
+		$run->endpointData = $endpoint->getObject();
+		$run->request = $request;
+		$run->timing = $timing;
+
+		return $run;
+	}//end forRun()
+
+	/**
 	 * The object id, for a rule that only runs on a single object.
 	 *
 	 * @return string

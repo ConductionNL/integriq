@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -24,6 +24,7 @@ test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 
 test.describe('outbound call retry policy', () => {
+	// @e2e outbound-call-log::a-digikoppeling-connection-gets-its-own-schedule
 	test('a connection gets its own schedule, and no release is needed', async ({
 		request,
 	}) => {
@@ -72,6 +73,7 @@ test.describe('outbound call retry policy', () => {
 		expect(after.retryPolicy.maxAttempts).toBe(3)
 	})
 
+	// @e2e outbound-call-log::a-digikoppeling-connection-gets-its-own-schedule
 	test('the policy that governed a call is on the call', async ({
 		page,
 		request,

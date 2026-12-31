@@ -23,6 +23,7 @@ credential, and the reliable-messaging parameters for ebMS2.
 - **WHEN** the *Adapters* catalogue is inspected
 - **THEN** it SHALL show a Digikoppeling catalogue entry with a configuration schema
 - **AND** no top-level menu item or `/beheer` route SHALL be added for it
+- @e2e exclude covered by DigikoppelingAdapterTest::testIsCatalogueEntryNotMenu (phpunit)
 
 ### Requirement: WUS synchronous profile with WS-Security signing (REQ-DK-002)
 
@@ -43,6 +44,7 @@ produced by the existing content services without modifying that body.
 - **THEN** the outgoing SOAP envelope SHALL carry a valid WS-Security X.509
   signature over the body
 - **AND** a correctly signed response SHALL be accepted as a completed call
+- @e2e exclude covered by WusProfileServiceTest::testBuildSignedRequestAndVerifyResponse (phpunit)
 
 #### Scenario: a tampered or unsigned response is rejected
 
@@ -50,6 +52,7 @@ produced by the existing content services without modifying that body.
 - **WHEN** the adapter processes the reply
 - **THEN** the call SHALL be recorded as a transport error
 - **AND** the response body SHALL NOT be treated as a successful answer
+- @e2e exclude covered by WusProfileServiceTest::testUnsignedResponseRejected (phpunit)
 
 ### Requirement: ebMS2 reliable asynchronous messaging (REQ-DK-003)
 
@@ -69,12 +72,14 @@ and their delivery status MUST be observable.
 - **WHEN** the retry budget is exhausted
 - **THEN** the message SHALL have been retransmitted up to the configured budget
 - **AND** it SHALL land on the dead-letter surface for audited replay
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/Ebms2ReliableMessagingServiceTest.php::testRetransmitThenDeadLetter` (phpunit); an unacknowledged message is retransmitted exactly the budget of 3 times, then dead-lettered with an audit record naming its messageId and ebms2-retransmission-budget-exhausted
 
 #### Scenario: a duplicate MessageId is eliminated on receipt
 
 - **GIVEN** an inbound ebMS2 message whose `MessageId` was already processed
 - **WHEN** it arrives again
 - **THEN** it SHALL be de-duplicated (processed at most once)
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/Ebms2ReliableMessagingServiceTest.php::testInboundDeduplication` (phpunit); the first receipt of in-1 is processed, the second is flagged a duplicate, a different MessageId is not
 
 ### Requirement: Grote Berichten out-of-band large-payload transfer (REQ-DK-004)
 
@@ -92,6 +97,7 @@ error. This mechanism MUST be usable by both the WUS and ebMS2 profiles.
 - **THEN** the message SHALL carry a payload reference (URL + checksum), not the
   inline payload
 - **AND** on retrieval a checksum mismatch SHALL be rejected as a transport error
+- @e2e exclude covered by GroteBerichtenReferenceTest::testReferenceRoundTrip and GroteBerichtenReferenceTest::testChecksumMismatchRejected (phpunit)
 
 ### Requirement: PKIoverheid keys resolved via the broker, never plaintext (REQ-DK-005)
 
@@ -110,6 +116,7 @@ config error and MUST NOT fall back to a plaintext key on disk.
 - **THEN** the private key SHALL be resolved through the credential broker
 - **AND** the private key SHALL NOT appear in adapter/source config, exports,
   logs, or error messages
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/WusProfileServiceTest.php::testTheSigningKeyIsBrokeredAndNeverInTheMessage` (phpunit); the key is asked from the broker under the certificateRef and no line of it appears in the signed message
 
 #### Scenario: absent key material fails closed, no plaintext fallback
 
@@ -118,6 +125,7 @@ config error and MUST NOT fall back to a plaintext key on disk.
 - **WHEN** a signed message dispatch is attempted
 - **THEN** the dispatch SHALL fail with an actionable config error
 - **AND** no plaintext-key-on-disk fallback SHALL be used
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/WusProfileServiceTest.php::testFailsClosedWithoutMaterial` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A SOAP source encrypts its body and decrypts the answer (REQ-WSE-001)
 
@@ -127,8 +135,10 @@ A SOAP source MUST be able to switch on WS-Security encryption. When it is on, i
 - GIVEN a SOAP source with encryption on and the partner's certificate set
 - WHEN integriq calls it
 - THEN the SOAP body on the wire is an `EncryptedData` element and the signature still verifies after decryption
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/WsSecurityEncryptorTest.php::testTheBodyOnTheWireIsAnEncryptedData`, `tests/Unit/Adapters/Digikoppeling/WsSecurityEncryptorTest.php::testTheSignatureVerifiesAfterDecryption` and `tests/Unit/Adapters/Digikoppeling/WsSecurityEncryptorTest.php::testTheWusProfileSignsEncryptsAndOpensAnAnswer` (phpunit); with the partner's certificate the signed request's body is one xenc:EncryptedData (keyed for that certificate, no BSN in clear), and decrypted with the partner's key the organisation's signature verifies; transport with no browser surface
 
 #### Scenario: an answer that cannot be decrypted fails the call
 - GIVEN an encrypted answer for a different key
 - WHEN integriq receives it
 - THEN the call fails naming the decryption error and nothing is mapped
+- @e2e exclude covered by `tests/Unit/Service/Stuf/SignedEnvelopeDeliveryEncryptionTest.php::testAnUndecryptableAnswerFailsTheCall` (phpunit); backend behaviour with no browser surface

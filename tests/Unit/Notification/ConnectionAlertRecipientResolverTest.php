@@ -89,6 +89,8 @@ final class ConnectionAlertRecipientResolverTest extends TestCase {
 	/**
 	 * No group named: the members of the admin group are told.
 	 *
+	 * @spec openspec/specs/connection-run-monitoring/spec.md#scenario-no-group-is-named
+	 *
 	 * @return void
 	 */
 	public function testWithNoSettingTheAdminGroupIsTold(): void {

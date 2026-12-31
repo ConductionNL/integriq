@@ -10,9 +10,18 @@
  * - `callSource`: CallService, the governed outbound HTTP client
  * - `getTargetIdByOriginId` / `getOriginIdByTargetId`: the synchronisation
  *   contract store, which maps an id in a source system to its counterpart here
+ * - `contractLinks`: the contracts whose target an object is, so a mapping reads
+ *   an outside id (a Jira key) on the contract rather than on the object
+ * - `contractExternalId` / `contractObjectId`: the outside id of an object in one
+ *   synchronization and the object of an outside id, in either direction
  * - `uuidFor`, `getFiles`, `getFileContents`: Integriq's stable connector ids
  *   and its file reads
  * - `lookup` / `lookupAll`: the administered lookup allowlist
+ *
+ * The pure functions `convertFormat`, `textChunks`, `splitQuantity`, `sortBy`
+ * and `dedupeConsecutive` (MappingTransformRuntime) are contributed here too:
+ * they are integriq's sync helpers and need no service, so they are registered
+ * even when the service-backed runtime cannot be built.
  *
  * Importing those into OpenRegister would invert the dependency: OpenRegister is
  * the foundation app and must load on an instance where Integriq is absent.
@@ -36,12 +45,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Twig;
 
-use OCA\Integriq\Service\CallServiceInterface;
-use OCA\Integriq\Service\MappingLookup;
-use OCA\Integriq\Service\MappingServiceInterface;
-use OCA\Integriq\Service\ObjectService;
-use OCA\Integriq\Service\SynchronizationContractServiceInterface;
-use OCA\OpenRegister\Service\FileService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Psr\Container\ContainerInterface;
@@ -102,46 +105,76 @@ class MappingFunctionRegistrationListener implements IEventListener {
 			return;
 		}
 
+		foreach (self::transformFunctions() as $function) {
+			$event->registerFunction($function);
+		}
+
+		$services = $this->services();
+		if ($services === null) {
+			return;
+		}
+
+		foreach (self::serviceFunctions(services: $services) as $function) {
+			$event->registerFunction($function);
+		}
+
+	}//end handle()
+
+	/**
+	 * The runtimes behind the service-backed functions, or null when the container cannot build them.
+	 *
+	 * @return array{runtime: MappingRuntime, list: MappingListRuntime, contracts: MappingContractRuntime}|null The runtimes.
+	 */
+	private function services(): ?array {
 		try {
-			$lookup  = $this->lookup();
-			$runtime = new MappingRuntime(
-				mappingService: $this->container->get(MappingServiceInterface::class),
-				callService: $this->container->get(CallServiceInterface::class),
-				fileService: $this->container->get(FileService::class),
-				objectService: $this->container->get(ObjectService::class),
-				synchronizationContractService: $this->container->get(SynchronizationContractServiceInterface::class),
-				lookup: $lookup,
-			);
+			$factory = new MappingRuntimeFactory(container: $this->container);
+			$lookup  = $factory->lookup();
+			return ['runtime' => $factory->create(lookup: $lookup), 'list' => new MappingListRuntime(lookup: $lookup), 'contracts' => $factory->contracts()];
 		} catch (Throwable $e) {
 			// OpenRegister then answers "unknown function" inside the mapping, which names the gap.
 			$this->logger?->warning(
 				message: '[MappingFunctionRegistrationListener] Mapping functions not contributed: '.$e->getMessage(),
 				context: ['exception' => $e]
 			);
-			return;
-		}
-
-		foreach (self::RUNTIME_FUNCTIONS as $name) {
-			$event->registerFunction(new TwigFunction(name: $name, callable: [$runtime, $name]));
-		}
-
-		$event->registerFunction(
-			new TwigFunction(name: 'lookupAll', callable: [new MappingListRuntime(lookup: $lookup), 'lookupAll'])
-		);
-
-	}//end handle()
-
-	/**
-	 * The allowlisted register lookup, or null so every lookup is refused.
-	 *
-	 * @return MappingLookup|null The lookup.
-	 */
-	private function lookup(): ?MappingLookup {
-		try {
-			return $this->container->get(MappingLookup::class);
-		} catch (Throwable $e) {
 			return null;
 		}
+	}//end services()
 
-	}//end lookup()
+	/**
+	 * The service-backed functions, each bound to its runtime.
+	 *
+	 * @param array{runtime: MappingRuntime, list: MappingListRuntime, contracts: MappingContractRuntime} $services The runtimes.
+	 *
+	 * @return list<TwigFunction> The functions.
+	 */
+	private static function serviceFunctions(array $services): array {
+		$functions = [];
+		foreach (self::RUNTIME_FUNCTIONS as $name) {
+			$functions[] = new TwigFunction(name: $name, callable: [$services['runtime'], $name]);
+		}
+
+		$functions[] = new TwigFunction(name: 'lookupAll', callable: [$services['list'], 'lookupAll']);
+		foreach (MappingContractRuntime::FUNCTIONS as $name) {
+			$functions[] = new TwigFunction(name: $name, callable: [$services['contracts'], $name]);
+		}
+
+		return $functions;
+	}//end serviceFunctions()
+
+	/**
+	 * The pure transformation functions, bound to one MappingTransformRuntime.
+	 *
+	 * @return list<TwigFunction> The functions.
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
+	 */
+	public static function transformFunctions(): array {
+		$runtime   = new MappingTransformRuntime();
+		$functions = [];
+		foreach (MappingTransformRuntime::FUNCTIONS as $name) {
+			$functions[] = new TwigFunction(name: $name, callable: [$runtime, $name]);
+		}
+
+		return $functions;
+	}//end transformFunctions()
 }//end class

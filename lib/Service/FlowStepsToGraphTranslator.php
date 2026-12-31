@@ -652,6 +652,12 @@ class FlowStepsToGraphTranslator {
 	/**
 	 * The node config standing in for one step's `configRef`/`config`.
 	 *
+	 * A `mapping` step gets no `input`/`output`: the node then maps the whole item and replaces it with the result,
+	 * which is exactly the runner's output-becomes-next-input threading.
+	 *
+	 * The `default` arm is the branch case: the switch anchor carries no config; its routing lives on its declared
+	 * exits.
+	 *
 	 * @param FlowStep $step The step.
 	 *
 	 * @return array<string, mixed> The node config.
@@ -661,15 +667,10 @@ class FlowStepsToGraphTranslator {
 	private function configFor(FlowStep $step): array {
 		return match ($step->type()) {
 			'call' => $this->callConfig(step: $step),
-			// No `input`/`output`: the node then maps the whole item and
-			// replaces it with the result, which is exactly the runner's
-			// output-becomes-next-input threading.
 			'mapping' => ['mapping' => $step->configRef()],
 			'synchronization' => $this->synchronizationConfig(step: $step),
 			'event' => $this->eventConfig(step: $step),
 			'approval' => $this->approvalConfig(step: $step),
-			// The branch case: the switch anchor carries no config; its
-			// routing lives on its declared exits.
 			default => [],
 		};
 

@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Поле дати для періоду",
+        "None: the widget does not follow the period": "Немає: віджет не стежить за періодом",
+        "Report a bug": "Повідомити про помилку",
+        "View": "Перегляд",
+        "The administrator has not set a start date field.": "Адміністратор не задав поле дати початку роботи.",
+        "Starts {weekday}": "Починає: {weekday}",
+        "Selection": "Вибір",
+        "People by filter": "Люди за фільтром",
+        "New colleagues": "Нові колеги",
+        "Started in the last (days, 1–90)": "Почали за останні (днів, 1–90)",
+        "Starts within (days, 0–30)": "Почнуть у найближчі (днів, 0–30)",
+        "Must be between {min} and {max}": "Має бути від {min} до {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "синхронізації",
         "A signing secret is configured (hidden).": "Секрет підпису налаштовано (приховано).",
         "Copied to clipboard": "Скопійовано до буфера обміну",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Повторно надіслати %n виклик","Повторно надіслати %n виклики","Повторно надіслати %n викликів","Повторно надіслати %n виклику"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} дія надійшла без imow-id або id дії і не може бути зіставлена.","{count} дії надійшли без imow-id або id дії і не можуть бути зіставлені.","{count} дій надійшло без imow-id або id дії і не можуть бути зіставлені.","{count} дії надійшло без imow-id або id дії і не можуть бути зіставлені."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n лист Berichtenbox чекає на результат від Logius понад 24 години. Його статус залишається «надіслано»; перевірте адаптер ebMS і Leveranciersportaal.","%n листи Berichtenbox чекають на результат від Logius понад 24 години. Їхній статус залишається «надіслано»; перевірте адаптер ebMS і Leveranciersportaal.","%n листів Berichtenbox чекають на результат від Logius понад 24 години. Їхній статус залишається «надіслано»; перевірте адаптер ebMS і Leveranciersportaal.","%n листа Berichtenbox чекають на результат від Logius понад 24 години. Їхній статус залишається «надіслано»; перевірте адаптер ebMS і Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["У цій групі {count} обліковий запис.","У цій групі {count} облікові записи.","У цій групі {count} облікових записів.","У цій групі {count} облікового запису."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["У цій групі {count} обліковий запис.","У цій групі {count} облікові записи.","У цій групі {count} облікових записів.","У цій групі {count} облікового запису."],
+        "New": "Новий",
+        "Unchanged": "Без змін",
+        "Created as a disabled draft. Publish it to use it.": "Створено як вимкнену чернетку. Опублікуйте її, щоб використовувати.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Нова версія-чернетка {version}. Опублікована версія працює, доки ви не опублікуєте чернетку.",
+        "Updates draft version {version}.": "Оновлює версію-чернетку {version}.",
+        "Details updated. The version stays the same.": "Відомості оновлено. Версія залишається тією самою."
     },
     "nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);"
 )

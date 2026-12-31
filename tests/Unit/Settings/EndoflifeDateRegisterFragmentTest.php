@@ -126,6 +126,9 @@ class EndoflifeDateRegisterFragmentTest extends TestCase {
 	 * covers the brief's required field list.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-eol-product-and-eol-cycle-schemas-are-present-after-install
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-eol-cycle-schema-covers-the-brief-s-required-fields
 	 */
 	public function testSchemasFragmentDeclaresEolProductAndEolCycleWithRequiredFields(): void {
 		$fragment = $this->decodeFragment(self::SCHEMAS_FRAGMENT_PATH);
@@ -211,6 +214,8 @@ class EndoflifeDateRegisterFragmentTest extends TestCase {
 	 * credential-free, with the correct location.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-endoflife-date-source-materialises-on-install-already-enabled
 	 */
 	public function testEndoflifeDateSourceIsEnabledAndCredentialFree(): void {
 		$fragment = $this->decodeFragment(self::SCHEMAS_FRAGMENT_PATH);
@@ -230,6 +235,8 @@ class EndoflifeDateRegisterFragmentTest extends TestCase {
 	 * design.md Seed Data table's field values.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-all-eight-curated-eol-product-objects-exist-after-install
 	 */
 	public function testAllEightCuratedEolProductObjectsAreSeeded(): void {
 		$fragment = $this->decodeFragment(self::SCHEMAS_FRAGMENT_PATH);
@@ -261,6 +268,8 @@ class EndoflifeDateRegisterFragmentTest extends TestCase {
 	 * distinct, correctly-wired mapping/synchronization/job objects — most
 	 * importantly `resultsPosition: "_root"`, which is REQUIRED and easy to
 	 * silently drop (spec.md Decision 5 / design.md).
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-an-existing-install-keeps-its-objects-across-the-rename
 	 *
 	 * @return void
 	 */

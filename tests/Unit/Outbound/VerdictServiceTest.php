@@ -28,15 +28,16 @@ use OCA\Integriq\Outbound\Call\VerdictService;
 use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Recording and reading verdicts.
- *
- * @covers \OCA\Integriq\Outbound\Call\VerdictService
  */
+#[CoversClass(\OCA\Integriq\Outbound\Call\VerdictService::class)]
 final class VerdictServiceTest extends TestCase {
 
 	/**
@@ -75,6 +76,8 @@ final class VerdictServiceTest extends TestCase {
 	 * A verdict is stored trimmed and lower-cased in the integriq register, stamped with its receipt time.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-verdict-changes-nothing-by-itself
 	 */
 	public function testAVerdictIsNormalisedAndStoredInTheRegister(): void {
 		$saved = self::entity('v-1', []);
@@ -124,10 +127,10 @@ final class VerdictServiceTest extends TestCase {
 	 * @param string $source    The checker.
 	 * @param string $message   The refusal.
 	 *
-	 * @dataProvider incompleteVerdicts
 	 *
 	 * @return void
 	 */
+	#[DataProvider('incompleteVerdicts')]
 	public function testAnIncompleteVerdictIsRefused(string $objectRef, string $state, string $source, string $message): void {
 		$this->objects->expects($this->never())->method('saveObject');
 

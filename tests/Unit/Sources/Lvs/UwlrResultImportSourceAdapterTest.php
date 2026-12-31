@@ -89,6 +89,9 @@ class UwlrResultImportSourceAdapterTest extends TestCase {
 	}//end testImportResultsMapsToLvsImportContractFieldNames()
 
 	/**
+	 * @spec openspec/specs/lvs-result-import/spec.md#scenario-source-adapter-produces-an-lvs-import-contract-shaped-payload
+	 * @spec openspec/specs/lvs-result-import/spec.md#scenario-debug-log-never-leaks-a-pupil-reference
+	 *
 	 * @return void
 	 */
 	public function testImportResultsLogsNoPupilIdentifyingValue(): void {
@@ -108,12 +111,15 @@ class UwlrResultImportSourceAdapterTest extends TestCase {
 			);
 
 		$adapter = new UwlrResultImportSourceAdapter($config, $logger, new UwlrResultImportClientMock());
-		$adapter->importResults('lvs-boom');
+		$payload = $adapter->importResults('lvs-boom');
 
+		$this->assertSame('leerling-mock-0001', $payload[0]['pupilReference']);
+		$this->assertArrayNotHasKey('leerlingReference', $payload[0]);
 		$this->assertIsArray($capturedContext);
 		$encoded = json_encode($capturedContext);
 		$this->assertIsString($encoded);
 		$this->assertStringNotContainsString('leerling-mock-0001', $encoded);
+		$this->assertIsInt($capturedContext['recordCount']);
 		$this->assertSame(3, $capturedContext['recordCount']);
 		$this->assertSame('mock', $capturedContext['flavour']);
 	}//end testImportResultsLogsNoPupilIdentifyingValue()

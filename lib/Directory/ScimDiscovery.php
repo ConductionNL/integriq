@@ -67,7 +67,7 @@ final class ScimDiscovery {
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public static function serviceProviderConfig(int $maxResults): array {
+	public function serviceProviderConfig(int $maxResults): array {
 		return [
 			'schemas' => [self::CONFIG_SCHEMA],
 			'patch' => ['supported' => true],
@@ -90,31 +90,38 @@ final class ScimDiscovery {
 	}//end serviceProviderConfig()
 
 	/**
+	 * The SCIM ResourceTypes.
+	 *
+	 * @var array
+	 */
+	private const RESOURCE_TYPES = [
+		[
+			'schemas' => [self::RESOURCE_TYPE_SCHEMA],
+			'id' => 'User',
+			'name' => 'User',
+			'endpoint' => '/Users',
+			'schema' => ScimProvisioningService::USER_SCHEMA,
+			'meta' => ['resourceType' => 'ResourceType'],
+		],
+		[
+			'schemas' => [self::RESOURCE_TYPE_SCHEMA],
+			'id' => 'Group',
+			'name' => 'Group',
+			'endpoint' => '/Groups',
+			'schema' => ScimProvisioningService::GROUP_SCHEMA,
+			'meta' => ['resourceType' => 'ResourceType'],
+		],
+	];
+
+	/**
 	 * The resource types this server serves.
 	 *
 	 * @return array<int,array<string,mixed>> The ResourceTypes.
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public static function resourceTypes(): array {
-		return [
-			[
-				'schemas' => [self::RESOURCE_TYPE_SCHEMA],
-				'id' => 'User',
-				'name' => 'User',
-				'endpoint' => '/Users',
-				'schema' => ScimProvisioningService::USER_SCHEMA,
-				'meta' => ['resourceType' => 'ResourceType'],
-			],
-			[
-				'schemas' => [self::RESOURCE_TYPE_SCHEMA],
-				'id' => 'Group',
-				'name' => 'Group',
-				'endpoint' => '/Groups',
-				'schema' => ScimProvisioningService::GROUP_SCHEMA,
-				'meta' => ['resourceType' => 'ResourceType'],
-			],
-		];
+	public function resourceTypes(): array {
+		return self::RESOURCE_TYPES;
 
 	}//end resourceTypes()
 
@@ -125,28 +132,26 @@ final class ScimDiscovery {
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public static function schemas(): array {
+	public function schemas(): array {
 		return [
 			[
 				'schemas' => [self::SCHEMA_SCHEMA],
 				'id' => ScimProvisioningService::USER_SCHEMA,
 				'name' => 'User',
 				'attributes' => [
-					self::attribute(name: 'userName', required: true, uniqueness: 'server'),
+					self::required(definition: self::attribute(name: 'userName', uniqueness: 'server')),
 					self::attribute(name: 'displayName'),
 					self::attribute(name: 'active', type: 'boolean'),
-					self::attribute(
+					self::multiValued(
 						name: 'emails',
-						type: 'complex',
-						multiValued: true,
 						subAttributes: [self::attribute(name: 'value'), self::attribute(name: 'primary', type: 'boolean')]
 					),
-					self::attribute(
-						name: 'groups',
-						type: 'complex',
-						multiValued: true,
-						mutability: 'readOnly',
-						subAttributes: [self::attribute(name: 'value', mutability: 'readOnly'), self::attribute(name: 'display', mutability: 'readOnly')]
+					array_merge(
+						self::multiValued(
+							name: 'groups',
+							subAttributes: [self::attribute(name: 'value', mutability: 'readOnly'), self::attribute(name: 'display', mutability: 'readOnly')]
+						),
+						['mutability' => 'readOnly']
 					),
 				],
 				'meta' => ['resourceType' => 'Schema'],
@@ -156,11 +161,9 @@ final class ScimDiscovery {
 				'id' => ScimProvisioningService::GROUP_SCHEMA,
 				'name' => 'Group',
 				'attributes' => [
-					self::attribute(name: 'displayName', required: true),
-					self::attribute(
+					self::required(definition: self::attribute(name: 'displayName')),
+					self::multiValued(
 						name: 'members',
-						type: 'complex',
-						multiValued: true,
 						subAttributes: [self::attribute(name: 'value'), self::attribute(name: 'display', mutability: 'readOnly')]
 					),
 				],
@@ -171,15 +174,12 @@ final class ScimDiscovery {
 	}//end schemas()
 
 	/**
-	 * One attribute definition (RFC 7643 §7).
+	 * One single-valued, optional attribute definition (RFC 7643 §7).
 	 *
-	 * @param string                         $name          The attribute name.
-	 * @param string                         $type          string, boolean or complex.
-	 * @param boolean                        $multiValued   Whether it holds a list.
-	 * @param boolean                        $required      Whether a write must carry it.
-	 * @param string                         $mutability    readWrite or readOnly.
-	 * @param string                         $uniqueness    none or server.
-	 * @param array<int,array<string,mixed>> $subAttributes The sub-attributes of a complex attribute.
+	 * @param string $name       The attribute name.
+	 * @param string $type       string or boolean.
+	 * @param string $mutability readWrite or readOnly.
+	 * @param string $uniqueness none or server.
 	 *
 	 * @return array<string,mixed> The definition.
 	 *
@@ -188,27 +188,54 @@ final class ScimDiscovery {
 	private static function attribute(
 		string $name,
 		string $type = 'string',
-		bool $multiValued = false,
-		bool $required = false,
 		string $mutability = 'readWrite',
 		string $uniqueness = 'none',
-		array $subAttributes = [],
 	): array {
-		$definition = [
+		return [
 			'name' => $name,
 			'type' => $type,
-			'multiValued' => $multiValued,
-			'required' => $required,
+			'multiValued' => false,
+			'required' => false,
 			'caseExact' => false,
 			'mutability' => $mutability,
 			'returned' => 'default',
 			'uniqueness' => $uniqueness,
 		];
-		if ($subAttributes !== []) {
-			$definition['subAttributes'] = $subAttributes;
-		}
+
+	}//end attribute()
+
+	/**
+	 * A multi-valued complex attribute definition with its sub-attributes (RFC 7643 §7).
+	 *
+	 * @param string                         $name          The attribute name.
+	 * @param array<int,array<string,mixed>> $subAttributes The sub-attributes of each value.
+	 *
+	 * @return array<string,mixed> The definition.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private static function multiValued(string $name, array $subAttributes): array {
+		$definition = self::attribute(name: $name, type: 'complex');
+		$definition['multiValued']   = true;
+		$definition['subAttributes'] = $subAttributes;
 
 		return $definition;
 
-	}//end attribute()
+	}//end multiValued()
+
+	/**
+	 * The same attribute definition, marked required.
+	 *
+	 * @param array<string,mixed> $definition An attribute definition.
+	 *
+	 * @return array<string,mixed> The definition with required set.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private static function required(array $definition): array {
+		$definition['required'] = true;
+
+		return $definition;
+
+	}//end required()
 }//end class

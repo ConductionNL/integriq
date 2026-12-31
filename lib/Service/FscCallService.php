@@ -96,12 +96,14 @@ class FscCallService implements FscCallServiceInterface {
 	 * @param LogFscConnectivityProvider $logProvider The sandbox provider binding.
 	 * @param FscDirectoryClient $restProvider The generic REST provider binding.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
+	 * @param list<FscConnectivityProviderInterface> $providers Further transports, each selected by its provider id.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
 		private readonly LogFscConnectivityProvider $logProvider,
 		private readonly FscDirectoryClient $restProvider,
 		private readonly RawSourceResolver $rawSourceResolver,
+		private readonly array $providers=[],
 	) {
 
 	}//end __construct()
@@ -123,71 +125,100 @@ class FscCallService implements FscCallServiceInterface {
 	 * @spec openspec/specs/fsc-connectivity/spec.md#requirement-call-routing-through-the-provider-seam-req-003
 	 */
 	public function callService(array $input): array {
-		$source = $this->resolveActiveSource();
-		$configuration = ($source->getObject()['configuration'] ?? []);
-		$provider = $this->resolveProvider(configuration: $configuration);
+		$configuration = ($this->resolveActiveSource()->getObject()['configuration'] ?? []);
+		$provider      = $this->resolveProvider(configuration: $configuration);
 		$directoryConf = ($configuration['directory'] ?? []);
+		$call          = $this->callInput(input: $input);
 
-		$organisation = (string)($input['organisation'] ?? '');
-		$service = (string)($input['service'] ?? '');
-		$method = strtoupper((string)($input['method'] ?? 'POST'));
+		// Resolution failures propagate WITHOUT persisting an fsc_call record —
+		// nothing was actually attempted against a routable endpoint yet.
+		$resolution = $provider->resolveService(directoryConfig: $directoryConf, organisation: $call['organisation'], service: $call['service']);
+		$this->cacheResolution(resolution: $resolution, provider: $provider);
+
+		$error  = null;
+		$result = ['ref' => '', 'statusCode' => 0, 'body' => null];
+		try {
+			$result = $provider->call(directoryConfig: $directoryConf, resolution: $resolution, method: $call['method'], payload: $call['payload']);
+		} catch (FscConnectivityException $exception) {
+			$error = $exception->getMessage();
+		}
+
+		$this->recordCall(call: $call, outcome: ['ref' => $result['ref'], 'error' => $error]);
+		if ($error !== null) {
+			throw new FscConnectivityException(message: $error);
+		}
+
+		return $result;
+	}//end callService()
+
+	/**
+	 * The organisation, service, method and payload of a call request, with their defaults.
+	 *
+	 * @param array $input The call payload: `organisation`, `service`, optional `method`, optional `payload`.
+	 *
+	 * @return array{organisation: string, service: string, method: string, payload: array}
+	 */
+	private function callInput(array $input): array {
 		$payload = [];
 		if (is_array($input['payload'] ?? null) === true) {
 			$payload = $input['payload'];
 		}
 
-		// Resolution failures propagate WITHOUT persisting an fsc_call record —
-		// nothing was actually attempted against a routable endpoint yet.
-		$resolution = $provider->resolveService(
-			directoryConfig: $directoryConf,
-			organisation: $organisation,
-			service: $service
-		);
+		return [
+			'organisation' => (string)($input['organisation'] ?? ''),
+			'service'      => (string)($input['service'] ?? ''),
+			'method'       => strtoupper((string)($input['method'] ?? 'POST')),
+			'payload'      => $payload,
+		];
 
-		$this->cacheResolution(resolution: $resolution, provider: $provider);
+	}//end callInput()
 
-		$status = 'sent';
-		$error = null;
-		$result = ['ref' => '', 'statusCode' => 0, 'body' => null];
-		try {
-			$result = $provider->call(
-				directoryConfig: $directoryConf,
-				resolution: $resolution,
-				method: $method,
-				payload: $payload
-			);
-		} catch (FscConnectivityException $exception) {
-			$status = 'failed';
-			$error = $exception->getMessage();
-		}
-
-		$persistedRef = $result['ref'];
-		if ($persistedRef === '') {
-			$persistedRef = null;
+	/**
+	 * Persist the `fsc_call` record of one attempted call.
+	 *
+	 * @param array{organisation: string, service: string, method: string} $call    The call that was attempted.
+	 * @param array{ref: string, error: string|null}                      $outcome The transport ref and, on failure, why.
+	 *
+	 * @return void
+	 */
+	private function recordCall(array $call, array $outcome): void {
+		$outcome['status'] = 'failed';
+		if ($outcome['error'] === null) {
+			$outcome['status'] = 'sent';
 		}
 
 		$this->objectService->saveObject(
-			object: [
-				'organisation' => $organisation,
-				'service' => $service,
-				'method' => $method,
-				'status' => $status,
-				'ref' => $persistedRef,
-				'error' => $error,
-				'syncedAt' => (new DateTime())->format('c'),
-			],
+			object: $this->callRecord(call: $call, outcome: $outcome),
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CALL),
 			// Engine-written record; the schema is admin-only to write through the
 			// object API (99-audit-records-lockdown, integriq#2145).
 			_rbac: false
 		);
 
-		if ($status === 'failed') {
-			throw new FscConnectivityException(message: (string)$error);
+	}//end recordCall()
+
+	/**
+	 * The `fsc_call` record of one attempted call: `sent`, or `failed` with the error.
+	 *
+	 * @param array{organisation: string, service: string, method: string}   $call    The call that was attempted.
+	 * @param array{ref: string, error: string|null, status: string}         $outcome The transport ref, `sent` or `failed`, and on failure why.
+	 *
+	 * @return array<string, string|null> The record, in the field order the schema lists.
+	 */
+	private function callRecord(array $call, array $outcome): array {
+		$ref = $outcome['ref'];
+		if ($ref === '') {
+			$ref = null;
 		}
 
-		return $result;
-	}//end callService()
+		return array_intersect_key($call, array_flip(['organisation', 'service', 'method'])) + [
+			'status'   => $outcome['status'],
+			'ref'      => $ref,
+			'error'    => $outcome['error'],
+			'syncedAt' => (new DateTime())->format('c'),
+		];
+
+	}//end callRecord()
 
 	/**
 	 * List the current `fsc_service` directory cache for the active source.
@@ -209,12 +240,7 @@ class FscCallService implements FscCallServiceInterface {
 		}
 
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_SERVICE,
-				],
-			],
+			config: ['filters' => [ 'register' => self::REGISTER, 'schema' => self::SCHEMA_SERVICE, ]],
 			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
@@ -247,16 +273,28 @@ class FscCallService implements FscCallServiceInterface {
 	/**
 	 * Select the provider binding named by `configuration.provider` (default `log`).
 	 *
+	 * `rest` is the generic REST binding. Any other id is looked up among the
+	 * registered transports by their provider id, so a new transport is added
+	 * by registering it, without a change here. An id nobody registered falls
+	 * back to `log`.
+	 *
 	 * @param array $configuration The FSC source's `configuration` object.
 	 *
 	 * @return FscConnectivityProviderInterface The resolved provider binding.
 	 *
 	 * @spec openspec/specs/fsc-connectivity/spec.md#requirement-fsc-provider-abstraction-with-log-and-rest-bindings-req-001
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
 	 */
 	public function resolveProvider(array $configuration): FscConnectivityProviderInterface {
 		$provider = ($configuration['provider'] ?? 'log');
 		if ($provider === 'rest') {
 			return $this->restProvider;
+		}
+
+		foreach ($this->providers as $candidate) {
+			if ($candidate->getProviderId() === $provider) {
+				return $candidate;
+			}
 		}
 
 		return $this->logProvider;
@@ -281,19 +319,32 @@ class FscCallService implements FscCallServiceInterface {
 		);
 
 		$this->objectService->saveObject(
-			object: [
-				'organisation' => $resolution['organisation'],
-				'service' => $resolution['service'],
-				'endpoint' => $resolution['endpoint'],
-				'grantRequired' => ($resolution['grantRequired'] ?? false),
-				'resolvedVia' => $provider->getProviderId(),
-				'resolvedAt' => (new DateTime())->format('c'),
-			],
+			object: $this->cacheRow(resolution: $resolution, provider: $provider),
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_SERVICE, uuid: $existing?->getUuid()),
 			_rbac: false
 		);
 
 	}//end cacheResolution()
+
+	/**
+	 * The cached service row for a resolution, stamped with its provider and time.
+	 *
+	 * @param array<string,mixed>              $resolution The resolved service.
+	 * @param FscConnectivityProviderInterface $provider   The provider that resolved it.
+	 *
+	 * @return array<string,mixed> The cache row.
+	 */
+	private function cacheRow(array $resolution, FscConnectivityProviderInterface $provider): array {
+		return [
+			'organisation' => $resolution['organisation'],
+			'service' => $resolution['service'],
+			'endpoint' => $resolution['endpoint'],
+			'grantRequired' => ($resolution['grantRequired'] ?? false),
+			'resolvedVia' => $provider->getProviderId(),
+			'resolvedAt' => (new DateTime())->format('c'),
+		];
+
+	}//end cacheRow()
 
 	/**
 	 * Find an existing `fsc_service` cache row for an organisation+service.

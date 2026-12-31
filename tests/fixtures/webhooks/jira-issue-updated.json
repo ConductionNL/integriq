@@ -1,0 +1,28 @@
+{
+    "timestamp": 1797976512714,
+    "webhookEvent": "jira:issue_updated",
+    "issue_event_type_name": "issue_generic",
+    "user": {
+        "accountId": "acc-example-1",
+        "displayName": "Example User",
+        "active": true
+    },
+    "issue": {
+        "id": "10042",
+        "self": "https://example.atlassian.net/rest/api/2/issue/10042",
+        "key": "DEMO-7",
+        "fields": {
+            "summary": "Example issue"
+        }
+    },
+    "changelog": {
+        "id": "30001",
+        "items": [
+            {
+                "field": "summary",
+                "fromString": "Old",
+                "toString": "Example issue"
+            }
+        ]
+    }
+}

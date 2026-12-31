@@ -24,10 +24,12 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationApprovalGate;
 use OCA\Integriq\Service\SynchronizationLogService;
+use OCA\Integriq\Service\SynchronizationRunProgressService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\IAppConfig;
@@ -64,6 +66,20 @@ class SynchronizationRunLockTest extends TestCase {
 	private $lockingProvider;
 
 	/**
+	 * The execution trace service double.
+	 *
+	 * @var ExecutionTraceService&MockObject
+	 */
+	private $traces;
+
+	/**
+	 * The run progress service double.
+	 *
+	 * @var SynchronizationRunProgressService&MockObject
+	 */
+	private $progress;
+
+	/**
 	 * Every target write, by origin id.
 	 *
 	 * @var string[]
@@ -76,6 +92,13 @@ class SynchronizationRunLockTest extends TestCase {
 	 * @var array<int, array>
 	 */
 	private array $savedRunLogs = [];
+
+	/**
+	 * The service's constructor arguments, without the optional source adapters.
+	 *
+	 * @var array<int, mixed>
+	 */
+	private array $serviceArgs = [];
 
 	/**
 	 * Build the service over mocks; only the target write is replaced.
@@ -98,10 +121,14 @@ class SynchronizationRunLockTest extends TestCase {
 		$this->callService->method('applyConfigDot')->willReturnArgument(0);
 
 		$this->lockingProvider = $this->createMock(ILockingProvider::class);
+		$this->traces = $this->createMock(ExecutionTraceService::class);
+		$this->progress = $this->createMock(SynchronizationRunProgressService::class);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id) => match ($id) {
 				ILockingProvider::class => $this->lockingProvider,
+				ExecutionTraceService::class => $this->traces,
+				SynchronizationRunProgressService::class => $this->progress,
 				default => null,
 			}
 		);
@@ -119,20 +146,19 @@ class SynchronizationRunLockTest extends TestCase {
 		);
 		$logService = new SynchronizationLogService($logOrService, $this->createMock(\OCP\IUserSession::class), $this->createMock(\OCP\ISession::class));
 
+		$this->serviceArgs = [
+			$this->callService,
+			$this->createMock(MappingService::class),
+			$container,
+			$orObjectService,
+			$this->createMock(ObjectService::class),
+			$this->createMock(LoggerInterface::class),
+			$logService,
+			$appConfig,
+			$this->createMock(SynchronizationApprovalGate::class),
+		];
 		$this->service = $this->getMockBuilder(SynchronizationService::class)
-			->setConstructorArgs(
-				[
-					$this->callService,
-					$this->createMock(MappingService::class),
-					$container,
-					$orObjectService,
-					$this->createMock(ObjectService::class),
-					$this->createMock(LoggerInterface::class),
-					$logService,
-					$appConfig,
-					$this->createMock(SynchronizationApprovalGate::class),
-				]
-			)
+			->setConstructorArgs($this->serviceArgs)
 			->onlyMethods(['updateTarget'])
 			->getMock();
 
@@ -189,6 +215,8 @@ class SynchronizationRunLockTest extends TestCase {
 	 * A second full run of the same synchronization is refused while one holds the lock.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-overlapping-run-is-refused
 	 */
 	public function testAnOverlappingRunIsRefused(): void {
 		$this->source([['id' => 'o-1']]);
@@ -234,12 +262,19 @@ class SynchronizationRunLockTest extends TestCase {
 	}//end testATestRunTakesNoLock()
 
 	/**
-	 * A run that throws leaves a run log with the reason and releases its lock.
+	 * A run that throws leaves a run log with the reason, closes its progress
+	 * record and trace as failed, and releases its lock.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-failed-run-is-visible
 	 *
 	 * @return void
 	 */
 	public function testAFailedRunLeavesARunLogAndReleasesItsLock(): void {
 		$this->callService->method('call')->willThrowException(new \RuntimeException('source is down'));
+		$this->progress->expects($this->once())->method('finish')
+			->with('failed', $this->isArray(), $this->stringContains('RuntimeException: source is down'));
+		$this->traces->expects($this->once())->method('persist')
+			->with($this->anything(), 'failed');
 		$this->lockingProvider->expects($this->once())->method('acquireLock');
 		$this->lockingProvider->expects($this->once())->method('releaseLock')
 			->with('integriq/synchronization-run/' . self::SYNC_ID, ILockingProvider::LOCK_EXCLUSIVE);
@@ -254,6 +289,8 @@ class SynchronizationRunLockTest extends TestCase {
 		$this->assertNotEmpty($this->savedRunLogs, 'A failed run leaves a run log');
 		$this->assertStringStartsWith('Failed: ', (string)end($this->savedRunLogs)['message']);
 		$this->assertStringContainsString('source is down', (string)end($this->savedRunLogs)['message']);
+		$this->assertStringContainsString('RuntimeException: ', (string)end($this->savedRunLogs)['message'], 'The run log names the exception class');
+		$this->assertMatchesRegularExpression('/\\(SynchronizationRunLockTest\\.php:\\d+\\)$/', (string)end($this->savedRunLogs)['message'], 'The run log names the place, by file name only');
 	}//end testAFailedRunLeavesARunLogAndReleasesItsLock()
 
 	/**
@@ -273,4 +310,51 @@ class SynchronizationRunLockTest extends TestCase {
 		$this->assertFalse($unchanged->invoke($this->service, ['updated' => '2026-12-07T10:00:00+00:00'], '2026-12-07T09:00:00+00:00'));
 		$this->assertTrue($unchanged->invoke($this->service, [], '2026-12-07T09:00:00+00:00'), 'No `updated` is no reason to rewrite');
 	}//end testTheSynchronizationDateIsComparedAsAMomentNotAString()
+
+	/**
+	 * A nextcloud-form synchronization whose Forms app has since been disabled fails
+	 * as a configuration error: the run log says the Forms app is not enabled, and no
+	 * Forms endpoint is called.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-run-against-nextcloud-form-fails-cleanly-when-forms-is-disabled
+	 */
+	public function testANextcloudFormRunFailsCleanlyWhenFormsIsDisabled(): void {
+		$client = $this->createMock(\OCA\Integriq\Service\Forms\FormsClientInterface::class);
+		foreach (get_class_methods(\OCA\Integriq\Service\Forms\FormsClientInterface::class) as $method) {
+			$client->expects($this->never())->method($method);
+		}
+
+		$appManager = $this->createMock(\OCP\App\IAppManager::class);
+		$appManager->method('isEnabledForUser')->willReturn(false);
+		$forms = new \OCA\Integriq\Service\Forms\FormsSyncAdapter($client, $appManager, $this->createMock(LoggerInterface::class));
+
+		$service = $this->getMockBuilder(SynchronizationService::class)
+			->setConstructorArgs([...$this->serviceArgs, null, $forms])
+			->onlyMethods(['updateTarget'])
+			->getMock();
+		$service->expects($this->never())->method('updateTarget');
+		$this->callService->expects($this->never())->method('call');
+		$this->progress->expects($this->once())->method('finish')
+			->with('failed', $this->isArray(), $this->stringContains('The Forms app is not enabled'));
+
+		$synchronization = array_merge(
+			$this->synchronization(),
+			['sourceType' => 'nextcloud-form', 'sourceConfig' => ['formId' => 42]]
+		);
+
+		try {
+			$service->synchronize(synchronization: $synchronization);
+			$this->fail('The run must fail');
+		} catch (\OCA\Integriq\Exception\FormsFeatureDisabledException $exception) {
+			$this->assertStringContainsString('The Forms app is not enabled', $exception->getMessage());
+		}
+
+		$this->assertNotEmpty($this->savedRunLogs, 'the failed run leaves a run log');
+		$message = (string)end($this->savedRunLogs)['message'];
+		$this->assertStringContainsString('FormsFeatureDisabledException', $message, 'the log names the configuration error');
+		$this->assertStringContainsString('The Forms app is not enabled', $message);
+		$this->assertSame([], $this->writes, 'nothing is written');
+	}//end testANextcloudFormRunFailsCleanlyWhenFormsIsDisabled()
 }//end class

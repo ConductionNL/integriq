@@ -179,6 +179,8 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 * `pending_approval`, and updateTarget is never called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-gated-synchronization-pauses-before-any-writes
 	 */
 	public function testGatedSyncPausesBeforeWrites(): void {
 		$this->stubSuccessfulSinglePageFetch();
@@ -353,7 +355,7 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	public function testAGatedRunStoresItsChangeSetAndWritesNothing(): void {
 		$this->stubACaseTypeResync();
@@ -390,7 +392,7 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	public function testARunThatMayNotDeleteListsNoRemovals(): void {
 		$this->stubACaseTypeResync();
@@ -418,7 +420,7 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 	 */
 	public function testAnAcceptAfterTheSourceChangedWritesNothingAndAsksAgain(): void {
 		$this->stubACaseTypeResync();
@@ -453,7 +455,8 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-approval-resumes-the-batch-write-via-a-bypass-token-not-a-re-serialized-payload
 	 */
 	public function testAnAcceptOfAnUnchangedSourceWrites(): void {
 		$this->stubACaseTypeResync();
@@ -476,6 +479,13 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 		$this->approvals->method('find')->willReturn($approved);
 		$this->approvalService->expects($this->never())->method('markSuperseded');
 		$this->approvalService->expects($this->once())->method('markConsumed')->with($approved);
+		$written = [];
+		$this->service->method('updateTarget')->willReturnCallback(
+			static function (array $contract, ...$rest) use (&$written): array {
+				$written[] = [($contract['originId'] ?? null), ($contract['targetId'] ?? null), ($rest['action'] ?? $rest[1] ?? null), ($rest['mutationType'] ?? $rest[2] ?? null)];
+				return $contract + ['targetId' => 'target-new'];
+			}
+		);
 
 		$result = $this->service->synchronize(
 			synchronization: $this->makeSyncPayload(['requiresApproval' => true]),
@@ -485,5 +495,8 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 
 		$this->assertNotSame('approval_superseded', $result['message']);
 		$this->assertNotSame('pending_approval', $result['message']);
+		// The previewed create (zt-new) and change (zt-changed onto target-2) are written, nothing else.
+		$this->assertSame([['zt-new', null, 'save', null], ['zt-changed', 'target-2', 'save', null]], $written);
+		$this->assertSame([1, 1], [$result['result']['objects']['created'], $result['result']['objects']['updated']]);
 	}//end testAnAcceptOfAnUnchangedSourceWrites()
 }//end class

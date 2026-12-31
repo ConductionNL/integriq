@@ -62,6 +62,13 @@ class ApplyMappingNodeTest extends TestCase {
 	private $userManager;
 
 	/**
+	 * The logger double.
+	 *
+	 * @var LoggerInterface&MockObject
+	 */
+	private $logger;
+
+	/**
 	 * The node under test.
 	 *
 	 * @var ApplyMappingNode
@@ -78,6 +85,7 @@ class ApplyMappingNodeTest extends TestCase {
 
 		$this->mappingService = $this->createMock(MappingService::class);
 		$this->userManager = $this->createMock(IUserManager::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
@@ -102,7 +110,7 @@ class ApplyMappingNodeTest extends TestCase {
 			),
 			l10n: $l10n,
 			urlGenerator: $urlGenerator,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->logger
 		);
 
 	}//end setUp()
@@ -178,17 +186,27 @@ class ApplyMappingNodeTest extends TestCase {
 	}//end testValidateRejectsReservedOutputKey()
 
 	/**
-	 * A blank `input` path is rejected at save.
+	 * An empty `input` path is accepted at save: it maps the whole item, as execute() does.
 	 *
 	 * @return void
 	 */
-	public function testValidateRejectsEmptyInputPath(): void {
+	public function testValidateAcceptsAnEmptyInputPath(): void {
+		$this->node->validateConfig(['mapping' => 'demo-mapping', 'input' => '']);
+		$this->node->validateConfig(['mapping' => 'demo-mapping', 'input' => ' ']);
+		$this->addToAssertionCount(2);
+	}//end testValidateAcceptsAnEmptyInputPath()
+
+	/**
+	 * An `input` that is not a string is rejected at save.
+	 *
+	 * @return void
+	 */
+	public function testValidateRejectsANonStringInputPath(): void {
 		$this->expectException(UnexpectedValueException::class);
 		$this->expectExceptionMessageMatches('/input/');
 
-		$this->node->validateConfig(['mapping' => 'demo-mapping', 'input' => ' ']);
-
-	}//end testValidateRejectsEmptyInputPath()
+		$this->node->validateConfig(['mapping' => 'demo-mapping', 'input' => ['payload']]);
+	}//end testValidateRejectsANonStringInputPath()
 
 	/**
 	 * An unknown `onError` policy is rejected at save.
@@ -315,6 +333,34 @@ class ApplyMappingNodeTest extends TestCase {
 	}//end testInputPathAndOutputKeyModes()
 
 	/**
+	 * A mapping that refuses an item leaves the record as it was and marks it `_rejected` with the reason.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
+	 */
+	public function testARefusingMappingMarksTheItemRejected(): void {
+		$this->givenOwner();
+		$this->mappingService->method('executeMapping')->willReturnOnConsecutiveCalls(
+			['_rejected' => ['reason' => 'no project key']],
+			['b' => 2]
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['raw' => ['a' => 1]]], ['json' => ['raw' => ['a' => 2]]]],
+			['mapping' => 'demo-mapping', 'output' => 'mapped'],
+			$this->context()
+		));
+
+		$this->assertSame(['reason' => 'no project key', 'mapping' => 'demo-mapping', 'step' => 'step-map'], $out[0]['json']['_rejected']);
+		$this->assertArrayNotHasKey('mapped', $out[0]['json'], 'a refused item is not shaped like a mapped one');
+		$this->assertSame(['a' => 1], $out[0]['json']['raw']);
+		$this->assertSame(['b' => 2], $out[1]['json']['mapped']);
+		$this->assertArrayNotHasKey('_rejected', $out[1]['json']);
+
+	}//end testARefusingMappingMarksTheItemRejected()
+
+	/**
 	 * Under `continue` a failed item carries explicit error state and the page goes on.
 	 *
 	 * @return void
@@ -348,6 +394,40 @@ class ApplyMappingNodeTest extends TestCase {
 		$this->assertSame(['mapped' => 'good'], $out[1]['json']);
 
 	}//end testContinuePolicyWritesErrorState()
+
+	/**
+	 * A failed item is logged with its step, mapping and position in the page.
+	 *
+	 * @return void
+	 */
+	public function testAFailedItemIsLoggedWithItsPosition(): void {
+		$this->givenOwner();
+
+		$this->mappingService->method('executeMapping')->willReturnCallback(
+			static function ($mapping, array $input): array {
+				if (($input['name'] ?? null) === 'bad') {
+					throw new RuntimeException('unmappable');
+				}
+
+				return ['mapped' => $input['name']];
+			}
+		);
+
+		$this->logger->expects($this->once())->method('error')->with(
+			$this->stringContains('unmappable'),
+			$this->callback(static fn (array $context): bool => $context['item'] === 1 && $context['mapping'] === 'demo-mapping')
+		);
+
+		$this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['name' => 'good']],
+				['json' => ['name' => 'bad']],
+			],
+			['mapping' => 'demo-mapping', 'onError' => 'continue'],
+			$this->context()
+		));
+
+	}//end testAFailedItemIsLoggedWithItsPosition()
 
 	/**
 	 * Under the default `stop` policy a failed item raises.

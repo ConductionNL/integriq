@@ -21,19 +21,20 @@ use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCA\OpenRegister\Service\Credential\CredentialUpstreamException;
 use OCP\IAppConfig;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * What each vendor's answer becomes, which request goes through the broker,
  * and that nothing is called without a credential.
- *
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\AbstractWorkspaceAdapter
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\IntuneAdapter
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\JamfProAdapter
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\CitrixDaasAdapter
- * @uses   \OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider
  */
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\AbstractWorkspaceAdapter::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\IntuneAdapter::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\JamfProAdapter::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\CitrixDaasAdapter::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider::class)]
 final class EndpointWorkspaceAdaptersTest extends TestCase {
 
 	/**
@@ -150,6 +151,10 @@ final class EndpointWorkspaceAdaptersTest extends TestCase {
 		$this->assertSame([], $this->adapter(class: IntuneAdapter::class, status: 200, body: '{"value":"x"}')->listEntries());
 		$this->assertSame([], $this->adapter(class: JamfProAdapter::class, status: 200, body: '{"results":[1,"x"]}')->listEntries());
 		$this->assertSame([], $this->adapter(class: IntuneAdapter::class, status: 200, body: '', throws: true)->listEntries());
+	}
+
+	public function testARedirectStatusListsNothing(): void {
+		$this->assertSame([], $this->adapter(class: IntuneAdapter::class, status: 300, body: '{"value":[{"id":"x"}]}')->listEntries());
 	}
 
 	public function testTheRegistryListingIsTheEntries(): void {

@@ -35,6 +35,7 @@ use OCA\Integriq\Service\ResponseDecoder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowConcurrency;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCA\OpenRegister\Service\Flow\IFlowWriteSimulation;
 use OCA\OpenRegister\Service\ObjectService as OpenRegisterObjectService;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -42,6 +43,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\WorkflowEngine\IManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -179,6 +181,8 @@ class SourceCallNodeTest extends TestCase {
 				'onError',
 				'acceptStatuses',
 				'responseMapping',
+				'paginate',
+				'retryPolicy',
 			],
 			$this->node->configKeys()
 		);
@@ -224,6 +228,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A step naming no source is rejected at save.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-step-naming-no-source-is-rejected-at-save
 	 */
 	public function testValidateRejectsMissingSource(): void {
 		$this->expectException(UnexpectedValueException::class);
@@ -237,6 +243,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A step naming no endpoint is rejected at save.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-step-naming-no-endpoint-is-rejected-at-save
 	 */
 	public function testValidateRejectsBlankEndpoint(): void {
 		$this->expectException(UnexpectedValueException::class);
@@ -285,9 +293,8 @@ class SourceCallNodeTest extends TestCase {
 	 * @param string $endpoint The offending endpoint.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider escapingEndpointProvider
 	 */
+	#[DataProvider('escapingEndpointProvider')]
 	public function testValidateRejectsEscapingEndpoint(string $endpoint): void {
 		$this->expectException(UnexpectedValueException::class);
 
@@ -319,9 +326,8 @@ class SourceCallNodeTest extends TestCase {
 	 * @param string $field The offending field name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider forbiddenFieldProvider
 	 */
+	#[DataProvider('forbiddenFieldProvider')]
 	public function testValidateRejectsForbiddenField(string $field): void {
 		$this->expectException(UnexpectedValueException::class);
 		$this->expectExceptionMessageMatches('/' . preg_quote($field, '/') . '/');
@@ -404,6 +410,8 @@ class SourceCallNodeTest extends TestCase {
 	 * An empty input list makes no call and returns no items.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-empty-input-makes-no-call
 	 */
 	public function testEmptyInputMakesNoCall(): void {
 		$this->callService->expects($this->never())->method('callAsync');
@@ -416,6 +424,8 @@ class SourceCallNodeTest extends TestCase {
 	 * Three items produce three calls and three well-paired items.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-three-items-produce-three-calls-and-three-items
 	 */
 	public function testThreeItemsProduceThreeCallsAndThreeItems(): void {
 		$this->givenSource();
@@ -473,6 +483,8 @@ class SourceCallNodeTest extends TestCase {
 	 * Templated endpoint and body are resolved from the item.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-templated-values-are-resolved-from-the-item
 	 */
 	public function testTemplatedValuesAreResolvedFromTheItem(): void {
 		$this->givenSource();
@@ -515,6 +527,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A body naming `{{ @item }}` posts the whole item, which is what a retired webhook step sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md#scenario-a-source-call-body-posts-the-item-itself
 	 */
 	public function testWholeItemBodyPostsTheItemItself(): void {
 		$this->givenSource();
@@ -549,6 +563,8 @@ class SourceCallNodeTest extends TestCase {
 	 * The response lands under the author-named key and cannot spoof provenance.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-response-lands-under-the-author-named-key-only
 	 */
 	public function testResponseLandsUnderAuthorKeyOnly(): void {
 		$this->givenSource();
@@ -607,6 +623,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A rendered endpoint that escapes the Source is refused before any request.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-endpoint-cannot-escape-the-source-location
 	 */
 	public function testRenderedEndpointEscapeIsRefusedBeforeAnyRequest(): void {
 		$this->givenSource();
@@ -615,6 +633,7 @@ class SourceCallNodeTest extends TestCase {
 		$this->callService->expects($this->never())->method('callAsync');
 
 		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessageMatches('/rendered endpoint/');
 
 		$this->node->execute(new FlowNodeCall(
 			[['json' => ['issue' => ['ref' => '../../evil']]]],
@@ -628,6 +647,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A 500 under the default policy raises, naming status, source and endpoint.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-500-response-stops-the-run-under-the-default-policy
 	 */
 	public function testFiveHundredRaisesUnderDefaultPolicy(): void {
 		$this->givenSource();
@@ -691,6 +712,8 @@ class SourceCallNodeTest extends TestCase {
 	 * Under `continue`, a failing item carries error state and the next succeeds.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-failure-under-continue-produces-distinguishable-error-state
 	 */
 	public function testContinuePolicyDistinguishesFailedAndSucceededItems(): void {
 		$this->givenSource();
@@ -727,9 +750,53 @@ class SourceCallNodeTest extends TestCase {
 	}//end testContinuePolicyDistinguishesFailedAndSucceededItems()
 
 	/**
+	 * When the SECOND of two concurrent calls fails under `continue`, the first
+	 * item keeps its own response and only the second carries the error.
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-one-items-failure-leaves-the-others-their-results
+	 *
+	 * @return void
+	 */
+	public function testASecondItemsFailureLeavesTheFirstItsResponse(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$responses = [
+			$this->promisedLog(statusCode: 200, body: '{"status":"ok"}'),
+			$this->promisedLog(statusCode: 502, body: '{"error":"bad gateway"}', statusMessage: 'Bad Gateway'),
+		];
+
+		$this->callService->method('callAsync')->willReturnCallback(
+			static function () use (&$responses) {
+				return array_shift($responses);
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['n' => 1]], ['json' => ['n' => 2]]],
+			array_merge($this->config(), ['onError' => 'continue']),
+			$this->context()
+		));
+
+		$this->assertCount(2, $out);
+
+		$this->assertArrayNotHasKey(FlowNodeSupport::ERROR_KEY, $out[0]['json']);
+		$this->assertSame(200, $out[0]['json']['echo']['status']);
+		$this->assertSame(1, $out[0]['json']['n']);
+
+		$failed = $out[1]['json'][FlowNodeSupport::ERROR_KEY];
+		$this->assertSame(502, $failed['status']);
+		$this->assertArrayNotHasKey('echo', $out[1]['json']);
+		$this->assertSame(2, $out[1]['json']['n']);
+
+	}//end testASecondItemsFailureLeavesTheFirstItsResponse()
+
+	/**
 	 * A status the author opted into is a success the item can branch on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-non-2xx-status-opted-in-by-the-author-is-a-success
 	 */
 	public function testAcceptedStatusIsASuccess(): void {
 		$this->givenSource();
@@ -754,6 +821,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A transport failure is a failure, never an empty-but-successful body.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-timeout-is-not-an-empty-response
 	 */
 	public function testTransportFailureIsNotAnEmptyResponse(): void {
 		$this->givenSource();
@@ -776,6 +845,9 @@ class SourceCallNodeTest extends TestCase {
 	 * refused call would look like a successful empty one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-disabled-source-is-not-called
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-an-administrator-switches-off-an-outside-system
 	 */
 	public function testDisabledSourceRefusalSurfacesAsError(): void {
 		$this->givenSource();
@@ -796,6 +868,8 @@ class SourceCallNodeTest extends TestCase {
 	 * An unresolvable source raises and makes no request.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-unknown-source-reference-is-an-error
 	 */
 	public function testUnknownSourceRaisesAndMakesNoRequest(): void {
 		$this->givenOwner();
@@ -817,6 +891,8 @@ class SourceCallNodeTest extends TestCase {
 	 * An unattributed run refuses to call, with no fallback identity.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-an-unattributed-run-refuses-to-call
 	 */
 	public function testUnattributedRunRefusesToCall(): void {
 		$this->callService->expects($this->never())->method('callAsync');
@@ -833,6 +909,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A run naming a deleted user refuses to call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-an-unknown-user-refuses-to-call
 	 */
 	public function testUnknownUserRefusesToCall(): void {
 		$this->userManager->method('get')->willReturn(null);
@@ -846,9 +924,32 @@ class SourceCallNodeTest extends TestCase {
 	}//end testUnknownUserRefusesToCall()
 
 	/**
+	 * The refusal for a deleted owner names the kind, the step and the owner in its details.
+	 *
+	 * @return void
+	 */
+	public function testUnknownUserRefusalCarriesItsDetails(): void {
+		$this->userManager->method('get')->willReturn(null);
+
+		try {
+			$this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), ['triggeredBy' => 'ghost']));
+			$this->fail('The run must be refused.');
+		} catch (FlowNodeException $refusal) {
+			$details = $refusal->getDetails();
+		}
+
+		$this->assertSame('unattributed', $details['kind']);
+		$this->assertSame('ghost', $details['owner']);
+		$this->assertArrayHasKey('node', $details);
+
+	}//end testUnknownUserRefusalCarriesItsDetails()
+
+	/**
 	 * The call runs inside the run owner's session, and the session is restored.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-an-attributed-run-calls-as-its-owner
 	 */
 	public function testCallRunsAsTheRunOwnerAndRestoresTheSession(): void {
 		$this->givenSource();
@@ -941,6 +1042,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A templated source sends each item through the source its own record names.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-one-vacancy-goes-to-two-boards
 	 */
 	public function testTemplatedSourceSendsEachItemThroughItsOwnSource(): void {
 		$this->givenOwner();
@@ -984,9 +1087,77 @@ class SourceCallNodeTest extends TestCase {
 	}//end testTemplatedSourceSendsEachItemThroughItsOwnSource()
 
 	/**
+	 * A step on a source that prefers a connected source calls through that one.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#scenario-the-steps-call-through-the-connected-app
+	 */
+	public function testAStepCallsThroughTheConnectedPreferredSource(): void {
+		$this->assertSame(['app-uuid'], $this->sentThroughPreferring(installed: true));
+	}//end testAStepCallsThroughTheConnectedPreferredSource()
+
+	/**
+	 * Until the preferred source is connected the step keeps its own source.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#scenario-without-a-connected-app-nothing-changes
+	 */
+	public function testAStepKeepsItsSourceUntilThePreferredOneIsConnected(): void {
+		$this->assertSame(['token-uuid'], $this->sentThroughPreferring(installed: false));
+	}//end testAStepKeepsItsSourceUntilThePreferredOneIsConnected()
+
+	/**
+	 * A preferred source that does not exist leaves the step on its own source.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#scenario-without-a-connected-app-nothing-changes
+	 */
+	public function testAStepKeepsItsSourceWhenThePreferredOneIsMissing(): void {
+		$this->assertSame(['token-uuid'], $this->sentThroughPreferring(installed: true, preferred: 'missing-app'));
+	}//end testAStepKeepsItsSourceWhenThePreferredOneIsMissing()
+
+	/**
+	 * Run one item on `token-api`, which prefers `example-app`, and return the source uuids called.
+	 *
+	 * @param bool   $installed Whether the preferred source records an installation.
+	 * @param string $preferred The source `token-api` prefers.
+	 *
+	 * @return list<string>
+	 */
+	private function sentThroughPreferring(bool $installed, string $preferred='example-app'): array {
+		$this->givenOwner();
+		$token = new ObjectEntity();
+		$token->setUuid('token-uuid');
+		$token->setObject(['location' => 'https://token.example.org', 'isEnabled' => true, 'configuration' => ['preferSource' => ['source' => $preferred, 'whenSet' => 'registration.state.installed']]]);
+		$app = new ObjectEntity();
+		$app->setUuid('app-uuid');
+		$app->setObject(['location' => 'https://app.example.org', 'isEnabled' => true, 'configuration' => ['registration' => ['state' => ['installed' => $installed]]]]);
+		$sources = ['token-api' => $token, 'example-app' => $app];
+		$this->objectService->method('find')->willReturnCallback(
+			static fn (...$arguments): ?ObjectEntity => ($sources[LegacyObjectArgs::positional(method: 'find', args: $arguments)[0]] ?? null)
+		);
+		$sent = [];
+		$this->callService->method('callAsync')->willReturnCallback(
+			function (...$arguments) use (&$sent): FulfilledPromise {
+				$sent[] = $arguments[0]->getUuid();
+
+				return $this->promisedLog(statusCode: 200, body: '{}', statusMessage: 'OK');
+			}
+		);
+		$this->node->execute(new FlowNodeCall([['json' => []]], array_merge($this->config(), ['source' => 'token-api']), $this->context()));
+
+		return $sent;
+	}//end sentThroughPreferring()
+
+	/**
 	 * Under `continue`, an item whose board has no source fails alone and the others are sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-a-board-without-a-source
 	 */
 	public function testUnresolvedTemplatedSourceFailsOnlyItsItemUnderContinue(): void {
 		$this->givenOwner();
@@ -1024,6 +1195,55 @@ class SourceCallNodeTest extends TestCase {
 		$this->assertSame(1, $out[1]['pairedItem']['item']);
 
 	}//end testUnresolvedTemplatedSourceFailsOnlyItsItemUnderContinue()
+
+	/**
+	 * werk.nl ships no source template: a vacancy for werk.nl and LinkedIn under
+	 * `continue` gives a werk.nl error item naming the missing source and posts
+	 * the LinkedIn item.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-werknl-has-no-template
+	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-werk-nl-has-no-template
+	 */
+	public function testWerkNlHasNoTemplateSoOnlyItsItemFails(): void {
+		$shipped = glob(__DIR__ . '/../../../lib/Settings/register.d/jobboard-*-source.json');
+		$this->assertNotEmpty($shipped);
+		foreach ($shipped as $fragment) {
+			$this->assertStringNotContainsString('jobboard-werk-nl', (string)file_get_contents($fragment), basename($fragment));
+		}
+
+		$this->givenOwner();
+		$sources = $this->givenBoardSources();
+		unset($sources['jobboard-werk-nl']);
+		$this->objectService->method('find')->willReturnCallback(
+			static function (...$arguments) use ($sources): ?ObjectEntity {
+				$arguments = LegacyObjectArgs::positional(method: 'find', args: $arguments);
+				return ($sources[$arguments[0]] ?? null);
+			}
+		);
+
+		$this->callService->expects($this->once())->method('callAsync')->willReturn(
+			$this->promisedLog(statusCode: 201, body: '{"id":"posted"}', statusMessage: 'Created')
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['channel' => 'werk-nl']],
+				['json' => ['channel' => 'linkedin']],
+			],
+			array_merge($this->config(), ['source' => 'jobboard-{{ json.channel }}', 'onError' => 'continue']),
+			$this->context()
+		));
+
+		$this->assertCount(2, $out);
+		$failed = $out[0]['json'][FlowNodeSupport::ERROR_KEY];
+		$this->assertSame('jobboard-werk-nl', $failed['source']);
+		$this->assertStringContainsString('No source configured: "jobboard-werk-nl"', $failed['message']);
+		$this->assertSame(201, $out[1]['json']['echo']['status']);
+		$this->assertSame('jobboard-linkedin', $out[1]['json']['echo']['source']);
+
+	}//end testWerkNlHasNoTemplateSoOnlyItsItemFails()
 
 	/**
 	 * Under the default policy, an unresolved per-item source refuses the step before any request.
@@ -1072,6 +1292,127 @@ class SourceCallNodeTest extends TestCase {
 		$this->assertSame('No source configured: "". This item makes no request.', $out[0]['json'][FlowNodeSupport::ERROR_KEY]['message']);
 
 	}//end testTemplatedSourceRenderingEmptyFailsWithoutALookup()
+
+	/**
+	 * A transient 503 followed by a 200 is retried: the item gets the 200, with no error.
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#scenario-a-503-followed-by-a-200-is-retried
+	 *
+	 * @return void
+	 */
+	public function testATransientErrorIsRetriedUntilItSucceeds(): void {
+		$this->givenRetryingSource(maxAttempts: 3);
+		$this->givenOwner();
+
+		$responses = [
+			$this->promisedLog(statusCode: 503, body: '{"error":"busy"}', statusMessage: 'Service Unavailable'),
+			$this->promisedLog(statusCode: 200, body: '{"status":"ok"}'),
+		];
+		$this->callService->expects($this->exactly(2))->method('callAsync')->willReturnCallback(
+			static function () use (&$responses) {
+				return array_shift($responses);
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), $this->context()));
+
+		$this->assertArrayNotHasKey(FlowNodeSupport::ERROR_KEY, $out[0]['json']);
+		$this->assertSame(200, $out[0]['json']['echo']['status']);
+
+	}//end testATransientErrorIsRetriedUntilItSucceeds()
+
+	/**
+	 * A persistent 503 stops after `maxAttempts` calls and, under `continue`, the item carries the error.
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#scenario-a-persistent-error-on-an-optional-read-lets-the-item-through
+	 *
+	 * @return void
+	 */
+	public function testAPersistentTransientErrorStopsAtMaxAttempts(): void {
+		$this->givenRetryingSource(maxAttempts: 3);
+		$this->givenOwner();
+
+		$this->callService->expects($this->exactly(3))->method('callAsync')->willReturnCallback(
+			fn () => $this->promisedLog(statusCode: 503, body: '{"error":"busy"}', statusMessage: 'Service Unavailable')
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['n' => 1]]],
+			array_merge($this->config(), ['onError' => 'continue']),
+			$this->context()
+		));
+
+		$this->assertSame(503, $out[0]['json'][FlowNodeSupport::ERROR_KEY]['status']);
+		$this->assertSame(1, $out[0]['json']['n']);
+
+	}//end testAPersistentTransientErrorStopsAtMaxAttempts()
+
+	/**
+	 * A non-transient error (404) is never retried, and a source without a policy calls once.
+	 *
+	 * @return void
+	 */
+	public function testANonTransientErrorIsNotRetried(): void {
+		$this->givenRetryingSource(maxAttempts: 3);
+		$this->givenOwner();
+
+		$this->callService->expects($this->once())->method('callAsync')->willReturn(
+			$this->promisedLog(statusCode: 404, body: '{}', statusMessage: 'Not Found')
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => []]],
+			array_merge($this->config(), ['onError' => 'continue']),
+			$this->context()
+		));
+
+		$this->assertSame(404, $out[0]['json'][FlowNodeSupport::ERROR_KEY]['status']);
+
+	}//end testANonTransientErrorIsNotRetried()
+
+	/**
+	 * The step's own `retryPolicy` overrides the source's: `maxAttempts: 1` makes one call.
+	 *
+	 * @return void
+	 */
+	public function testTheStepsRetryPolicyOverridesTheSources(): void {
+		$this->givenRetryingSource(maxAttempts: 3);
+		$this->givenOwner();
+
+		$this->callService->expects($this->once())->method('callAsync')->willReturn(
+			$this->promisedLog(statusCode: 503, body: '{}', statusMessage: 'Service Unavailable')
+		);
+
+		$this->node->execute(new FlowNodeCall(
+			[['json' => []]],
+			array_merge($this->config(), ['onError' => 'continue', 'retryPolicy' => ['maxAttempts' => 1]]),
+			$this->context()
+		));
+
+	}//end testTheStepsRetryPolicyOverridesTheSources()
+
+	/**
+	 * A Source with a retry policy that never pauses (base delay 0, no Retry-After).
+	 *
+	 * @param int $maxAttempts The attempts the policy allows.
+	 *
+	 * @return ObjectEntity The Source.
+	 */
+	private function givenRetryingSource(int $maxAttempts): ObjectEntity {
+		$source = new ObjectEntity();
+		$source->setUuid('11111111-1111-1111-1111-111111111111');
+		$source->setObject(
+			[
+				'location' => 'https://echo.example.org',
+				'isEnabled' => true,
+				'retryPolicy' => ['maxAttempts' => $maxAttempts, 'baseDelayMs' => 0],
+			]
+		);
+
+		$this->objectService->method('find')->willReturn($source);
+
+		return $source;
+	}//end givenRetryingSource()
 
 	/**
 	 * Two job board sources keyed by their reference.
@@ -1309,6 +1650,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A raw publiccode.yml, served as text/plain, becomes an object with `decode: yaml`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-raw-publiccode-yml-becomes-an-object
 	 */
 	public function testDecodeYamlReadsARawPubliccodeFile(): void {
 		$this->givenSource();
@@ -1336,6 +1679,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A contents API answer becomes the file it carries, not its envelope.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-contents-api-answer-becomes-an-object
 	 */
 	public function testDecodeBase64YamlReadsAContentsApiAnswer(): void {
 		$this->givenSource();
@@ -1469,6 +1814,8 @@ class SourceCallNodeTest extends TestCase {
 	 * One malformed file among good ones fails only its own item, with kind `decode`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-malformed-publiccode-yml-among-good-ones
 	 */
 	public function testMalformedFileFailsOnlyItsItem(): void {
 		$this->givenSource();
@@ -1652,6 +1999,8 @@ class SourceCallNodeTest extends TestCase {
 	 * `bodyFrom` sends the mapped object at that item path whole, as JSON.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-desk-connectors/spec.md#scenario-an-outbound-create-posts-the-mapped-record
 	 */
 	public function testBodyFromSendsTheObjectAtThatPathWhole(): void {
 		$this->givenSource();
@@ -1806,6 +2155,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A logged call links to its source and its call log, under the app's hash router.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-calls-log-entry-offers-its-source-and-its-call-log
 	 */
 	public function testALoggedCallLinksToItsSourceAndCallLog(): void {
 		$node = $this->nodeWithAppRoot(root: '/index.php/apps/integriq/');
@@ -1830,12 +2181,18 @@ class SourceCallNodeTest extends TestCase {
 	}//end testALoggedCallLinksToItsSourceAndCallLog()
 
 	/**
-	 * An entry without either id offers no links at all.
+	 * An entry without either id offers no links at all, including one a
+	 * node of another type wrote (its item carries no sourceId or callLog).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-entry-from-another-node-type-earns-nothing
 	 */
 	public function testAnEntryWithoutIdsOffersNoLinks(): void {
 		$node = $this->nodeWithAppRoot(root: '/index.php/apps/integriq/');
+
+		$mappingEntry = ['node' => 'integriq.apply-mapping', 'output' => ['items' => [['json' => ['name' => 'Zaak 1', 'id' => 'obj-1']]]]];
+		$this->assertSame([], $node->logActions($mappingEntry));
 
 		$this->assertSame([], $node->logActions(['output' => ['items' => [['json' => ['sourceId' => '  ']]]]]));
 		$this->assertSame([], $node->logActions([]));
@@ -1867,5 +2224,69 @@ class SourceCallNodeTest extends TestCase {
 		);
 
 	}//end nodeWithAppRoot()
+
+	/**
+	 * A dry run performs a GET source call and sends no other method, marking those items skipped.
+	 *
+	 * @return void
+	 */
+	public function testADryRunPerformsAReadAndSkipsAWrite(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$this->callService->expects($this->once())
+			->method('callAsync')
+			->willReturn($this->promisedLog(statusCode: 200, body: '{"status":"ok"}'));
+		$items = [['json' => ['issue' => ['number' => 1]]]];
+
+		$read = $this->node->simulate(new FlowNodeCall($items, ['method' => 'get'] + $this->config(), $this->context()));
+		$this->assertSame(200, $read[0]['json']['echo']['status']);
+
+		$written = $this->node->simulate(new FlowNodeCall($items, ['method' => 'POST'] + $this->config(), $this->context()));
+		$this->assertSame(['outcome' => 'skipped', 'uuid' => null, 'error' => null], $written[0]['json']['_write']);
+		$this->assertSame(1, $written[0]['json']['issue']['number']);
+		$this->assertInstanceOf(IFlowWriteSimulation::class, $this->node);
+	}//end testADryRunPerformsAReadAndSkipsAWrite()
+
+	/**
+	 * A dry run still sends a session-login source's declared logout, and skips its other writes.
+	 *
+	 * @return void
+	 */
+	public function testADryRunSendsTheDeclaredLogoutOnly(): void {
+		$source = $this->givenSource();
+		$source->setObject(
+			[
+				'location' => 'https://echo.example.org',
+				'isEnabled' => true,
+				'auth' => 'session-login',
+				'configuration' => ['authentication' => ['logout' => ['method' => 'DELETE', 'endpoint' => '/v1/session']]],
+			]
+		);
+		$this->givenOwner();
+		$this->callService->expects($this->once())
+			->method('callAsync')
+			->willReturn($this->promisedLog(statusCode: 200, body: '{"status":"ok"}'));
+		$items = [['json' => ['n' => 1]]];
+
+		$logout = $this->node->simulate(new FlowNodeCall($items, ['method' => 'delete', 'endpoint' => '/v1/session'] + $this->config(), $this->context()));
+		$this->assertArrayNotHasKey('_write', $logout[0]['json']);
+
+		$other = $this->node->simulate(new FlowNodeCall($items, ['method' => 'DELETE', 'endpoint' => '/v1/mutation/1'] + $this->config(), $this->context()));
+		$this->assertSame('skipped', $other[0]['json']['_write']['outcome']);
+	}//end testADryRunSendsTheDeclaredLogoutOnly()
+
+	/**
+	 * A non-session-login source's DELETE is still skipped in a dry run.
+	 *
+	 * @return void
+	 */
+	public function testADryRunSkipsALogoutShapedCallOnAnOrdinarySource(): void {
+		$this->givenSource();
+		$this->callService->expects($this->never())->method('callAsync');
+		$items = [['json' => ['n' => 1]]];
+
+		$skipped = $this->node->simulate(new FlowNodeCall($items, ['method' => 'DELETE', 'endpoint' => '/v1/session'] + $this->config(), $this->context()));
+		$this->assertSame('skipped', $skipped[0]['json']['_write']['outcome']);
+	}//end testADryRunSkipsALogoutShapedCallOnAnOrdinarySource()
 
 }//end class

@@ -5,6 +5,42 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 
 /**
+ * Read the instance's stored sources.
+ *
+ * @return {Promise<object>} the axios response
+ */
+function fetchSourceRows() {
+	return axios.get(
+		generateUrl('/apps/openregister/api/objects/integriq/source'),
+		// `_limit`, not `limit`: an unprefixed param is a property filter.
+		{ params: { _limit: 500 } },
+	)
+}
+
+/**
+ * The result rows of an objects response, empty when it holds none.
+ *
+ * @param {object|undefined} response the axios response
+ * @return {object[]} the rows
+ */
+function resultsOf(response) {
+	return Array.isArray(response?.data?.results) ? response.data.results : []
+}
+
+/**
+ * The picker option for one stored source.
+ *
+ * @param {object} item the source object
+ * @return {{id: string, label: string}} the option
+ */
+function sourceOption(item) {
+	return {
+		id: String(item['@self']?.id || item.id || item.uuid),
+		label: item.name || item.title || String(item.id),
+	}
+}
+
+/**
  * Shared draft of the per-type source settings components
  * (CaseSystemSourceFields, CtiSourceFields). The component is handed the
  * source's `configuration`, keeps its own draft, and emits the whole
@@ -80,20 +116,10 @@ export default {
 		async fetchSources() {
 			this.sourcesLoading = true
 			try {
-				const response = await axios.get(
-					generateUrl('/apps/openregister/api/objects/integriq/source'),
-					// `_limit`, not `limit`: an unprefixed param is a property filter.
-					{ params: { _limit: 500 } },
-				)
-				const list = Array.isArray(response?.data?.results)
-					? response.data.results
-					: []
-				this.sourceOptions = list
+				const response = await fetchSourceRows()
+				this.sourceOptions = resultsOf(response)
 					.filter((item) => this.acceptsSource(item))
-					.map((item) => ({
-						id: String(item['@self']?.id || item.id || item.uuid),
-						label: item.name || item.title || String(item.id),
-					}))
+					.map(sourceOption)
 			} catch {
 				this.sourceOptions = []
 			} finally {

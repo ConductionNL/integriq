@@ -42,6 +42,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -50,16 +52,15 @@ use RuntimeException;
 
 /**
  * Small EventService branches, each pinned to the behaviour it guards.
- *
- * @covers \OCA\Integriq\Service\EventService
- * @uses \OCA\Integriq\Service\Event\ActionDelivery
- * @uses \OCA\Integriq\Service\Event\RequestedSourceRoute
- * @uses \OCA\Integriq\Broker\BrokerPublication
- * @uses \OCA\Integriq\Broker\BrokerResult
- * @uses \OCA\Integriq\Broker\BrokerTransportRegistry
- * @uses \OCA\Integriq\Event\DeliveryRequestedEvent
- * @uses \OCA\Integriq\Service\WebhookSignatureService
  */
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
+#[UsesClass(\OCA\Integriq\Service\Event\ActionDelivery::class)]
+#[UsesClass(\OCA\Integriq\Service\Event\RequestedSourceRoute::class)]
+#[UsesClass(\OCA\Integriq\Broker\BrokerPublication::class)]
+#[UsesClass(\OCA\Integriq\Broker\BrokerResult::class)]
+#[UsesClass(\OCA\Integriq\Broker\BrokerTransportRegistry::class)]
+#[UsesClass(\OCA\Integriq\Event\DeliveryRequestedEvent::class)]
+#[UsesClass(\OCA\Integriq\Service\WebhookSignatureService::class)]
 class EventServiceTailBranchesTest extends TestCase {
 
 	/**
@@ -83,7 +84,7 @@ class EventServiceTailBranchesTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ORObjectService::class);
+		$this->objectService = $this->createMock(ORObjectService::class);
 		$this->published = null;
 	}//end setUp()
 
@@ -95,17 +96,17 @@ class EventServiceTailBranchesTest extends TestCase {
 	 * @return array<int, mixed>
 	 */
 	private function constructorArgs(?BrokerTransportRegistry $registry = null): array {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 
 		return [
 			$this->objectService,
-			$this->createMock(originalClassName: IClientService::class),
+			$this->createMock(IClientService::class),
 			$logger,
 			new WebhookSignatureService(logger: $logger),
-			$this->createMock(originalClassName: SynchronizationService::class),
-			$this->createMock(originalClassName: JobService::class),
-			$this->createMock(originalClassName: CallService::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(SynchronizationService::class),
+			$this->createMock(JobService::class),
+			$this->createMock(CallService::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			null,
 			null,
 			null,
@@ -150,8 +151,8 @@ class EventServiceTailBranchesTest extends TestCase {
 	 * @return void
 	 */
 	public function testBrokerDispatchToleratesNonArrayShapes(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$transport = $this->createMock(originalClassName: BrokerTransportInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
+		$transport = $this->createMock(BrokerTransportInterface::class);
 		$transport->method('getId')->willReturn('kafka');
 		$transport->method('describe')->willReturn(['id' => 'kafka']);
 		$transport->expects($this->once())->method('publish')->willReturnCallback(
@@ -246,7 +247,7 @@ class EventServiceTailBranchesTest extends TestCase {
 		$this->assertContains(needle: 'findAll:' . RequestedSourceRoute::SUBSCRIPTION_REFERENCE, haystack: $order);
 		$this->assertContains(needle: 'save:event_subscription:' . RequestedSourceRoute::SUBSCRIPTION_REFERENCE, haystack: $order);
 		$this->assertLessThan(
-			expected: array_search('processEvent', $order, true),
+			maximum: array_search('processEvent', $order, true),
 			actual: array_search('save:event_subscription:' . RequestedSourceRoute::SUBSCRIPTION_REFERENCE, $order, true),
 			message: 'The subscription exists before the event is routed.'
 		);

@@ -162,7 +162,6 @@ class ObjecttypeEndpointHandler implements ObjecttypeEndpointHandlerInterface {
 	 */
 	private function render(array $declaration, string $baseUrl): array {
 		$uuid = (string)$declaration['uuid'];
-		$versions = $declaration['versions'];
 
 		return [
 			'url' => $this->urlFor(uuid: $uuid, baseUrl: $baseUrl),
@@ -170,12 +169,25 @@ class ObjecttypeEndpointHandler implements ObjecttypeEndpointHandlerInterface {
 			'name' => (string)$declaration['name'],
 			'namePlural' => (string)($declaration['namePlural'] ?? $declaration['name']),
 			'dataClassification' => (string)($declaration['dataClassification'] ?? ObjecttypeRegistry::DEFAULT_DATA_CLASSIFICATION),
-			'versions' => array_map(
-				fn (string $version): string => ($this->urlFor(uuid: $uuid, baseUrl: $baseUrl) . '/versions/' . $version),
-				$versions
-			),
+			'versions' => $this->versionUrls(uuid: $uuid, baseUrl: $baseUrl, versions: $declaration['versions']),
 		];
 	}//end render()
+
+	/**
+	 * The URL of each version of an objecttype.
+	 *
+	 * @param string             $uuid     The objecttype.
+	 * @param string             $baseUrl  The facade's base URL.
+	 * @param array<int, string> $versions The version numbers.
+	 *
+	 * @return array<int, string> The version URLs, in order.
+	 */
+	private function versionUrls(string $uuid, string $baseUrl, array $versions): array {
+		return array_map(
+			fn (string $version): string => ($this->urlFor(uuid: $uuid, baseUrl: $baseUrl) . '/versions/' . $version),
+			$versions
+		);
+	}//end versionUrls()
 
 	/**
 	 * The stored schema for a declaration, or an empty schema.

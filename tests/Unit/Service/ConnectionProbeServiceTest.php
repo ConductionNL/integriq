@@ -95,8 +95,8 @@ class ConnectionProbeServiceTest extends TestCase {
 			}
 		);
 
-		$this->sourceTest = $this->createMock(originalClassName: SourceTestService::class);
-		$this->catalog = $this->createMock(originalClassName: CatalogRegistryService::class);
+		$this->sourceTest = $this->createMock(SourceTestService::class);
+		$this->catalog = $this->createMock(CatalogRegistryService::class);
 	}//end setUp()
 
 	/**
@@ -107,20 +107,20 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * @return ConnectionProbeService
 	 */
 	private function makeService(?LoggerInterface $logger = null): ConnectionProbeService {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('');
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-09-14T12:00:00+00:00'));
 		$resolver = new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);
 
-		$appManager = $this->createMock(originalClassName: \OCP\App\IAppManager::class);
+		$appManager = $this->createMock(\OCP\App\IAppManager::class);
 		$appManager->method('isEnabledForAnyone')->willReturn(true);
 		$registry = new ConnectionRegistryService(
 			appManager: $appManager,
 			validator: new \OCA\Integriq\Service\ConnectionDeclarationValidator(),
 			resolver: $resolver,
 			store: $this->store,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 
 		return new ConnectionProbeService(
@@ -129,7 +129,7 @@ class ConnectionProbeServiceTest extends TestCase {
 			resolver: $resolver,
 			sourceTest: $this->sourceTest,
 			catalog: $this->catalog,
-			logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
+			logger: ($logger ?? $this->createMock(LoggerInterface::class))
 		);
 	}//end makeService()
 
@@ -167,6 +167,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * An open breaker is recorded as an error and makes no call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-open-breaker-is-not-called
 	 */
 	public function testOpenBreakerIsNotCalled(): void {
 		$this->addSource(uuid: 's-1', data: ['circuitBreakerState' => 'open', 'circuitBreakerFailureCount' => 5]);
@@ -215,34 +217,45 @@ class ConnectionProbeServiceTest extends TestCase {
 	}//end testPassingSourceIsConfigured()
 
 	/**
-	 * A probe calls the source's `configuration.probeEndpoint`; without one, or with
-	 * a value that is not a path on the source, it calls the source root (REQ-PWK-002).
+	 * A probe leaves the endpoint to the source test, which reads the source's own
+	 * probe settings, so a probe and the Test connection button call the same path.
 	 *
 	 * @return void
 	 */
-	public function testProbeCallsTheSourcesProbeEndpoint(): void {
+	public function testProbeLetsTheSourceTestPickTheEndpoint(): void {
 		$this->addSource(uuid: 's-1', data: ['configuration' => ['probeEndpoint' => '/api/v1/vaults']]);
-		$this->addSource(uuid: 's-2');
-		$this->addSource(uuid: 's-3', data: ['configuration' => ['probeEndpoint' => 'https://elsewhere.example/api']]);
-		$this->addSource(uuid: 's-4', data: ['configuration' => ['probeEndpoint' => '//elsewhere.example/api']]);
-		$this->addSource(uuid: 's-5', data: ['configuration' => ['probeEndpoint' => ['/api']]]);
 		$called = [];
-		$this->sourceTest->expects($this->exactly(count: 5))->method('run')
+		$this->sourceTest->expects($this->once())->method('run')
 			->willReturnCallback(function (ObjectEntity $source, string $endpoint = '') use (&$called): array {
-				$called[$source->getUuid()] = $endpoint;
+				$called = [$source->getUuid(), $endpoint];
 				return $this->testOutcome(outcome: SourceTestService::OUTCOME_RESPONSE, code: 200);
 			});
 
-		$service = $this->makeService();
-		foreach (['s-1', 's-2', 's-3', 's-4', 's-5'] as $sourceId) {
-			$service->probe(['uuid' => 'c-' . $sourceId, 'data' => ['app' => 'keepiq', 'key' => 'passwork', 'source' => $sourceId]]);
-		}
+		$this->makeService()->probe(['uuid' => 'c-1', 'data' => ['app' => 'keepiq', 'key' => 'passwork', 'source' => 's-1']]);
+
+		$this->assertSame(expected: ['s-1', ''], actual: $called);
+	}//end testProbeLetsTheSourceTestPickTheEndpoint()
+
+	/**
+	 * A refused probe turns the row red with the source test's reason.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 */
+	public function testRefusedProbeIsAnError(): void {
+		$this->addSource(uuid: 's-1');
+		$refused = $this->testOutcome(outcome: SourceTestService::OUTCOME_REFUSED, code: 200);
+		$refused['error'] = 'The source answered with HTTP 200 without `accountId`: the credential was not accepted.';
+		$this->sourceTest->method('run')->willReturn($refused);
+
+		$probe = $this->makeService()->probe(['uuid' => 'c-1', 'data' => ['app' => 'integriq', 'key' => 'jira', 'source' => 's-1']])['data']['lastProbe'];
 
 		$this->assertSame(
-			expected: ['s-1' => '/api/v1/vaults', 's-2' => '', 's-3' => '', 's-4' => '', 's-5' => ''],
-			actual: $called
+			expected: ['error', 'The source answered with HTTP 200 without `accountId`: the credential was not accepted.'],
+			actual: [$probe['status'], $probe['message']]
 		);
-	}//end testProbeCallsTheSourcesProbeEndpoint()
+	}//end testRefusedProbeIsAnError()
 
 	/**
 	 * A failed call and a missing source are both errors.
@@ -265,6 +278,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * At most 25 probes per run, oldest probe first, never-probed rows before all.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-at-most-25-probes-per-run
 	 */
 	public function testProbeCapAndOrder(): void {
 		$rows = [];
@@ -303,6 +318,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * called by the hourly job; the switched-on one beside it is.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-example-sets-made-up-source
 	 */
 	public function testSwitchedOffSourceIsNotProbed(): void {
 		$this->addSource(uuid: 's-off', data: ['isEnabled' => false]);
@@ -334,6 +351,23 @@ class ConnectionProbeServiceTest extends TestCase {
 		$this->assertSame(expected: 'ok', actual: $row['data']['lastProbe']['status']);
 		$this->assertSame(expected: 'c-kvk', actual: $this->saves[0][0]);
 	}//end testLinkSourceProbesStraightAway()
+
+	/**
+	 * Linking a disabled source reads disabled, not error, and makes no call.
+	 *
+	 * @return void
+	 */
+	public function testLinkingADisabledSourceReadsDisabled(): void {
+		$this->addSource(uuid: 's-books', data: ['isEnabled' => false]);
+		$this->store->method('findRow')->willReturn(['uuid' => 'c-books', 'data' => ['app' => 'shillinq', 'key' => 'books']]);
+		$this->sourceTest->expects($this->never())->method('run');
+
+		$row = $this->makeService()->linkSource('c-books', 's-books');
+
+		$this->assertSame(expected: 'disabled', actual: $row['data']['lastProbe']['status']);
+		$this->assertSame(expected: 'disabled', actual: $row['data']['status']);
+		$this->assertSame(expected: 'The linked source is disabled. Enable it to check the connection.', actual: $row['data']['statusMessage']);
+	}//end testLinkingADisabledSourceReadsDisabled()
 
 	/**
 	 * A connection that already has a source is refused.
@@ -463,6 +497,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-check-all-probes-the-apps-linked-connections
 	 */
 	public function testProbeAppProbesOnlyThatAppsLinkedRows(): void {
 		$this->addSource(uuid: 's-a');
@@ -543,7 +579,7 @@ class ConnectionProbeServiceTest extends TestCase {
 			['uuid' => 'c-gone', 'data' => ['app' => 'dossiq', 'key' => 'b', 'source' => 's-gone']],
 		]);
 		$this->sourceTest->method('run')->willThrowException(new \RuntimeException('kaput'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with(
 			$this->stringContains('could not record a probe'),
 			$this->callback(static fn (array $context): bool => $context['uuid'] === 'c-boom' && $context['reason'] === 'kaput')

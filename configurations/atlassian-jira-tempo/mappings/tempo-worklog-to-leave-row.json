@@ -1,0 +1,22 @@
+{
+    "cast": {
+        "hours": "float"
+    },
+    "description": "A leave worklog reduced to what the aggregate step groups and coalesces: the author, the leave type its account maps to, that account's key, the day and the hours. An account listed in `settings.tempo.leaveAccountIssues` counts as leave only on the Jira issue ids listed for it. Reads `worklog` and `settings`. `readFrom` and `readTo` widen the year by December before and January after, so a leave period that crosses a year boundary is read whole whichever year a run reads.",
+    "mapping": {
+        "accountId": "{{ worklog.author.accountId ?? '' }}",
+        "accountKey": "{% set _i = (worklog.issue.id ?? '') ~ '' %}{% set _k = '' %}{% for _v in (worklog.attributes['values'] ?? []) %}{% if _k == '' and _v is iterable and (_v.key ?? null) == settings.tempo.accountAttribute and (_v.value ?? null) is not null and _v.value is not iterable %}{% set _a = (_v.value ~ '')|upper %}{% set _only = settings.tempo.leaveAccountIssues[_a] ?? null %}{% if (settings.tempo.leaveAccounts[_a] ?? '') != '' and (_only is null or _i in _only) %}{% set _k = _a %}{% endif %}{% endif %}{% endfor %}{{ _k }}",
+        "day": "{{ worklog.startDate ?? '' }}",
+        "hours": "{{ (worklog.timeSpentSeconds ?? 0) / 3600 }}",
+        "leaveType": "{% set _i = (worklog.issue.id ?? '') ~ '' %}{% set _t = '' %}{% for _v in (worklog.attributes['values'] ?? []) %}{% if _t == '' and _v is iterable and (_v.key ?? null) == settings.tempo.accountAttribute and (_v.value ?? null) is not null and _v.value is not iterable %}{% set _a = (_v.value ~ '')|upper %}{% set _only = settings.tempo.leaveAccountIssues[_a] ?? null %}{% if (settings.tempo.leaveAccounts[_a] ?? '') != '' and (_only is null or _i in _only) %}{% set _t = settings.tempo.leaveAccounts[_a] %}{% endif %}{% endif %}{% endfor %}{{ _t }}",
+        "readFrom": "{% set _y = (worklog.startDate ?? '')|slice(0, 4) %}{% if _y != '' %}{{ _y - 1 }}-12-01{% endif %}",
+        "readTo": "{% set _y = (worklog.startDate ?? '')|slice(0, 4) %}{% if _y != '' %}{{ _y + 1 }}-01-31{% endif %}",
+        "year": "{{ (worklog.startDate ?? '')|slice(0, 4) }}"
+    },
+    "name": "Tempo worklog to leave row",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-to-leave-row",
+    "slug": "tempo-worklog-to-leave-row",
+    "unset": [],
+    "version": "1.3.0"
+}

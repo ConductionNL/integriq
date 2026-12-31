@@ -147,6 +147,8 @@ class SynchronizationServiceBrokerSigningTest extends TestCase {
 	 * While the broker cannot sign SigV4 the run sends no request, writes nothing, and its log says what it waits on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/federated-api-inventory/spec.md#scenario-the-amazon-connector-says-what-it-waits-for
 	 */
 	public function testWithoutBrokerSigningNoRequestIsSent(): void {
 		$calls  = 0;

@@ -37,6 +37,7 @@ use OCA\Integriq\Service\Intake\IntakeGroupsInterface;
 use OCA\Integriq\Service\Intake\WebhookConnectionInterface;
 use OCA\Integriq\Service\Intake\WebhookProfile;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
+use OCA\Integriq\Service\Intake\WebhookTrust;
 use OCA\Integriq\Service\WebhookSignatureServiceInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -139,8 +140,7 @@ class WebhookConnectionsSettingsController extends Controller {
 
 		$scheme = (string)$this->request->getParam('scheme', $profile->defaultScheme);
 		if (in_array($scheme, self::SCHEMES, true) === false) {
-			$schemeError = $this->l->t('Unknown signature scheme %s.', [$scheme]);
-			return new JSONResponse(['errors' => [$schemeError], 'fieldErrors' => ['scheme' => $schemeError]], Http::STATUS_BAD_REQUEST);
+			return $this->fieldRefusal(field: 'scheme', message: $this->l->t('Unknown signature scheme %s.', [$scheme]));
 		}
 
 		$userId = trim((string)$this->request->getParam('userId', ''));
@@ -148,7 +148,7 @@ class WebhookConnectionsSettingsController extends Controller {
 		if ($userId !== '') {
 			$fieldError = $this->accountError(profile: $profile, userId: $userId, warnings: $warnings);
 			if ($fieldError !== null) {
-				return new JSONResponse(['errors' => [$fieldError], 'fieldErrors' => ['userId' => $fieldError]], Http::STATUS_BAD_REQUEST);
+				return $this->fieldRefusal(field: 'userId', message: $fieldError);
 			}
 		}
 
@@ -161,18 +161,30 @@ class WebhookConnectionsSettingsController extends Controller {
 			);
 		}
 
-		$header = trim((string)$this->request->getParam('header', $profile->defaultHeader));
-		if ($header === '') {
-			$header = $profile->defaultHeader;
+		$trust = $this->trustFromRequest(profile: $profile, scheme: $scheme);
+
+		$refusal = $this->persist(profile: $profile, consumer: $consumer, trust: $trust, userId: $userId);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		$trust = [
-			'scheme' => $scheme,
-			'secret' => (string)$this->request->getParam('secret', ''),
-			'header' => $header,
-			'toleranceSeconds' => max(1, (int)$this->request->getParam('toleranceSeconds', WebhookSignatureServiceInterface::DEFAULT_TOLERANCE_SECONDS)),
-		];
+		$this->withdrawPrevious(profile: $profile, consumer: $consumer, userId: $userId);
 
+		return new JSONResponse(['connection' => $this->describe(profile: $profile), 'warnings' => $warnings]);
+
+	}//end setConfig()
+
+	/**
+	 * Save the consumer object with its trust and account.
+	 *
+	 * @param WebhookProfile $profile  The webhook.
+	 * @param ObjectEntity|null $consumer The existing consumer, or null for a new one.
+	 * @param array<string, mixed> $trust The signature trust.
+	 * @param string         $userId   The account, or blank.
+	 *
+	 * @return JSONResponse|null The refusal when the save failed, otherwise null.
+	 */
+	private function persist(WebhookProfile $profile, ?ObjectEntity $consumer, array $trust, string $userId): ?JSONResponse {
 		try {
 			$this->objectService->saveObject(
 				object: $this->consumerData(profile: $profile, consumer: $consumer, trust: $trust, userId: $userId),
@@ -183,21 +195,68 @@ class WebhookConnectionsSettingsController extends Controller {
 				)
 			);
 		} catch (Throwable $exception) {
-			$this->logger->error(
-				'[WebhookConnectionsSettingsController] the ' . $profile->label . ' connection was not saved',
-				['exception' => $exception->getMessage()]
-			);
-			return new JSONResponse(
-				['errors' => [$this->l->t('The %1$s connection was not saved: %2$s', [$profile->label, $exception->getMessage()])]],
-				Http::STATUS_BAD_REQUEST
-			);
+			return $this->saveRefusal(profile: $profile, exception: $exception);
 		}
 
-		$this->withdrawPrevious(profile: $profile, consumer: $consumer, userId: $userId);
+		return null;
 
-		return new JSONResponse(['connection' => $this->describe(profile: $profile), 'warnings' => $warnings]);
+	}//end persist()
 
-	}//end setConfig()
+	/**
+	 * A 400 answer that names the form field at fault.
+	 *
+	 * @param string $field   The form field.
+	 * @param string $message The translated error.
+	 *
+	 * @return JSONResponse The refusal.
+	 */
+	private function fieldRefusal(string $field, string $message): JSONResponse {
+		return new JSONResponse(['errors' => [$message], 'fieldErrors' => [$field => $message]], Http::STATUS_BAD_REQUEST);
+	}//end fieldRefusal()
+
+	/**
+	 * The signature trust the request asks for: scheme, secret, header (blank keeps the default) and tolerance.
+	 *
+	 * @param WebhookProfile $profile The webhook.
+	 * @param string         $scheme  The validated signature scheme.
+	 *
+	 * @return array<string, mixed> The trust settings.
+	 */
+	private function trustFromRequest(WebhookProfile $profile, string $scheme): array {
+		$header = trim((string)$this->request->getParam('header', $profile->defaultHeader));
+		if ($header === '') {
+			$header = $profile->defaultHeader;
+		}
+
+		return [
+			'scheme' => $scheme,
+			'secret' => (string)$this->request->getParam('secret', ''),
+			'header' => $header,
+			'toleranceSeconds' => max(
+				1,
+				(int)$this->request->getParam('toleranceSeconds', WebhookSignatureServiceInterface::DEFAULT_TOLERANCE_SECONDS)
+			),
+		];
+	}//end trustFromRequest()
+
+	/**
+	 * Log a failed save and answer 400.
+	 *
+	 * @param WebhookProfile $profile   The webhook.
+	 * @param Throwable      $exception What stopped the save.
+	 *
+	 * @return JSONResponse The refusal.
+	 */
+	private function saveRefusal(WebhookProfile $profile, Throwable $exception): JSONResponse {
+		$this->logger->error(
+			'[WebhookConnectionsSettingsController] the ' . $profile->label . ' connection was not saved',
+			['exception' => $exception->getMessage()]
+		);
+		return new JSONResponse(
+			['errors' => [$this->l->t('The %1$s connection was not saved: %2$s', [$profile->label, $exception->getMessage()])]],
+			Http::STATUS_BAD_REQUEST
+		);
+	}//end saveRefusal()
 
 	/**
 	 * The state of one webhook connection, without its secret.
@@ -216,11 +275,6 @@ class WebhookConnectionsSettingsController extends Controller {
 		}
 
 		$data = ($consumer?->getObject() ?? []);
-		$trust = ($data['authorizationConfiguration'] ?? []);
-		if (is_array($trust) === false) {
-			$trust = [];
-		}
-
 		$userId = (string)($data['userId'] ?? '');
 
 		return [
@@ -229,10 +283,7 @@ class WebhookConnectionsSettingsController extends Controller {
 			'schema' => $profile->schema,
 			'configured' => ($consumer !== null),
 			'ambiguous' => $ambiguous,
-			'scheme' => (string)($trust['scheme'] ?? $profile->defaultScheme),
-			'secretConfigured' => ((string)($trust['secret'] ?? '') !== ''),
-			'header' => (string)($trust['header'] ?? $profile->defaultHeader),
-			'toleranceSeconds' => (int)($trust['toleranceSeconds'] ?? WebhookSignatureServiceInterface::DEFAULT_TOLERANCE_SECONDS),
+			...WebhookTrust::describe(profile: $profile, trust: ($data['authorizationConfiguration'] ?? [])),
 			'userId' => $userId,
 			'account' => $this->describeAccount(profile: $profile, userId: $userId),
 			'handlerGroup' => $this->describeHandlerGroup(profile: $profile),
@@ -312,7 +363,8 @@ class WebhookConnectionsSettingsController extends Controller {
 	}//end usedElsewhere()
 
 	/**
-	 * The consumer data to save, keeping the stored secret when none was sent.
+	 * The consumer data to save, keeping the stored secret when none was sent and the broker
+	 * credential a connected GitHub App named.
 	 *
 	 * @param WebhookProfile       $profile  The webhook.
 	 * @param ObjectEntity|null    $consumer The existing consumer, or null.
@@ -330,12 +382,8 @@ class WebhookConnectionsSettingsController extends Controller {
 			$data = $consumer->getObject();
 		}
 
-		if ($trust['secret'] === '') {
-			$trust['secret'] = (string)(((array)($data['authorizationConfiguration'] ?? []))['secret'] ?? '');
-		}
-
 		$data['authorizationType'] = $profile->authorizationType;
-		$data['authorizationConfiguration'] = $trust;
+		$data['authorizationConfiguration'] = WebhookTrust::kept(trust: $trust, stored: (array)($data['authorizationConfiguration'] ?? []));
 		$data['userId'] = $userId;
 
 		return $data;

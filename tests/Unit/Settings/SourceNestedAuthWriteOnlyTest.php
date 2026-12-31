@@ -681,6 +681,24 @@ class SourceNestedAuthWriteOnlyTest extends TestCase {
 	}//end testSourceSchemaVersionWasBumped()
 
 	/**
+	 * `configuration.request` is declared, and the source schema version moved past 1.9.0 so it re-imports.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
+	 */
+	public function testConfigurationRequestIsDeclaredAndReimports(): void {
+		$schema  = $this->effectiveSchema();
+		$request = ($schema['properties']['configuration']['properties']['request'] ?? null);
+
+		$this->assertIsArray($request, 'source.configuration.request must be declared');
+		$this->assertSame('object', $request['type']);
+		$this->assertTrue($request['additionalProperties']);
+		$this->assertArrayHasKey('authentication', $schema['properties']['configuration']['properties'], 'Declaring request must not drop authentication');
+		$this->assertTrue(version_compare((string) $schema['version'], '1.10.0', '>='), 'source must be at least 1.10.0 so configuration.request re-imports');
+	}//end testConfigurationRequestIsDeclaredAndReimports()
+
+	/**
 	 * An inline TLS private key is write-only, the public certificate is not (#1484).
 	 *
 	 * @return void

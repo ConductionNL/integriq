@@ -191,6 +191,19 @@ class MailHandlerAccess {
 	}//end isMailboxSource()
 
 	/**
+	 * Whether an object is a mailbox source, for a caller holding this service.
+	 *
+	 * @param array<string, mixed> $object The object's data.
+	 *
+	 * @return bool True for a source of type mailbox.
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-mailbox-s-handler-group-reads-that-mailbox-s-mail-req-mail-011
+	 */
+	public function concernsMailbox(array $object): bool {
+		return self::isMailboxSource(object: $object);
+	}//end concernsMailbox()
+
+	/**
 	 * Every mailbox source, enabled or not: a disabled mailbox's mail stays readable to its handlers.
 	 *
 	 * @return array<int, array<string, mixed>> The sources' uuid and configuration.

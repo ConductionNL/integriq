@@ -80,6 +80,13 @@ class SynchronizationScalarItemCoercionTest extends TestCase {
 	private $syncItemDeadLetterService;
 
 	/**
+	 * Every source object handed to `synchronizeContract()`, in order.
+	 *
+	 * @var array<int,array>
+	 */
+	private array $contractedObjects = [];
+
+	/**
 	 * Build a partial SynchronizationService mock whose
 	 * `getAllObjectsFromSource()` returns the given object list and whose
 	 * `synchronizeContract()` always reports a successful create — every
@@ -140,12 +147,15 @@ class SynchronizationScalarItemCoercionTest extends TestCase {
 			->getMock();
 
 		$service->method('getAllObjectsFromSource')->willReturn($objectList);
-		$service->method('synchronizeContract')->willReturn(
-			[
-				'contract' => ['uuid' => 'contract-uuid', 'targetId' => 'target-uuid'],
-				'log' => ['uuid' => 'contract-log-uuid'],
-				'resultAction' => 'create',
-			]
+		$service->method('synchronizeContract')->willReturnCallback(
+			function (array $contract, $flowToken, ?array $synchronization = null, array &$object = []) {
+				$this->contractedObjects[] = $object;
+				return [
+					'contract' => ['uuid' => 'contract-uuid', 'targetId' => 'target-uuid'],
+					'log' => ['uuid' => 'contract-log-uuid'],
+					'resultAction' => 'create',
+				];
+			}
 		);
 
 		return $service;
@@ -185,6 +195,44 @@ class SynchronizationScalarItemCoercionTest extends TestCase {
 		$this->assertSame(1, $result['result']['objects']['created']);
 		$this->assertSame(0, $result['result']['objects']['invalid']);
 	}//end testScalarSourceItemIsCoercedAndSynced()
+
+	/**
+	 * A synchronization whose condition is `status == "open"` writes the three
+	 * open cases and skips the two closed ones: only open cases reach the
+	 * contract (and so the target write).
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-only-open-cases-are-copied
+	 *
+	 * @return void
+	 */
+	public function testOnlyRecordsMeetingTheConditionsAreWritten(): void {
+		$objectList = [
+			['id' => 'c-1', 'status' => 'open'],
+			['id' => 'c-2', 'status' => 'closed'],
+			['id' => 'c-3', 'status' => 'open'],
+			['id' => 'c-4', 'status' => 'closed'],
+			['id' => 'c-5', 'status' => 'open'],
+		];
+
+		$service = $this->buildServiceReturningObjectsWithStubbedContractCreate($objectList);
+
+		$result = $service->synchronize(
+			synchronization: [
+				'uuid' => 'sync-open-cases',
+				'id' => 'sync-open-cases',
+				'name' => 'open-cases',
+				'sourceId' => 'source-1',
+				'sourceConfig' => ['idPosition' => 'id'],
+				'conditions' => ['==' => [['var' => 'status'], 'open']],
+			]
+		);
+
+		$this->assertSame(['c-1', 'c-3', 'c-5'], array_column($this->contractedObjects, 'id'));
+		$this->assertSame(5, $result['result']['objects']['found']);
+		$this->assertSame(3, $result['result']['objects']['created']);
+		$this->assertSame(2, $result['result']['objects']['skipped']);
+		$this->assertSame(0, $result['result']['objects']['invalid']);
+	}//end testOnlyRecordsMeetingTheConditionsAreWritten()
 
 	/**
 	 * A source list mixing bare-scalar items with already-array-shaped

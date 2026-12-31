@@ -395,11 +395,7 @@ class MolliePaymentProvider implements PaymentProviderInterface, PaymentProvider
 	 * @throws BrokeredCallConfigurationException When the broker refuses the configuration.
 	 */
 	private function brokeredDispatch(array $config, PaymentCall $call): ResponseInterface {
-		$dispatch = $this->brokeredCallService->prepare(
-			config: $config,
-			sourceData: ['type' => 'payment'],
-			asynchronous: false
-		);
+		$dispatch = $this->brokeredCallService->prepare(config: $config, sourceData: ['type' => 'payment'], asynchronous: false);
 
 		return $this->brokeredCallService->dispatch(
 			credentialId: $dispatch['credentialId'],
@@ -445,7 +441,7 @@ class MolliePaymentProvider implements PaymentProviderInterface, PaymentProvider
 	 *
 	 * @throws PaymentProviderException When Mollie is unreachable or errors.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
 	 */
 	public function fetchSettlements(array $sourceConfiguration, string $since): array {
 		$bound = strtotime($since);
@@ -493,7 +489,7 @@ class MolliePaymentProvider implements PaymentProviderInterface, PaymentProvider
 	 *
 	 * @throws PaymentProviderException When Mollie is unreachable or errors.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function listTerminals(array $sourceConfiguration): array {
 		$terminals = [];

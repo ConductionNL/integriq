@@ -1,0 +1,20 @@
+{
+  "action": "created",
+  "label": {
+    "id": 12,
+    "name": "question",
+    "color": "d876e3"
+  },
+  "repository": {
+    "id": 1,
+    "name": "example-repo",
+    "full_name": "example-org/example-repo",
+    "html_url": "https://github.com/example-org/example-repo",
+    "private": false
+  },
+  "sender": {
+    "login": "octocat",
+    "id": 1,
+    "type": "User"
+  }
+}

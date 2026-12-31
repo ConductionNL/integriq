@@ -30,17 +30,18 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Removing and pulling a subscription, rotating its signing secret, and the detail of a dead-lettered message.
- *
- * @covers \OCA\Integriq\Controller\EventsController
- * @uses   \OCA\Integriq\Service\Security\SubscriptionSecretMasker
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Controller\EventsController::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SubscriptionSecretMasker::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 final class EventsControllerSubscriptionActionsTest extends TestCase {
 
 	/** @var OrObjectService&MockObject */
@@ -132,6 +133,18 @@ final class EventsControllerSubscriptionActionsTest extends TestCase {
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame([], $response->getData());
 	}//end testUnsubscribeDeletesTheSubscription()
+
+	/**
+	 * A subscription that disappears while it is deleted answers 404.
+	 *
+	 * @return void
+	 */
+	public function testUnsubscribeAnswers404WhenTheDeleteFindsNothing(): void {
+		$this->objects->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'sub-1'));
+		$this->objects->method('deleteObject')->willThrowException(new DoesNotExistException('gone'));
+
+		$this->assertSame(404, $this->controller()->unsubscribe('sub-1')->getStatus());
+	}//end testUnsubscribeAnswers404WhenTheDeleteFindsNothing()
 
 	/**
 	 * Unsubscribing from an unknown subscription answers 404 and deletes nothing.

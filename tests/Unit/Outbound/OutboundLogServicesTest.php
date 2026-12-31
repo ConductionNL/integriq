@@ -147,6 +147,8 @@ class OutboundLogServicesTest extends TestCase {
 	 * Reading a body is itself recorded, with who read it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-reading-a-body-is-itself-recorded
 	 */
 	public function testReadingABodyIsRecorded(): void {
 		$uuid = $this->recordedMessage();
@@ -182,6 +184,8 @@ class OutboundLogServicesTest extends TestCase {
 	 * attempt is appended to the same record.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-a-message-that-failed-during-an-outage-goes-out-afterwards
 	 */
 	public function testARetryAppendsAnAttemptToTheSameRecord(): void {
 		$uuid = $this->recordedMessage();
@@ -221,6 +225,8 @@ class OutboundLogServicesTest extends TestCase {
 	 * A bulk retry reports every item, and skips none silently.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-a-bulk-retry-reports-each-item
 	 */
 	public function testABulkRetryReportsEachItem(): void {
 		$failed = $this->recordedMessage();
@@ -335,7 +341,7 @@ class OutboundLogServicesTest extends TestCase {
 		$gate = $this->optOuts()->gate($this->recorder);
 		$decision = $gate->check('email', 'reminder', 'jan@example.org', ['caseRef' => 'zaak/1']);
 
-		$uuid = $gate->open('email', 'zaak/1', 'Herinnering', 'Morgen', 'jan@example.org', ['caseRef' => 'zaak/1'], $decision);
+		$uuid = $gate->open('email', 'zaak/1', ['subject' => 'Herinnering', 'body' => 'Morgen', 'address' => 'jan@example.org', 'decision' => $decision], ['caseRef' => 'zaak/1']);
 
 		$this->assertSame(['category' => 'reminder', 'caseRef' => 'zaak/1'], $this->records[$uuid]['context']['optOut']);
 
@@ -407,6 +413,8 @@ class OutboundLogServicesTest extends TestCase {
 	 * The last-contact query answers the newest message that actually left.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-nobody-has-written-to-this-citizen-in-six-weeks
 	 */
 	public function testLastContactAnswersTheNewestMessageThatLeft(): void {
 		$older = $this->recordedMessage();
@@ -434,6 +442,8 @@ class OutboundLogServicesTest extends TestCase {
 	 * Never contacted answers never, and borrows no other date.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-never-contacted-answers-never-not-now
 	 */
 	public function testNeverContactedAnswersNever(): void {
 		$uuid = $this->recordedMessage();

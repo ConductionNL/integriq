@@ -224,10 +224,9 @@ class SynchronizationsController extends Controller {
 			return new JSONResponse(data: $logAndContractArray, statusCode: 200);
 		} catch (Exception $e) {
 			// Check if getHeaders method exists and use it if available.
+			$headers = [];
 			if (method_exists($e, 'getHeaders') === true) {
 				$headers = $e->getHeaders();
-			} else {
-				$headers = [];
 			}
 
 			// If synchronization fails, return an error response. Exceptions whose
@@ -280,6 +279,29 @@ class SynchronizationsController extends Controller {
 		$this->actionAuth->requireAction(user: $user, action: 'synchronization.run');
 
 		$parameters = $this->request->getParams();
+		$options = $this->runOptions(parameters: $parameters);
+
+		try {
+			$synchronization = $this->orObjectService->find(
+				id: $id,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
+				_rbac: false
+			);
+		} catch (DoesNotExistException $e) {
+			return new JSONResponse(data: ['error' => $this->l->t('Not Found')], statusCode: 404);
+		}
+
+		return $this->performRun(synchronization: $synchronization, options: $options);
+	}//end run()
+
+	/**
+	 * Read the run options from the request parameters.
+	 *
+	 * @param array $parameters The request parameters.
+	 *
+	 * @return array The options: test, force, source, data, forceDeletion, triggeredBy.
+	 */
+	private function runOptions(array $parameters): array {
 		$test = filter_var(($parameters['test'] ?? false), FILTER_VALIDATE_BOOLEAN);
 		$force = filter_var(($parameters['force'] ?? false), FILTER_VALIDATE_BOOLEAN);
 		$source = ($parameters['source'] ?? null);
@@ -298,26 +320,35 @@ class SynchronizationsController extends Controller {
 			$triggeredBy = SynchronizationRunProgressServiceInterface::TRIGGER_RERUN;
 		}
 
-		try {
-			$synchronization = $this->orObjectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
-				_rbac: false
-			);
-		} catch (DoesNotExistException $e) {
-			return new JSONResponse(data: ['error' => $this->l->t('Not Found')], statusCode: 404);
-		}
+		return [
+			'test' => $test,
+			'force' => $force,
+			'source' => $source,
+			'data' => $data,
+			'forceDeletion' => $forceDeletion,
+			'triggeredBy' => $triggeredBy,
+		];
+	}//end runOptions()
 
+	/**
+	 * Run a synchronization and answer with its result or the error.
+	 *
+	 * @param mixed $synchronization The synchronization object.
+	 * @param array $options The run options.
+	 *
+	 * @return JSONResponse The run result or an error response.
+	 */
+	private function performRun(mixed $synchronization, array $options): JSONResponse {
 		// Try to synchronize.
 		try {
 			$logAndContractArray = $this->synchronizationService->synchronize(
 				synchronization: $synchronization,
-				isTest: $test,
-				force: $force,
-				source: $source,
-				data: $data,
-				forceDeletion: $forceDeletion,
-				triggeredBy: $triggeredBy
+				isTest: $options['test'],
+				force: $options['force'],
+				source: $options['source'],
+				data: $options['data'],
+				forceDeletion: $options['forceDeletion'],
+				triggeredBy: $options['triggeredBy']
 			);
 
 			// Run again links the run it started (connection-run-monitoring
@@ -331,10 +362,9 @@ class SynchronizationsController extends Controller {
 			return new JSONResponse(data: $logAndContractArray, statusCode: 200);
 		} catch (Exception $e) {
 			// Check if getHeaders method exists and use it if available.
+			$headers = [];
 			if (method_exists($e, 'getHeaders') === true) {
 				$headers = $e->getHeaders();
-			} else {
-				$headers = [];
 			}
 
 			// If synchronization fails, return an error response.
@@ -352,8 +382,7 @@ class SynchronizationsController extends Controller {
 				headers: $headers
 			);
 		}//end try
-
-	}//end run()
+	}//end performRun()
 
 	/**
 	 * Clear a Synchronization's stored cursor watermark (REQ-019).
@@ -440,10 +469,9 @@ class SynchronizationsController extends Controller {
 			];
 
 			// Calculate enabled percentage.
+			$enabledPercentage = 0;
 			if ($totalCount > 0) {
 				$enabledPercentage = round((($enabledCount / $totalCount) * 100), 2);
-			} else {
-				$enabledPercentage = 0;
 			}
 
 			return new JSONResponse(
@@ -490,60 +518,14 @@ class SynchronizationsController extends Controller {
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function logsStatistics(): JSONResponse {
 		try {
-			// Get basic counts by status/level via OR ObjectService.
-			$baseFilters = ['register' => 'integriq', 'schema' => 'synchronization_log'];
-			$allMatches = $this->orObjectService->findAll(config: ['filters' => $baseFilters]);
-			$successMatches = $this->orObjectService->findAll(config: ['filters' => array_merge($baseFilters, ['status' => 'success'])]);
-			$errorMatches = $this->orObjectService->findAll(config: ['filters' => array_merge($baseFilters, ['status' => 'error'])]);
-			$warningMatches = $this->orObjectService->findAll(config: ['filters' => array_merge($baseFilters, ['status' => 'warning'])]);
-			$infoMatches = $this->orObjectService->findAll(config: ['filters' => array_merge($baseFilters, ['status' => 'info'])]);
-			$debugMatches = $this->orObjectService->findAll(config: ['filters' => array_merge($baseFilters, ['status' => 'debug'])]);
-			$totalCount = ($allMatches['total'] ?? count($allMatches['results'] ?? $allMatches));
-			$successCount = ($successMatches['total'] ?? count($successMatches['results'] ?? $successMatches));
-			$errorCount = ($errorMatches['total'] ?? count($errorMatches['results'] ?? $errorMatches));
-			$warningCount = ($warningMatches['total'] ?? count($warningMatches['results'] ?? $warningMatches));
-			$infoCount = ($infoMatches['total'] ?? count($infoMatches['results'] ?? $infoMatches));
-			$debugCount = ($debugMatches['total'] ?? count($debugMatches['results'] ?? $debugMatches));
-
-			// Calculate status distribution for charts and visualizations.
-			$statusDistribution = [
-				'success' => $successCount,
-				'error' => $errorCount,
-				'warning' => $warningCount,
-				'info' => $infoCount,
-				'debug' => $debugCount,
-			];
-
-			// Calculate success rate as percentage.
-			if ($totalCount > 0) {
-				$successRate = round((($successCount / $totalCount) * 100), 2);
-			} else {
-				$successRate = 0;
+			// The total first, then one count per status.
+			$totalCount = $this->logCount(status: null);
+			$counts = [];
+			foreach (['success', 'error', 'warning', 'info', 'debug'] as $status) {
+				$counts[$status] = $this->logCount(status: $status);
 			}
 
-			// Get recent activity (logs from last 24 hours).
-			// For simplicity, we'll estimate recent activity as a percentage of total logs.
-			// This could be improved with a custom mapper method if needed.
-			if ($totalCount > 0) {
-				$recentLogsCount = max(1, (int)($totalCount * 0.1));
-			} else {
-				$recentLogsCount = 0;
-			}
-
-			return new JSONResponse(
-				[
-					'totalCount' => $totalCount,
-					'successCount' => $successCount,
-					'errorCount' => $errorCount,
-					'warningCount' => $warningCount,
-					'infoCount' => $infoCount,
-					'debugCount' => $debugCount,
-					'statusDistribution' => $statusDistribution,
-					'successRate' => $successRate,
-					'recentActivity' => $recentLogsCount,
-					'generatedAt' => (new \DateTime())->format('c'),
-				]
-			);
+			return new JSONResponse($this->statisticsPayload(totalCount: $totalCount, counts: $counts));
 		} catch (\Exception $e) {
 			// Log the error for debugging purposes.
 			$this->logger->error('Error fetching synchronization logs statistics: ' . $e->getMessage());
@@ -559,6 +541,54 @@ class SynchronizationsController extends Controller {
 		}//end try
 
 	}//end logsStatistics()
+
+	/**
+	 * The statistics answer: counts, status distribution, success rate and the estimated recent activity.
+	 *
+	 * @param int                $totalCount Every log row.
+	 * @param array<string, int> $counts     The count per status: success, error, warning, info and debug.
+	 *
+	 * @return array<string, mixed> The statistics.
+	 */
+	private function statisticsPayload(int $totalCount, array $counts): array {
+		// Recent activity is estimated as a tenth of the total, at least one.
+		$successRate = 0;
+		$recentLogsCount = 0;
+		if ($totalCount > 0) {
+			$successRate = round((($counts['success'] / $totalCount) * 100), 2);
+			$recentLogsCount = max(1, (int)($totalCount * 0.1));
+		}
+
+		return [
+			'totalCount' => $totalCount,
+			'successCount' => $counts['success'],
+			'errorCount' => $counts['error'],
+			'warningCount' => $counts['warning'],
+			'infoCount' => $counts['info'],
+			'debugCount' => $counts['debug'],
+			'statusDistribution' => $counts,
+			'successRate' => $successRate,
+			'recentActivity' => $recentLogsCount,
+			'generatedAt' => (new \DateTime())->format('c'),
+		];
+	}//end statisticsPayload()
+
+	/**
+	 * How many synchronization log rows match a status, or all of them when none is given.
+	 *
+	 * @param string|null $status The log status to count, or null for every row.
+	 *
+	 * @return int The count the object service reports.
+	 */
+	private function logCount(?string $status): int {
+		$filters = ['register' => 'integriq', 'schema' => 'synchronization_log'];
+		if ($status !== null) {
+			$filters['status'] = $status;
+		}
+
+		$matches = $this->orObjectService->findAll(config: ['filters' => $filters]);
+		return (int)($matches['total'] ?? count($matches['results'] ?? $matches));
+	}//end logCount()
 
 	/**
 	 * Export synchronization logs as CSV.

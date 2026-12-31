@@ -24,6 +24,7 @@ attribute not projected into the envelope.
 - WHEN a user completes eHerkenning authentication at level EH3 for a portal initiated by portaliq
 - THEN integriq verifies the assertion and issues a subject envelope with `sub` = the KvK number, `subType` = `kvk`, `provider` = `eherkenning`, `organisation` = `gemeente-x`, and `trust` = `substantial`
 - AND portaliq receives only the envelope, never the SAML assertion
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnEherkenningLoginCarriesItsBranch` (phpunit); sub, subType, provider, organisation and trust are asserted on the redeemed envelope and nothing of the assertion is in it
 
 #### Scenario: DigiD login never exposes the BSN downstream
 
@@ -53,6 +54,7 @@ different organisations.
 - WHEN a DigiD assertion is processed
 - THEN the envelope `sub` is the per-service-provider pseudonym delivered by the polymorphie decryption
 - AND no BSN is ever present in integriq's memory beyond the broker library boundary
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testThePolymorphicPseudonymPassesThroughOrIsRefused` (phpunit); the service hands the per-service-provider pseudonym from the polymorphie decryption through unchanged (trimmed), an empty one is refused, and no BSN enters the call
 
 #### Scenario: Salted-HMAC fallback pseudonym when polymorphie is not contracted
 
@@ -60,6 +62,7 @@ different organisations.
 - WHEN a DigiD assertion containing a BSN is processed for organisation `gemeente-x`
 - THEN the envelope `sub` is `HMAC-SHA256(salt_gemeente-x, bsn)` computed in memory during that callback only
 - AND a later login by the same citizen for `gemeente-x` yields the same `sub`, while a login for `gemeente-y` yields a different `sub`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testThePseudonymIsStableWithinOneOrganisation` (phpunit); the salted HMAC-SHA256 pseudonym (64 hex, no BSN in it) is the same for one citizen in gemeente-x twice and different for gemeente-y
 
 ### Requirement: Trust levels map to the eIDAS-aligned vocabulary
 
@@ -80,12 +83,14 @@ side).
 - GIVEN a verified eHerkenning assertion at betrouwbaarheidsniveau EH3
 - WHEN the subject envelope is minted
 - THEN the envelope `trust` claim is `substantial`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testTheTableMapsWhatTheSpecSaysItMaps` (phpunit); the mapper turns eherkenning `EH3` into `substantial`; backend behaviour with no browser surface
 
 #### Scenario: DigiD Hoog maps to high
 
 - GIVEN a verified DigiD assertion at niveau Hoog
 - WHEN the subject envelope is minted
 - THEN the envelope `trust` claim is `high`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testTheTableMapsWhatTheSpecSaysItMaps` (phpunit); the mapper turns digid `Hoog` into `high`; backend behaviour with no browser surface
 
 #### Scenario: Unknown assurance level is rejected fail-closed
 
@@ -93,6 +98,7 @@ side).
 - WHEN integriq processes the callback
 - THEN no subject envelope is issued and the login fails with an auditable error
 - AND the failure reason does not leak assertion contents
+- @e2e exclude partly covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testAnUnknownLevelIsRefusedRatherThanLowered` and `testAnUnknownProviderIsRefused` (phpunit): an unmapped level ends in an `IdpAssertionException` and does not become `low`. That no envelope is issued and the failure is audited is not asserted at the callback yet; backend behaviour with no browser surface
 
 ### Requirement: One-time signed subject envelope handoff
 
@@ -117,12 +123,14 @@ contract v2 A6).
 - WHEN the consumer redeems it a first time
 - THEN the signed subject envelope is returned
 - AND a second redemption of the same code is rejected and audit-logged
+- @e2e exclude covered by IdpBrokerControllerTest::testARefusedRedemptionIsAuditLoggedWithoutTheCode (phpunit)
 
 #### Scenario: Expired envelope artefacts are rejected
 
 - GIVEN a one-time code or envelope older than its TTL (60 seconds)
 - WHEN redemption or verification is attempted
 - THEN the artefact is rejected and no session can be derived from it
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testAnExpiredEnvelopeIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Envelope cannot be replayed as a portal session
 
@@ -150,12 +158,14 @@ redeemed in another tenant's context.
 - WHEN it is POSTed to the assertion consumer endpoint
 - THEN it is rejected because no outstanding request matches its `InResponseTo`
 - AND no envelope is issued
+- @e2e exclude covered by `tests/Unit/Auth/Idp/AssertionGuardTest.php::testAnUnsolicitedResponseIsRefused` (phpunit); a response with no `InResponseTo` is refused as answering no outstanding request; backend behaviour with no browser surface
 
 #### Scenario: Wrong-audience assertion is refused
 
 - GIVEN a valid assertion issued for a different Service Provider EntityID
 - WHEN integriq verifies it
 - THEN verification fails on the audience restriction and no envelope is issued
+- @e2e exclude covered by `tests/Unit/Auth/Idp/AssertionGuardTest.php::testAWrongAudienceIsRefused` (phpunit); an assertion for another Service Provider is refused as naming another audience; backend behaviour with no browser surface
 
 #### Scenario: Cross-tenant envelope redemption is refused
 
@@ -191,6 +201,7 @@ leak one from.
 - WHEN any broker endpoint or adapter is invoked
 - THEN the Log-adapter logs the attempt and throws "broker not configured"
 - AND no authentication, envelope, or session results
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testTheFlagOffRefusesEverything` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Portaliq dev-login keeps working until the flip
 
@@ -203,6 +214,7 @@ leak one from.
 - GIVEN a callback carrying a raw assertion
 - WHEN the dormant adapter refuses it
 - THEN the logged context carries the provider, the call and the tenant, and no part of the payload
+- @e2e exclude covered by `tests/Unit/Auth/Idp/LogGovernmentIdpAdapterTest.php::testARefusedCallbackLogsWhoAskedAndNothingOfThePayload` and `::testARefusedStartLogsTheTenantAndConsumerOnly` (phpunit); the warning context is exactly provider, call, organisation, consumer; no BSN, NameID or encoded body in message or context
 
 ### Requirement: Configuration placement follows ADR-017 (Rules 1, 3, 7)
 
@@ -259,11 +271,13 @@ Integriq MUST offer a browser start address per provider that takes the organisa
 - GIVEN portaliq registered with the return address `https://portal.example.nl/portal/api/session/broker/callback`
 - WHEN the browser arrives at `/api/idp/digid/start` for organisation `gemeente-x`, trust `substantial`, with that address and a relay state
 - THEN a state is stored and the browser is sent to the identity provider
+- @e2e exclude covered by `tests/Unit/Controller/IdpBrokerControllerTest.php::testAnAcceptedStartRedirectsToTheIdentityProvider` and `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAStateAnswersOneCallback` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a return address that is not registered
 - GIVEN portaliq registered with one return address
 - WHEN the start is called with another address
 - THEN integriq's error page shows and the browser is not redirected
+- @e2e exclude covered by `tests/Unit/Controller/IdpBrokerControllerTest.php::testARefusedStartShowsTheErrorPageAndRedirectsNowhere` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The callback returns the browser with a one-time code (REQ-IDP-002)
 
@@ -273,17 +287,20 @@ The callback MUST read the assertion through the adapter bound to the registrati
 - GIVEN a stored state for portaliq and a DigiD assertion answering it
 - WHEN the callback runs
 - THEN the browser is redirected to portaliq's return address with a code and the relay state, and redeeming the code at the exchange yields one envelope whose audience is `portaliq` and whose subject is a pseudonym
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testTheResidentComesBackSignedIn` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an identity provider starts a login on its own
 - GIVEN an assertion that answers no stored state
 - WHEN it reaches the callback
 - THEN it is refused and no code is issued
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnIdentityProviderInitiatedResponseIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a login below the floor is explained, not hidden
 - GIVEN a stored state for portaliq and a DigiD assertion at level Basis answering it
 - WHEN the callback runs
 - THEN no code is issued and integriq's refusal page names the level used and the level needed
 - AND its one action leads to portaliq's return address with `error=assurance_below_floor` and the relay state
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testEveryLevelBelowTheFloorIsRefusedWithTheWayBack` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A consuming app is registered with its return addresses (REQ-IDP-003)
 
@@ -303,6 +320,7 @@ When an eHerkenning assertion restricts the login to a branch, the envelope MUST
 - GIVEN an eHerkenning assertion for KvK 12345678 restricted to branch 000012345678
 - WHEN integriq mints the envelope
 - THEN the envelope carries `sub` 12345678, `subType` kvk and `branch` 000012345678
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnEherkenningLoginCarriesItsBranch` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Single-use artefacts refuse rather than degrade
 
@@ -329,6 +347,7 @@ the envelope. A read followed by a separate delete SHALL NOT be used.
 - **WHEN** a code issue is attempted
 - **THEN** it SHALL be refused with a reason naming the missing cache
 - **AND** no code SHALL be returned
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeCodeStoreTest.php::testWithoutACacheNoCodeIsIssued` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A code redeems exactly once
 
@@ -336,12 +355,14 @@ the envelope. A read followed by a separate delete SHALL NOT be used.
 - **WHEN** it is redeemed twice
 - **THEN** the first redemption SHALL return the envelope
 - **AND** the second SHALL be refused as unknown, expired or already redeemed
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testACodeRedeemsExactlyOnce` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A jti is burnt on first verification
 
 - **GIVEN** an envelope that has been verified once
 - **WHEN** the same envelope is verified again
 - **THEN** it SHALL be refused
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testAnEnvelopeVerifiesExactlyOnce` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An unverifiable assurance level is configured, never guessed
 
@@ -360,6 +381,7 @@ which looks like nothing at all.
 - **GIVEN** a tenant alias mapping its identity provider's level spelling onto `hoog`
 - **WHEN** an assertion carries that spelling
 - **THEN** the envelope's `trust` claim SHALL be `high`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testATenantAliasMapsAnUnknownSpelling` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An unaliased unknown spelling is refused
 
@@ -367,3 +389,4 @@ which looks like nothing at all.
 - **WHEN** an assertion carries it
 - **THEN** no envelope SHALL be issued
 - **AND** the reason SHALL name the provider and the level, and nothing else off the assertion
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testAnUnknownLevelIsRefusedRatherThanLowered` (phpunit); backend behaviour with no browser surface

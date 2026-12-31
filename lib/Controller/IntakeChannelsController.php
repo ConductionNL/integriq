@@ -522,12 +522,7 @@ class IntakeChannelsController extends Controller {
 	private function refused(string $channel, string $reason): JSONResponse {
 		try {
 			$this->orObjectService->saveObject(
-				object: [
-					'channelId' => $channel,
-					'externalId' => '',
-					'status' => 'rejected',
-					'reason' => $reason,
-				],
+				object: ['channelId' => $channel, 'externalId' => '', 'status' => 'rejected', 'reason' => $reason],
 				options: RegisterSave::options(register: IntakeRoutingServiceInterface::REGISTER, schema: IntakeRoutingServiceInterface::SCHEMA_MESSAGE)
 			);
 		} catch (Throwable) {

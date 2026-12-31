@@ -166,7 +166,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array {
-		return ['rule', 'objectIdPath', 'synchronization', 'onError'];
+		return ['rule', 'objectIdPath', 'synchronization', 'requireSaved', 'onError'];
 	}//end configKeys()
 
 	/**
@@ -205,6 +205,15 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 				'help' => $this->l10n->t('Recorded so the run log can link back. It does not change what is fetched.'),
 				'optionsFrom' => '/apps/openregister/api/objects/integriq/synchronization',
 			],
+			[
+				'key' => 'requireSaved',
+				'label' => $this->l10n->t('Require the file to be saved'),
+				'type' => 'checkbox',
+				'help' => $this->l10n->t(
+					'Mark a record as failed when its fetch saved no file, so a later step (a contract commit) '
+					. 'only sees files that arrived. Needs a source that fetches inline, not "async".'
+				),
+			],
 		];
 
 	}//end configForm()
@@ -227,6 +236,12 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 			);
 		}
 
+		if (array_key_exists('requireSaved', $config) === true && is_bool($config['requireSaved']) === false) {
+			throw new UnexpectedValueException(
+				$this->l10n->t('"requireSaved" of a fetch-file step must be true or false.')
+			);
+		}
+
 	}//end validateConfig()
 
 	/**
@@ -239,26 +254,17 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array {
-		$items = $call->items;
-		$config = $call->config;
-		$context = $call->context;
-
 		// An empty page fetches nothing and produces no items — the filter
 		// contract, not a failure.
-		if ($items === []) {
+		if ($call->items === []) {
 			return [];
 		}
 
-		$this->validateConfig(config: $config);
+		$this->validateConfig(config: $call->config);
 
-		$owner = $this->flowOwner->resolve(context: $context, nodeId: self::NODE_ID);
+		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(
-			user: $owner,
-			callback: function () use ($call) {
-				return $this->fetchForEachItem(call: $call);
-			}
-		);
+		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->fetchForEachItem(call: $call); });
 
 	}//end execute()
 
@@ -285,6 +291,8 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 			$idPath = self::DEFAULT_OBJECT_ID_PATH;
 		}
 
+		$requireSaved = (($config['requireSaved'] ?? false) === true);
+
 		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
 
@@ -293,7 +301,10 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 			$json = (array)($item['json'] ?? []);
 
 			try {
-				$json = $this->fetchOne(json: $json, rule: $rule, idPath: $idPath);
+				$json = match ($requireSaved) {
+					true => $this->fetchOneSaved(json: $json, rule: $rule, idPath: $idPath),
+					false => $this->fetchOne(json: $json, rule: $rule, idPath: $idPath),
+				};
 			} catch (Throwable $exception) {
 				$failure = $this->asNodeFailure(exception: $exception, rule: $rule);
 
@@ -350,11 +361,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fetchOne(array $json, string $rule, string $idPath): array {
-		$raw = FlowTemplate::lookup(path: $idPath, json: $json);
-		$objectId = '';
-		if (is_scalar($raw) === true) {
-			$objectId = trim((string)$raw);
-		}
+		$objectId = $this->objectIdOf(json: $json, idPath: $idPath);
 
 		// An item an earlier step failed on (the write, under onError
 		// `continue`) has no object to attach files to, and its error must
@@ -372,6 +379,74 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	}//end fetchOne()
 
 	/**
+	 * Run the rule for one record and fail it when no file was saved (`requireSaved`).
+	 *
+	 * A record with no object id is an error here, not a skip: the step
+	 * promised a saved file. A record an earlier step failed on passes on
+	 * unchanged, so its error reaches the run log.
+	 *
+	 * @param array $json The record.
+	 * @param string $rule The rule reference.
+	 * @param string $idPath Dot-path to the written object's id.
+	 *
+	 * @return array The record, with placeholders applied when configured.
+	 *
+	 * @throws FlowNodeException When there is no object, or the fetch saved no file.
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	private function fetchOneSaved(array $json, string $rule, string $idPath): array {
+		if (isset($json[FlowNodeSupport::ERROR_KEY]) === true) {
+			return $json;
+		}
+
+		$objectId = $this->objectIdOf(json: $json, idPath: $idPath);
+		if ($objectId === '') {
+			throw new FlowNodeException(
+				message: $this->l10n->t('Fetch-file rule "%1$s" has no object to save the file on.', [$rule]),
+				details: ['kind' => 'fetch-file', 'rule' => $rule]
+			);
+		}
+
+		// Reset the tally, so what is read after the fetch is this record's alone.
+		$this->synchronizations->takeFileFetchTally();
+		$json = $this->synchronizations->runFetchFileRule(ruleId: $rule, data: $json, objectId: $objectId);
+		$tally = $this->synchronizations->takeFileFetchTally();
+		if ($tally['succeeded'] === 0) {
+			throw new FlowNodeException(
+				message: $this->l10n->t(
+					'Fetch-file rule "%1$s" saved no file (failed: %2$s, skipped: %3$s).',
+					[$rule, (string)$tally['failed'], (string)$tally['skipped']]
+				),
+				details: ['kind' => 'fetch-file', 'rule' => $rule]
+			);
+		}
+
+		return $json;
+
+	}//end fetchOneSaved()
+
+	/**
+	 * The written object's id on a record, or an empty string.
+	 *
+	 * @param array $json The record.
+	 * @param string $idPath Dot-path to the written object's id.
+	 *
+	 * @return string The object id.
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	private function objectIdOf(array $json, string $idPath): string {
+		$raw = FlowTemplate::lookup(path: $idPath, json: $json);
+		if (is_scalar($raw) === true) {
+			return trim((string)$raw);
+		}
+
+		return '';
+
+	}//end objectIdOf()
+
+	/**
 	 * Wrap a failure so the run log names the rule that produced it.
 	 *
 	 * @param Throwable $exception The original failure.
@@ -387,10 +462,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 		}
 
 		return new FlowNodeException(
-			message: $this->l10n->t(
-				'Fetch-file rule "%1$s" failed: %2$s',
-				[$rule, $exception->getMessage()]
-			),
+			message: $this->l10n->t('Fetch-file rule "%1$s" failed: %2$s', [$rule, $exception->getMessage()]),
 			// Structured detail a downstream step can branch on, rather than
 			// leaving it to be parsed back out of a translated sentence.
 			details: ['kind' => 'fetch-file', 'rule' => $rule],

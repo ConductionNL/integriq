@@ -26,6 +26,7 @@ use OCA\Integriq\Controller\DsoPkiSettingsController;
 use OCA\Integriq\Service\DSOSignatureVerifierService;
 use OCA\Integriq\Service\WebhookSignatureService;
 use OCA\Integriq\Tests\Helpers\DsoConnectionWorld;
+use OCA\Integriq\Tests\Unit\Service\Auth\ClientCertificateFixtures;
 use OCP\AppFramework\Http;
 use OCP\IGroupManager;
 use OCP\IL10N;
@@ -225,6 +226,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testAChosenAccountJoinsTheIntakeGroup(): void {
 		$this->worldGroupGrants = ['dso-intake' => ['create', 'update']];
@@ -285,6 +287,8 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
+	 * @spec openspec/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
+	 * @spec openspec/specs/intake-access/spec.md#scenario-the-warning-goes-away-once-a-handler-joins
 	 */
 	public function testGetReportsWhetherTheHandlerGroupIsEmpty(): void {
 		$this->addDsoConsumer(userId: 'dso-intake');
@@ -316,10 +320,26 @@ class DsoPkiSettingsControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertNotEmpty($response->getData()['errors']);
-		$this->assertContainsOnly('string', $response->getData()['errors']);
+		$this->assertContainsOnlyString($response->getData()['errors']);
 		$this->assertSame([[], []], [$this->worldConsumers, $this->worldWrites]);
 
 	}//end testAnUnusablePkiChainIsRefused()
+
+	/**
+	 * PKIoverheid mode with a chain that verifies passes the chain check and saves.
+	 *
+	 * @return void
+	 */
+	public function testAUsablePkiChainSaves(): void {
+		$pems = ClientCertificateFixtures::pems();
+		$this->params = ['mode' => 'pkioverheid', 'signingCertificate' => $pems['pkio'], 'rootCa' => $pems['ca'], 'userId' => 'dso-intake'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertCount(1, $this->worldConsumers);
+
+	}//end testAUsablePkiChainSaves()
 
 	/**
 	 * A save OpenRegister refuses answers 400 with the reason.

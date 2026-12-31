@@ -1,0 +1,121 @@
+{
+ "issue": {
+  "id": "10001",
+  "key": "ABC-12",
+  "fields": {
+   "created": "2026-03-02T09:00:00.000+0100",
+   "creator": {
+    "accountId": "acc-1",
+    "displayName": "Alice Example"
+   },
+   "status": {
+    "id": "10003",
+    "name": "Done",
+    "statusCategory": {
+     "key": "done"
+    }
+   }
+  },
+  "changelog": {
+   "histories": [
+    {
+     "created": "2026-03-10T16:00:00.000+0100",
+     "author": {
+      "accountId": "acc-2",
+      "displayName": "Bob Example"
+     },
+     "items": [
+      {
+       "field": "status",
+       "from": "3",
+       "fromString": "In Progress",
+       "to": "10003",
+       "toString": "Done"
+      }
+     ]
+    },
+    {
+     "created": "2026-03-05T11:00:00.000+0100",
+     "author": {
+      "accountId": "acc-ghost",
+      "displayName": "Carol Über"
+     },
+     "items": [
+      {
+       "field": "status",
+       "from": "10002",
+       "fromString": "Selected for Development",
+       "to": "3",
+       "toString": "In Progress"
+      },
+      {
+       "field": "assignee",
+       "from": null,
+       "to": "acc-1"
+      }
+     ]
+    },
+    {
+     "created": "2026-03-04T08:30:00.000+0000",
+     "author": {
+      "accountId": "acc-1",
+      "displayName": "Alice Example"
+     },
+     "items": [
+      {
+       "field": "status",
+       "from": "10001",
+       "fromString": "To Do",
+       "to": "10002",
+       "toString": "Selected for Development"
+      }
+     ]
+    },
+    {
+     "created": "2026-03-06T10:00:00.000+0100",
+     "author": {
+      "accountId": "acc-1"
+     },
+     "items": [
+      {
+       "field": "status",
+       "from": "3",
+       "fromString": "In Progress",
+       "to": "10005",
+       "toString": "In Progress 2"
+      }
+     ]
+    },
+    {
+     "created": "2026-03-07T10:00:00.000+0100",
+     "author": {
+      "accountId": "acc-1"
+     },
+     "items": [
+      {
+       "field": "status",
+       "from": "10005",
+       "fromString": "In Progress 2",
+       "to": "99999",
+       "toString": "Mystery"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "categories": {
+  "10001": "new",
+  "10002": "new",
+  "3": "indeterminate",
+  "10003": "done",
+  "10005": "indeterminate"
+ },
+ "userMap": {
+  "acc-1": "alice",
+  "acc-2": "bob"
+ },
+ "status": "72d80473-b811-5b77-ae61-9536ef937888",
+ "statusHistory": "[{\"status\": \"4e7ee287-7751-5cd6-ac21-0b7ace3cd80e\", \"enteredAt\": \"2026-03-02T09:00:00.000+01:00\", \"actor\": \"alice\", \"jiraStatus\": \"To Do\"}, {\"status\": \"26c25b51-b738-591b-8f6f-c8d1a765fdd1\", \"enteredAt\": \"2026-03-04T08:30:00.000+00:00\", \"actor\": \"alice\", \"jiraStatus\": \"Selected for Development\"}, {\"status\": \"deda0675-65ac-5f9d-a61a-c956ac409d44\", \"enteredAt\": \"2026-03-05T11:00:00.000+01:00\", \"actor\": \"carol-ber\", \"jiraStatus\": \"In Progress\"}, {\"status\": \"72d80473-b811-5b77-ae61-9536ef937888\", \"enteredAt\": \"2026-03-10T16:00:00.000+01:00\", \"actor\": \"bob\", \"jiraStatus\": \"Done\"}]",
+ "currentStatusEnteredAt": "2026-03-10T16:00:00.000+01:00"
+}

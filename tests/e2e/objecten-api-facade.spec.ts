@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -158,7 +158,7 @@ test.describe('objecten-api-facade', () => {
 			name: `e2e-objecten-read-${STAMP}`,
 			provider: 'generic-apikey',
 			secret: READ_KEY,
-			allowedApps: ['openconnector'],
+			allowedApps: ['integriq'],
 			// A counterparty's request has no session: only an organisation
 			// credential, read as the token's principal, can be resolved.
 			scope: 'organisation',
@@ -167,7 +167,7 @@ test.describe('objecten-api-facade', () => {
 			name: `e2e-objecten-write-${STAMP}`,
 			provider: 'generic-apikey',
 			secret: WRITE_KEY,
-			allowedApps: ['openconnector'],
+			allowedApps: ['integriq'],
 			// A counterparty's request has no session: only an organisation
 			// credential, read as the token's principal, can be resolved.
 			scope: 'organisation',

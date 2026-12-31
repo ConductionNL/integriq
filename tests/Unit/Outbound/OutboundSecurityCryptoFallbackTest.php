@@ -31,16 +31,17 @@ use OCA\Integriq\Outbound\Identity\SenderIdentityService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\ICertificateManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Signing, encryption, verification and recipient-key lookup.
  *
- * @covers \OCA\Integriq\Outbound\Identity\OutboundSecurityService
  *
  * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\OutboundSecurityService::class)]
 final class OutboundSecurityCryptoFallbackTest extends TestCase {
 
 	/**
@@ -115,7 +116,7 @@ final class OutboundSecurityCryptoFallbackTest extends TestCase {
 		// The sender's own certificate is the trusted CA, so its signatures verify (integriq#2107).
 		$bundle = (string)tempnam(sys_get_temp_dir(), 'ca-bundle-');
 		file_put_contents($bundle, self::$signer['cert']);
-		$certificates = $this->createMock(originalClassName: ICertificateManager::class);
+		$certificates = $this->createMock(ICertificateManager::class);
 		$certificates->method('getAbsoluteBundlePath')->willReturn($bundle);
 
 		return new OutboundSecurityService(objectService: $this->objects, identities: $identities, certificateManager: $certificates);

@@ -48,11 +48,23 @@ class LogKlantinteractiesProviderTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * listKlantcontacten() always returns an empty page with a null cursor.
+	 * listKlantcontacten() always returns an empty page with a null cursor. The
+	 * provider is built without collaborators, so it has no HTTP client and no
+	 * credential store to call.
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-the-log-provider-pulls-nothing-without-a-network-call-or-secret
 	 *
 	 * @return void
 	 */
 	public function testListReturnsEmptyPage(): void {
+		$constructor = (new \ReflectionClass(LogKlantinteractiesProvider::class))->getConstructor();
+		$this->assertSame(0, ($constructor?->getNumberOfParameters() ?? 0));
+		$instanceState = array_filter(
+			(new \ReflectionClass(LogKlantinteractiesProvider::class))->getProperties(),
+			static fn (\ReflectionProperty $property): bool => $property->isStatic() === false
+		);
+		$this->assertSame([], $instanceState);
+
 		$result = $this->provider->listCustomerContacts(sourceConfiguration: [], since: '2026-01-01T00:00:00+00:00', pageSize: 10);
 
 		$this->assertSame([], $result['items']);

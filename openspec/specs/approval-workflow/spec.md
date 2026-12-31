@@ -84,6 +84,7 @@ approval request regardless of its specific approver group.
 - **THEN** every member of the `woo-approvers` NC group receives an NC
   notification with approve/reject actions deep-linking to
   `/apps/integriq/approvals/{id}`
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTest.php::testNotifyApproversNotifiesEachGroupMemberWithActionableDeepLinks` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: ops group receives a passive visibility notification
 
@@ -121,6 +122,7 @@ return the resumed pipeline's final result (not another 202).
   approver's HTTP response carries the resumed pipeline's final result
 - **AND** `approval_request.status` becomes `approved` with `approverUserId`,
   `approvedAt`, and `resumeResult: 'success'` recorded
+- @e2e exclude covered by `tests/Unit/Controller/ApprovalsControllerTest.php::testApproveEndpointHappyPathResumesAndCompletes`, `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesResumeSkipsRulesThatAlreadyRan`, `tests/Unit/Service/ApprovalServiceTest.php::testRehydrateFlowTokenUsesPublicSetters` and `tests/Unit/Service/ApprovalServiceTest.php::testCompleteApprovalRecordsAudit` (phpunit); the snapshot rehydrates into the FlowToken the resume runs on, approving a pending request at resumeOrder 20 answers the resumed pipeline's own 201 with the request approved, a resumed pipeline runs only the rules after the suspended order, and completeApproval saves status approved with approverUserId, approvedAt and resumeResult success
 
 #### Scenario: a resumed chain failure is recorded, not silently swallowed
 
@@ -129,6 +131,7 @@ return the resumed pipeline's final result (not another 202).
 - **THEN** the response mirrors the rule pipeline's existing HTTP 500
   contract (`rule-pipeline` REQ-RULE-001) and `approval_request.resumeResult`
   is set to `'error'`
+- @e2e exclude covered by `tests/Unit/Service/ApprovalDecisionServiceGoldenTest.php::testApprove` (phpunit); case endpoint-resumed-chain-threw: the resumed EndpointService answers the pipeline's 500 {error: 'Rule processing failed'}, the approver's response is that 500 with the same error, and completeApproval records resumeResult 'error'
 
 #### Scenario: an already-resolved request cannot be approved again
 @e2e exclude an HTTP contract (409 on a second POST /api/approvals/{id}/approve; the detail page hides Approve once resolved) with no screen of its own; asserted by PHPUnit
@@ -153,6 +156,7 @@ execution or a target write), or `dead_letter` (see REQ-005).
 - **GIVEN** a `pending` `approval_request`
 - **WHEN** an authorized approver submits a reject with an empty comment
 - **THEN** the system returns HTTP 400 and the request remains `pending`
+- @e2e exclude covered by tests/Unit/Service/ApprovalServiceTest.php::testRejectRequiresComment (phpunit)
 
 #### Scenario: rejection is fully audited
 
@@ -163,6 +167,7 @@ execution or a target write), or `dead_letter` (see REQ-005).
   `rejectedAt`, and the comment are recorded, and the run resolves to the
   configured error outcome without executing further rules or writing to
   the target
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTest.php::testRejectErrorOutcomeRecordsRejected` and `tests/Unit/Service/ApprovalDecisionServiceGoldenTest.php::testARejectionWithoutARunOnlyRecordsIt` (phpunit); an onReject:error rejection with comment 'Missing legal basis field' saves status rejected (not dead_letter) with approverUserId, rejectedAt and the comment, and rejecting an endpoint's request records only the rejection: EndpointService::resumeFromApproval is never called, so no further rule runs and nothing is written
 
 ### Requirement: Timeout sweeping and fallback outcomes (REQ-005)
 
@@ -239,6 +244,7 @@ mutating the request.
 - **WHEN** that admin calls `POST /api/approvals/{id}/approve`
 - **THEN** the approval succeeds (admin break-glass, per `ActionAuthService`'s
   existing admin-always-passes behavior)
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTest.php::testAuthorizedApproverAdminAlwaysPasses` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Pending Approvals UI (REQ-007)
 

@@ -47,6 +47,7 @@ through `IL10N`, so Dutch and English are both available (ADR-007).
 - THEN the palette contains a node with id `openconnector.source-call`
 - AND the palette contains a node with id `openconnector.synchronization-run`
 - AND each carries a non-empty display name, description and icon URL
+- @e2e exclude covered by `tests/Unit/Flow/FlowNodeListenerTest.php::testEveryNodeAppearsInThePalette` (phpunit); the listener answering `RegisterFlowNodesEvent` registers openconnector.source-call and openconnector.synchronization-run among its 25 nodes, each with a non-empty display name, description and icon
 
 #### Scenario: Integriq boots without OpenRegister's flow engine
 @e2e exclude a boot-time rule (Application::register() skips the flow-node listener when RegisterFlowNodesEvent is absent) with no screen of its own; asserted by PHPUnit
@@ -58,7 +59,7 @@ through `IL10N`, so Dutch and English are both available (ADR-007).
 - AND no fatal error is written to the log
 
 #### Scenario: Duplicate node id is refused at registration
-@e2e exclude a server-side rule (the flow-node registry refuses a duplicate openconnector.source-call id) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/FlowNodeListenerTest.php::testCollidingNodeIdIsRefused` (phpunit); the flow-node registry refuses a duplicate openconnector.source-call id; a server-side rule with no screen of its own
 
 - GIVEN another app has already registered a node whose id is `openconnector.source-call`
 - WHEN Integriq registers its node on the registry
@@ -98,7 +99,7 @@ endpoint at execute time as well as to the literal value at validation time.
 - AND no HTTP client is invoked directly by the node
 
 #### Scenario: Disabled Source is not called
-@e2e exclude a server-side rule (CallService refuses a call to a Source whose isEnabled is false and the node raises) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testDisabledSourceRefusalSurfacesAsError` (phpunit); CallService refuses a call to a Source whose isEnabled is false and the node raises; a server-side rule with no screen of its own
 
 - GIVEN a Source `demo-forge-api` whose `isEnabled` is false
 - AND a step configured against that Source
@@ -107,7 +108,7 @@ endpoint at execute time as well as to the literal value at validation time.
 - AND the node surfaces the refusal as an error, not as a successful empty result
 
 #### Scenario: Unknown Source reference is an error
-@e2e exclude a server-side rule (an unresolvable config.source raises and creates no Source) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testUnknownSourceRaisesAndMakesNoRequest` (phpunit); an unresolvable config.source raises and creates no Source; a server-side rule with no screen of its own
 
 - GIVEN a step configured with `source: "no-such-source"`
 - WHEN the node executes
@@ -116,7 +117,7 @@ endpoint at execute time as well as to the literal value at validation time.
 - AND no outbound request is made
 
 #### Scenario: Endpoint cannot escape the Source location
-@e2e exclude a security property (an absolute or ../-rendered endpoint is rejected before any request) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testValidateRejectsEscapingEndpoint` and `::testRenderedEndpointEscapeIsRefusedBeforeAnyRequest` (phpunit); an absolute or ../-rendered endpoint is rejected before any request; a security property with no screen of its own
 
 - GIVEN a step configured with `source: "demo-echo-api"` and `endpoint: "https://evil.example.org/steal"`
 - WHEN the configuration is validated
@@ -147,7 +148,7 @@ content, so a remote server cannot alter an item's provenance or routing.
 An empty input list MUST produce an empty output list and MUST NOT make a call.
 
 #### Scenario: Three items produce three calls and three items
-@e2e exclude a server-side rule (one CallService call and one paired output item per input item) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testThreeItemsProduceThreeCallsAndThreeItems` (phpunit); one CallService call and one paired output item per input item; a server-side rule with no screen of its own
 
 - GIVEN a step configured against a reachable Source
 - AND an input list of three items
@@ -157,7 +158,7 @@ An empty input list MUST produce an empty output list and MUST NOT make a call.
 - AND each output item's `pairedItem` refers to the input item it came from
 
 #### Scenario: Templated values are resolved from the item
-@e2e exclude a server-side rule ({{dotted.path}} placeholders in endpoint and body render from the item json) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testTemplatedValuesAreResolvedFromTheItem` (phpunit); {{dotted.path}} placeholders in endpoint and body render from the item json; a server-side rule with no screen of its own
 
 - GIVEN an input item whose `json` is `{"issue": {"number": 42}}`
 - AND a step with `endpoint: "/issues/{{issue.number}}/labels"` and `body: {"labels": ["{{triage.proposedLabel}}"]}` where `json.triage.proposedLabel` is `needs-triage`
@@ -166,7 +167,7 @@ An empty input list MUST produce an empty output list and MUST NOT make a call.
 - AND the request body is `{"labels": ["needs-triage"]}`
 
 #### Scenario: Response lands under the author-named key only
-@e2e exclude a security property (a response cannot overwrite the reserved pairedItem key) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testResponseLandsUnderAuthorKeyOnly` (phpunit); a response cannot overwrite the reserved pairedItem key; a security property with no screen of its own
 
 - GIVEN a step with `output: "labelResult"`
 - AND the Source returns `{"status": "ok", "pairedItem": "spoofed"}`
@@ -175,7 +176,7 @@ An empty input list MUST produce an empty output list and MUST NOT make a call.
 - AND the item's `pairedItem` is the engine-assigned provenance, not `spoofed`
 
 #### Scenario: Empty input makes no call
-@e2e exclude a server-side rule (an empty item list makes no call and returns an empty list) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testEmptyInputMakesNoCall` (phpunit); an empty item list makes no call and returns an empty list; a server-side rule with no screen of its own
 
 - GIVEN an empty input item list
 - WHEN the node executes
@@ -209,7 +210,7 @@ successful. That behaviour MUST NOT be reproduced, and a regression test MUST
 assert it is not.
 
 #### Scenario: A 500 response stops the run under the default policy
-@e2e exclude an external system (a Source returning HTTP 500 stops the run under the default onError) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testFiveHundredRaisesUnderDefaultPolicy` (phpunit); a Source returning HTTP 500 stops the run under the default onError; an external system with no screen of its own
 
 - GIVEN a step with no explicit `onError` and a Source returning HTTP 500
 - WHEN the node executes
@@ -218,7 +219,7 @@ assert it is not.
 - AND the run log records the status code, message, Source and endpoint
 
 #### Scenario: A failure under `continue` produces distinguishable error state
-@e2e exclude an external system (a Source returning HTTP 500 under onError continue yields explicit error state on the item) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testContinuePolicyDistinguishesFailedAndSucceededItems` (phpunit); a Source returning HTTP 500 under onError continue yields explicit error state on the item; an external system with no screen of its own
 
 - GIVEN a step with `onError: "continue"` and a Source returning HTTP 500
 - WHEN the node executes with two items, the first failing and the second succeeding
@@ -228,7 +229,7 @@ assert it is not.
 - AND the second output item carries the successful response
 
 #### Scenario: A non-2xx status opted in by the author is a success
-@e2e exclude a server-side rule (a 404 listed in acceptStatuses is a success carrying its status) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testAcceptedStatusIsASuccess` (phpunit); a 404 listed in acceptStatuses is a success carrying its status; a server-side rule with no screen of its own
 
 - GIVEN a step with `acceptStatuses: [200, 404]` and a Source returning HTTP 404
 - WHEN the node executes
@@ -236,7 +237,7 @@ assert it is not.
 - AND the output item records the 404 status for a downstream step to branch on
 
 #### Scenario: A timeout is not an empty response
-@e2e exclude an external system (a Source host timing out is a transport failure, not an empty body) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testTransportFailureIsNotAnEmptyResponse` (phpunit); a Source host timing out is a transport failure, not an empty body; an external system with no screen of its own
 
 - GIVEN a Source whose host does not respond within the configured timeout
 - WHEN the node executes
@@ -263,7 +264,7 @@ Agent-dispatched flow runs are currently unattributed upstream
 loud, diagnosable refusal rather than an anonymous authenticated outbound call.
 
 #### Scenario: An attributed run calls as its owner
-@e2e exclude a server-side rule (the call runs as the flow run's triggeredBy owner) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testCallRunsAsTheRunOwnerAndRestoresTheSession` (phpunit); the call runs as the flow run's triggeredBy owner; a server-side rule with no screen of its own
 
 - GIVEN a flow run whose context carries `triggeredBy` naming an existing user
 - WHEN the node executes
@@ -271,7 +272,7 @@ loud, diagnosable refusal rather than an anonymous authenticated outbound call.
 - AND the call log records that user
 
 #### Scenario: An unattributed run refuses to call
-@e2e exclude a security property (a run with no triggeredBy refuses to call, with no fallback identity) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testUnattributedRunRefusesToCall` (phpunit); a run with no triggeredBy refuses to call, with no fallback identity; a security property with no screen of its own
 
 - GIVEN a flow run whose context has no `triggeredBy` value
 - WHEN the node executes
@@ -280,7 +281,7 @@ loud, diagnosable refusal rather than an anonymous authenticated outbound call.
 - AND no fallback identity is used
 
 #### Scenario: An unknown user refuses to call
-@e2e exclude a security property (a triggeredBy naming a deleted user refuses to call) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testUnknownUserRefusesToCall` (phpunit); a triggeredBy naming a deleted user refuses to call; a security property with no screen of its own
 
 - GIVEN a flow run whose context carries `triggeredBy` naming a user that no longer exists
 - WHEN the node executes
@@ -322,7 +323,7 @@ secret in node configuration would therefore widen its exposure by construction.
 - AND no secret value appears in the node's configuration, its log output, or the item
 
 #### Scenario: A secret in node config is rejected
-@e2e exclude a server-side rule (validateConfig() rejects a token, password or API-key field) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testValidateRejectsForbiddenField` (phpunit); validateConfig() rejects a token, password or API-key field; a server-side rule with no screen of its own
 
 - GIVEN a step whose configuration contains a token, password or API key field
 - WHEN the configuration is validated
@@ -359,15 +360,17 @@ OpenRegister's convention, and MUST return false for any other value.
 - WHEN the flow is saved
 - THEN saving fails with an `UnexpectedValueException` naming the `source` field
 - AND the flow is not persisted in that state
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testValidateRejectsMissingSource` (phpunit); validateConfig() throws UnexpectedValueException naming source, so the engine refuses the save
 
 #### Scenario: A step naming no endpoint is rejected at save
 
 - GIVEN a flow containing a step with a valid `source` but a blank `endpoint`
 - WHEN the flow is saved
 - THEN saving fails with an error naming the `endpoint` field
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testValidateRejectsBlankEndpoint` (phpunit); a blank endpoint makes validateConfig() throw naming endpoint
 
 #### Scenario: Scope is answered with Nextcloud's constants
-@e2e exclude a PHP service call (isAvailableForScope() answers IManager::SCOPE_ADMIN / SCOPE_USER and false otherwise) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testIsAvailableForScope` (phpunit); isAvailableForScope() answers IManager::SCOPE_ADMIN and SCOPE_USER and false otherwise; a PHP service call with no screen of its own
 
 - GIVEN the node
 - WHEN `isAvailableForScope()` is asked for `IManager::SCOPE_ADMIN` and for `IManager::SCOPE_USER`
@@ -393,7 +396,7 @@ Its output shape is normative and is stated as its own requirement below: one
 item per synchronised object, never a summary collapse.
 
 #### Scenario: The node runs a configured synchronization
-@e2e exclude a server-side rule (the synchronization-run node runs the named Synchronization through the synchronization service) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testThreeObjectsProduceThreeItems` (phpunit); the synchronization-run node runs the named Synchronization through the synchronization service; a server-side rule with no screen of its own
 
 - GIVEN a configured Synchronization and a step naming it
 - AND a run whose owner resolves
@@ -402,7 +405,7 @@ item per synchronised object, never a summary collapse.
 - AND the objects it processed are emitted as flow items per the fan-out requirement below
 
 #### Scenario: A failed synchronization honours onError
-@e2e exclude a server-side rule (a failing synchronization under onError dead_letter raises and dead-letters the run) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testFailedSynchronizationRaises` (phpunit); a failing synchronization under onError dead_letter raises and dead-letters the run; the node raising is what this test drives, the dead-lettering of the run belongs to the flow engine; a server-side rule with no screen of its own
 
 - GIVEN a step with `onError: "dead_letter"` naming a synchronization that fails
 - WHEN the node executes
@@ -410,7 +413,7 @@ item per synchronised object, never a summary collapse.
 - AND the run is dead-lettered rather than reported successful
 
 #### Scenario: An unattributed run refuses to synchronize
-@e2e exclude a security property (a run with no resolvable triggeredBy refuses to start a synchronization) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testUnattributedRunStartsNoSynchronization` (phpunit); a run with no resolvable triggeredBy refuses to start a synchronization; a security property with no screen of its own
 
 - GIVEN a flow run with no resolvable `triggeredBy` owner
 - WHEN the node executes
@@ -457,7 +460,7 @@ step id and the synchronization, so a run growing toward the ceiling is visible
 before it begins failing.
 
 #### Scenario: A synchronisation of three objects produces three items
-@e2e exclude a server-side rule (a synchronization of three objects fans out to three items carrying payload, outcome and summary) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testThreeObjectsProduceThreeItems` (phpunit); a synchronization of three objects fans out to three items carrying payload, outcome and summary; a server-side rule with no screen of its own
 
 - GIVEN a Synchronization that processes three objects
 - AND a step naming it with `output: "syncResult"` and one input item
@@ -468,7 +471,7 @@ before it begins failing.
 - AND each output item's `pairedItem` refers to the single input item
 
 #### Scenario: A synchronisation of zero objects still emits a visible result
-@e2e exclude a server-side rule (a synchronization of zero objects emits exactly one summaryOnly item) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testZeroObjectsEmitsOneSummaryOnlyItem` (phpunit); a synchronization of zero objects emits exactly one summaryOnly item; a server-side rule with no screen of its own
 
 - GIVEN a Synchronization that processes zero objects
 - WHEN the node executes
@@ -477,7 +480,7 @@ before it begins failing.
 - AND it is not shaped like a synchronised object
 
 #### Scenario: Exceeding the fan-out ceiling fails loudly and never truncates
-@e2e exclude a server-side rule (10000 objects against maxItems 1000 raises and never truncates) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testCeilingBreachRaisesAndNeverTruncates` (phpunit); 10000 objects against maxItems 1000 raises and never truncates; a server-side rule with no screen of its own
 
 - GIVEN a step with the default `maxItems` of 1000
 - AND a Synchronization that processes 10000 objects
@@ -487,7 +490,7 @@ before it begins failing.
 - AND the error states that the objects were synchronised and only their emission was refused
 
 #### Scenario: A raised ceiling is explicit in the flow document
-@e2e exclude a server-side rule (maxItems 20000 emits all 10000 items and logs the warning threshold) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testRaisedCeilingEmitsEverythingAndWarns` (phpunit); maxItems 20000 emits all 10000 items and logs the warning threshold; a server-side rule with no screen of its own
 
 - GIVEN a step with `maxItems: 20000`
 - AND a Synchronization that processes 10000 objects
@@ -531,7 +534,7 @@ no cause is the thing an operator cannot act on, and a crawl that is rate limite
 identical to one that is merely slow.
 
 #### Scenario: The source's own reset time is honoured
-@e2e exclude a timing property (resumeAt of the FlowSuspension equals X-RateLimit-Reset) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testItWaitsUntilTheSourceSaysTheLimitLifts` (phpunit); resumeAt of the FlowSuspension equals X-RateLimit-Reset; a timing property with no screen of its own
 
 - GIVEN a refusal carrying `X-RateLimit-Reset` some minutes out
 - WHEN the node turns it into a suspension
@@ -539,28 +542,28 @@ identical to one that is merely slow.
 - AND the run is not ended
 
 #### Scenario: A reset in the past is floored rather than spun on
-@e2e exclude a timing property (a past X-RateLimit-Reset is floored to the minimum wait) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testAResetInThePastIsFlooredRatherThanSpinning` (phpunit); a past X-RateLimit-Reset is floored to the minimum wait; a timing property with no screen of its own
 
 - GIVEN a refusal whose `X-RateLimit-Reset` is already in the past
 - WHEN the node turns it into a suspension
 - THEN `resumeAt` is at least the minimum wait, not "now"
 
 #### Scenario: A source with no reset still gets a wake-up time
-@e2e exclude a timing property (a missing X-RateLimit-Reset yields the minimum wait as resumeAt) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testASourceWithNoResetStillGetsAWakeUpTime` (phpunit); a missing X-RateLimit-Reset yields the minimum wait as resumeAt; a timing property with no screen of its own
 
 - GIVEN a refusal carrying no usable `X-RateLimit-Reset`
 - WHEN the node turns it into a suspension
 - THEN `resumeAt` is the minimum wait rather than absent
 
 #### Scenario: An absurd reset is capped
-@e2e exclude a timing property (an absurd X-RateLimit-Reset is capped at the maximum wait) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testAnAbsurdResetIsCapped` (phpunit); an absurd X-RateLimit-Reset is capped at the maximum wait; a timing property with no screen of its own
 
 - GIVEN a refusal whose reset reads tens of thousands of years out
 - WHEN the node turns it into a suspension
 - THEN `resumeAt` is no further out than the maximum wait
 
 #### Scenario: The suspension says why it is waiting
-@e2e exclude a server-side rule (the FlowSuspension reason names the rate limit and the synchronization reference) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testTheReasonNamesTheRateLimitAndTheSynchronization` (phpunit); the FlowSuspension reason names the rate limit and the synchronization reference; a server-side rule with no screen of its own
 
 - GIVEN any rate-limit refusal
 - WHEN the node turns it into a suspension

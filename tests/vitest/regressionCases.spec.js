@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec openspec/changes/archive/2026-11-24-automation-integration-regression-tests/specs/integration-regression-tests/spec.md#requirement-a-test-case-can-be-recorded-from-a-traced-execution-req-irt-002
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RegressionSuitePanel from '@/components/regression/RegressionSuitePanel.vue'
@@ -266,6 +267,48 @@ describe('SaveTestCaseModal', () => {
 			[{ id: 'case-1', redactedPaths: [] }],
 		])
 		expect(wrapper.emitted('close')).toHaveLength(1)
+	})
+
+	it('saves what is typed in the form, and output replacements too', async () => {
+		post.mockResolvedValue({ data: { id: 'case-3' } })
+		const wrapper = await openModal()
+		const field = (testid) =>
+			wrapper
+				.findAllComponents({ name: 'NcTextField' })
+				.find((c) => c.attributes('data-testid') === testid)
+
+		field('save-test-case-name').vm.$emit('update:modelValue', 'Contact sync')
+		field('save-test-case-redacted-input.headers.authorization').vm.$emit(
+			'update:modelValue',
+			'Bearer typed',
+		)
+		field('save-test-case-ignored').vm.$emit(
+			'update:modelValue',
+			'dateModified, id',
+		)
+		wrapper.vm.setReplacement('expectedOutput.name', 'Grace')
+		wrapper.vm.setReplacement('expectedOutput.skipped', '')
+		await wrapper.vm.save()
+
+		expect(post.mock.calls[0][1]).toEqual({
+			step: 2,
+			name: 'Contact sync',
+			input: { Name: 'Ada', headers: { authorization: 'Bearer typed' } },
+			expectedOutput: { name: 'Grace' },
+			ignoredPaths: ['dateModified', 'id'],
+		})
+	})
+
+	it('closes from the dialog, and redacts nothing without steps', async () => {
+		const wrapper = mount(SaveTestCaseModal, {
+			props: { open: true, traceId: 'trace-1' },
+		})
+		expect(wrapper.vm.stepOptions).toEqual([])
+		expect(wrapper.vm.redacted).toEqual([])
+
+		const opened = await openModal()
+		opened.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
+		expect(opened.emitted('close')).toHaveLength(1)
 	})
 
 	it('a mapping step is saved as its snapshot unchanged', async () => {

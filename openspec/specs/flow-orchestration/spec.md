@@ -52,6 +52,16 @@ superseded and no longer testable against this app's own UI (the shared
 canvas's own editor behaviour is covered by `@conduction/nextcloud-vue`'s
 own test suite, not duplicated here).
 
+**Scope note (2026-12-28, integriq#5545).** `FlowRunnerService` no longer exists:
+`retire-integriq-flow-schema` (archived 2026-12-07) moved flow execution to
+OpenRegister's flow engine, and `flows#run` now starts an engine run through
+`EngineFlowRunner`. REQ-001 to REQ-008 describe what that engine does, so a
+scenario there is covered here only as far as Integriq's own translation of a
+legacy flow onto engine nodes (`FlowStepsToGraphTranslator`, `JobToFlowGenerator`,
+`RuleToFlowGenerator`) and its `EngineFlowRunner` are tested; each says so in
+its `@e2e exclude`. The earlier scope note (2026-08-16) that calls the runner
+"still live in the backend" is out of date.
+
 ## Requirements
 
 ### Requirement: Flow steps execute sequentially in `order` (REQ-001)
@@ -84,14 +94,16 @@ reimplement the logic of the service it calls.
   last
 - **AND** the resulting `flow_run`'s `flow_run_log` contains exactly three
   entries in `stepOrder` order 10, 20, 30, each `status: completed`
+- @e2e exclude covered in part by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testLinearFlowChainsInOrder` (phpunit): the steps become engine nodes chained in `order`. The run itself is OpenRegister's flow engine, which Integriq does not drive in a browser.
 
 #### Scenario: steps run in `order` value, not array position
 
 - **GIVEN** a `flow` whose `steps[]` array lists the order-30 step before
   the order-10 step (out-of-position insertion)
 - **WHEN** `FlowRunnerService::run($flow)` is called
-- **THEN** execution still proceeds order 10 then order 30 (sorted by the
+- **THEN** execution still proceeds order 10 then order 30 (the translated graph chains the nodes by the
   `order` field, independent of array position)
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testLinearFlowChainsInOrder` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Step context is threaded via the reused FlowToken (REQ-002)
 
@@ -115,6 +127,7 @@ JsonLogic condition can already do so.
 - **WHEN** the order-20 `synchronization` step runs
 - **THEN** `SynchronizationService::synchronize()` is called with
   `data: { "id": "abc" }` (read from `$flowToken->getSyncInputAmended()`)
+- @e2e exclude owned by OpenRegister's flow engine since `retire-integriq-flow-schema` (archived 2026-12-07). Integriq has no `FlowRunnerService` and no `FlowToken` threading of its own, so no Integriq test can assert it.
 
 ### Requirement: Step `condition` skips a step when it evaluates false (REQ-003)
 
@@ -138,6 +151,7 @@ always run.
 - **THEN** the step's service method is NOT called
 - **AND** `flow_run_log` records a `stepOrder: 20, status: skipped` entry
 - **AND** execution continues to the next step in sequence
+- @e2e exclude covered in part by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testARunIfConditionBecomesASkipGate` (phpunit): a step's run-if condition becomes a skip gate on its engine node. Whether the engine skips the step is OpenRegister's behaviour.
 
 #### Scenario: a true condition runs the step normally
 
@@ -146,6 +160,7 @@ always run.
 - **WHEN** the runner reaches the order-20 step
 - **THEN** the step's service method IS called and `flow_run_log` records
   `status: completed` (or `failed`, per REQ-005) for that step
+- @e2e exclude covered in part by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testARunIfConditionBecomesASkipGate` (phpunit), the same translation as the false case. The run itself is OpenRegister's flow engine.
 
 ### Requirement: `branch` step selects the next step via JsonLogic (REQ-004)
 
@@ -173,6 +188,7 @@ branch target is a configuration error, not a runtime step failure.
 - **THEN** execution jumps to the order-40 step
 - **AND** the order-30 step is NOT executed and does NOT appear in
   `flow_run_log`
+- @e2e exclude covered in part by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testBranchTargetsSurviveTranslation` (phpunit): the branch targets survive the translation to engine edges. The routing itself is OpenRegister's flow engine.
 
 #### Scenario: no branch matches falls back to defaultNextStepOrder
 
@@ -180,15 +196,16 @@ branch target is a configuration error, not a runtime step failure.
   `{ "mode": "unknown" }`, with `defaultNextStepOrder: 30`
 - **WHEN** the runner reaches the order-20 branch step
 - **THEN** execution proceeds to the order-30 step
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testBranchTargetsSurviveTranslation` (phpunit); the translated switch has a `default` exit pointing at the default step, the engine routes on it
 
 #### Scenario: an unresolvable branch target fails the run
 
 - **GIVEN** a `branch` step whose only `branches[].nextStepOrder` is `99`
   and no step with `order: 99` exists in the flow
 - **WHEN** that branch matches and is selected
-- **THEN** the flow run fails with a fatal error
-- **AND** `flow_run`'s status is recorded as `failed`, regardless of any
-  step's configured `onError` policy
+- **THEN** the flow is refused when it is translated to a graph (`EntityNotMigratableException`), so it never runs
+- **AND** the refusal does not depend on any step's configured `onError` policy
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testDanglingBranchTargetIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: `approval` step suspends and resumes the flow run (REQ-005)
 
@@ -221,6 +238,7 @@ matching the endpoint-rule case's `onTimeout` semantics.
   `flowRunId` set to the current run and `resumeStepOrder: 30`
 - **AND** `FlowRunnerService::run()` returns with `flow_run.status: suspended`
 - **AND** no step after order 20 has executed
+@e2e exclude partly covered by tests/Unit/Flow/ApprovalRequestNodeTest.php::testFirstPassOpensRequestAndSuspends (phpunit: the approval request node opens one request for the run through the approval service and suspends with a heartbeat and the question as its message; the slot names the request and the approver group). The scenario's `FlowRunnerService` wording belongs to the retired runner, so the run's `suspended` status is not asserted here.
 
 #### Scenario: approving the request resumes the flow from the next step
 
@@ -231,6 +249,7 @@ matching the endpoint-rule case's `onTimeout` semantics.
   `FlowToken`
 - **AND** the flow run's status becomes `completed` once all remaining
   steps finish
+@e2e exclude partly covered by tests/Unit/Flow/ApprovalRequestNodeTest.php::testApprovedSignalResumesWithDecisionOnItems (phpunit: an approved signal resumes the node and puts the decision, `approved`, and who decided it on every item while the rest of the record stays untouched). The approve endpoint and the run reaching `completed` are not driven here.
 
 #### Scenario: rejecting the request stops the flow
 
@@ -239,6 +258,7 @@ matching the endpoint-rule case's `onTimeout` semantics.
   with a mandatory comment
 - **THEN** no further flow steps execute
 - **AND** the flow run's status becomes `stopped`
+@e2e exclude partly covered by tests/Unit/Flow/ApprovalRequestNodeTest.php::testRejectedSignalFailsUnderFailOnReject (phpunit: under `failOnReject` a rejection ends the node as an error carrying the approver's comment, not as a clean stop) and `::testRejectedSignalRoutesByDefault` (without it the items carry `rejected`). The mandatory comment and the run's `stopped` status are not asserted here.
 
 ### Requirement: per-step `onError` policy governs failure handling (REQ-006)
 
@@ -266,6 +286,7 @@ MUST catch the throwable, record `flow_run_log` for that step with
 - **THEN** `flow_run_log` records `stepOrder: 20, status: failed`
 - **AND** `flow_run.status` becomes `stopped`
 - **AND** no step after order 20 executes
+- @e2e exclude owned by OpenRegister's flow engine since `retire-integriq-flow-schema` (archived 2026-12-07): whether a failing step halts the run is the engine's behaviour. No Integriq test asserts the `stop` policy itself; `FlowStepsToGraphTranslatorTest::testLinearFlowChainsInOrder` asserts only that `continue` reaches its engine node.
 
 #### Scenario: onError continue proceeds past the failing step
 
@@ -275,6 +296,7 @@ MUST catch the throwable, record `flow_run_log` for that step with
 - **AND** the order-30 step still executes
 - **AND** `flow_run.status` becomes `completed` if all remaining steps
   succeed
+- @e2e exclude covered in part by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testLinearFlowChainsInOrder` (phpunit), which asserts `continue` reaches the engine node. What the engine does with it is OpenRegister's behaviour.
 
 #### Scenario: onError dead_letter marks the run distinctly from stop
 
@@ -282,6 +304,7 @@ MUST catch the throwable, record `flow_run_log` for that step with
 - **WHEN** the runner processes that step and it throws
 - **THEN** `flow_run.status` becomes `dead_letter` (not `stopped`)
 - **AND** no step after order 20 executes
+- @e2e exclude covered in part by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testADeadLetterPolicyReachesTheEngineNodeDistinctFromStop` (phpunit), which asserts a `dead_letter` step reaches its engine node under that policy, distinct from `stop`, and the chain order is kept. What the engine does with it (the run status and halting) is OpenRegister's behaviour.
 
 ### Requirement: a flow runs via cron, endpoint rule, event, or manual trigger (REQ-007)
 
@@ -310,6 +333,7 @@ Flow detail page calling `POST /api/flows/{id}/run`, which invokes
   `FlowAction::run($arguments)`
 - **THEN** `FlowRunnerService::run()` is invoked for the referenced flow
 - **AND** a `job_log` entry is written summarising the flow run's outcome
+- @e2e exclude covered in part by `tests/Unit/Service/JobToFlowGeneratorTest.php::testCronIsOnTheFlowAsWellAsOnTheTriggerNode` (phpunit): a cron job becomes a flow with the cron on the flow and on its trigger node. The tick that fires it is OpenRegister's.
 
 #### Scenario: an endpoint rule triggers a flow
 
@@ -319,6 +343,7 @@ Flow detail page calling `POST /api/flows/{id}/run`, which invokes
   condition (if any) passes
 - **THEN** `FlowRunnerService::run($flow, data: $data)` is invoked with
   the current pipeline data as the flow's initial input
+- @e2e exclude covered in part by `tests/Unit/Service/RuleToFlowGeneratorTest.php::testGeneratedFlowIsDisabledObjectTriggeredAndTraceable` (phpunit): a rule becomes a flow with an object trigger. The firing is OpenRegister's flow engine.
 
 #### Scenario: manual run triggers a flow synchronously
 
@@ -327,6 +352,7 @@ Flow detail page calling `POST /api/flows/{id}/run`, which invokes
 - **THEN** `POST /api/flows/{id}/run` is called
 - **AND** `FlowRunnerService::run()` executes synchronously and the
   response carries the resulting `flow_run`'s status and `flow_run_log`
+- @e2e exclude covered in part by `tests/Unit/Service/EngineFlowRunnerTest.php::testRunsTheFlowInlineAsAManualRun` and `::testTheTriggerSourceReachesTheEngine` (phpunit): `POST /api/flows/{id}/run` starts the flow on the engine as an inline manual run with the manual trigger source. The scenario's `FlowRunnerService` wording belongs to the retired runner.
 
 ### Requirement: flow runs are persisted with a per-step trace (REQ-008)
 
@@ -448,12 +474,13 @@ while the route says flow B will PUT A's steps over B on the next save.
 - **THEN** no Save or Discard control is offered
 - @e2e flow-orchestration::an-untouched-flow-offers-nothing-to-save
 
-#### Scenario: Discard restores the loaded flow
+#### Scenario: Undo restores the loaded flow
 
-- **GIVEN** an admin has renamed a flow and added a step without saving
-- **WHEN** they Discard
-- **THEN** the name and the step list return to what was loaded
-- **AND** Save and Discard are no longer offered
+- **GIVEN** an admin has added a step without saving
+- **WHEN** they Undo the change
+- **THEN** the step list returns to what was loaded
+- **AND** Undo is disabled again and nothing was stored
+- @e2e flow-orchestration::undo-restores-the-loaded-flow
 
 #### Scenario: switching flows does not carry the draft across
 
@@ -598,6 +625,7 @@ would be the regression this requirement exists to prevent.
 - **WHEN** the step's `onError` policy is `continue`
 - **THEN** the failing item carries the error record and the succeeding item
   keeps its response, exactly as it did when the node looped
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testASecondItemsFailureLeavesTheFirstItsResponse` (phpunit); under continue the second item carries the 502 error record and the first keeps its 200 response
 
 #### Scenario: an out-of-bounds endpoint on a later item prevents every call
 
@@ -629,12 +657,14 @@ the editor holds unsaved state.
   and a `callLog`
 - **WHEN** the engine asks the node for that entry's actions
 - **THEN** links to the Source and to the CallLog are returned
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testALoggedCallLinksToItsSourceAndCallLog` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an entry from another node type earns nothing
 
 - **GIVEN** a log entry written by a node this app does not own
 - **WHEN** the engine asks this node for its actions
 - **THEN** no links are returned, rather than links built from absent ids
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testAnEntryWithoutIdsOffersNoLinks` (phpunit); an apply-mapping entry, an entry with a blank sourceId and an empty entry all get no links
 
 ### Requirement: Integriq's Flow pages are the shared canvas over the one native flow store (REQ-017)
 
@@ -649,10 +679,13 @@ The index page MUST pass `app="openconnector"` so this app sees only its own flo
 OpenRegister's Flows page passes no app filter and is the fleet-wide surface; this is the
 leaf-app one, and the two MUST NOT be conflated.
 
-The controls MUST live in a separate `FlowDetailSidebar` component rendered into Nextcloud's app
-sidebar via the manifest's `sidebarComponent`, not inside the canvas page, so the canvas keeps
-the full width. The sidebar and the canvas MUST share state through `useFlowStore` rather than
-through props: one store is what makes every app's sidebar behave identically.
+The detail page MUST follow board Integriq/IqFlow: the shared flow page in the board look on
+the full canvas (`config.look: "board"`, `config.layout: "full"`), with no app sidebar. Save and
+Run sit in the page header beside the Canvas/List switch, the canvas carries the editing cluster
+(undo, redo, arrange, zoom) and a "+" on each line to add a step, and the flow's runs and its
+settings open in the side panel (More, then Show runs; Flow actions, then Edit flow). The panel
+and the canvas MUST share state through `useFlowStore` rather than through props: one store is
+what makes every app's flow page behave identically.
 
 Save and run MUST go through that shared store — `store.save()` and `store.run({})` — and
 Integriq MUST add no flow-writing path of its own. After a save that CREATES a flow, the
@@ -705,6 +738,7 @@ types through `RegisterFlowNodesEvent`.
 - GIVEN Integriq's shipped register descriptors
 - WHEN gate-106 checks them against the fleet slug baseline
 - THEN no descriptor declares the slug `flow`
+- @e2e exclude covered by `tests/Unit/Settings/RegisterDeclaresNoFlowSchemaTest.php::testNoDescriptorDeclaresTheFlowSlug` (phpunit); the register, the mock register and every register.d fragment are read
 
 #### Scenario: The live row is removed, not merely undeclared
 - GIVEN an instance that imported Integriq's former `flow` schema
@@ -723,17 +757,20 @@ OpenRegister's flows by uuid.
 - GIVEN a flow id that OpenRegister's engine does not have
 - WHEN any Integriq path asks to run it
 - THEN the answer is 404 and no other runner is asked
+- @e2e exclude covered by `tests/Unit/Service/EngineFlowRunnerTest.php::testAnIdTheEngineLacksIsA404` (phpunit); the runner answers 404 'Flow not found' and asks the engine only
 
 #### Scenario: An OpenRegister without the engine answers unavailable
 - GIVEN an OpenRegister that offers no flow service
 - WHEN any Integriq path asks to run a flow
 - THEN the answer is 503 and names the missing engine
+- @e2e exclude covered by `tests/Unit/Service/EngineFlowRunnerTest.php::testAContainerWithoutTheFlowServiceIsA503` and `::testAnOpenRegisterWithoutTheFlowServiceClassIsA503` (phpunit); both answer 503 naming OpenRegister's flow engine
 
 #### Scenario: A run the retired runner paused cannot be approved
 - GIVEN a pending approval_request that carries a `flowRunId` of the retired runner
 - WHEN an approver approves it
 - THEN the answer is 410 and the request stays pending and unchanged
 - AND when the approver rejects it, the old flow_run is stopped
+- @e2e exclude covered by `tests/Unit/Controller/ApprovalsControllerTest.php::testApproveRetiredFlowRunIsGone` (410, completeApproval never called), `::testRejectFlowStopsFlowRun` and `tests/Unit/Service/RetiredFlowRunCloserTest.php::testTheFlowRunIsClosedWithTheMatchingStatus` (the old flow_run is saved as stopped) (phpunit)
 
 ### Requirement: Integriq MUST contribute a node for every step type it retires
 
@@ -746,12 +783,14 @@ happen.
 - GIVEN the former step vocabulary call, mapping, synchronization, event, approval, branch
 - WHEN the flow node registry is enumerated with Integriq enabled
 - THEN each type resolves to a registered node
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testEveryLegacyTypeHasANode` (each of the six types maps to a node id) and `tests/Unit/Flow/FlowNodeListenerTest.php::testEveryNodeAppearsInThePalette` (the five openconnector ids are registered; openregister.switch is the engine's own) (phpunit)
 
 #### Scenario: An approval step pauses and resumes
 - GIVEN a migrated flow whose approval node awaits a signal
 - WHEN the request is approved
 - THEN the run resumes on the approve edge
 - AND when it is rejected the run takes the reject edge
+- @e2e exclude covered by `tests/Unit/Flow/ApprovalRequestNodeTest.php::testFirstPassOpensRequestAndSuspends`, `::testApprovedSignalResumesWithDecisionOnItems` and `::testRejectedSignalRoutesByDefault` (phpunit); the node pauses, continues on approval, and on rejection writes the decision the author's reject edge routes on
 
 ### Requirement: The migration MUST preserve branch targets
 
@@ -763,12 +802,14 @@ every branch.
 - GIVEN a flow whose branch step names nextStepOrder 40 and defaultNextStepOrder 50
 - WHEN the flow is translated to nodes and edges
 - THEN the branch node's edges point at the nodes whose ids are 40 and 50
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testBranchTargetsSurviveTranslation` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A flow with duplicate step orders is refused
 - GIVEN a flow with two steps carrying order 20
 - WHEN the translator runs
 - THEN it refuses the flow, as FlowRunnerService::run() refuses it today
 - AND it does not emit a graph with one of the two nodes missing
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testDuplicateOrdersAreRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The migration MUST translate branch conditions onto the engine's item
 
@@ -786,17 +827,20 @@ path, where the item has no counterpart.
 - WHEN the flow is translated
 - THEN the switch exit's condition reads `json.response.status`
 - AND it holds on the engine's item for exactly the responses it held for in the runner
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testBranchTargetsSurviveTranslation` (the switch exit reads json.response.status) and `tests/Unit/Service/FlowTokenConditionTranslatorTest.php::testTheTranslatedConditionAgreesWithTheRunner` (holds for 404, not 200, on both) (phpunit)
 
 #### Scenario: A condition after a mapping reads the record
 - GIVEN a branch after a mapping step whose condition reads `syncInputAmended.urgent`
 - WHEN the flow is translated
 - THEN the switch exit's condition reads `json.urgent`
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testAConditionAfterAMappingReadsTheRecord` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A condition the engine cannot answer is refused
 - GIVEN a branch whose condition reads `requestOriginal.method`, or the result of a synchronization or event step, or a result that differs between the paths into the branch
 - WHEN the translator runs
 - THEN it refuses the flow with one sentence naming the step and the path
 - AND it does not emit a graph whose branch always takes the else
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testAConditionTheEngineCannotAnswerIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A run-if step condition migrates to a skip gate
 

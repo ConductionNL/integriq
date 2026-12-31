@@ -21,9 +21,11 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\Synchronization\ApiFetch;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -33,9 +35,8 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 /**
  * Pins how one fetched page is read: where its call log comes from, which
  * answers fail the page, how the body is decoded and which parser reads it.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
 class SynchronizationFetchSinglePageTest extends TestCase {
 
 	/**
@@ -189,17 +190,14 @@ class SynchronizationFetchSinglePageTest extends TestCase {
 				$this->pagePrefetch = [1 => $callLog];
 			})->call($this->service, $callLog);
 
-			$result = $fetchAll->invoke(
-				$this->service,
-				['location' => 'https://source.example'],
-				'/gemeenten.csv',
-				['pagination' => ['index' => 1, 'page' => 1]],
-				$sync,
-				1,
-				(bool) $isTest,
-				null,
-				false
-			);
+			$fetch = new ApiFetch(synchronization: $sync, data: null);
+			$fetch->source = ['location' => 'https://source.example'];
+			$fetch->endpoint = '/gemeenten.csv';
+			$fetch->config = ['pagination' => ['index' => 1, 'page' => 1]];
+			$fetch->currentPage = 1;
+			$fetch->isTest = (bool) $isTest;
+			$fetch->usesPagination = false;
+			$result = $fetchAll->invoke($this->service, $fetch);
 
 			$this->assertCount(expectedCount: $expected, haystack: $result['objects']);
 			$this->assertSame(expected: ['code' => '0363', 'naam' => 'Amsterdam'], actual: $result['objects'][0]);
@@ -350,6 +348,8 @@ class SynchronizationFetchSinglePageTest extends TestCase {
 	 * instead of exhausting memory or reading as an empty page (#2434).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-gzip-page-that-is-not-streamed-unpacks-within-a-cap
 	 */
 	public function testAGzipPageOverTheCapFails(): void {
 		$body = base64_encode(string: (string)gzencode(data: str_repeat(string: '[{"id":"gz"}]', times: 100)));

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * The DOM-free helpers are covered in jobDraft.spec.js; this mounts the
  * template.
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -189,6 +190,28 @@ describe('one control per widget', () => {
 			['jobClass', 'Custom\\Job'],
 			['jobClass', null],
 		])
+	})
+
+	it('shows a stored job class the list does not offer instead of reading as unset', async () => {
+		const seeded = 'OCA\\Integriq\\BackgroundJob\\ExampleCleanupJob'
+		const { wrapper, updateField } = mountFields(
+			[
+				{
+					key: 'jobClass',
+					label: 'Action',
+					widget: 'select',
+					required: true,
+					enum: ['OCA\\Integriq\\Service\\Job\\FlowAction'],
+				},
+			],
+			{ jobClass: seeded },
+		)
+		await flushPromises()
+
+		const select = wrapper.findComponent({ name: 'NcSelect' })
+		expect(select.props('modelValue')).toEqual({ id: seeded, label: seeded })
+		// Rendering the form writes nothing back, so a save keeps the stored class.
+		expect(updateField).not.toHaveBeenCalled()
 	})
 
 	it('writes a textarea and a switch as typed', async () => {

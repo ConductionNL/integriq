@@ -1,0 +1,58 @@
+{
+  "cases": {
+    "0e3bb728-e6c8-5885-8b90-47593f218f95": {
+      "associatedCases": [
+        "6794348a-56fc-5636-a4cc-670d7e16017c"
+      ],
+      "identifier": "ABC-2",
+      "parentCase": "c24a5e61-6066-523b-8329-6674b9aebafc"
+    },
+    "6794348a-56fc-5636-a4cc-670d7e16017c": {
+      "associatedCases": [
+        "0e3bb728-e6c8-5885-8b90-47593f218f95"
+      ],
+      "identifier": "ABC-4"
+    },
+    "c24a5e61-6066-523b-8329-6674b9aebafc": {
+      "identifier": "ABC-1"
+    },
+    "ea185c92-e0f5-515f-977c-67e81c83e5d8": {
+      "blockingCases": [
+        "0e3bb728-e6c8-5885-8b90-47593f218f95"
+      ],
+      "identifier": "ABC-3"
+    }
+  },
+  "leaveRequests": {
+    "8a0215bd-83cb-57e2-8226-3ef23fb941a2": {
+      "employeeId": "ca15fcb6-863c-561e-8fc8-07b1f19d649b",
+      "endDate": "2026-12-18",
+      "startDate": "2026-12-17"
+    }
+  },
+  "results": {
+    "c5bbd0ee-d701-5881-8506-19a2b3451892": {
+      "case": "ea185c92-e0f5-515f-977c-67e81c83e5d8"
+    }
+  },
+  "timeEntries": {
+    "05c16a5b-0ed8-59ee-bfaf-0ca2ab7b61bd": {
+      "date": "2026-12-15",
+      "domainObjectRef": "ea185c92-e0f5-515f-977c-67e81c83e5d8",
+      "employeeId": "b195efbc-9698-5f4b-9fa0-9dfab96f32d9",
+      "projectId": "eb006cfb-0e3f-55f7-8024-80976150907b"
+    },
+    "47c72a6b-0539-5125-b993-fc078645a403": {
+      "date": "2026-12-15",
+      "domainObjectRef": "ea185c92-e0f5-515f-977c-67e81c83e5d8",
+      "employeeId": "b195efbc-9698-5f4b-9fa0-9dfab96f32d9",
+      "projectId": "eb006cfb-0e3f-55f7-8024-80976150907b"
+    },
+    "bdb4a378-bdba-52b7-b533-d0b6266ed481": {
+      "date": "2026-12-14",
+      "domainObjectRef": "0e3bb728-e6c8-5885-8b90-47593f218f95",
+      "employeeId": "ca15fcb6-863c-561e-8fc8-07b1f19d649b",
+      "projectId": "eb006cfb-0e3f-55f7-8024-80976150907b"
+    }
+  }
+}

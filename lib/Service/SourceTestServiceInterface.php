@@ -43,6 +43,13 @@ interface SourceTestServiceInterface {
 	public const OUTCOME_NO_RESPONSE = 'no-response';
 
 	/**
+	 * The probe answered without the body field the source expects: the credential was not accepted.
+	 *
+	 * @var string
+	 */
+	public const OUTCOME_REFUSED = 'refused';
+
+	/**
 	 * Fire a test call with `persistLog: false`.
 	 *
 	 * An interactive test and a scheduled probe return the live response but
@@ -50,8 +57,13 @@ interface SourceTestServiceInterface {
 	 * mutates the source's rate-limit state. Any engine failure is caught, so a
 	 * caller always gets a readable outcome instead of an exception.
 	 *
+	 * Without an endpoint the call probes the source: it reads
+	 * `configuration.probeEndpoint` (the root when there is none), and a 2xx/3xx
+	 * answer without the field in `configuration.probeExpect.bodyHas` is
+	 * OUTCOME_REFUSED. An explicit endpoint is called as given.
+	 *
 	 * @param ObjectEntity $source The source object.
-	 * @param string $endpoint The endpoint path, empty for the source root.
+	 * @param string $endpoint The endpoint path, empty to probe the source.
 	 * @param string $method The HTTP method.
 	 * @param array<string,mixed> $config Guzzle options: headers, query, body.
 	 *

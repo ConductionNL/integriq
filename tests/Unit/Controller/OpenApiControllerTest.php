@@ -21,14 +21,14 @@ use OCA\Integriq\Controller\OpenApiController;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 /**
  * Pins what GET /api/openapi.json serves.
- *
- * @covers \OCA\Integriq\Controller\OpenApiController
  */
+#[CoversClass(\OCA\Integriq\Controller\OpenApiController::class)]
 class OpenApiControllerTest extends TestCase {
 
 	/**
@@ -39,12 +39,12 @@ class OpenApiControllerTest extends TestCase {
 	 * @return OpenApiController The controller.
 	 */
 	private function controller(string $appPath): OpenApiController {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('getAppPath')->willReturn($appPath);
 		$appManager->method('getAppVersion')->willReturn('9.8.7');
 
 		return new OpenApiController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			appManager: $appManager
 		);
 	}//end controller()
@@ -53,6 +53,8 @@ class OpenApiControllerTest extends TestCase {
 	 * The shipped document is served with the installed version, readable from any origin.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#scenario-anyone-can-read-the-api-description
 	 */
 	public function testServesTheShippedDocument(): void {
 		$response = $this->controller(appPath: dirname(__DIR__, 3))->show();
@@ -63,6 +65,21 @@ class OpenApiControllerTest extends TestCase {
 		$this->assertSame(expected: '9.8.7', actual: $document['info']['version']);
 		$this->assertArrayHasKey(key: '/openapi.json', array: $document['paths']);
 	}//end testServesTheShippedDocument()
+
+	/**
+	 * A client that is not signed in may read the document: show() is a
+	 * public page without CSRF, so Nextcloud lets an anonymous GET through.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#scenario-anyone-can-read-the-api-description
+	 */
+	public function testTheDocumentIsOpenToAnAnonymousClient(): void {
+		$method = new \ReflectionMethod(OpenApiController::class, 'show');
+
+		$this->assertCount(1, $method->getAttributes(\OCP\AppFramework\Http\Attribute\PublicPage::class));
+		$this->assertCount(1, $method->getAttributes(\OCP\AppFramework\Http\Attribute\NoCSRFRequired::class));
+	}//end testTheDocumentIsOpenToAnAnonymousClient()
 
 	/**
 	 * Empty JSON objects in the document stay objects when served.

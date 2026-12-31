@@ -25,6 +25,9 @@ namespace OCA\Integriq\Service;
 
 use DateTime;
 use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
+use OCA\Integriq\Service\Authentication\SignedJwtExchange;
+use SensitiveParameter;
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Core\JWK;
 use Jose\Component\Signature\Algorithm\HS256;
@@ -120,21 +123,44 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	private Environment $twig;
 
 	/**
+	 * Mints and holds the tokens of signed JWT exchanges.
+	 *
+	 * @var SignedJwtExchange
+	 */
+	private readonly SignedJwtExchange $signedJwtExchange;
+
+	/**
+	 * The HTTP client for the Decos token request; a default one is built when null.
+	 *
+	 * @var ClientInterface|null
+	 */
+	private readonly ?ClientInterface $httpClient;
+
+	/**
 	 * Setting up the class with required service.
 	 *
-	 * @param ArrayLoader $loader The ArrayLoader for Twig.
+	 * Sandbox the authentication Twig environment — templates here expand OAuth/JWT
+	 * configuration tokens and should not call any PHP methods on injected objects. Only basic
+	 * control-flow tags and string filters are needed, plus the `date` filter: a JWT payload
+	 * stamps its `iat` with `{{ 'now'|date('U') }}` (every shipped ZGW set source does), and the
+	 * filter only formats a time, it reaches nothing.
+	 *
+	 * @param ArrayLoader            $loader            The ArrayLoader for Twig.
+	 * @param SignedJwtExchange|null $signedJwtExchange The signed JWT exchange; a default one when null.
+	 * @param ClientInterface|null   $httpClient        The client for the Decos token request; a default one when null.
+	 *
+	 * @psalm-suppress InternalClass  Twig marks its sandbox extension internal; it is the only way to
+	 * @psalm-suppress InternalMethod sandbox a template, and WebhookTemplates builds its sandbox the same way.
 	 */
 	public function __construct(
 		ArrayLoader $loader,
+		?SignedJwtExchange $signedJwtExchange=null,
+		?ClientInterface $httpClient=null,
 	) {
+		$this->httpClient = $httpClient;
 		$this->twig = new Environment(loader: $loader);
+		$this->signedJwtExchange = ($signedJwtExchange ?? new SignedJwtExchange());
 
-		// Sandbox the authentication Twig environment — templates here expand
-		// OAuth/JWT configuration tokens and should not call any PHP methods on
-		// injected objects.  Only basic control-flow tags and string filters are
-		// needed, plus the `date` filter: a JWT payload stamps its `iat` with
-		// `{{ 'now'|date('U') }}` (every shipped ZGW set source does), and the
-		// filter only formats a time, it reaches nothing.
 		$authSandboxPolicy = new SecurityPolicy(
 			allowedTags: ['if', 'for', 'set'],
 			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace', 'date'],
@@ -250,32 +276,38 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		if ($configuration['authentication'] === 'body') {
 			$callConfig['form_params']['client_id'] = $configuration['client_id'];
 			$callConfig['form_params']['client_secret'] = $configuration['client_secret'];
-		} elseif ($configuration['authentication'] === 'basic_auth') {
-			// Guzzle reads the auth option positionally: [username, password].
-			$callConfig['auth'] = [
-				(string)$configuration['client_id'],
-				(string)$configuration['client_secret'],
-			];
 		}
 
+		if ($configuration['authentication'] === 'basic_auth') {
+			// Guzzle reads the auth option positionally: [username, password].
+			$callConfig['auth'] = [(string)$configuration['client_id'], (string)$configuration['client_secret']];
+		}
+
+		return $this->withClientAssertion(callConfig: $callConfig, configuration: $configuration);
+	}//end createClientCredentialConfig()
+
+	/**
+	 * The call config with a signed client assertion when the configuration asks for a JWT bearer assertion.
+	 *
+	 * @param array<string,mixed> $callConfig    The call config built so far.
+	 * @param array<string,mixed> $configuration Configuration array for authentication.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function withClientAssertion(array $callConfig, array $configuration): array {
 		// @todo: check for off-cases, i.e. camelCase (not according to OAuth standards).
 		$jwtBearer = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
-		if (isset($configuration['client_assertion_type']) === true
-			&& $configuration['client_assertion_type'] === $jwtBearer
-		) {
-			$callConfig['form_params']['client_assertion_type'] = $configuration['client_assertion_type'];
-			$callConfig['form_params']['client_assertion'] = $this->fetchJWTToken(
-				configuration: [
-					'algorithm' => 'PS256',
-					'secret' => $configuration['private_key'],
-					'x5t' => $configuration['x5t'],
-					'payload' => $configuration['payload'],
-				]
-			);
+		if (($configuration['client_assertion_type'] ?? null) !== $jwtBearer) {
+			return $callConfig;
 		}
 
+		$callConfig['form_params']['client_assertion_type'] = $configuration['client_assertion_type'];
+		$assertion = ['algorithm' => 'PS256', 'secret' => $configuration['private_key']];
+		$assertion += ['x5t' => $configuration['x5t'], 'payload' => $configuration['payload']];
+		$callConfig['form_params']['client_assertion'] = $this->fetchJWTToken(configuration: $assertion);
+
 		return $callConfig;
-	}//end createClientCredentialConfig()
+	}//end withClientAssertion()
 
 	/**
 	 * The grant form every OAuth call starts from, once the required parameters are present.
@@ -318,12 +350,11 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		if ($configuration['authentication'] === 'body') {
 			$callConfig['form_params']['username'] = $configuration['username'];
 			$callConfig['form_params']['password'] = $configuration['password'];
-		} elseif ($configuration['authentication'] === 'basic_auth') {
+		}
+
+		if ($configuration['authentication'] === 'basic_auth') {
 			// Guzzle reads the auth option positionally: [username, password].
-			$callConfig['auth'] = [
-				(string)$configuration['username'],
-				(string)$configuration['password'],
-			];
+			$callConfig['auth'] = [(string)$configuration['username'], (string)$configuration['password']];
 		}
 
 		return $callConfig;
@@ -393,7 +424,7 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 */
 	public function fetchDecosToken(array $configuration): string {
 		$url = $configuration['tokenUrl'];
-		$tokenLocation = $configuration['tokenLocation'];
+		$tokenLocation = ($configuration['tokenLocation'] ?? null);
 		unset($configuration['tokenUrl']);
 
 		// C4: SSRF guard — validate the token endpoint before making the outbound call.
@@ -401,8 +432,8 @@ class AuthenticationService implements AuthenticationServiceInterface {
 
 		$callConfig['json'] = $configuration;
 
-		$client = new Client();
-		$response = $client->post(uri: $url, options: $callConfig);
+		$client = ($this->httpClient ?? new Client());
+		$response = $client->request('POST', $url, $callConfig);
 
 		$result = json_decode(json: $response->getBody()->getContents(), associative: true);
 
@@ -416,22 +447,23 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	/**
 	 * Get RSA key for RS and PS (asymmetrical) encryption.
 	 *
+	 * #1012(a): private keys were previously written to /var/tmp/privatekey-<microtime><pid>
+	 * with default-umask perms (often world-readable on shared hosting) and a predictable name
+	 * derived from process metadata. If the process died between file_put_contents and unlink,
+	 * the key leaked indefinitely. Use tempnam() + chmod 0600 + try/finally so:
+	 * - the filename is unpredictable,
+	 * - the bytes are never readable to other local users,
+	 * - cleanup runs even when JWKFactory::fromKeyFile throws.
+	 *
 	 * @param array $configuration The auth configuration for the source.
 	 *
-	 * @return JWK|null The resulting JWK key, or null when the secret cannot be parsed.
+	 * @return JWK The resulting JWK key.
+	 *
+	 * @throws Exception When no temp file can be allocated for the private key.
 	 *
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
-	private function getRSJWK(array $configuration): ?JWK {
-		// #1012(a): private keys were previously written to
-		// /var/tmp/privatekey-<microtime><pid> with default-umask perms (often
-		// world-readable on shared hosting) and a predictable name derived
-		// from process metadata. If the process died between
-		// file_put_contents and unlink, the key leaked indefinitely.
-		// Use tempnam() + chmod 0600 + try/finally so:
-		// - the filename is unpredictable,
-		// - the bytes are never readable to other local users,
-		// - cleanup runs even when JWKFactory::createFromKeyFile throws.
+	private function getRSJWK(array $configuration): JWK {
 		$jwk = PemKeyFile::jwk(request: new PemKeyFileRequest(prefix: 'oc_privatekey_', pem: base64_decode($configuration['secret'])));
 		if ($jwk === null) {
 			throw new Exception('Could not allocate a temp file for the private key.');
@@ -463,12 +495,11 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 *
 	 * @param array $configuration The auth configuration for the source.
 	 *
-	 * @return JWK|null The resulting JWK key.
+	 * @return JWK The resulting JWK key.
 	 *
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
-	private function getJWK(array $configuration): ?JWK {
-		$jwk = null;
+	private function getJWK(array $configuration): JWK {
 		if (in_array(needle: $configuration['algorithm'], haystack: ['RS256', 'RS384', 'RS512', 'PS256']) === true) {
 			return $this->getRSJWK(configuration: $configuration);
 		}
@@ -518,7 +549,6 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		// the remote service.  Now we let the exception propagate so callers can log and
 		// surface a proper error response.
 		$jws = $jwsBuilder
-			->create()
 			->withPayload(json_encode($payload))
 			->addSignature($jwk, $header)
 			->build();
@@ -557,10 +587,6 @@ class AuthenticationService implements AuthenticationServiceInterface {
 
 		$jwk = $this->getJWK(configuration: $configuration);
 
-		if ($jwk === null) {
-			throw new BadRequestException('No JWK key could be formed with given data');
-		}
-
 		if (isset($configuration['x5t']) === true) {
 			return $this->generateJWT(
 				payload: $payload,
@@ -572,6 +598,30 @@ class AuthenticationService implements AuthenticationServiceInterface {
 
 		return $this->generateJWT(payload: $payload, jwk: $jwk, algorithm: $configuration['algorithm']);
 	}//end fetchJWTToken()
+
+	/**
+	 * The access token of a `signedJwtExchange` authentication, minted or held until it expires.
+	 *
+	 * The token endpoint passes the same SSRF guard as every other token URL, and the
+	 * claims and endpoint render in the same sandbox as an OAuth or JWT configuration.
+	 *
+	 * @param array $configuration The source's `configuration.authentication`, its placeholders hydrated.
+	 *
+	 * @return string The access token.
+	 *
+	 * @throws BadRequestException When the configuration is unusable, the endpoint unsafe, or the exchange refused.
+	 *
+	 * @spec openspec/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
+	 */
+	public function fetchSignedJwtExchangeToken(#[SensitiveParameter] array $configuration): string {
+		return $this->signedJwtExchange->token(
+			configuration: $configuration,
+			assertUrl: function (string $url): void {
+				$this->assertSafeTokenUrl(url: $url);
+			},
+			render: fn (string $template, array $context): string => $this->twig->createTemplate($template)->render($context)
+		);
+	}//end fetchSignedJwtExchangeToken()
 
 	/**
 	 * Build a WS-Security UsernameToken SOAP header XML string.
@@ -603,16 +653,13 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		$wsuNs = 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd';
 		$pwNs = 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0';
 
+		$nonce = base64_encode(random_bytes(length: 16));
+		$passwordValue = $password;
+		$pwTypeUri = $pwNs . '#PasswordText';
 		if ($passwordType === 'PasswordDigest') {
-			$nonce = base64_encode(random_bytes(length: 16));
-			$rawNonce = base64_decode($nonce);
-			$digestInput = $rawNonce . $created . $password;
+			$digestInput = base64_decode($nonce) . $created . $password;
 			$passwordValue = base64_encode(sha1(string: $digestInput, binary: true));
 			$pwTypeUri = $pwNs . '#PasswordDigest';
-		} else {
-			$nonce = base64_encode(random_bytes(length: 16));
-			$passwordValue = $password;
-			$pwTypeUri = $pwNs . '#PasswordText';
 		}
 
 		return '<wsse:Security xmlns:wsse="' . $wsseNs . '" xmlns:wsu="' . $wsuNs . '">'

@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "answer": "jsonToArray"
+    },
+    "description": "The answer to shillinq's accounting-source pull (integriq REQ-ASP-001): the collected `ledgerAccounts`, `relations` and `mutations` (transactions), the per-mutation findings flattened, the period `balances` (`b.balances`) and `balanceItems` (`b.balanceItems`), and `nextCursor` and `complete` from `mutationPage`. The flow ends with this item, so the pull service answers with its `answer`.",
+    "mapping": {
+        "answer": "{% set _f = [] %}{% for _l in mutationFindings ?? [] %}{% set _f = _f|merge(_l ?? []) %}{% endfor %}{{ ({ledgerAccounts: ledgerAccounts ?? [], relations: relations ?? [], mutations: mutations ?? [], findings: _f, balances: b.balances ?? [], balanceItems: b.balanceItems ?? [], nextCursor: mutationPage.nextCursor ?? 0, complete: mutationPage.complete ?? true})|json_encode }}"
+    },
+    "name": "e-Boekhouden pull answer",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-pull-answer",
+    "slug": "eboekhouden-pull-answer",
+    "unset": [],
+    "version": "0.2.0"
+}

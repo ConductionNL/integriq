@@ -23,20 +23,16 @@ code already exists.
 
 ### Requirement: Mapping Management UI (REQ-UI-001)
 
-Integriq MUST provide a Mappings section in its SPA where administrators can
-browse, create, edit, and test mapping configurations.
+Integriq MUST provide a mapping detail page (`/mappings/:id`, the `MappingDetail`
+custom page) where administrators can edit and test a mapping configuration.
 
-#### Scenario: mappings list page mounts and shows content
-
-- GIVEN an authenticated admin visits the integriq app
-- WHEN they navigate to the Mappings section via the sidebar or direct URL
-- THEN the Mappings index page renders inside the app-content area with content visible
-
-#### Scenario: Add Mapping button opens the creation modal
-
-- GIVEN the Mappings index page is loaded
-- WHEN the user clicks the "Add Mapping" button
-- THEN a modal/dialog opens containing the mapping creation form
+Earlier versions of this requirement also described a Mappings index page and an
+"Add Mapping" creation modal. The manifest has no such page (its only mapping page is
+`MappingDetail`; checked 28 Dec 2026, integriq#5545), and integriq#1129 was closed on
+8 December 2026 because the old Mappings page was removed in favour of flows. Their two
+scenarios are removed. The wording of the detail scenario below still says "in the
+Mappings list", which is no longer a page; it is kept until the detail page is
+re-specified.
 
 #### Scenario: Mapping detail page renders for an existing mapping
 
@@ -66,6 +62,8 @@ decoded back afterward.
 - GIVEN a mapping recipe `{ "fullName": "{{ name }}" }` and input `{ "name": "John" }`
 - WHEN `executeMapping()` runs with OpenRegister unavailable
 - THEN the output is `{ "fullName": "John" }`
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceTest.php::testExecuteMappingRendersTwigTemplate` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered in part by `tests/Unit/Service/MappingServiceTest.php::testExecuteMappingRendersTwigTemplate` (phpunit); a `{{ name | upper }}` recipe renders, the scenario's own recipe and the unavailable-OpenRegister condition are not the test's; backend behaviour with no browser surface
 
 #### Scenario: Direct dot-path copy takes precedence over Twig
 
@@ -106,18 +104,21 @@ checks.
 - GIVEN a value of `"yes"`, `"true"`, or `1` with a `bool` cast
 - WHEN `handleCast()` runs
 - THEN the value becomes boolean `true`; any other value becomes `false`
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testValueCast` (phpunit), whose cases turn `YES`, `True` and `1` into true and `no` into false under the `bool` and `boolean` casts; backend behaviour with no browser surface
 
 #### Scenario: unsetIfValue removes a matching key
 
 - GIVEN a `unsetIfValue==X` cast and the mapped value equals `X`
 - WHEN `handleCast()` runs
 - THEN the key is deleted from the output and not re-set
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testDeletingCast` (phpunit), whose `unsetIfValue==x` case with the value `x` removes the key from the output, while `testValueCast` keeps a key whose value does not match; backend behaviour with no browser surface
 
 #### Scenario: Unknown cast leaves the value unchanged
 
 - GIVEN a `cast` directive that matches no known case
 - WHEN `handleCast()` runs
 - THEN the value passes through unmodified (default branch)
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testValueCast` (phpunit), whose `doesNotExist` case returns `x` unmodified; backend behaviour with no browser surface
 
 ### Requirement: Resolve mappings through the OpenRegister object shim (REQ-003)
 
@@ -134,12 +135,14 @@ when present.
 - GIVEN a mapping id that exists in the `openconnector` register
 - WHEN `getMapping()` is called
 - THEN the corresponding `ObjectEntity` is returned
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceTest.php::testGetMappingHydratesOrMappingFromObjectEntity` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: List mappings unwraps the results envelope
 
 - GIVEN OpenRegister returns `{ "results": [ ... ] }`
 - WHEN `getMappings()` is called
 - THEN the inner `results` array is returned
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceTest.php::testGetMappingsHydratesAllResults` (phpunit); the mock answers `{results, total}` and the inner rows come back; backend behaviour with no browser surface
 
 ### Requirement: Test, persist, and list mappings via the controller (REQ-004)
 
@@ -160,54 +163,43 @@ registers via `RegisterMapper::findAll()`.
 
 - GIVEN a request without `inputObject` or without `mapping`
 - WHEN `test()` runs
-- THEN an `InvalidArgumentException` is thrown
+- THEN it answers HTTP 400 with the message that both `inputObject` and
+  `mapping` are required, and the mapping is not run
+
+- @e2e exclude covered by `tests/Unit/Controller/MappingsControllerTest.php::testAMissingInputOrMappingIs400` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Test endpoint validates against a schema when requested
 
 - GIVEN a valid `inputObject`, `mapping`, a resolvable `schema` id, and `validation` true
 - WHEN `test()` runs with OpenRegister installed
 - THEN the response includes the mapped `resultObject`, `isValid`, and any `validationErrors`
+- @e2e exclude covered by `tests/Unit/Controller/MappingsControllerTest.php::testAnInvalidResultReportsTheSchemaErrors` (phpunit); with a schema and validation true the answer carries the mapped resultObject, isValid false and the schema's validationErrors
 
 #### Scenario: Persist requires OpenRegister and an object field
 
 - GIVEN OpenRegister is not installed, OR the `object` field is missing
 - WHEN `saveObject()` runs
 - THEN it returns HTTP 412 (no OpenRegister) or HTTP 400 (missing object) respectively
+- @e2e exclude covered by `tests/Unit/Controller/MappingsControllerTest.php::testSaveObjectWithoutOpenRegisterIs412` and `tests/Unit/Controller/MappingsControllerTest.php::testSaveObjectWithoutAnObjectIs400` (phpunit); 412 'OpenRegister is not installed' and 400 'Missing required `object` field'
 
-### Requirement: Compile request filters into search queries and merge facets (REQ-005)
+### Requirement: Parse request query strings into filters (REQ-005)
 
-The system MUST translate request query parameters into backend-specific query fragments
-and merge results from multiple sources. `parseQueryString()` (with
-`recursiveRequestQueryKey()`) parses a raw query string into a nested filter array,
-honouring bracketed keys (`a[b][]`). `createMongoDBSearchFilter()` builds a `$or` regex
-clause from `_search` across the supplied fields and rewrites `IS NULL`/`IS NOT NULL`
-sentinels into `$eq`/`$ne`. `createMySQLSearchConditions()`/`createMySQLSearchParams()`
-build `LOWER(field) LIKE :search` conditions and the bound parameter.
-`createSortForMySQL()`/`createSortForMongoDB()` translate the `_order` directive into
-`ASC`/`DESC` or `1`/`-1`. `unsetSpecialQueryParams()` strips every `_`-prefixed key.
-`search()` fans out to peer directory search endpoints, merges hits, re-sorts by
-descending `_score` (`sortResultArray()`), and merges facet aggregations
-(`mergeAggregations()` / `mergeFacets()`, summing counts by `_id`), returning a paginated
-envelope.
+The system MUST translate a raw request query string into a nested filter array.
+`parseQueryString()` (with `recursiveRequestQueryKey()`) parses it into a nested filter
+array, honouring bracketed keys (`a[b][]`). `unsetSpecialQueryParams()` strips every
+`_`-prefixed key from a filter array.
 
-
-#### Scenario: Free-text search compiles to a regex OR clause
-
-- GIVEN filters containing `_search` and a list of searchable fields
-- WHEN `createMongoDBSearchFilter()` runs
-- THEN a `$or` array of `{ field: { $regex, $options: 'i' } }` is produced and `_search` is removed
+Earlier versions of this requirement also described `createMongoDBSearchFilter()`,
+`createMySQLSearchConditions()`, `createSortForMySQL()`/`createSortForMongoDB()`,
+`search()` and `mergeFacets()`. `SearchService` no longer has them (checked 28 Dec 2026,
+integriq#5545), so their scenarios are removed.
 
 #### Scenario: Special query params are stripped from filters
 
 - GIVEN filters containing `_limit`, `_page`, and a domain field
 - WHEN `unsetSpecialQueryParams()` runs
 - THEN every `_`-prefixed key is removed and the domain field remains
-
-#### Scenario: Facet counts are summed across sources
-
-- GIVEN two aggregation sets sharing a facet `_id`
-- WHEN `mergeFacets()` runs
-- THEN the merged entry's `count` is the sum of both sources' counts
+- @e2e exclude covered by `tests/Unit/Service/SearchServiceGoldenTest.php::testSpecialQueryParamsAreStrippedAndTheDomainFieldStays` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Translate VNG list-filter operators onto OpenRegister search (REQ-006)
 
@@ -225,16 +217,19 @@ nested identifier filters (e.g.
 - GIVEN a request query `achternaam__icontains=moulin`
 - WHEN the compiler translates it
 - THEN it produces an OpenRegister case-insensitive contains filter on the mapped field
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testTranslateVngFilterOperatorsHandlesIcontains` (phpunit); `achternaam__icontains=moulin` becomes `achternaam => [icontains => moulin]`; backend behaviour with no browser surface
 
 #### Scenario: partijIdentificator filter resolves against hashed identity
 - GIVEN a request query `partijIdentificator__codeSoortObjectId=bsn`
 - WHEN the compiler translates it
 - THEN it constrains the search to BSN-typed identities and matches on the stored hash, never requiring a raw BSN in the query path
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testTranslateVngFilterOperatorsHashesBsnIdentityFilter` (phpunit); a bsn identity pair is matched on the sha256 hash and the raw number never reaches the filter; backend behaviour with no browser surface
 
 #### Scenario: Unknown operator is rejected, not silently ignored
 - GIVEN a request query with an unsupported lookup operator
 - WHEN the compiler translates it
 - THEN it returns a clear error rather than dropping the filter and returning an over-broad result set
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testTranslateVngFilterOperatorsRejectsUnknownOperator` (phpunit); `achternaam__bogus` throws an Unsupported VNG filter operator exception; backend behaviour with no browser surface
 
 **Implementation:** `MappingService::translateVngFilterOperators()` +
 `MappingService::translatePartijIdentificatorFilter()`, wired into
@@ -255,11 +250,13 @@ search cost predictable.
 - GIVEN a request `GET /partijen?expand=digitaleAdressen`
 - WHEN the compiler resolves the response
 - THEN each partij carries its `digitaleAdressen` embedded inline rather than as bare references
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testExpandRelationsEmbedsNamedRelationInline` (phpunit); a `digitaleAdressen` reference is replaced by the related object inline; backend behaviour with no browser surface
 
 #### Scenario: expand depth is bounded
 - GIVEN a request that requests nested expansion beyond the documented depth cap
 - WHEN the compiler resolves it
 - THEN expansion stops at the cap and the response documents the truncation rather than fanning out unboundedly
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testExpandRelationsStopsAtDepthCap` (phpunit) and `testNestedExpandAtDepthOneIsTruncated`; expansion stops at the cap and the truncated keys are listed under `_truncatedExpand`; backend behaviour with no browser surface
 
 **Implementation:** `MappingService::expandRelations()` — default depth cap 2
 (orchestrator ruling), same opt-in flag as REQ-006.
@@ -272,6 +269,7 @@ A mapping MUST be its own object, referenced by id. A synchronization, an endpoi
 - GIVEN a mapping referenced by a synchronization and by a flow's apply-mapping step
 - WHEN an administrator renames one output field in the mapping
 - THEN the next synchronization run and the next flow run both write the new field name
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testARenamedMappingFieldIsWrittenByTheNextRun` and `tests/Unit/Flow/ApplyMappingNodeEditedMappingTest.php::testTheNextFlowRunWritesTheRenamedField` (phpunit); the synchronization reads its sourceTargetMapping on every run and the edit makes every contract stale, and the apply-mapping step hands the reference to MappingService, which reads the stored mapping on every call, so both next runs write the renamed field
 
 ### Requirement: The unset list leaves fields out (REQ-SCB-008)
 
@@ -281,6 +279,7 @@ A mapping MAY list fields to unset. Integriq MUST remove every listed field from
 - GIVEN a pass-through mapping that unsets `interneNotitie`
 - WHEN a record with `interneNotitie` is mapped
 - THEN the output carries every other field and no `interneNotitie`
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceExecuteGoldenTest.php::testAPassThroughMappingDropsTheUnsetInternalField` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A synchronization reads a CSV source response (REQ-MFL-001)
 
@@ -300,6 +299,7 @@ as a select of `json`, `jsonl`, `xml` and `csv`.
 - GIVEN a CSV row whose address field is quoted and holds a line break
 - WHEN it is decoded
 - THEN the row has one address value containing the line break
+- @e2e exclude covered by `tests/Unit/Service/Format/CsvCodecTest.php::testAQuotedLineBreakStaysOneField` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A mapping declares its output format (REQ-MFL-002)
 
@@ -319,6 +319,7 @@ next to the array, and the mapping detail page MUST show it.
 - GIVEN a mapping with `outputFormat: csv`, delimiter `;` and header on
 - WHEN it is rendered for two rows
 - THEN the text has a header line and two data lines separated by `;`
+- @e2e exclude covered by `tests/Unit/Service/Format/MappingOutputTest.php::testCsvWritesAHeaderAndOneLinePerRow` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A synchronization sends the mapping's output format to an API target (REQ-MFL-003)
 
@@ -331,6 +332,7 @@ A mapping without `outputFormat` MUST be sent as JSON, as before.
 - GIVEN a synchronization to an API target whose mapping declares `xml`
 - WHEN an object is written
 - THEN the call log shows a request with `Content-Type: application/xml` and an XML body
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationTargetOutputFormatTest.php::testAnXmlMappingIsSentAsXml` (phpunit); writing an object through a synchronization whose target mapping declares xml hands CallService (which writes the call log from that request) a POST with Content-Type application/xml, the rendered XML document as body and no json
 
 ### Requirement: A mapping can look up a value in an allowed register schema (REQ-MFL-004)
 
@@ -351,11 +353,13 @@ Results MUST be cached for the duration of one mapping run.
 - GIVEN a schema that is not on the lookup allowlist
 - WHEN a mapping calls `lookup` on it
 - THEN the mapping fails with a message naming the schema and no object is read
+- @e2e exclude covered by `tests/Unit/Twig/MappingLookupTest.php::testASchemaOffTheAllowlistIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: two matches do not pick one
 - GIVEN two objects in an allowed schema matching the filters
 - WHEN `lookup` runs
 - THEN it returns the default and the trace step carries a warning naming the filters
+- @e2e exclude covered by `tests/Unit/Twig/MappingLookupTest.php::testTwoMatchesDoNotPickOne` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The lookup allowlist is administered and every change is recorded (REQ-MFL-005)
 
@@ -373,6 +377,7 @@ recorded with the administrator and the time.
 - GIVEN a signed-in user who is not an administrator
 - WHEN they post to `/api/admin/mapping-lookups`
 - THEN the response is 403 and the allowlist is unchanged
+- @e2e exclude covered by `tests/Unit/Controller/MappingLookupControllerTest.php::testANonAdministratorCannotChangeTheList` (phpunit); backend behaviour with no browser surface
 
 ## Non-Functional Requirements
 
@@ -384,24 +389,16 @@ recorded with the administrator and the time.
 - [x] Mapping delegation to OpenRegister with local fallback is exercised
 - [x] All documented cast directives behave as observed
 - [x] Mapping controller endpoints return the documented status codes
-- [x] Filter compilation and facet merging behave as observed
+- [x] Query-string parsing and special-parameter stripping behave as observed
 
 ## Notes
 
 - **Delegation/deprecation:** `MappingService` is marked `@deprecated` — the engine has
   moved to OpenRegister (ADR-022). The local engine is a fallback only. New work should
   target the OpenRegister mapping engine, not extend this fallback.
-- **Observed-but-suspicious — `SearchService::search()` references undefined properties.**
-  `search()` calls `$this->elasticService`, `$this->directoryService`, and
-  `$this->objectService`, none of which are injected by the constructor (only
-  `IURLGenerator` is). The class carries `@SuppressWarnings(PHPMD.UndefinedVariable)`.
-  As written, `search()` will fatal at runtime the moment `elasticConfig['location']` is
-  non-empty or the directory branch is reached. This REQ documents the *intended* behavior
-  observed from the code shape; the method appears to be dead/broken plumbing carried over
-  from a federated-catalog feature. Flagged for follow-up — do not treat REQ-005's
-  `search()` scenarios as a guarantee of a working runtime path until the missing
-  dependencies are wired. The pure helper methods (filter/sort/facet compilation) are
-  sound and independently testable.
+- **`SearchService` is two helpers now.** `search()`, the filter compilers for MongoDB and MySQL,
+  the sort helpers and the facet merge are gone from the class (checked 28 Dec 2026). What is left,
+  `parseQueryString()` and `unsetSpecialQueryParams()`, is pinned by `SearchServiceGoldenTest`.
 - **Security — mapping endpoints accept arbitrary user payloads.** `test()` and
   `saveObject()` are `@NoAdminRequired`; any authenticated user can execute an arbitrary
   Twig mapping against arbitrary input (`test()`) or persist a mapping object

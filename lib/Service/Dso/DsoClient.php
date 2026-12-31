@@ -205,10 +205,7 @@ class DsoClient implements DsoConnectorProviderInterface {
 
 		$request = $this->authenticatedRequest(
 			sourceConfiguration: $sourceConfiguration,
-			headers: [
-				'Content-Type' => 'application/json',
-				'Accept' => 'application/json',
-			]
+			headers: ['Content-Type' => 'application/json', 'Accept' => 'application/json']
 		);
 		$request->url = $url;
 		$request->options = ['json' => $payload, 'http_errors' => false];
@@ -280,9 +277,7 @@ class DsoClient implements DsoConnectorProviderInterface {
 	private function messageUrl(array $sourceConfiguration, string $type): string {
 		$baseUrl = rtrim((string)($sourceConfiguration['baseUrl'] ?? ''), '/');
 		if ($baseUrl === '') {
-			throw new DsoProviderException(
-				message: $this->l->t('DSO base URL missing') . ': `configuration.baseUrl` is required.'
-			);
+			throw new DsoProviderException(message: $this->l->t('DSO base URL missing') . ': `configuration.baseUrl` is required.');
 		}
 
 		$path = (self::PATHS[$type] ?? null);
@@ -431,9 +426,7 @@ class DsoClient implements DsoConnectorProviderInterface {
 		$declared = $response->getHeaderLine('Content-Length');
 		if (ctype_digit($declared) === true && (int)$declared > $maxBytes) {
 			$body->close();
-			throw new PayloadTooLargeException(
-				message: 'The bijlage is ' . $declared . ' bytes, more than the maximum of ' . $maxBytes . ' bytes.'
-			);
+			throw new PayloadTooLargeException(message: 'The bijlage is ' . $declared . ' bytes, more than the maximum of ' . $maxBytes . ' bytes.');
 		}
 	}//end assertDownloadAccepted()
 

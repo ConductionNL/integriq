@@ -61,6 +61,8 @@ class PlanninqTimetableTargetTest extends TestCase {
 	/**
 	 * Planninq answers: its result comes back, and the event carried integriq's provenance.
 	 *
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-planninq-answers-the-delivery
+	 *
 	 * @return void
 	 */
 	public function testPlanninqAnswerIsReturned(): void {
@@ -102,6 +104,8 @@ class PlanninqTimetableTargetTest extends TestCase {
 
 	/**
 	 * Planninq not installed: nothing is dispatched and the delivery fails closed.
+	 *
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-planninq-is-not-installed
 	 *
 	 * @return void
 	 */

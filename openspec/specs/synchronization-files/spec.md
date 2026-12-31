@@ -26,12 +26,14 @@ save throws.
 - THEN the response body is written into a `php://temp` stream that spills to disk past its in-memory threshold
 - AND the stream resource is passed to `FileService::saveFile`/`addFile` as `$content`
 - AND the full file content is never assigned to a PHP string variable on this path
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testALargeBinaryDownloadIsStreamedToDiskAndNeverBufferedAsAString` (phpunit); a 4 MB download goes to a temp-file path in the temp directory and FileService receives a stream on that file, byte for byte, never a string
 
 #### Scenario: Temporary stream is always released
 - GIVEN a binary download is being streamed to storage
 - WHEN the save succeeds OR `FileService` throws during the save
 - THEN the temporary stream handle is closed (`fclose`) in a `finally` block
 - AND no temporary stream handle is leaked
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` and `tests/Unit/Service/SynchronizationServiceTest.php::testAFailedSaveStillReleasesTheStreamAndTheTempFile` (phpunit); the read handle is closed and the temp file removed after a save and after a refused save
 
 ### Requirement: Executable-file blocking SHALL be preserved on the streamed path
 
@@ -46,18 +48,21 @@ rewound so the full content is still written to storage.
 - WHEN the file is persisted via the streaming path
 - THEN the extension check rejects the file exactly as it would for a string upload
 - AND the file is not written to storage
+- @e2e exclude owned by OpenRegister's `FileService`, not by Integriq code: the executable-extension and magic-byte guard run in OpenRegister (`lib/Service/File/FileValidationHandler.php`). Integriq fetches the file into a stream and hands the stream over, which `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` (phpunit) asserts; the guard itself is OpenRegister's to test.
 
 #### Scenario: Executable magic bytes are blocked when streaming
 - GIVEN a synchronization streams a file whose leading bytes match a blocked executable signature
 - WHEN the file is persisted via the streaming path
 - THEN a bounded prefix is read from the stream and the magic-byte check rejects the file
 - AND the stream is rewound before any storage write occurs
+- @e2e exclude owned by OpenRegister's `FileService`, not by Integriq code: the executable-extension and magic-byte guard run in OpenRegister (`lib/Service/File/FileValidationHandler.php`). Integriq fetches the file into a stream and hands the stream over, which `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` (phpunit) asserts; the guard itself is OpenRegister's to test.
 
 #### Scenario: Safe streamed file passes and is stored intact
 - GIVEN a synchronization streams a non-executable file (for example a PDF)
 - WHEN the file is persisted via the streaming path
 - THEN both checks pass
 - AND the complete, unmodified file content is written to storage
+- @e2e exclude owned by OpenRegister's `FileService`, not by Integriq code: the executable-extension and magic-byte guard run in OpenRegister (`lib/Service/File/FileValidationHandler.php`). Integriq fetches the file into a stream and hands the stream over, which `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` (phpunit) asserts; the guard itself is OpenRegister's to test.
 
 ### Requirement: Unchanged streamed content SHALL NOT be rewritten
 
@@ -74,12 +79,14 @@ MUST be skipped, exactly as on the string path.
 - THEN the incoming stream's checksum is computed chunk-by-chunk without buffering the whole file into a string
 - AND the checksum matches the stored file's checksum
 - AND no storage write and no version bump occur
+- @e2e exclude owned by OpenRegister's `FileService`, not by Integriq code: the chunked checksum of the incoming stream, the comparison with the stored file and the skipped write are in OpenRegister (`lib/Service/File/FileChecksum.php`, `UpdateFileHandler.php`); Integriq has no `hash_update_stream` call. Integriq only hands the stream over, which `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` (phpunit) asserts.
 
 #### Scenario: Changed streamed content is written
 - GIVEN a file was previously synchronized and its content HAS changed at the source
 - WHEN the same file is fetched again and persisted via the streaming path
 - THEN the computed checksum differs from the stored file's checksum
 - AND the stream is rewound and its full content is written to storage
+- @e2e exclude owned by OpenRegister's `FileService`, not by Integriq code: the chunked checksum of the incoming stream, the comparison with the stored file and the skipped write are in OpenRegister (`lib/Service/File/FileChecksum.php`, `UpdateFileHandler.php`); Integriq has no `hash_update_stream` call. Integriq only hands the stream over, which `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` (phpunit) asserts.
 
 ### Requirement: base64-in-JSON content SHALL continue on the existing string path
 
@@ -93,6 +100,7 @@ by `config['contentPath']` (for example zaaksysteem responses).
 - WHEN `fetchFile` retrieves and persists that file
 - THEN the existing string path decodes and saves the content unchanged
 - AND the behaviour is identical to before this change
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testABase64InJsonResponseIsDecodedAndSavedOnTheStringPath` (phpunit); no temp-file sink is opened and FileService receives the decoded bytes as a string, byte for byte
 
 ### Requirement: A single object's multiple files SHALL be fetched concurrently
 
@@ -114,12 +122,14 @@ already provided by `CallService`, and MUST NOT introduce `react/http`.
 - THEN a per-file asynchronous request is issued via `callSourceObjectAsync()`
 - AND the requests are settled together through a Guzzle concurrency primitive rather than one blocking call after another
 - AND each request streams its response body into its own temp file, passed to the transport as a path (never a stream handle)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testMultipleFilesForOneObjectAreFetchedConcurrently` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Concurrent fetch reuses CallService behaviour
 - GIVEN the source requires authentication, a client certificate, or is rate-limited
 - WHEN the files are fetched concurrently
 - THEN each async request retains CallService's auth, certificate cleanup, rate limiting, and call logging
 - AND no separate HTTP client or `react/http` is used
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testAnAsynchronousFetchKeepsAuthCertificateCleanupAndCallLogging` and `tests/Unit/Service/CallServiceTest.php::testAnAsynchronousFetchFromARateLimitedSourceIsRefusedWithoutDispatch` (phpunit); callAsync() sends the source's auth header and client certificate through Guzzle's requestAsync (never a blocking request), removes the certificate files once settled, logs the call, and refuses a rate-limited source with a logged 429 without dispatching
 
 ### Requirement: Concurrency SHALL be capped and configurable
 
@@ -147,11 +157,13 @@ that throttling occurred.
 - WHEN the files are fetched concurrently
 - THEN the number of simultaneously in-flight requests never exceeds the configured cap
 - AND remaining files are started only as in-flight requests complete
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testInFlightFetchesNeverExceedTheConfiguredCap` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Throttling is logged
 - GIVEN more files than the concurrency cap are queued for one object
 - WHEN requests are held back to respect the cap
 - THEN a log entry records that fetches were throttled
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFetchFileRuleTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit); golden case indexed-lazy-byte-budget (three 20-byte files against a 10-byte in-flight budget) records the info line 'File fetches for this object were throttled: concurrency cap 5, in-flight byte budget 10 bytes.', and indexed-lazy-under-budget records none; SynchronizationBatchGuardsCoverageTest::testFetchAdmissionGateThrottlesAtTheCap pins the flag at the cap
 
 ### Requirement: Saves SHALL be pipelined behind the fetch window and remain serialized
 
@@ -171,12 +183,14 @@ write.
 - WHEN its fetch promise settles
 - THEN its save runs from the promise's `then()` callback without waiting for the other downloads to finish
 - AND the saved file carries its filename, tags, and publish state exactly as the sequential path produced
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testResolvedFetchIsSavedBeforeTheLastSiblingIsDispatched` and `tests/Unit/Service/SynchronizationServiceTest.php::testAConcurrentSaveKeepsTheFilenameTagsAndPublishStateOfTheSequentialPath` (phpunit); a save runs while siblings are still being dispatched, and three files with their own filename, tags/labels and published value hand FileService the same filename, tags and share flag, and publish the same files, on the concurrent path as on the sequential fetchFile() path
 
 #### Scenario: Saves are not run concurrently
 - GIVEN several file downloads resolve close together
 - WHEN their saves are pipelined
 - THEN the OpenRegister writes are executed one at a time, not concurrently
 - AND an unchanged file (matching md5) performs no write
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testSavesAreNeverRunConcurrently` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: One file's failure SHALL NOT abort the others or the object
 
@@ -192,12 +206,14 @@ fetch is logged and skipped while sibling files continue.
 - THEN the failing file's error is isolated and logged
 - AND the other files are still fetched and saved
 - AND the object continues processing
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testOneFailedFetchDoesNotStopTheOthers` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A failed save does not stop the others
 - GIVEN one file's save throws while the other files save successfully
 - WHEN the saves are pipelined
 - THEN the failing save's error is isolated and logged
 - AND the remaining files are still saved
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testOneFailedSaveDoesNotStopTheOthers` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Concurrency SHALL NOT depend on source ordering or split source load
 
@@ -213,3 +229,4 @@ carry missing-file or double-sync risk.
 - WHEN the object's files are fetched concurrently
 - THEN every referenced file is fetched and saved exactly once
 - AND no file is missed or fetched twice regardless of settle order
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testAnUnorderedFileListIsFetchedAndSavedExactlyOnce` (phpunit); eight endpoints listed out of order under a cap of 3 are each dispatched once and saved once, each into its own temp file

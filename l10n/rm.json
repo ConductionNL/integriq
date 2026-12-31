@@ -487,7 +487,13 @@
         "What each synchronisation moved, skipped or refused.": "Tge che mintga sincronisaziun ha spustà, sursiglì u refusà.",
         "Events published and delivered, with their outcome.": "Eveniments publitgads e furnids, cun lur resultat.",
         "Reports": "Rapports",
-        "Pick a report to open it.": "Tscherni in rapport per l'avrir."
+        "Pick a report to open it.": "Tscherni in rapport per l'avrir.",
+        "New": "Nov",
+        "Unchanged": "Nunmidà",
+        "Created as a disabled draft. Publish it to use it.": "Creà sco sboz deactivà. Publitgescha el per al duvrar.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nova versiun da sboz {version}. La versiun publitgada funcziuna vinavant fin che ti publitgeschas il sboz.",
+        "Updates draft version {version}.": "Actualisescha la versiun da sboz {version}.",
+        "Details updated. The version stays the same.": "Detagls actualisads. La versiun resta la medema."
     },
     "plurals": {}
 }

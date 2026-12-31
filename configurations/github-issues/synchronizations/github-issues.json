@@ -1,0 +1,31 @@
+{
+    "conditions": [],
+    "description": "The issues of the repositories in scope updated since the cursor, read through GitHub's issue search (`is:issue`, so no pull requests) and followed through the Link header (same origin only). `github-issues-poll` reads it once per repository in `settings.repositories`, with the repository as a variable and as its cursor key, so every repository keeps its own cursor. A first read starts at 2000-01-01 and takes open and closed issues when `backfillClosed` is true, else open ones. GitHub's search answers at most 1,000 issues per query (10 pages of 100), so a large backfill continues over several runs: each complete read moves the cursor to the last issue it read.",
+    "name": "GitHub issues",
+    "slug": "github-issues",
+    "sourceConfig": {
+        "backfillFrom": "",
+        "cursorField": "updated_at",
+        "cursorOverlap": "PT1S",
+        "endpoint": "/search/issues",
+        "headers": [],
+        "idPosition": "id",
+        "maxPages": 10,
+        "method": "GET",
+        "paginationMode": "linkHeader",
+        "query": {
+            "q": "repo:{{ variables.repository }} is:issue{% if not (cursor or variables.backfillClosed == 'true') %} is:open{% endif %} updated:>={{ cursor ? cursor|date('Y-m-d\\\\TH:i:s\\\\Z', 'UTC') : '2000-01-01' }}",
+            "sort": "updated",
+            "order": "asc",
+            "per_page": 100
+        },
+        "resultsPosition": "items"
+    },
+    "sourceId": "github-api",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "incremental",
+    "targetId": "dossiq/case",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

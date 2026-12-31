@@ -70,12 +70,7 @@ final class RetourAcknowledgementReader {
 	public function read(string $xml): array {
 		$root = $this->parseXml(xml: $xml);
 
-		$kenmerk = trim((string)($root->stuurgegevens->kenmerk ?? ''));
-		if ($kenmerk === '') {
-			throw new RetourEnvelopeRefusedException(
-				message: 'Retour envelope is missing stuurgegevens.kenmerk — refusing to resolve an unrelated message.'
-			);
-		}
+		$kenmerk = $this->requiredKenmerk(root: $root);
 
 		$signaalcode = trim((string)($root->stuurgegevens->signaalcode ?? ''));
 		$omschrijving = $this->nullableText(body: ($root->body ?? new SimpleXMLElement('<body/>')), field: 'omschrijving');
@@ -87,6 +82,27 @@ final class RetourAcknowledgementReader {
 			'accepted' => ($signaalcode === self::SIGNAALCODE_ACCEPTED),
 		];
 	}//end read()
+
+	/**
+	 * The envelope's reference, which must be present to resolve the right message.
+	 *
+	 * @param SimpleXMLElement $root The parsed envelope.
+	 *
+	 * @return string The kenmerk.
+	 *
+	 * @throws RetourEnvelopeRefusedException When the envelope carries no kenmerk.
+	 */
+	private function requiredKenmerk(SimpleXMLElement $root): string {
+		$kenmerk = trim((string)($root->stuurgegevens->kenmerk ?? ''));
+		if ($kenmerk === '') {
+			throw new RetourEnvelopeRefusedException(
+				message: 'Retour envelope is missing stuurgegevens.kenmerk — refusing to resolve an unrelated message.'
+			);
+		}
+
+		return $kenmerk;
+
+	}//end requiredKenmerk()
 
 	/**
 	 * Read an optional body field, returning null instead of an empty string

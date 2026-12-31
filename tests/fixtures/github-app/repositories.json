@@ -1,0 +1,8 @@
+{
+  "total_count": 2,
+  "repository_selection": "selected",
+  "repositories": [
+    { "id": 1001, "name": "example-repo", "full_name": "example-org/example-repo", "private": false },
+    { "id": 1002, "name": "other-repo", "full_name": "example-org/other-repo", "private": true }
+  ]
+}

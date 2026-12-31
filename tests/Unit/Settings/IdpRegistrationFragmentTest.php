@@ -21,13 +21,14 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @coversNothing
  *
  * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
  */
+#[CoversNothing]
 class IdpRegistrationFragmentTest extends TestCase {
 
 	/**
@@ -122,6 +123,8 @@ class IdpRegistrationFragmentTest extends TestCase {
 
 	/**
 	 * Only administrators may read or write a registration.
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-non-administrator-cannot-read-a-registration
 	 *
 	 * @return void
 	 */

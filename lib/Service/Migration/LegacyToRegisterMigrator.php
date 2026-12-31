@@ -593,13 +593,14 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 
 		try {
 			$this->insertObjectRow(
-				registerPk: (int)$this->registerPk,
-				schemaPk: $run['schemaPk'],
-				uuid: $uuid,
-				legacyId: (int)($row['id'] ?? 0),
-				jsonBody: $jsonBody,
-				created: (string)($row['created'] ?? $row['date_created'] ?? date('Y-m-d H:i:s')),
-				updated: (string)($row['updated'] ?? $row['date_modified'] ?? date('Y-m-d H:i:s'))
+				columns: [
+					'uuid' => $uuid,
+					'register' => (int)$this->registerPk,
+					'schema' => $run['schemaPk'],
+					'created' => (string)($row['created'] ?? $row['date_created'] ?? date('Y-m-d H:i:s')),
+					'updated' => (string)($row['updated'] ?? $row['date_modified'] ?? date('Y-m-d H:i:s')),
+				],
+				jsonBody: $jsonBody
 			);
 			$run['migrated']++;
 		} catch (\Throwable $e) {
@@ -728,16 +729,13 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 				continue;
 			}
 
-			// Detect JSON-typed columns by attempted decode (legacy mappers used $this->addType($field, 'json')).
-			if (is_string($value) === true && $value !== '' && ($value[0] === '{' || $value[0] === '[')) {
+			// JSON-typed columns are detected by attempted decode (legacy mappers used $this->addType($field, 'json')).
+			$decoded = null;
+			if (is_string($value) === true && in_array(substr($value, 0, 1), ['{', '['], true) === true) {
 				$decoded = json_decode($value, true);
-				if (json_last_error() === JSON_ERROR_NONE) {
-					$body[$this->toCamelCase(snake: $col)] = $decoded;
-					continue;
-				}
 			}
 
-			$body[$this->toCamelCase(snake: $col)] = $value;
+			$body[$this->toCamelCase(snake: $col)] = ($decoded ?? $value);
 		}
 
 		if ($hasSyncBranching === true) {
@@ -829,25 +827,12 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 	 *
 	 * Dual-platform JSON build per spec REQ-002.
 	 *
-	 * @param integer $registerPk OR register PK.
-	 * @param integer $schemaPk OR schema PK.
-	 * @param string $uuid Row UUID.
-	 * @param integer $legacyId Legacy integer PK.
+	 * @param array<string, mixed> $columns The row's uuid, register PK, schema PK, created and updated timestamps.
 	 * @param array<string, mixed> $jsonBody JSON body to insert.
-	 * @param string $created Created timestamp.
-	 * @param string $updated Updated timestamp.
 	 *
 	 * @return void
 	 */
-	private function insertObjectRow(
-		int $registerPk,
-		int $schemaPk,
-		string $uuid,
-		int $legacyId,
-		array $jsonBody,
-		string $created,
-		string $updated,
-	): void {
+	private function insertObjectRow(array $columns, array $jsonBody): void {
 		$jsonString = json_encode($jsonBody, (JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
 		// Insert via QueryBuilder for portability; the `object` column receives
@@ -857,13 +842,13 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 		$qb->insert('openregister_objects')
 			->values(
 				[
-					'uuid' => $qb->createNamedParameter($uuid),
-					'register' => $qb->createNamedParameter($registerPk, \PDO::PARAM_INT),
-					'schema' => $qb->createNamedParameter($schemaPk, \PDO::PARAM_INT),
+					'uuid' => $qb->createNamedParameter($columns['uuid']),
+					'register' => $qb->createNamedParameter($columns['register'], \PDO::PARAM_INT),
+					'schema' => $qb->createNamedParameter($columns['schema'], \PDO::PARAM_INT),
 					'object' => $qb->createNamedParameter($jsonString),
 					'owner' => $qb->createNamedParameter(null),
-					'created' => $qb->createNamedParameter($created),
-					'updated' => $qb->createNamedParameter($updated),
+					'created' => $qb->createNamedParameter($columns['created']),
+					'updated' => $qb->createNamedParameter($columns['updated']),
 				]
 			);
 		$qb->executeStatement();
@@ -910,6 +895,40 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 	}//end runFkRewritePass()
 
 	/**
+	 * FK rewrite UPDATE for PostgreSQL (legacy integer FK to target uuid).
+	 *
+	 * @var string
+	 */
+	private const FK_REWRITE_SQL_PGSQL = <<<'SQL'
+UPDATE oc_openregister_objects src
+SET object = jsonb_set(
+    src.object::jsonb,
+    ARRAY[:relField],
+    to_jsonb((SELECT tgt.uuid FROM oc_openregister_objects tgt
+              WHERE tgt.schema = :toSchemaPk
+                AND (tgt.object::jsonb ->> 'id')::int = (src.object::jsonb ->> :jsonFkField)::int))
+)
+WHERE src.schema = :fromSchemaPk
+  AND src.object::jsonb ? :jsonFkField
+  AND (src.object::jsonb ->> :jsonFkField) ~ '^\d+$'
+SQL;
+
+	/**
+	 * FK rewrite UPDATE for MySQL and MariaDB.
+	 *
+	 * @var string
+	 */
+	private const FK_REWRITE_SQL_GENERIC = <<<'SQL'
+UPDATE oc_openregister_objects src
+JOIN oc_openregister_objects tgt
+  ON tgt.schema = :toSchemaPk
+ AND CAST(JSON_UNQUOTE(JSON_EXTRACT(tgt.object, '$.id')) AS UNSIGNED)
+   = CAST(JSON_UNQUOTE(JSON_EXTRACT(src.object, CONCAT('$.', :jsonFkField))) AS UNSIGNED)
+SET src.object = JSON_SET(src.object, CONCAT('$.', :relField), tgt.uuid)
+WHERE src.schema = :fromSchemaPk
+SQL;
+
+	/**
 	 * Apply a single FK rewrite. Returns the count of rows updated.
 	 *
 	 * @param array<string, string> $fk FK descriptor from FK_REWRITES.
@@ -929,31 +948,10 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 
 		$count = 0;
 		try {
+			$sql = self::FK_REWRITE_SQL_GENERIC;
 			if ($this->platform === 'pgsql') {
-				$sql = <<<SQL
-UPDATE oc_openregister_objects src
-SET object = jsonb_set(
-    src.object::jsonb,
-    ARRAY[:relField],
-    to_jsonb((SELECT tgt.uuid FROM oc_openregister_objects tgt
-              WHERE tgt.schema = :toSchemaPk
-                AND (tgt.object::jsonb ->> 'id')::int = (src.object::jsonb ->> :jsonFkField)::int))
-)
-WHERE src.schema = :fromSchemaPk
-  AND src.object::jsonb ? :jsonFkField
-  AND (src.object::jsonb ->> :jsonFkField) ~ '^\\d+\$'
-SQL;
-			} else {
-				$sql = <<<SQL
-UPDATE oc_openregister_objects src
-JOIN oc_openregister_objects tgt
-  ON tgt.schema = :toSchemaPk
- AND CAST(JSON_UNQUOTE(JSON_EXTRACT(tgt.object, '$.id')) AS UNSIGNED)
-   = CAST(JSON_UNQUOTE(JSON_EXTRACT(src.object, CONCAT('$.', :jsonFkField))) AS UNSIGNED)
-SET src.object = JSON_SET(src.object, CONCAT('$.', :relField), tgt.uuid)
-WHERE src.schema = :fromSchemaPk
-SQL;
-			}//end if
+				$sql = self::FK_REWRITE_SQL_PGSQL;
+			}
 
 			$stmt = $this->db->prepare($sql);
 			$stmt->bindValue('relField', $fk['jsonField']);

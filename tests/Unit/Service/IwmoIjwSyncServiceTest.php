@@ -27,6 +27,7 @@ use OCA\Integriq\Service\IwmoIjw\IStandardsClient;
 use OCA\Integriq\Service\IwmoIjw\LogIwmoIjwProvider;
 use OCA\Integriq\Service\IwmoIjw\OutboundMessageTranslator;
 use OCA\Integriq\Service\IwmoIjwSyncService;
+use OCA\Integriq\Service\IwmoIjw\IwmoIjwProviderInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -264,6 +265,34 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	}//end testResolveProviderSelectsRest()
 
 	/**
+	 * A transport registered with its own id is selected by that id; an unknown id falls back to log.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function testARegisteredTransportIsSelectedByItsProviderId(): void {
+		$other = $this->createStub(IwmoIjwProviderInterface::class);
+		$other->method('getProviderId')->willReturn('alternative');
+		$service = new IwmoIjwSyncService(
+			$this->objectService,
+			$this->logProvider,
+			$this->restProvider,
+			new OutboundMessageTranslator(),
+			new InboundReturnTranslator(),
+			$this->createStub(IL10N::class),
+			$this->logger,
+			new RawSourceResolver($this->objectService, $this->logger),
+			[$other]
+		);
+
+		$this->assertSame($other, $service->resolveProvider(['provider' => 'alternative']));
+		$this->assertSame($this->restProvider, $service->resolveProvider(['provider' => 'rest']));
+		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
+
+	}//end testARegisteredTransportIsSelectedByItsProviderId()
+
+	/**
 	 * resolveActiveSource() throws when no active source is configured.
 	 *
 	 * @return void
@@ -291,6 +320,7 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-successful-outbound-send-persists-a-sent-record-with-its-ref
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-successful-outbound-send-persists-a-sent-record-with-its-ref
 	 */
 	public function testSendBerichtPersistsSentRecordOnSuccess(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -330,11 +360,38 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	}//end testSendBerichtHashesBsnBeforePersistence()
 
 	/**
+	 * The envelope handed to the provider carries the raw BSN; the persisted record holds only its hash.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-the-sent-envelope-carries-the-raw-bsn-but-the-audit-record-does-not
+	 */
+	public function testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash(): void {
+		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
+		$envelopes = [];
+		$this->restProvider->expects($this->once())->method('send')->willReturnCallback(
+			static function (array $sourceConfiguration, string $berichttype, string $envelopeXml) use (&$envelopes): string {
+				$envelopes[] = $envelopeXml;
+				return 'IWMO-OK';
+			}
+		);
+
+		$this->service->sendMessage($this->toewijzingInput());
+
+		$this->assertStringContainsString('999995571', $envelopes[0], 'the receiver needs the BSN itself');
+		$saved = $this->saved[IwmoIjwSyncService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame(hash('sha256', '999995571'), $saved['bsnHash']);
+		$this->assertStringNotContainsString('999995571', (string)json_encode($saved), 'the audit record never holds the raw BSN');
+
+	}//end testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash()
+
+	/**
 	 * A provider send failure persists a failed record with the error, then rethrows.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-failed-outbound-send-persists-a-failed-record-with-the-error-and-is-retried-later
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-failed-outbound-send-persists-a-failed-record-with-the-error-and-is-retried-later
 	 */
 	public function testSendBerichtPersistsFailedRecordAndRethrows(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
@@ -484,6 +541,8 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 * writes to any case.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-verified-retour-always-acknowledges-receipt
 	 */
 	public function testReceiveRetourWithUnresolvedKenmerkLogsAndDoesNotCrash(): void {
 		$this->logger->expects($this->atLeastOnce())->method('warning');
@@ -552,6 +611,7 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function testOneFailingRetryDoesNotAbortSweep(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);

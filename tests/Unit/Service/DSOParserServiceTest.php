@@ -127,6 +127,8 @@ class DSOParserServiceTest extends TestCase {
 	 * Test that missing required fields produce errors.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-missing-required-activiteiten-array-rejected
 	 */
 	public function testMissingRequiredFieldsProduceErrors(): void {
 		$payload = [];
@@ -186,6 +188,33 @@ class DSOParserServiceTest extends TestCase {
 		$this->assertContains('aanvrager.bsn', $fieldNames);
 
 	}//end testInvalidBSNInPayloadProducesError()
+
+	/**
+	 * A verzoek whose indieningsdatum is not ISO 8601 is answered with a format
+	 * error on that field that names the expected format.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-invalid-indieningsdatum-format-rejected
+	 */
+	public function testAnInvalidIndieningsdatumIsAFormatErrorNamingIso8601(): void {
+		$payload = [
+			'verzoekId' => 'dso-12345',
+			'type' => 'aanvraag',
+			'indieningsdatum' => '15-06-2024',
+			'aanvrager' => ['bsn' => '999993653', 'naam' => 'Test'],
+			'locatie' => ['bagAdres' => ['postcode' => '1234AB']],
+			'activiteiten' => [['code' => 'Demo-0000-Bouwen', 'omschrijving' => 'Bouwen']],
+		];
+
+		$errors = $this->parser->validatePayload($payload);
+
+		$this->assertCount(1, $errors);
+		$this->assertSame('indieningsdatum', $errors[0]['field']);
+		$this->assertSame('invalid_date_format', $errors[0]['error']);
+		$this->assertStringContainsString('ISO 8601', $errors[0]['message']);
+
+	}//end testAnInvalidIndieningsdatumIsAFormatErrorNamingIso8601()
 
 	/**
 	 * Test that parseVerzoek extracts all fields.
@@ -396,6 +425,7 @@ class DSOParserServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-old-integriq-code-field-still-parses
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-old-integriq-code-field-still-parses
 	 */
 	public function testTheOldCodeFieldStillParses(): void {
 		$request = $this->parser->parseRequest(

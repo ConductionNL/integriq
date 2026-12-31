@@ -24,6 +24,7 @@ use OCA\Integriq\Controller\CtiController;
 use OCA\Integriq\Service\Kiss\CtiEventIntakeInterface;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,9 +35,8 @@ require_once __DIR__ . '/Fixtures/PhpInputShadow.php';
  * The public call-event endpoint refuses unknown sources and bad signatures before reading the body.
  *
  * Under the CLI test runner php://input is empty, so a verified request carries an empty body.
- *
- * @covers \OCA\Integriq\Controller\CtiController
  */
+#[CoversClass(\OCA\Integriq\Controller\CtiController::class)]
 class CtiControllerTest extends TestCase {
 
 	/**
@@ -97,6 +97,8 @@ class CtiControllerTest extends TestCase {
 	 * A request that fails verification is unauthorised and never handled.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-an-unsigned-pbx-post-is-refused
 	 */
 	public function testFailedVerificationIsUnauthorised(): void {
 		$source = ['id' => 'src-1', 'secret' => 's'];

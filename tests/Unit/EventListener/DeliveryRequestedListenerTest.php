@@ -32,17 +32,15 @@ use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\EventDispatcher\Event;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Unit tests for DeliveryRequestedListener.
- *
- * @covers \OCA\Integriq\EventListener\DeliveryRequestedListener
- * @covers \OCA\Integriq\Event\DeliveryRequestedEvent
- *
- * @uses \OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder
  */
+#[CoversClass(\OCA\Integriq\EventListener\DeliveryRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\DeliveryRequestedEvent::class)]
 class DeliveryRequestedListenerTest extends TestCase {
 
 	/**
@@ -99,6 +97,10 @@ class DeliveryRequestedListenerTest extends TestCase {
 	 * A successful ingest writes handled + resultId + matched count back onto
 	 * the event.
 	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#requirement-a-delivery-request-is-a-typed-event-with-a-synchronous-result-slot
+	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#scenario-a-handled-request-carries-the-result-slot
+	 *
 	 * @return void
 	 */
 	public function testHandledRequestCarriesResultSlot(): void {
@@ -122,6 +124,10 @@ class DeliveryRequestedListenerTest extends TestCase {
 	/**
 	 * An ingest failure leaves the event unhandled — the consumer's
 	 * fail-closed guard then records the refusal.
+	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#requirement-a-delivery-request-is-a-typed-event-with-a-synchronous-result-slot
+	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#scenario-an-ingest-failure-leaves-the-request-unhandled
 	 *
 	 * @return void
 	 */

@@ -1,0 +1,13 @@
+{
+    "cast": {},
+    "description": "One relation as shillinq's auditfile relation, from the list item (`item`) and its detail answer GET /v1/relation/{id} (`detail`), with `hash`, `sourceRef` and `listHash` (the hash of the list item, from eboekhouden-relation-changes; the caller hands it back as `known` so an unchanged relation's detail is not read again). Reads `settings`.",
+    "mapping": {
+        "relation": "{{ structured({code: (detail.code ?? item.code ?? '') ~ '', name: (detail.name ?? '') ~ '', kvk: (detail.companyRegistrationNumber ?? '') ~ '', vat: (detail.vatNumber ?? '') ~ '', email: (detail.emailAddress ?? '') ~ '', phone: (detail.phoneNumber ?? '') ~ '', type: ''}|merge({hash: contentHash({code: (detail.code ?? item.code ?? '') ~ '', name: (detail.name ?? '') ~ '', kvk: (detail.companyRegistrationNumber ?? '') ~ '', vat: (detail.vatNumber ?? '') ~ '', email: (detail.emailAddress ?? '') ~ '', phone: (detail.phoneNumber ?? '') ~ '', type: ''}), listHash: (item.listHash ?? '') ~ '', sourceRef: settings.sourcePrefix ~ ':' ~ settings.administration ~ ':relation:' ~ (item.id ?? '')})) }}"
+    },
+    "name": "e-Boekhouden relation to relation",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-relation",
+    "slug": "eboekhouden-relation",
+    "unset": [],
+    "version": "0.2.0"
+}

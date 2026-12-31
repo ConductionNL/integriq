@@ -1,0 +1,25 @@
+{
+    "cast": {
+        "author": "unsetIfValue==",
+        "hasText": "bool",
+        "own": "bool"
+    },
+    "description": "A GitHub comment as a note on its case: from an `issue_comment` delivery (`comment`, `sender`) or from the comments endpoint (`comment` with its `user`). The note text is the comment's own text, without a link; the login, the comment's address and its times travel as the note's source fields and metadata. `author` is the commenter's mapped user, empty when `settings.userMap` does not know the login (the note is then filed under the run identity and the login stays in the metadata). `own` is true when the app's own bot wrote the comment, so it is not filed again.",
+    "mapping": {
+        "author": "{% set _lg = ((((comment.user.login ?? sender.login ?? '') is iterable ? '' : ((comment.user.login ?? sender.login ?? '') ~ ''))) is iterable) ? '' : ((((comment.user.login ?? sender.login ?? '') is iterable ? '' : ((comment.user.login ?? sender.login ?? '') ~ ''))) ~ '')|lower %}{% set _u = (_lg != '') ? (settings.userMap[_lg] ?? '') : '' %}{% set _u = (_u is iterable) ? '' : (_u ~ '') %}{{ _u }}",
+        "createdAt": "{{ comment.created_at ?? '' }}",
+        "externalId": "{{ comment.id ?? '' }}",
+        "hasText": "{{ ((comment.body ?? '') ~ '') != '' ? 'true' : 'false' }}",
+        "login": "{{ ((comment.user.login ?? sender.login ?? '') is iterable ? '' : ((comment.user.login ?? sender.login ?? '') ~ '')) }}",
+        "message": "{{ (comment.body ?? '') ~ '' }}",
+        "own": "{{ (((comment.user.login ?? sender.login ?? '') is iterable ? '' : ((comment.user.login ?? sender.login ?? '') ~ ''))|lower in settings.botLogins) ? 'true' : 'false' }}",
+        "sourceVersion": "{{ comment.updated_at ?? '' }}",
+        "url": "{{ comment.html_url ?? '' }}"
+    },
+    "name": "GitHub comment to case note",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-comment-to-note",
+    "slug": "github-comment-to-note",
+    "unset": [],
+    "version": "1.0.0"
+}

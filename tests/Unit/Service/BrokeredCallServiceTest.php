@@ -44,6 +44,7 @@ use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles\FakeSystemOperation;
 
 /**
  * Testable subclass exposing the broker seams (class availability + resolution).
@@ -618,7 +619,7 @@ class BrokeredCallServiceTest extends TestCase {
 	public function testNoTokenValueReachesAnObjectALogOrTheAnswer(): void {
 		$this->objectService->method('findAll')->willReturn(['results' => [self::connectedAccount(uuid: 'cred-alice', owner: 'alice')]]);
 		$logged = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug', 'log'] as $level) {
 			$logger->method($level)->willReturnCallback(
 				function (...$arguments) use (&$logged): void {
@@ -633,7 +634,7 @@ class BrokeredCallServiceTest extends TestCase {
 			$this->userSession,
 			$this->userManager,
 			$logger,
-			$this->createMock(originalClassName: ContainerInterface::class),
+			$this->createMock(ContainerInterface::class),
 		);
 		$broker = new FakeTokenHoldingBroker();
 		$broker->result = ['status' => 200, 'headers' => ['Content-Type' => 'application/json'], 'body' => '{"events":[]}'];
@@ -1873,7 +1874,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testSessionlessInjectionPassesTheOwnerAsActingUser(): void {
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession = $this->createMock(IUserSession::class);
 		$this->userSession->method('getUser')->willReturn(null);
 		$service = $this->buildService();
 		$broker = new FakeInjectingBroker();
@@ -1882,6 +1883,89 @@ class BrokeredCallServiceTest extends TestCase {
 		$this->assertSame(expected: 'VAULT-SECRET', actual: $service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
 		$this->assertSame(expected: 'alice', actual: $broker->resolveCalls[0]['actingUserId']);
 	}//end testSessionlessInjectionPassesTheOwnerAsActingUser()
+
+	/**
+	 * A sessionless injection resolves through OpenRegister's injection contract, as the owner, when OpenRegister offers it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
+	 */
+	public function testSessionlessInjectionResolvesThroughTheInjectionContract(): void {
+		$system = new FakeSystemOperation(secrets: [self::NIL_UUID => 'SYSTEM-SECRET']);
+		$service = $this->sessionlessService(system: $system);
+		$broker = new FakeInjectingBroker();
+		$service->brokerInstance = $broker;
+
+		$this->assertSame(expected: 'SYSTEM-SECRET', actual: $service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
+		$this->assertSame(expected: [['resolve', self::NIL_UUID, 'integriq', FakeSystemOperation::OWNER]], actual: $system->calls);
+		$this->assertSame(expected: [], actual: $broker->resolveCalls);
+	}//end testSessionlessInjectionResolvesThroughTheInjectionContract()
+
+	/**
+	 * A refused system-operation resolve falls back to the owner-pinned resolve.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
+	 */
+	public function testARefusedSystemOperationResolveFallsBackToTheOwner(): void {
+		$system = new FakeSystemOperation(secrets: []);
+		$service = $this->sessionlessService(system: $system);
+		$broker = new FakeInjectingBroker();
+		$service->brokerInstance = $broker;
+
+		$this->assertSame(expected: 'VAULT-SECRET', actual: $service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
+		$this->assertCount(expectedCount: 1, haystack: $system->calls);
+		$this->assertSame(expected: 'alice', actual: $broker->resolveCalls[0]['actingUserId']);
+	}//end testARefusedSystemOperationResolveFallsBackToTheOwner()
+
+	/**
+	 * With a session the system operation is never asked.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
+	 */
+	public function testASessionNeverUsesTheSystemOperation(): void {
+		$system = new FakeSystemOperation(secrets: [self::NIL_UUID => 'SYSTEM-SECRET']);
+		$service = new TestableBrokeredCallService(
+			$this->objectService,
+			$this->appManager,
+			$this->userSession,
+			$this->userManager,
+			$this->logger,
+			$system,
+			FakeSystemOperation::owner(container: $system),
+		);
+		$broker = new FakeInjectingBroker();
+		$service->brokerInstance = $broker;
+
+		$this->assertSame(expected: 'VAULT-SECRET', actual: $service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
+		$this->assertSame(expected: [], actual: $system->calls);
+	}//end testASessionNeverUsesTheSystemOperation()
+
+	/**
+	 * A service without a session user, over the given system-operation double.
+	 *
+	 * @param FakeSystemOperation $system The double.
+	 *
+	 * @return TestableBrokeredCallService The service.
+	 */
+	private function sessionlessService(FakeSystemOperation $system): TestableBrokeredCallService {
+		$this->userSession = $this->createMock(IUserSession::class);
+		$this->userSession->method('getUser')->willReturn(null);
+
+		return new TestableBrokeredCallService(
+			$this->objectService,
+			$this->appManager,
+			$this->userSession,
+			$this->userManager,
+			$this->logger,
+			$system,
+			FakeSystemOperation::owner(container: $system),
+		);
+	}//end sessionlessService()
 
 	/**
 	 * A placeholder reference with an unknown key is refused, naming the key only.
@@ -1983,7 +2067,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testACredentialLoadThatThrowsIsNotFound(): void {
-		$this->objectService = $this->createMock(originalClassName: ObjectService::class);
+		$this->objectService = $this->createMock(ObjectService::class);
 		$this->objectService->method('find')->willThrowException(new \RuntimeException('gone'));
 		$service = $this->buildService();
 
@@ -1999,7 +2083,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testSessionlessBrokerWithoutRequestIsRefused(): void {
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession = $this->createMock(IUserSession::class);
 		$this->userSession->method('getUser')->willReturn(null);
 		$service = $this->buildService();
 		$service->brokerInstance = new \stdClass();
@@ -2017,7 +2101,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 */
 	public function testTheRealSeamsResolveTheBrokerFromTheContainerOnce(): void {
 		$broker = new FakeLegacyBroker();
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->once())
 			->method('get')
 			->with(BrokeredCallService::BROKER_CLASS)
@@ -2046,7 +2130,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRealSeamRefusesWhenTheContainerCannotResolveTheBroker(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willThrowException(new \RuntimeException('no such service'));
 		$service = new BrokeredCallService(
 			objectService: $this->objectService,

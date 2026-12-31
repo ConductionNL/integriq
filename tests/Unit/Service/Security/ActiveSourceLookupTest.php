@@ -54,8 +54,8 @@ class ActiveSourceLookupTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objectService = $this->createMock(originalClassName: OrObjectService::class);
-		$this->resolver = $this->createMock(originalClassName: RawSourceResolver::class);
+		$this->objectService = $this->createMock(OrObjectService::class);
+		$this->resolver = $this->createMock(RawSourceResolver::class);
 
 	}//end setUp()
 

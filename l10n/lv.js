@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Perioda datuma lauks",
+        "None: the widget does not follow the period": "Nav: logrīks neseko periodam",
+        "Report a bug": "Ziņot par kļūdu",
+        "View": "Skatīt",
+        "The administrator has not set a start date field.": "Administrators nav iestatījis sākuma datuma lauku.",
+        "Starts {weekday}": "Sāk {weekday}",
+        "Selection": "Atlase",
+        "People by filter": "Cilvēki pēc filtra",
+        "New colleagues": "Jaunie kolēģi",
+        "Started in the last (days, 1–90)": "Sākuši pēdējo (dienu, 1–90) laikā",
+        "Starts within (days, 0–30)": "Sāks nākamo (dienu, 0–30) laikā",
+        "Must be between {min} and {max}": "Jābūt no {min} līdz {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "sinhronizācijas",
         "A signing secret is configured (hidden).": "Parakstīšanas noslēpums ir konfigurēts (paslēpts).",
         "Copied to clipboard": "Nokopēts starpliktuvē",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Nosūtīt %n izsaukumus atkārtoti","Nosūtīt %n izsaukumu atkārtoti","Nosūtīt %n izsaukumus atkārtoti"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} aktivitātes saņemtas bez imow-id vai aktivitātes ID, un tās nevar kartēt.","{count} aktivitāte saņemta bez imow-id vai aktivitātes ID, un to nevar kartēt.","{count} aktivitātes saņemtas bez imow-id vai aktivitātes ID, un tās nevar kartēt."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox vēstules gaida rezultātu no Logius ilgāk par 24 stundām. To statuss paliek “nosūtīts”; pārbaudi ebMS adapteri un Leveranciersportaal.","%n Berichtenbox vēstule gaida rezultātu no Logius ilgāk par 24 stundām. Tās statuss paliek “nosūtīts”; pārbaudi ebMS adapteri un Leveranciersportaal.","%n Berichtenbox vēstules gaida rezultātu no Logius ilgāk par 24 stundām. To statuss paliek “nosūtīts”; pārbaudi ebMS adapteri un Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["Šajā grupā ir {count} konti.","Šajā grupā ir {count} konts.","Šajā grupā ir {count} konti."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["Šajā grupā ir {count} konti.","Šajā grupā ir {count} konts.","Šajā grupā ir {count} konti."],
+        "New": "Jauns",
+        "Unchanged": "Nemainīts",
+        "Created as a disabled draft. Publish it to use it.": "Izveidots kā atspējots melnraksts. Publicējiet to, lai to izmantotu.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Jauna melnraksta versija {version}. Publicētā versija darbojas, līdz jūs publicējat melnrakstu.",
+        "Updates draft version {version}.": "Atjaunina melnraksta versiju {version}.",
+        "Details updated. The version stays the same.": "Dati atjaunināti. Versija paliek tā pati."
     },
     "nplurals=3; plural=(n==0 ? 0 : n%10==1 && n%100!=11 ? 1 : 2);"
 )

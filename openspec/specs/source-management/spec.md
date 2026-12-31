@@ -52,18 +52,21 @@ persisted as `call_log` objects in OpenRegister.
 - **GIVEN** a source with bearer auth configured
 - **WHEN** a call is dispatched
 - **THEN** the `Authorization: Bearer <token>` header is included.
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: rate-limit zero blocks the call
 
 - **GIVEN** a source whose rate-limit remaining reaches zero
 - **WHEN** a call is attempted
 - **THEN** a 429 exception is raised and the call is not dispatched.
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTailBranchesTest.php::testExhaustedRateLimitIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dispatched call is logged
 
 - **GIVEN** a dispatched call
 - **WHEN** the response is received
 - **THEN** a `call_log` record is persisted with the source id, status code, and duration.
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testADispatchedCallIsLoggedWithSourceStatusAndDuration` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Source connection test (REQ-SRC-002)
 
@@ -77,12 +80,14 @@ status code without persisting a log record.
 - **GIVEN** a source with a reachable URL
 - **WHEN** the test endpoint is called
 - **THEN** the response contains the upstream status code and body.
+- @e2e exclude covered by `tests/Unit/Controller/SourcesControllerConnectionTestTest.php::testAReachableSourceAnswersTheUpstreamStatusAndBody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: unreachable source returns a descriptive error
 
 - **GIVEN** a source with an unreachable URL
 - **WHEN** the test endpoint is called
 - **THEN** a descriptive error response is returned rather than a 500 crash.
+- @e2e exclude covered by `tests/Unit/Controller/SourcesControllerConnectionTestTest.php::testFailedOutcomesAnswer502` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: External integration sources SHALL support mock-mode fixtures
 
@@ -108,6 +113,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
   `{ resultaten: [...] }` `mockResponse`
 - **THEN** the OpenRegister KvK leaf returns the canned Dutch companies without a
   real KvK API call
+- @e2e exclude covered by `tests/Unit/Settings/SourceMockModeSeedTest.php::testKvkShipsCannedCompaniesInMockMode` (phpunit); the shipped kvk seed is mock flagged and carries a resultaten list of numbered companies
 
 #### Scenario: BRP source returns a fake test person plus audit meta
 
@@ -116,6 +122,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
 - **THEN** the BRP leaf returns the canned person plus a synthesized Wet-BRP
   audit `meta` (`status`, `durationMs`, `correlationId`) without a real
   HaalCentraal call, and no real person's BSN is used
+- @e2e exclude covered by `tests/Unit/Settings/SourceMockModeSeedTest.php::testBrpShipsAFakeTestPersonAndAuditMeta` (phpunit); the shipped brp-haalcentraal seed is mock flagged, leads with the fake BSN 999990019 and carries a mockMeta with status, durationMs and correlationId
 
 #### Scenario: SMS/WhatsApp sources return a canned send-success in mock mode
 
@@ -125,6 +132,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
 - **THEN** the message-dispatch leaf returns `{ status: 'sent', source, response }`
   carrying the mock message id (`MOCK-SMS-…` / `wamid.MOCK…`) without sending a
   real message
+- @e2e exclude covered by `tests/Unit/Settings/SourceMockModeSeedTest.php::testMessagingSourcesShipACannedSendSuccessInMockMode` (phpunit); the five shipped messaging seeds are mock flagged and each canned body carries a MOCK message id
 
 #### Scenario: removing the mock flag restores the real upstream call
 
@@ -132,6 +140,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
   removes `configuration.mock`
 - **THEN** the leaf performs the real upstream call against the production
   `location` with no other change required
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testRemovingTheMockFlagRestoresTheRealCall` and `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testALiveSourceStillCallsOut` (phpunit); with `configuration.mock` removed or off, the fetch calls the source through CallService and reads the upstream answer, even when the old `mockResponse` is still there
 
 ### Requirement: Pre-built BRP HaalCentraal source seed
 
@@ -162,8 +171,10 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
 - GIVEN OpenRegister is installed and enabled
 - WHEN `occ app:enable integriq` (or an upgrade) runs `InitializeRegister`
 - THEN a `source` object with `@self.slug = "brp-haalcentraal"` (location
-  `https://api.haalcentraal.nl/brp/v2.0`) exists in register `openconnector`,
-  schema `source`, with `auth = "oauth"` and `isEnabled = false`
+  `https://api.haalcentraal.nl/brp/v2.0`) exists in register `integriq`,
+  schema `source`, with `auth = "oauth"`, and it is enabled only in mock mode
+  (`configuration.mock = true` with a `mockResponse`), never against the live API
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheBrpHaalCentraalSourceMaterialisesOnce` (phpunit); the descriptor InitializeRegister imports (integriq_register.json plus every register.d fragment, merged in its order) holds one brp-haalcentraal source in register integriq at the HaalCentraal v2.0 URL with oauth, enabled only with its mock fixture
 
 #### Scenario: seed ships OAuth2 + mTLS config without secrets
 
@@ -173,12 +184,14 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
   `configuration.authentication.grant_type` is `client_credentials` with an
   empty `client_id` / `client_secret` / `scope`, and `configuration.cert` /
   `configuration.ssl_key` are empty placeholders
+- @e2e exclude covered by `tests/Unit/Settings/BrpHaalCentraalSourceSeedTest.php::testTheSeedShipsOauth2AndMtlsConfigWithoutSecrets` (phpunit); the shipped brp-haalcentraal seed renders Bearer {{ oauthToken(source) }}, grants client_credentials with empty client_id, client_secret and scope, and leaves cert and ssl_key empty
 
 #### Scenario: BRP seed re-import is idempotent
 
 - GIVEN the `brp-haalcentraal` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `brp-haalcentraal` source is created (matched by `@self.slug`)
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheBrpHaalCentraalSourceMaterialisesOnce` and `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testNoSeededSourceSlugIsDeclaredTwice` (phpunit); the imported descriptor carries brp-haalcentraal exactly once by @self.slug, the key OpenRegister's import matches on, so a second run updates it instead of adding one
 
 #### Scenario: OR BRP lookup no longer reports source-missing
 
@@ -216,14 +229,16 @@ OpenRegister's `ImportHandler`.
 - THEN a `source` object with `@self.slug = "kvk"` (location
   `https://api.kvk.nl/api/v2`) and a `source` object with
   `@self.slug = "opencorporates"` (location
-  `https://api.opencorporates.com/v0.4`) exist in register `openconnector`,
-  schema `source`, each with `auth = "apikey"` and `isEnabled = false`
+  `https://api.opencorporates.com/v0.4`) exist in register `integriq`,
+  schema `source`, each with `auth = "apikey"`, enabled only in mock mode
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheKvkAndOpencorporatesSourcesMaterialiseOnce` (phpunit); one kvk and one opencorporates source in register integriq at their production URLs with apikey, enabled only with their mock fixtures
 
 #### Scenario: KvK and OpenCorporates seed re-import is idempotent
 
 - GIVEN the `kvk` and `opencorporates` sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `kvk` or `opencorporates` source is created (matched by `@self.slug`)
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheKvkAndOpencorporatesSourcesMaterialiseOnce` and `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testNoSeededSourceSlugIsDeclaredTwice` (phpunit); each is carried once by @self.slug in the imported descriptor
 
 #### Scenario: OR company lookup no longer reports source-missing
 
@@ -266,14 +281,16 @@ body/recipient travels in the POST body — so there is no SSRF surface.
 - WHEN `occ app:enable integriq` (or an upgrade) runs `InitializeRegister`
 - THEN `source` objects with `@self.slug` of `cmcom-sms`, `messagebird-sms`,
   `twilio-sms`, `whatsapp-cloud-api`, and `whatsapp-bsp` exist in register
-  `openconnector`, schema `source`, each with `auth = "apikey"` and
-  `isEnabled = false`
+  `integriq`, schema `source`, each with `auth = "apikey"`, enabled only in
+  mock mode
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheMessagingSourcesMaterialiseOnce` (phpunit); the five messaging sources each once in register integriq with apikey, enabled only with their mock fixtures
 
 #### Scenario: Messaging seed re-import is idempotent
 
 - GIVEN the five messaging sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate messaging source is created (matched by `@self.slug`)
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheMessagingSourcesMaterialiseOnce` and `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testNoSeededSourceSlugIsDeclaredTwice` (phpunit); each messaging source is carried once by @self.slug in the imported descriptor
 
 #### Scenario: OR messaging dispatch no longer reports source-missing
 
@@ -305,14 +322,16 @@ idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
 - GIVEN OpenRegister is installed and enabled
 - WHEN `occ app:enable integriq` (or an upgrade) runs `InitializeRegister`
 - THEN a `source` object with `@self.slug = "xwiki"` exists in register
-  `openconnector`, schema `source`, with `auth = "none"`, `isEnabled = false`,
+  `integriq`, schema `source`, with `auth = "none"`, `isEnabled = false`,
   and a non-empty `location`
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheXwikiSourceMaterialisesOnceAndDormant` (phpunit); one xwiki source in register integriq, auth none, isEnabled false, a non-empty location
 
 #### Scenario: xWiki seed re-import is idempotent
 
 - GIVEN the `xwiki` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `xwiki` source is created (matched by `@self.slug`)
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheXwikiSourceMaterialisesOnceAndDormant` and `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testNoSeededSourceSlugIsDeclaredTwice` (phpunit); xwiki is carried once by @self.slug in the imported descriptor
 
 #### Scenario: OR xWiki search no longer reports source-missing
 
@@ -345,6 +364,7 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **WHEN** the synchronization runs
 - **THEN** it reads the two records from one page
 - **AND** no request is sent to the source's location
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testAMockSourceAnswersFromItsConfigurationWithoutACall` (phpunit); the canned records come back as one complete page and the call service is never reached
 
 #### Scenario: a mock source that stopped carrying a record
 
@@ -353,9 +373,11 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **THEN** the fetch is complete and empty, not failed
 - **AND** the synchronization's disappearance policy applies to the record
 - @e2e source-owned-records::an-employee-who-left-the-directory-is-ended-not-erased
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testAnEmptyCannedAnswerIsAnEmptyPageNotAFailure` and `tests/Unit/Service/SynchronizationContractFirstTest.php::testAMockSourceThatStopsCarryingARecordAppliesTheDisappearancePolicy` (phpunit); a mock source answers from its canned body without a call, an answer that lost a record is a complete fetch with no failure reason, and the run's disappearance pass retires the record it no longer carries
 
 #### Scenario: a live source is still called
 
 - **GIVEN** a source whose `configuration.mock` is absent or false
 - **WHEN** a synchronization over it runs
 - **THEN** the source's location is called as before
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testALiveSourceStillCallsOut` (phpunit); a source with the flag off still reaches the call service

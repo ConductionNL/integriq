@@ -84,12 +84,7 @@ class WorkspaceAdapterSet {
 			return null;
 		}
 
-		return array_values(
-			array_map(
-				self::sessionEntry(...),
-				$this->avd->list(register: '', schema: '', objectId: '', filters: $settings)
-			)
-		);
+		return array_values(array_map( self::sessionEntry(...), $this->avd->list(register: '', schema: '', objectId: '', filters: $settings) ));
 	}//end entriesOf()
 
 	/**

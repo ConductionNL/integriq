@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\StufZkn;
 use OCA\Integriq\Exception\StufZknTranslationException;
 use OCA\Integriq\Service\StufZkn\InboundMessageTranslator;
 use OCA\Integriq\Service\StufZkn\OutboundNotificationTranslator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -90,6 +91,8 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-complete-zaak-create-translates-to-a-valid-zaklk01-toevoeging
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-complete-zaak-create-translates-to-a-valid-zaklk01-toevoeging
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-an-outbound-kennisgeving-relates-its-zaaktype
 	 */
 	public function testCompleteZaakCreateTranslatesToValidZakLk01(): void {
 		$result = $this->translator->translate($this->case(), 'T', 'Procest', 'Gemeente X');
@@ -99,6 +102,12 @@ class OutboundNotificationTranslatorTest extends TestCase {
 		$this->assertStringContainsString('<zkn:zakLk01>', $result['xml']);
 		$this->assertStringContainsString('StUF:verwerkingssoort="T"', $result['xml']);
 		$this->assertStringContainsString('<zkn:identificatie>ZAAK-2026-001</zkn:identificatie>', $result['xml']);
+		$this->assertStringContainsString(
+			'<zkn:isVan StUF:entiteittype="ZAKZKT"><zkn:gerelateerde StUF:entiteittype="ZKT"><zkn:omschrijving>Kapvergunning</zkn:omschrijving><zkn:code>B0337</zkn:code></zkn:gerelateerde></zkn:isVan>',
+			$result['xml'],
+			'the zaaktype travels as the related ZKT entity'
+		);
+		$this->assertStringNotContainsString('<zkn:zaaktype', $result['xml'], 'there is no zaaktype element');
 
 	}//end testCompleteZaakCreateTranslatesToValidZakLk01()
 
@@ -107,6 +116,8 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * shape consistency between both directions).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-the-rendered-envelope-round-trips-structurally-through-the-inbound-translator
 	 */
 	public function testRenderedEnvelopeRoundTripsThroughInboundTranslator(): void {
 		$result = $this->translator->translate($this->case(), 'W', 'Procest', 'Gemeente X');
@@ -126,9 +137,8 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * @param string $processingKind The verwerkingssoort code under test.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider verwerkingssoortProvider
 	 */
+	#[DataProvider('verwerkingssoortProvider')]
 	public function testEachSupportedVerwerkingssoortIsAccepted(string $processingKind): void {
 		$result = $this->translator->translate($this->case(), $processingKind, 'Procest', 'Gemeente X');
 		$this->assertStringContainsString('StUF:verwerkingssoort="' . $processingKind . '"', $result['xml']);
@@ -166,6 +176,7 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-missing-required-field-never-reaches-the-xml--literal-leak-guard
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-missing-required-field-never-reaches-the-xml-literal-leak-guard
 	 */
 	public function testMissingRequiredFieldThrows(): void {
 		$case = $this->case();
@@ -209,6 +220,8 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * translator before its builders were reshaped.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-rendered-envelope-carrying-a-leftover-marker-is-detected
 	 */
 	public function testGoldenEnvelopesAndRefusals(): void {
 		$rendered = [];

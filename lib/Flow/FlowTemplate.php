@@ -289,14 +289,7 @@ final class FlowTemplate {
 
 		// Normalise `a[*].b` / `a[0].b` bracket syntax into dotted segments.
 		$normalised = (string)preg_replace('/\[([^\]]*)\]/', '.$1', $normalised);
-		$segments = array_values(
-			array_filter(
-				explode('.', $normalised),
-				static function ($segment) {
-					return ($segment !== '');
-				}
-			)
-		);
+		$segments = array_values(array_filter( explode('.', $normalised), static function ($segment) { return ($segment !== ''); } ));
 
 		return self::walk(value: $payload, segments: $segments);
 	}//end select()

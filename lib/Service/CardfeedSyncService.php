@@ -516,16 +516,29 @@ class CardfeedSyncService implements CardfeedSyncServiceInterface {
 				continue;
 			}
 
-			$deduped[$key] = [
-				'cardId' => $key,
-				'last4' => (string)($card['last4'] ?? ''),
-				'cardholderName' => (string)($card['cardholderName'] ?? ''),
-				'currency' => (string)($card['currency'] ?? ''),
-			];
+			$deduped[$key] = $this->cardRow(card: $card, key: $key);
 		}
 
 		return array_values($deduped);
 	}//end dedupeCards()
+
+	/**
+	 * The card fields the sync keeps.
+	 *
+	 * @param array<string,mixed> $card The feed's card.
+	 * @param string              $key  The card id.
+	 *
+	 * @return array<string,string> The kept row.
+	 */
+	private function cardRow(array $card, string $key): array {
+		return [
+			'cardId' => $key,
+			'last4' => (string)($card['last4'] ?? ''),
+			'cardholderName' => (string)($card['cardholderName'] ?? ''),
+			'currency' => (string)($card['currency'] ?? ''),
+		];
+
+	}//end cardRow()
 
 	/**
 	 * Resolve the card-provider vendor label for a source configuration.

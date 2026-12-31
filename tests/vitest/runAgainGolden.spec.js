@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * server outcome is traced through the request, the notices, the notice's
  * click and the router, and the snapshot pins that trace.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 const trace = []

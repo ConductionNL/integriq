@@ -256,13 +256,7 @@ export default {
 			if (!this.slug || this.running) {
 				return
 			}
-			const inputs = {}
-			for (const input of this.inputs) {
-				const value = String(this.values[input.name] ?? '')
-				if (value !== '') {
-					inputs[input.name] = value
-				}
-			}
+			const inputs = this.filledInputs()
 			this.running = true
 			this.error = ''
 			this.result = null
@@ -286,6 +280,23 @@ export default {
 			} finally {
 				this.running = false
 			}
+		},
+
+		/**
+		 * The inputs the user filled in; an empty field is left out.
+		 *
+		 * @return {object} Input name to value.
+		 * @spec openspec/changes/archive/2026-11-24-forms-service-fetch-for-apps/specs/service-fetch/spec.md#requirement-an-administrator-defines-a-service-fetch-with-inputs-and-mapped-outputs-req-sf-001
+		 */
+		filledInputs() {
+			const inputs = {}
+			for (const input of this.inputs) {
+				const value = String(this.values[input.name] ?? '')
+				if (value !== '') {
+					inputs[input.name] = value
+				}
+			}
+			return inputs
 		},
 
 		/**

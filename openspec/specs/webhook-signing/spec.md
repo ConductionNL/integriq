@@ -34,12 +34,14 @@ as an unsigned send and not as an exception escaping the delivery path.
   and a `v1` pair
 - **AND** recomputing `HMAC-SHA256(secret, "<t>." + receivedBody)` SHALL equal
   the `v1` value
+- @e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testDeliverMessageSignsWhenSecretConfigured` (phpunit); the delivered request carries `t=<digits>,v1=<hex>` and the HMAC recomputed over the sent body equals `v1`
 
 #### Scenario: an unconfigured subscription is delivered unsigned
 
 - **GIVEN** a push subscription whose `protocolSettings` has no `signingSecret`
 - **WHEN** a message is delivered
 - **THEN** the request SHALL NOT carry `X-OpenConnector-Signature`
+- @e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testDeliverMessageUnsignedWhenNoSecret` (phpunit); a subscription without `signingSecret` posts without the header
 
 #### Scenario: retry attempts are signed with a fresh timestamp
 
@@ -83,6 +85,7 @@ outbound deliveries MUST dual-sign with both secrets until 24h after
   against the new secret, one against the previous secret
 - **AND** a delivery sent after the 24h grace window SHALL contain only the
   new-secret pair
+- @e2e exclude covered by `tests/Unit/Service/EventServiceDeliverMessageTest.php::testWithinTheRotationGraceThePreviousSecretSignsToo`, `tests/Unit/Service/EventServiceDeliverMessageTest.php::testOutsideTheRotationGraceOnlyTheCurrentSecretSigns`, `tests/Unit/Service/WebhookSignatureServiceTest.php::testDualSignVerifiesAgainstEitherSecret` and `tests/Unit/Service/WebhookSignatureServiceTest.php::testRotationGraceWindow` (phpunit); inside the grace the delivery signs with both secrets and each verifies, the grace is active 1 h after rotation and not after 25 h, and outside it only the current secret signs
 
 ### Requirement: Inbound webhook signature verification rule (REQ-WHS-003)
 
@@ -106,6 +109,7 @@ setting MUST be ignored with a logged warning, not an error.
   and a sender signing `"<t>." + body` with the shared secret
 - **WHEN** the request arrives within the timestamp tolerance
 - **THEN** the rule SHALL pass and the remaining pipeline rules SHALL execute
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testOpenConnectorRoundTrip` and `tests/Unit/Service/EndpointServiceRuleProcessorsGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit; case webhook-pass in tests/fixtures/endpoint/rule-processors.json); a `"<t>." + body` signature under the shared secret verifies, and a verified request goes on to the rest of the pipeline
 
 #### Scenario: a tampered body is rejected before side effects
 
@@ -115,6 +119,7 @@ setting MUST be ignored with a logged warning, not an error.
 - **THEN** the response SHALL be HTTP 401
 - **AND** no downstream rule (mapping, synchronization, file handling) SHALL
   have executed
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testRawBytesInvariance` and `tests/Unit/Service/EndpointServiceRuleProcessorsGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit; case webhook-root-config-fail); a body changed after signing does not verify, and a refused signature answers 401 'invalid signature' with no further call
 
 #### Scenario: a replayed request outside the tolerance window is rejected
 
@@ -122,6 +127,7 @@ setting MUST be ignored with a logged warning, not an error.
   `toleranceSeconds = 300`
 - **WHEN** the request arrives
 - **THEN** the response SHALL be HTTP 401
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testStaleTimestampRejected` and `tests/Unit/Service/EndpointServiceRuleProcessorsGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit; case webhook-root-config-fail); a valid signature 600 s old with `toleranceSeconds` 300 does not verify, and a refused signature answers 401
 
 #### Scenario: GitHub-style senders verify without a timestamp
 
@@ -129,6 +135,7 @@ setting MUST be ignored with a logged warning, not an error.
   setting `X-Hub-Signature-256: sha256=<hex over body>`
 - **WHEN** a correctly signed request arrives
 - **THEN** the rule SHALL pass without evaluating any timestamp
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testGithubSchemeRoundTrip` (phpunit); an `X-Hub-Signature-256: sha256=<hex over body>` header with no timestamp verifies
 
 ### Requirement: Signing configuration UI (REQ-WHS-004)
 
@@ -206,6 +213,7 @@ and English strings.
 - WHEN an operator opens the subscription page
 - THEN the verification recipe is shown with the header name, the signed string and the algorithm
 - AND the secret itself is redacted
+- @e2e exclude covered by `tests/vitest/subscriptionSigningRecipe.spec.js::states the recipe: header, value shape, algorithm, raw body, tolerance, rotation` and `tests/vitest/subscriptionSigningRecipe.spec.js::shows the recipe while the secret itself stays hidden` (vitest); the signing modal of a signed subscription names X-OpenConnector-Signature, the signed string <t>.<rawBody> and HMAC-SHA256, with no reveal control and no whsec_ secret in the page
 
 ### Requirement: An unsigned subscription and an unsigned attempt are marked (REQ-SOW-003)
 
@@ -223,6 +231,7 @@ it was signed, for immediate attempts, retries and operator replays alike.
 - GIVEN an unsigned subscription with three delivery attempts
 - WHEN an operator reads its delivery log
 - THEN each attempt records that it was sent unsigned
+- @e2e exclude covered by `tests/Unit/Service/Subscriptions/SubscriptionSigningPolicyTest.php::testEveryKindOfAttemptRecordsWhetherItWasSigned` and `tests/Unit/Service/EventServiceTest.php::testAnUnsignedSubscriptionSendsNoSignatureAndTheAttemptSaysSo` (phpunit); every attempt of an unsigned subscription (immediate, retry, replay) records signed false with the unsigned posture, and a delivered message's attempt says so
 
 ### Requirement: Inbound verification reads the Microsoft Teams scheme (REQ-WHS-005)
 
@@ -246,6 +255,7 @@ there SHALL be no configuration that lets it be.
 - **GIVEN** an endpoint with a `webhook_signature` rule (`scheme: teams`) and the secret Teams was configured with
 - **WHEN** Teams posts a message signed `HMAC <base64>` over the raw body
 - **THEN** the rule SHALL pass and the intake pipeline SHALL run
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testTeamsSchemeAcceptsACorrectlySignedPost` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The secret is used base64-decoded
 
@@ -253,6 +263,7 @@ there SHALL be no configuration that lets it be.
 - **WHEN** the request arrives
 - **THEN** the response SHALL be HTTP 401
 - **AND** no message SHALL have been created
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testTeamsSchemeRefusesASignatureMadeUnderTheLiteralSecret` and `tests/Unit/Service/EndpointServiceRuleProcessorsGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit; case webhook-root-config-fail in tests/fixtures/endpoint/rule-processors.json); a Teams signature under the literal secret is refused, and a refused signature answers 401 'invalid signature' with no further call
 
 #### Scenario: Tolerance is ignored rather than refused
 
@@ -260,3 +271,4 @@ there SHALL be no configuration that lets it be.
 - **WHEN** a correctly signed request arrives
 - **THEN** it SHALL pass
 - **AND** the ignored setting SHALL be logged as a warning
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testTeamsSchemeIgnoresToleranceWithAWarning` (phpunit); the signed post verifies and one warning is logged

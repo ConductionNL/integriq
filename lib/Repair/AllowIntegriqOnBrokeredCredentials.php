@@ -104,16 +104,27 @@ class AllowIntegriqOnBrokeredCredentials implements IRepairStep {
 			return;
 		}
 
+		$updated = $this->allowedCount(output: $output);
+		if ($updated !== null) {
+			$output->info(sprintf('Integriq: allowed integriq on %d brokered credential(s).', $updated));
+		}
+	}//end run()
+
+	/**
+	 * Allow integriq on every brokered credential; a failure is a warning, not a failed upgrade.
+	 *
+	 * @param IOutput $output The repair output.
+	 *
+	 * @return int|null How many credentials were updated, or null when it failed.
+	 */
+	private function allowedCount(IOutput $output): ?int {
 		try {
-			$objectService = $this->container->get(self::OR_OBJECT_SERVICE);
-			$updated = $this->allowEverywhere(objectService: $objectService);
+			return $this->allowEverywhere(objectService: $this->container->get(self::OR_OBJECT_SERVICE));
 		} catch (Throwable $e) {
 			$output->warning('Integriq: could not update the allowedApps of brokered credentials: ' . get_class($e));
-			return;
+			return null;
 		}
-
-		$output->info(sprintf('Integriq: allowed integriq on %d brokered credential(s).', $updated));
-	}//end run()
+	}//end allowedCount()
 
 	/**
 	 * Page through every credential and update the ones that need it.
@@ -126,34 +137,7 @@ class AllowIntegriqOnBrokeredCredentials implements IRepairStep {
 	 * @return int How many credentials were updated.
 	 */
 	private function allowEverywhere(object $objectService): int {
-		$pending = [];
-		$offset = 0;
-		do {
-			$found = $objectService->findAll(
-				config: [
-					'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
-					'limit' => self::PAGE_SIZE,
-					'offset' => $offset,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-			$rows = ($found['results'] ?? $found);
-			if (is_array($rows) === false) {
-				$rows = [];
-			}
-
-			foreach ($rows as $credential) {
-				$update = $this->updated(credential: $credential);
-				if ($update !== null) {
-					$pending[$update['uuid']] = $update['data'];
-				}
-			}
-
-			$offset += self::PAGE_SIZE;
-			$fullPage = (count($rows) === self::PAGE_SIZE);
-		} while ($fullPage === true);
-
+		$pending = $this->pendingUpdates(objectService: $objectService);
 		foreach ($pending as $uuid => $data) {
 			$objectService->saveObject(
 				object: $data,
@@ -168,6 +152,68 @@ class AllowIntegriqOnBrokeredCredentials implements IRepairStep {
 
 		return count($pending);
 	}//end allowEverywhere()
+
+	/**
+	 * Page through every credential and collect the updates to write, keyed by uuid.
+	 *
+	 * @param object $objectService OpenRegister's object service.
+	 *
+	 * @return array<string, array<string, mixed>> The pending updates.
+	 */
+	private function pendingUpdates(object $objectService): array {
+		$pending = [];
+		$offset  = 0;
+		do {
+			$rows = $this->page(objectService: $objectService, offset: $offset);
+			$pending = $this->withUpdates(pending: $pending, rows: $rows);
+			$offset += self::PAGE_SIZE;
+			$fullPage = (count($rows) === self::PAGE_SIZE);
+		} while ($fullPage === true);
+
+		return $pending;
+	}//end pendingUpdates()
+
+	/**
+	 * Add the update of every credential on one page that needs one.
+	 *
+	 * @param array<string, array<string, mixed>> $pending The updates found so far, by uuid.
+	 * @param array                               $rows    The credentials on the page.
+	 *
+	 * @return array<string, array<string, mixed>> The updates, by uuid.
+	 */
+	private function withUpdates(array $pending, array $rows): array {
+		foreach ($rows as $credential) {
+			$update = $this->updated(credential: $credential);
+			if ($update !== null) {
+				$pending[$update['uuid']] = $update['data'];
+			}
+		}
+
+		return $pending;
+	}//end withUpdates()
+
+	/**
+	 * One page of credentials.
+	 *
+	 * @param object $objectService OpenRegister's object service.
+	 * @param int    $offset        The page offset.
+	 *
+	 * @return array<int|string, mixed> The rows.
+	 */
+	private function page(object $objectService, int $offset): array {
+		$config = [
+			'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
+			'limit' => self::PAGE_SIZE,
+			'offset' => $offset,
+		];
+		$found = $objectService->findAll(config: $config, _rbac: false, _multitenancy: false);
+		$rows  = ($found['results'] ?? $found);
+		if (is_array($rows) === false) {
+			return [];
+		}
+
+		return $rows;
+	}//end page()
 
 	/**
 	 * The credential's data with the app id added, or null when it needs no change.

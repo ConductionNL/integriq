@@ -51,4 +51,51 @@ final class RouteDistanceRequestedListenerTest extends TestCase {
 		$this->assertSame('planner exploded', $event->getRefusal()['reason']);
 		$this->assertNull($event->getResult());
 	}//end testAFailingServiceRefusesTheEvent()
+
+	/**
+	 * A distance is set as the event's result, asked with every field of the event.
+	 *
+	 * @return void
+	 */
+	public function testADistanceIsSetAsTheResult(): void {
+		$service = $this->createMock(RouteDistanceService::class);
+		$service->expects($this->once())->method('distance')
+			->with('humaniq', '2611 AB', '3011 AD', 'bicycle', 'routes')
+			->willReturn(['distanceMeters' => 14200, 'mode' => 'bicycle']);
+
+		$event = new RouteDistanceRequestedEvent(sourceApp: 'humaniq', fromPostcode: '2611 AB', toPostcode: '3011 AD', mode: 'bicycle', connectionKey: 'routes');
+		(new RouteDistanceRequestedListener($service, $this->createMock(LoggerInterface::class)))->handle($event);
+
+		$this->assertSame(['distanceMeters' => 14200, 'mode' => 'bicycle'], $event->getResult());
+		$this->assertNull($event->getRefusal());
+	}//end testADistanceIsSetAsTheResult()
+
+	/**
+	 * A refusal from the service refuses the event with its code and reason, and sets no result.
+	 *
+	 * @return void
+	 */
+	public function testARefusalRefusesTheEvent(): void {
+		$service = $this->createMock(RouteDistanceService::class);
+		$service->method('distance')->willReturn(['refusal' => ['code' => 'not-linked', 'reason' => 'No source yet.']]);
+
+		$event = new RouteDistanceRequestedEvent(sourceApp: 'humaniq', fromPostcode: '2611 AB', toPostcode: '3011 AD');
+		(new RouteDistanceRequestedListener($service, $this->createMock(LoggerInterface::class)))->handle($event);
+
+		$this->assertSame('not-linked', $event->getRefusal()['code']);
+		$this->assertSame('No source yet.', $event->getRefusal()['reason']);
+		$this->assertNull($event->getResult());
+	}//end testARefusalRefusesTheEvent()
+
+	/**
+	 * Another event is ignored without asking the service.
+	 *
+	 * @return void
+	 */
+	public function testAnotherEventIsIgnored(): void {
+		$service = $this->createMock(RouteDistanceService::class);
+		$service->expects($this->never())->method('distance');
+
+		(new RouteDistanceRequestedListener($service, $this->createMock(LoggerInterface::class)))->handle(new \OCP\EventDispatcher\Event());
+	}//end testAnotherEventIsIgnored()
 }//end class

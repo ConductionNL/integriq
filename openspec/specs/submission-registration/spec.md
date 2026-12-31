@@ -36,10 +36,12 @@ Integriq MUST offer `OCA\Integriq\Event\SubmissionRegistrationRequestedEvent` ca
 - **WHEN** portaliq hands over submission `OF-7Q2K` to target `zaaksysteem-milieu` of kind `zgw`
 - **THEN** integriq creates a case of the configured case type, an initiator role with the applicant's BSN, an informatieobject for the PDF and one per attachment, each linked to the case
 - **AND** the answer carries the case identificatie as `externalReference`
+- @e2e exclude covered by `tests/Unit/Service/Registration/ZgwRegistrationLegTest.php::testTwoAttachmentsMakeThreeDocumentsAndThreeLinksAfterTheCaseAndRole` and `::testACaseAndItsInitiatorAreCreatedInThatOrder` (phpunit); the case, the initiator role with the applicant's BSN, one informatieobject per file and its link to the case are posted in that order, and the result carries the case identificatie as `externalReference`
 
 #### Scenario: a request lands as an object in the Objects API
 - **WHEN** portaliq hands over a submission to a target of kind `objects-api`
 - **THEN** integriq creates one object of the configured object type and version whose `record.data` is the mapped submission
+- @e2e exclude covered by `tests/Unit/Service/Registration/ObjectsApiRegistrationLegTest.php::testOneObjectIsPostedWithTheTypeVersionAndMappedData` (phpunit); one POST /objects carries the configured type, record.typeVersion and the mapped data as record.data
 
 #### Scenario: a request becomes a case in a StUF-ZDS case system
 - **WHEN** portaliq hands over a submission to a target of kind `stuf-zds`
@@ -50,10 +52,12 @@ Integriq MUST offer `OCA\Integriq\Event\SubmissionRegistrationRequestedEvent` ca
 - **WHEN** portaliq hands over a submission to a target of kind `json` with a JSON Schema
 - **THEN** integriq posts the mapped body once, after checking it against the schema
 - **AND** a body that does not match is refused as `mapping-failed` with `retryable` false and nothing is posted
+- @e2e exclude covered by `tests/Unit/Service/Registration/JsonRegistrationLegTest.php::testABodyThatDoesNotMatchIsRefusedWithoutAPost` (phpunit); a body that does not match the schema is mapping-failed, not retryable, and nothing is posted (a matching body is posted once: testAMatchingBodyIsPostedOnce)
 
 #### Scenario: the case system is down
 - **WHEN** the outside system answers 503
 - **THEN** the refusal is `source-unavailable` with `retryable` true, which portaliq's retry picks up
+- @e2e exclude covered by `tests/Unit/Service/Registration/JsonRegistrationLegTest.php::testTheOutsideStatusDecidesRetry` (phpunit); an outside 503 is source-unavailable and retryable
 
 ### Requirement: A submission is registered once (REQ-SREG-003)
 
@@ -62,7 +66,10 @@ Integriq MUST record each registration by target and submission reference with t
 #### Scenario: portaliq retries after a timeout
 - **WHEN** the first hand-over created the ZGW case and timed out before the documents, and portaliq hands the submission over again
 - **THEN** integriq reuses the case, creates only the missing documents, and answers the same `externalReference`
+- @e2e exclude covered by `tests/Unit/Service/Registration/ZgwRegistrationLegTest.php::testAResumedRegistrationCreatesOnlyTheMissingDocuments` (phpunit); with the zaak and one document already recorded the leg creates only the missing document and link and answers the same ZAAK-1
 
 #### Scenario: a repeat after success
 - **WHEN** a submission whose registration is done is handed over again
 - **THEN** the stored result is answered and no outside call is made
+- @e2e exclude covered by `tests/Unit/Service/Registration/RegistrationServiceTest.php::testARepeatAfterSuccessAnswersTheStoredResultWithoutAnOutsideCall` (phpunit); a done record is answered from the store; no mapping, no leg call, no record write
+

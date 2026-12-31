@@ -91,12 +91,7 @@ class OutboundSendGate implements OutboundSendGateInterface {
 			$recipient['caseRef'] = (string)$options['caseRef'];
 		}
 
-		$decisions = $this->optOuts->decideForSend(
-			channel: $channel,
-			category: $category,
-			recipients: [$recipient],
-			options: $options
-		);
+		$decisions = $this->optOuts->decideForSend(channel: $channel, category: $category, recipients: [$recipient], options: $options);
 
 		return $decisions[$address];
 
@@ -135,13 +130,10 @@ class OutboundSendGate implements OutboundSendGateInterface {
 	 *
 	 * @param string $channel The channel.
 	 * @param string $subjectRef What the message is about.
-	 * @param string $subject The subject line.
-	 * @param string $body The body as it leaves.
-	 * @param string $address The recipient key.
+	 * @param array{subject:string,body:string,address:string,decision?:array<string,mixed>|null} $send The message: `subject`, `body` as it leaves,
+	 *                                           `address` (the recipient key) and the optional `decision` this send
+	 *                                           was made under, kept on the row so a retry asks again as the first send did.
 	 * @param array<string,mixed> $options `sourceApp`, `correlationId`, `caseRef`, `context`.
-	 * @param array<string,mixed>|null $decision The decision this send was made under. Its category
-	 *                                           and the case are kept on the row, so a retry asks again
-	 *                                           as the first send did.
 	 *
 	 * @return string|null The row uuid, or null when it could not be written.
 	 *
@@ -150,12 +142,10 @@ class OutboundSendGate implements OutboundSendGateInterface {
 	public function open(
 		string $channel,
 		string $subjectRef,
-		string $subject,
-		string $body,
-		string $address,
+		array $send,
 		array $options = [],
-		?array $decision = null,
 	): ?string {
+		$decision = ($send['decision'] ?? null);
 		if ($decision !== null) {
 			$context = ($options['context'] ?? []);
 			if (is_array($context) === false) {
@@ -173,9 +163,9 @@ class OutboundSendGate implements OutboundSendGateInterface {
 			$record = $this->recorder->start(
 				subjectRef: $subjectRef,
 				channel: $channel,
-				subject: $subject,
-				body: $body,
-				recipients: [['address' => $address]],
+				subject: $send['subject'],
+				body: $send['body'],
+				recipients: [['address' => $send['address']]],
 				options: $options
 			);
 
@@ -256,12 +246,10 @@ class OutboundSendGate implements OutboundSendGateInterface {
 	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
 	 */
 	public function recordRefusal(string $channel, string $subjectRef, array $decision, array $options = []): ?string {
-		$address = (string)($decision['address'] ?? '');
-		if ($address === '') {
-			$address = '(invalid address)';
-		}
+		$address = $this->addressOf(decision: $decision);
 
-		$uuid = $this->open(channel: $channel, subjectRef: $subjectRef, subject: '', body: '', address: $address, options: $options, decision: $decision);
+		$send = ['subject' => '', 'body' => '', 'address' => $address, 'decision' => $decision];
+		$uuid = $this->open(channel: $channel, subjectRef: $subjectRef, send: $send, options: $options);
 		$reason = (string)($decision['code'] ?? '') . ': ' . (string)($decision['reason'] ?? '');
 		$this->failed(
 			uuid: $uuid,
@@ -274,6 +262,23 @@ class OutboundSendGate implements OutboundSendGateInterface {
 		return $uuid;
 
 	}//end recordRefusal()
+
+	/**
+	 * The address a refusal is recorded under, a placeholder when the decision has none.
+	 *
+	 * @param array<string,mixed> $decision The refusal decision.
+	 *
+	 * @return string The address.
+	 */
+	private function addressOf(array $decision): string {
+		$address = (string)($decision['address'] ?? '');
+		if ($address === '') {
+			return '(invalid address)';
+		}
+
+		return $address;
+
+	}//end addressOf()
 
 	/**
 	 * Hold a refused message for review; a hold that cannot be written does not affect the refusal.

@@ -599,7 +599,13 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "{count} λογαριασμός ανήκει σε αυτή την ομάδα.",
             "{count} λογαριασμοί ανήκουν σε αυτή την ομάδα."
-        ]
+        ],
+        "New": "Νέο",
+        "Unchanged": "Αμετάβλητο",
+        "Created as a disabled draft. Publish it to use it.": "Δημιουργήθηκε ως απενεργοποιημένο πρόχειρο. Δημοσιεύστε το για να το χρησιμοποιήσετε.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Νέα πρόχειρη έκδοση {version}. Η δημοσιευμένη έκδοση συνεχίζει να εκτελείται μέχρι να δημοσιεύσετε το πρόχειρο.",
+        "Updates draft version {version}.": "Ενημερώνει την πρόχειρη έκδοση {version}.",
+        "Details updated. The version stays the same.": "Τα στοιχεία ενημερώθηκαν. Η έκδοση παραμένει ίδια."
     },
     "plurals": {}
 }

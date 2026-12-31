@@ -109,6 +109,8 @@ class MappingsControllerTest extends TestCase {
 	 * A result that fails the schema reports the formatted Opis errors.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-test-endpoint-validates-against-a-schema-when-requested
 	 */
 	public function testAnInvalidResultReportsTheSchemaErrors(): void {
 		$result = (new Validator())->validate((object)['fullName' => 'Ada'], '{"type":"object","required":["birthDate"]}');
@@ -130,10 +132,9 @@ class MappingsControllerTest extends TestCase {
 			}
 		};
 
-		$openRegisters = $this->getMockBuilder(ObjectService::class)
+		$openRegisters = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(ObjectService::class, ['getCurrentSchemaEntity', 'getValidateHandler']))
 			->disableOriginalConstructor()
-			->onlyMethods(['setSchema'])
-			->addMethods(['getCurrentSchemaEntity', 'getValidateHandler'])
+			->onlyMethods(['setSchema', 'getCurrentSchemaEntity', 'getValidateHandler'])
 			->getMock();
 		$openRegisters->method('setSchema')->willReturnSelf();
 		$openRegisters->method('getCurrentSchemaEntity')->willReturn(new \stdClass());
@@ -150,6 +151,7 @@ class MappingsControllerTest extends TestCase {
 
 		$data = $response->getData();
 		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['fullName' => 'Ada'], $data['resultObject']);
 		$this->assertFalse($data['isValid']);
 		$this->assertSame(['/' => ['The required properties (birthDate) are missing']], $data['validationErrors']);
 	}//end testAnInvalidResultReportsTheSchemaErrors()
@@ -175,9 +177,37 @@ class MappingsControllerTest extends TestCase {
 	}//end testANonObjectInputIs400()
 
 	/**
+	 * A test without `inputObject` or without `mapping` is a 400 naming both
+	 * fields, and the mapping engine is never called.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-test-endpoint-rejects-missing-required-fields
+	 */
+	public function testAMissingInputOrMappingIs400(): void {
+		$cases = [
+			['mapping' => ['mapping' => ['b' => 'a']]],
+			['inputObject' => ['a' => 1]],
+			[],
+		];
+		foreach ($cases as $params) {
+			$mapping = $this->createMock(MappingService::class);
+			$mapping->expects($this->never())->method('executeMapping');
+
+			$sourceMapping = $this->createMock(SourceMappingService::class);
+			$response = $this->controller($params, null, null, $mapping)->test($sourceMapping);
+
+			$this->assertSame(400, $response->getStatus());
+			$this->assertSame('Both `inputObject` and `mapping` are required', $response->getData()['message']);
+		}
+	}//end testAMissingInputOrMappingIs400()
+
+	/**
 	 * Without OpenRegister nothing can be saved: 412.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-persist-requires-openregister-and-an-object-field
 	 */
 	public function testSaveObjectWithoutOpenRegisterIs412(): void {
 		$response = $this->controller(['object' => ['title' => 'x']], null)->saveObject();
@@ -190,6 +220,8 @@ class MappingsControllerTest extends TestCase {
 	 * A request without an object is a 400 and saves nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-persist-requires-openregister-and-an-object-field
 	 */
 	public function testSaveObjectWithoutAnObjectIs400(): void {
 		$openRegisters = $this->createMock(ObjectService::class);

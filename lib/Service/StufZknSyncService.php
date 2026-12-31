@@ -192,23 +192,7 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 		try {
 			$translated = $this->inboundTranslator->translate(soapXml: $soapXml);
 		} catch (StufZknTranslationException $exception) {
-			$this->persistMessage(
-				direction: 'inbound',
-				berichttype: 'unknown',
-				referenceNumber: '',
-				processingKind: null,
-				entityType: null,
-				status: 'failed',
-				error: $exception->getMessage()
-			);
-			$this->logger->warning('[StufZknSyncService] inbound translation failed: ' . $exception->getMessage());
-
-			return $this->ackBuilder->buildFo03(
-				reason: 'validation_failed',
-				crossRefnummer: '',
-				zenderOrganisation: $zenderOrganisation,
-				ontvangerOrg: ''
-			);
+			return $this->rejectUntranslatable(exception: $exception, zenderOrganisation: $zenderOrganisation);
 		}//end try
 
 		$ontvangerOrg = $translated['senderOrganisatie'];
@@ -226,26 +210,7 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 			);
 		}
 
-		$status = 'processed';
-		$error = null;
-		try {
-			$this->upsertOrObject(translated: $translated);
-		} catch (Throwable $exception) {
-			$status = 'failed';
-			$error = $exception->getMessage();
-			$this->logger->warning('[StufZknSyncService] inbound OR upsert failed: ' . $exception->getMessage());
-		}
-
-		$this->persistMessage(
-			direction: 'inbound',
-			berichttype: $translated['berichttype'],
-			referenceNumber: $translated['referentienummer'],
-			processingKind: $translated['verwerkingssoort'],
-			entityType: $translated['entiteittype'],
-			status: $status,
-			error: $error,
-			existing: $existing
-		);
+		$status = $this->storeInbound(translated: $translated, existing: $existing);
 
 		if ($status === 'failed') {
 			return $this->ackBuilder->buildFo03(
@@ -263,6 +228,71 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 		);
 
 	}//end receiveInbound()
+
+	/**
+	 * Record an inbound message that could not be translated and build its failure ack.
+	 *
+	 * @param StufZknTranslationException $exception The translation failure.
+	 * @param string $zenderOrganisation The sending organisation code.
+	 *
+	 * @return string The Fo03 acknowledgement.
+	 */
+	private function rejectUntranslatable(StufZknTranslationException $exception, string $zenderOrganisation): string {
+		$this->persistMessage(
+			message: [
+				'direction'        => 'inbound',
+				'berichttype'      => 'unknown',
+				'referentienummer' => '',
+				'verwerkingssoort' => null,
+				'entiteittype'     => null,
+				'status'           => 'failed',
+				'error'            => $exception->getMessage(),
+			]
+		);
+		$this->logger->warning('[StufZknSyncService] inbound translation failed: ' . $exception->getMessage());
+
+		return $this->ackBuilder->buildFo03(
+			reason: 'validation_failed',
+			crossRefnummer: '',
+			zenderOrganisation: $zenderOrganisation,
+			ontvangerOrg: ''
+		);
+	}//end rejectUntranslatable()
+
+	/**
+	 * Upsert the OpenRegister object of an inbound message and record the message.
+	 *
+	 * @param array $translated The translated message.
+	 * @param ObjectEntity|null $existing The earlier record of the same reference number.
+	 *
+	 * @return string The processing status, `processed` or `failed`.
+	 */
+	private function storeInbound(array $translated, ?ObjectEntity $existing): string {
+		$status = 'processed';
+		$error = null;
+		try {
+			$this->upsertOrObject(translated: $translated);
+		} catch (Throwable $exception) {
+			$status = 'failed';
+			$error = $exception->getMessage();
+			$this->logger->warning('[StufZknSyncService] inbound OR upsert failed: ' . $exception->getMessage());
+		}
+
+		$this->persistMessage(
+			message: [
+				'direction'        => 'inbound',
+				'berichttype'      => $translated['berichttype'],
+				'referentienummer' => $translated['referentienummer'],
+				'verwerkingssoort' => $translated['verwerkingssoort'],
+				'entiteittype'     => $translated['entiteittype'],
+				'status'           => $status,
+				'error'            => $error,
+			],
+			existing: $existing
+		);
+
+		return $status;
+	}//end storeInbound()
 
 	/**
 	 * Translate and dispatch one outbound `zakLk01` kennisgeving for an OR/ZGW zaak change.
@@ -311,13 +341,15 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 		}
 
 		$this->persistMessage(
-			direction: 'outbound',
-			berichttype: 'zakLk01',
-			referenceNumber: $translated['referentienummer'],
-			processingKind: $processingKind,
-			entityType: 'ZAK',
-			status: $status,
-			error: $error
+			message: [
+				'direction'        => 'outbound',
+				'berichttype'      => 'zakLk01',
+				'referentienummer' => $translated['referentienummer'],
+				'verwerkingssoort' => $processingKind,
+				'entiteittype'     => 'ZAK',
+				'status'           => $status,
+				'error'            => $error,
+			]
 		);
 
 		if ($status === 'failed') {
@@ -599,39 +631,19 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 	 * Persist (or, when `$existing` is given, update in place — never a duplicate row for the same
 	 * `referentienummer`) one `stuf_message` audit record.
 	 *
-	 * @param string $direction `inbound` or `outbound`.
-	 * @param string $berichttype `zakLk01`, `edcLk01`, or `unknown`.
-	 * @param string $referenceNumber The message's correlation reference (may be empty
-	 *                                when translation failed before it could be read).
-	 * @param string|null $processingKind `T`/`W`/`I`/`V`, or null when unknown.
-	 * @param string|null $entityType `ZAK`/`EDC`, or null when unknown.
-	 * @param string $status `processed`/`sent`/`failed`.
-	 * @param string|null $error The failure detail, or null on success.
+	 * @param array<string, string|null> $message The record fields, `syncedAt` excluded: `direction`
+	 *        (`inbound`/`outbound`), `berichttype` (`zakLk01`, `edcLk01` or `unknown`), `referentienummer`
+	 *        (the correlation reference, empty when translation failed before it could be read),
+	 *        `verwerkingssoort` (`T`/`W`/`I`/`V`, or null when unknown), `entiteittype` (`ZAK`/`EDC`, or
+	 *        null when unknown), `status` (`processed`/`sent`/`failed`) and `error` (the failure detail,
+	 *        or null on success).
 	 * @param ObjectEntity|null $existing An existing row to update in place (idempotent
 	 *                                    redelivery retry), or null to create a new row.
 	 *
 	 * @return void
 	 */
-	private function persistMessage(
-		string $direction,
-		string $berichttype,
-		string $referenceNumber,
-		?string $processingKind,
-		?string $entityType,
-		string $status,
-		?string $error,
-		?ObjectEntity $existing = null,
-	): void {
-		$record = [
-			'direction' => $direction,
-			'berichttype' => $berichttype,
-			'referentienummer' => $referenceNumber,
-			'verwerkingssoort' => $processingKind,
-			'entiteittype' => $entityType,
-			'status' => $status,
-			'error' => $error,
-			'syncedAt' => (new DateTime())->format('c'),
-		];
+	private function persistMessage(array $message, ?ObjectEntity $existing = null): void {
+		$record = ($message + ['syncedAt' => (new DateTime())->format('c')]);
 
 		$uuid = null;
 		if ($existing !== null) {
@@ -673,9 +685,7 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 
 		$provider->send(sourceConfiguration: $configuration, referenceNumber: $referenceNumber, envelopeXml: $envelopeXml);
 
-		$data['status'] = 'sent';
-		$data['error'] = null;
-		$data['syncedAt'] = (new DateTime())->format('c');
+		$data = $this->markedSent(data: $data);
 
 		$this->objectService->saveObject(
 			object: $data,
@@ -685,4 +695,20 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 		);
 
 	}//end retryOne()
+
+	/**
+	 * A message record marked as sent now, with its error cleared.
+	 *
+	 * @param array<string,mixed> $data The message record.
+	 *
+	 * @return array<string,mixed> The record as sent.
+	 */
+	private function markedSent(array $data): array {
+		$data['status'] = 'sent';
+		$data['error'] = null;
+		$data['syncedAt'] = (new DateTime())->format('c');
+
+		return $data;
+
+	}//end markedSent()
 }//end class

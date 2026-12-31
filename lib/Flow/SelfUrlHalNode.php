@@ -51,6 +51,12 @@ use UnexpectedValueException;
  * Stamps self URLs and HAL links on a page of items.
  *
  * @spec openspec/specs/endpoint-runtime/spec.md
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) FlowConfigGuard, FlowNodeSupport
+ * and FlowTemplate are the shared static helpers every Integriq node
+ * validates and templates through, and FlowItems is OpenRegister's static
+ * item reader with no instance API; instantiating them would add state to
+ * say the same thing.
  */
 class SelfUrlHalNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
 	use FlowNodePaletteDefaults;
@@ -183,8 +189,21 @@ class SelfUrlHalNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		$this->validateConfig(config: $call->config);
 		$endpoint = $this->resolveEndpoint(endpointRef: trim((string)$call->config['endpoint']));
 
+		return $this->render(items: $call->items, endpoint: $endpoint);
+
+	}//end execute()
+
+	/**
+	 * Render every item with its self URL and HAL links.
+	 *
+	 * @param array<int,array<string,mixed>> $items    The input items
+	 * @param ObjectEntity                   $endpoint The resolved endpoint
+	 *
+	 * @return array<int,array<string,mixed>> The output items
+	 */
+	private function render(array $items, ObjectEntity $endpoint): array {
 		$outputList = [];
-		foreach (array_values($call->items) as $index => $item) {
+		foreach (array_values($items) as $index => $item) {
 			$outputList[] = FlowItems::item(
 				json: $this->endpoints->renderSelfUrlAndHal(resource: (array)($item['json'] ?? []), endpoint: $endpoint),
 				binary: (array)($item['binary'] ?? []),
@@ -193,8 +212,7 @@ class SelfUrlHalNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		}
 
 		return $outputList;
-
-	}//end execute()
+	}//end render()
 
 	/**
 	 * Load the endpoint the step names.

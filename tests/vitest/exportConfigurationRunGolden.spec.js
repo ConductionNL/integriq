@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  * content), the link lifecycle, toasts, the close and the error message;
  * the snapshot pins that trace.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 const trace = []

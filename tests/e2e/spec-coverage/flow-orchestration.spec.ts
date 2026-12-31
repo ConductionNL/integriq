@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -41,6 +41,7 @@
  * migration — the trace surface never used the old step-list editor — and is
  * unchanged below.
  */
+
 import type { Browser, Page } from '@playwright/test'
 import type { ApiClient } from '../workflows/_fixture.ts'
 
@@ -268,26 +269,15 @@ test.describe('Flows — the shared canvas, scoped to app=openconnector', () => 
 		await page.goto(`${root}/flows/${flowId}`, { waitUntil: 'domcontentloaded' })
 		await expectRouteMatched(page, `/flows/${flowId}`)
 
-		// The SIDEBAR HEADER carries the loaded flow's name — proves the canvas
-		// mounted bound to THIS flow, not an empty "new flow" shell.
-		//
-		// This used to read the Name TEXTBOX. In the flow-editor consolidation
-		// (@conduction/nextcloud-vue 2.4+) the flow's settings — name,
-		// description, trigger, cron — moved into the sidebar's "Flow" tab, and
-		// `NcAppSidebarTab` renders its content only while that tab is active.
-		// The Steps tab opens first, so the textbox is legitimately absent from
-		// the DOM on load and the old locator found nothing.
-		//
-		// The header is the better assertion anyway: `CnFlowSidebar` binds
-		// `NcAppSidebar`'s `name` to the flow's name, so this is what a user
-		// actually sees on arrival, without driving a tab first.
+		// The PAGE HEADING carries the loaded flow's name, which proves the
+		// canvas mounted bound to THIS flow, not an empty "new flow" shell. The
+		// page is the board look on the full canvas (board Integriq/IqFlow), so
+		// there is no app sidebar: the name is the page's h1, which is what a
+		// user sees on arrival.
 		await expect(
-			page
-				.locator('.cn-flow-sidebar')
-				.getByText(FLOW_NAME, { exact: true })
-				.first(),
+			page.getByTestId('flow-board-title'),
 			'the canvas must mount and load the seeded flow, not an empty shell',
-		).toBeVisible({ timeout: 25_000 })
+		).toHaveText(FLOW_NAME, { timeout: 25_000 })
 
 		// The two seeded nodes render as placed canvas nodes, asserted by the
 		// `name` the seed gives them (see the nodes[] block above for why the
@@ -299,13 +289,15 @@ test.describe('Flows — the shared canvas, scoped to app=openconnector', () => 
 		// deliberate contract, and 2.15.0's Vue Flow rewrite ended it. The old
 		// comment here also argued the ids could not collide with the Steps
 		// palette; that reasoning is void now, so these names are chosen to be
-		// distinct from any palette entry instead.
+		// distinct from any palette entry instead. The names are anchored at
+		// the start because each edge's "Add a step between A and B" button
+		// names both of its nodes too.
 		await expect(
-			page.getByRole('button', { name: 'Seeded manual trigger' }),
+			page.getByRole('button', { name: /^Seeded manual trigger\b/ }),
 			'the seeded trigger node must render on the canvas',
 		).toBeVisible()
 		await expect(
-			page.getByRole('button', { name: 'Seeded synchronization run' }),
+			page.getByRole('button', { name: /^Seeded synchronization run\b/ }),
 			'the seeded synchronization-run node must render on the canvas',
 		).toBeVisible()
 
@@ -315,12 +307,9 @@ test.describe('Flows — the shared canvas, scoped to app=openconnector', () => 
 		// document reload, not an in-app link click, proves it.
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await expect(
-			page
-				.locator('.cn-flow-sidebar')
-				.getByText(FLOW_NAME, { exact: true })
-				.first(),
+			page.getByTestId('flow-board-title'),
 			'a hard reload of the flow detail URL must resolve to the same flow, not the dashboard',
-		).toBeVisible({ timeout: 25_000 })
+		).toHaveText(FLOW_NAME, { timeout: 25_000 })
 	})
 })
 

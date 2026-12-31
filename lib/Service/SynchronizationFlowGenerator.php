@@ -183,6 +183,24 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	public const KEY_SYNCED_ID = 'syncedId';
 
 	/**
+	 * The step every synchronization flow starts with: a manual trigger.
+	 */
+	private const NODE_TRIGGER = ['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []];
+
+	/**
+	 * The step that turns a fetched page into one item per source record, keeping the record.
+	 */
+	private const NODE_EXPLODE = [
+		'id' => 'explode',
+		'type' => 'openregister.explode',
+		'config' => [
+			'path' => self::KEY_PAGE . '.results',
+			'as' => self::KEY_SOURCE,
+			'keepRecord' => true,
+		],
+	];
+
+	/**
 	 * The node type both value-naming steps use.
 	 *
 	 * @var string
@@ -505,11 +523,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 			[
 				'id' => 'map',
 				'type' => FlowNodeIds::APPLY_MAPPING,
-				'config' => [
-					'mapping' => $mappingId,
-					'input' => self::KEY_SOURCE,
-					'output' => self::KEY_TARGET,
-				],
+				'config' => ['mapping' => $mappingId, 'input' => self::KEY_SOURCE, 'output' => self::KEY_TARGET],
 			],
 		];
 
@@ -591,38 +605,20 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 			$written = self::KEY_TARGET;
 		}
 
-		$nodes = [
-			['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []],
-			[
-				'id' => 'fetch',
-				'type' => FlowNodeIds::SOURCE_PAGINATE,
-				'config' => [
-					'synchronization' => $reference,
-					'output' => self::KEY_PAGE,
-				],
-			],
-			[
-				'id' => 'explode',
-				'type' => 'openregister.explode',
-				'config' => [
-					'path' => self::KEY_PAGE . '.results',
-					'as' => self::KEY_SOURCE,
-					'keepRecord' => true,
-				],
-			],
-		];
-
 		// `edgesFor()` chains nodes in ARRAY ORDER, so an empty map step rewires
 		// explode -> contract on its own. Nothing else has to know.
 		$perItem = array_merge(
 			$this->mapNodesFor(mappingId: $mappingId),
 			$this->writeNodesFor(
 				reference: $reference,
-				idPosition: $idPosition,
-				register: $register,
-				schema: $schema,
-				mapping: $mapping,
-				written: $written,
+				contractConfig: $this->contractConfigFor(reference: $reference, idPosition: $idPosition)
+					+ $this->contractOptions(synchronization: $synchronization, mapped: $mapping !== null),
+				target: [
+					'register' => $register,
+					'schema' => $schema,
+					'written' => $written,
+					'payload' => $this->payloadConfigFor(mapping: $mapping, written: $written),
+				],
 				synchronization: $synchronization
 			)
 		);
@@ -633,9 +629,27 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 		// exactly as a skipped legacy item earns no target id (integriq#1968).
 		$perItem[0] += $this->actionRules->gateFor(synchronization: $synchronization);
 
-		return array_merge($nodes, $perItem);
+		return array_merge($this->headNodesFor(reference: $reference), $perItem);
 
 	}//end nodesFor()
+
+	/**
+	 * The steps every synchronization flow starts with: trigger, fetch a page, explode it.
+	 *
+	 * @param string $reference The reference every step names the synchronization by.
+	 *
+	 * @return array<int, array<string, mixed>> The nodes.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	private function headNodesFor(string $reference): array {
+		return [
+			self::NODE_TRIGGER,
+			['id' => 'fetch', 'type' => FlowNodeIds::SOURCE_PAGINATE, 'config' => ['synchronization' => $reference, 'output' => self::KEY_PAGE]],
+			self::NODE_EXPLODE,
+		];
+
+	}//end headNodesFor()
 
 	/**
 	 * The steps from the contract decision through to the end.
@@ -646,49 +660,18 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 * only possible now.
 	 *
 	 * @param string $reference The synchronization reference.
-	 * @param string $idPosition The source object's id path.
-	 * @param string $register The target register.
-	 * @param string $schema The target schema.
-	 * @param object|null $mapping The resolved mapping, null when unmapped.
-	 * @param string $written The item path holding what gets written.
+	 * @param array<string, mixed> $contractConfig The contract-match step's configuration.
+	 * @param array $target Where the item is written: `register`, `schema`, `written` (the item path
+	 *                      holding what gets written) and `payload` (the write step's payload
+	 *                      configuration for the mapping, or for none).
 	 * @param array $synchronization The whole record, for its `actions`.
 	 *
 	 * @return array<int, array<string, mixed>> The tail of the pipeline.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function writeNodesFor(
-		string $reference,
-		string $idPosition,
-		string $register,
-		string $schema,
-		?object $mapping,
-		string $written,
-		array $synchronization,
-	): array {
-		$contractConfig = [
-			'synchronization' => $reference,
-			'idPosition' => self::KEY_SOURCE . '.' . $idPosition,
-			'hashPosition' => self::KEY_SOURCE,
-			'output' => self::KEY_CONTRACT,
-		];
-		// The legacy engine hashes the hash mapping's output; the step does the same.
-		$hashMapping = trim((string)($synchronization['sourceHashMapping'] ?? ''));
-		if ($hashMapping !== '') {
-			$contractConfig['hashMapping'] = $hashMapping;
-		}
-
-		// The legacy findContractByOriginIdOnly drops the synchronization from the lookup (#1968).
-		$originOnly = ((array)($synchronization['sourceConfig'] ?? []))['findContractByOriginIdOnly'] ?? false;
-		if (filter_var($originOnly, FILTER_VALIDATE_BOOLEAN) === true) {
-			$contractConfig['matchByOriginIdOnly'] = true;
-		}
-
-		// An edited target mapping re-maps unchanged objects, as the legacy skip test does.
-		$targetMapping = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
-		if ($mapping !== null && $targetMapping !== '') {
-			$contractConfig['mapping'] = $targetMapping;
-		}
+	private function writeNodesFor(string $reference, array $contractConfig, array $target, array $synchronization): array {
+		$written = $target['written'];
 
 		return [
 			[
@@ -704,8 +687,8 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 				'id' => 'write',
 				'type' => 'openregister.object-write',
 				'config' => [
-					'register' => $register,
-					'schema' => $schema,
+					'register' => $target['register'],
+					'schema' => $target['schema'],
 					'operation' => 'upsert',
 					'replace' => true,
 					'match' => [
@@ -715,7 +698,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 					// keys. Without one they cannot be enumerated at all, so the
 					// source object is written WHOLE — which is what the legacy
 					// engine does for an unmapped synchronization.
-					...$this->payloadConfigFor(mapping: $mapping, written: $written),
+					...$target['payload'],
 					'output' => self::KEY_WRITTEN,
 					// An item the contract step decided is unchanged passes
 					// through UNWRITTEN. Without this the re-run rewrote every
@@ -765,6 +748,75 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 		];
 
 	}//end writeNodesFor()
+
+	/**
+	 * The contract-match step's fixed configuration.
+	 *
+	 * @param string $reference  The synchronization reference.
+	 * @param string $idPosition The source object's id path.
+	 *
+	 * @return array<string, mixed> The step configuration.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	private function contractConfigFor(string $reference, string $idPosition): array {
+		return [
+			'synchronization' => $reference,
+			'idPosition' => self::KEY_SOURCE . '.' . $idPosition,
+			'hashPosition' => self::KEY_SOURCE,
+			'output' => self::KEY_CONTRACT,
+		];
+
+	}//end contractConfigFor()
+
+	/**
+	 * The contract-match step's options carrying the legacy engine's hash and lookup behaviour.
+	 *
+	 * @param array $synchronization The whole record, for its source options.
+	 * @param bool  $mapped          Whether a target mapping resolved.
+	 *
+	 * @return array<string, mixed> The optional step configuration.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	private function contractOptions(array $synchronization, bool $mapped): array {
+		$options = [];
+		// The legacy engine hashes the hash mapping's output; the step does the same.
+		$hashMapping = trim((string)($synchronization['sourceHashMapping'] ?? ''));
+		if ($hashMapping !== '') {
+			$options['hashMapping'] = $hashMapping;
+		}
+
+		if (self::matchesByOriginIdOnly(synchronization: $synchronization) === true) {
+			$options['matchByOriginIdOnly'] = true;
+		}
+
+		// An edited target mapping re-maps unchanged objects, as the legacy skip test does.
+		$targetMapping = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
+		if ($mapped === true && $targetMapping !== '') {
+			$options['mapping'] = $targetMapping;
+		}
+
+		return $options;
+
+	}//end contractOptions()
+
+	/**
+	 * Whether contracts are found by origin id only.
+	 *
+	 * The legacy findContractByOriginIdOnly drops the synchronization from the lookup (#1968).
+	 *
+	 * @param array $synchronization The synchronization.
+	 *
+	 * @return bool Whether to match by origin id only.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	private static function matchesByOriginIdOnly(array $synchronization): bool {
+		$originOnly = ((array)($synchronization['sourceConfig'] ?? []))['findContractByOriginIdOnly'] ?? false;
+
+		return filter_var($originOnly, FILTER_VALIDATE_BOOLEAN) === true;
+	}//end matchesByOriginIdOnly()
 
 	/**
 	 * The step that names the target id this pass REACHED, written or skipped.

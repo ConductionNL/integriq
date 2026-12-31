@@ -24,7 +24,6 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\Sms\PhoneNumberValidator;
 use OCA\Integriq\Service\StufZkn\StufZknNamespaces;
-use OCA\Integriq\Service\SystemWrite;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +34,6 @@ use ReflectionClass;
  */
 #[CoversClass(PhoneNumberValidator::class)]
 #[CoversClass(StufZknNamespaces::class)]
-#[CoversClass(SystemWrite::class)]
 final class StaticHelperConstructorsTest extends TestCase {
 
 	/**
@@ -47,7 +45,6 @@ final class StaticHelperConstructorsTest extends TestCase {
 		return [
 			'PhoneNumberValidator' => [PhoneNumberValidator::class],
 			'StufZknNamespaces'    => [StufZknNamespaces::class],
-			'SystemWrite'          => [SystemWrite::class],
 		];
 	}//end classes()
 

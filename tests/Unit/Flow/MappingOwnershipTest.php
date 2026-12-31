@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Flow;
 
+use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\MappingOwnership;
+use OCP\IL10N;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -48,4 +50,26 @@ final class MappingOwnershipTest extends TestCase {
 		$this->assertFalse(MappingOwnership::isEmpty(value: 'TICKET-1'));
 		$this->assertFalse(MappingOwnership::isEmpty(value: 0));
 	}//end testWhatCountsAsEmpty()
+
+	/**
+	 * A fully owned mapping answers every owner as a string; an unowned field is a named refusal.
+	 *
+	 * @return void
+	 */
+	public function testOwnersComeBackAsStringsAndAnUnownedFieldIsRefused(): void {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
+
+		$this->assertSame(
+			['subject' => 'source', 'rank' => '7'],
+			MappingOwnership::ownersOf(definition: ['mapping' => ['subject' => '{{ a }}'], 'ownership' => ['subject' => 'source', 'rank' => 7]], reference: 'm1', l10n: $l10n)
+		);
+
+		try {
+			MappingOwnership::ownersOf(definition: ['mapping' => ['subject' => '{{ a }}', 'status' => '{{ b }}'], 'ownership' => ['subject' => 'source']], reference: 'm1', l10n: $l10n);
+			$this->fail('An unowned field must be refused.');
+		} catch (FlowNodeException $exception) {
+			$this->assertStringContainsString('status', $exception->getMessage());
+		}
+	}//end testOwnersComeBackAsStringsAndAnUnownedFieldIsRefused()
 }//end class

@@ -40,23 +40,25 @@ use OCA\Integriq\Exception\IdpSecretRefusedException;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
- * @covers \OCA\Integriq\Auth\Idp\IdpRegistrationService
- * @covers \OCA\Integriq\Auth\Idp\IdpRegistration
- * @covers \OCA\Integriq\Auth\Idp\IdpReadiness
- * @covers \OCA\Integriq\Auth\Idp\IdpAdapterRegistry
- * @covers \OCA\Integriq\Exception\IdpRegistrationConflictException
- * @uses \OCA\Integriq\Auth\Idp\LogGovernmentIdpAdapter
- * @uses \OCA\Integriq\Exception\IdpSecretRefusedException
- * @uses \OCA\Integriq\Exception\IdpAssertionException
  *
  * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\IdpRegistrationService::class)]
+#[CoversClass(\OCA\Integriq\Auth\Idp\IdpRegistration::class)]
+#[CoversClass(\OCA\Integriq\Auth\Idp\IdpReadiness::class)]
+#[CoversClass(\OCA\Integriq\Auth\Idp\IdpAdapterRegistry::class)]
+#[CoversClass(\OCA\Integriq\Exception\IdpRegistrationConflictException::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\LogGovernmentIdpAdapter::class)]
+#[UsesClass(\OCA\Integriq\Exception\IdpSecretRefusedException::class)]
+#[UsesClass(\OCA\Integriq\Exception\IdpAssertionException::class)]
 class IdpRegistrationServiceTest extends TestCase {
 
 	/**
@@ -335,6 +337,8 @@ class IdpRegistrationServiceTest extends TestCase {
 	 * A second registration for the same organisation and provider is refused, naming the first.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-duplicate-registration-is-refused
 	 */
 	public function testADuplicateRegistrationIsRefused(): void {
 		$this->stored = [$this->object('reg-1', self::oidc())];
@@ -444,6 +448,43 @@ class IdpRegistrationServiceTest extends TestCase {
 
 
 	/**
+	 * An enabled registration that is not ready is never bound: an oidc-rp
+	 * without a client id, and a complete one on an instance without Keepiq,
+	 * both get the refusing Log adapter, and the readiness says why.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-an-incomplete-registration-is-not-bound
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-without-keepiq-nobody-logs-in
+	 */
+	public function testANotReadyRegistrationIsNeverBoundLive(): void {
+		$built = [];
+		$registry = new IdpAdapterRegistry(
+			boundAdapter: new LogGovernmentIdpAdapter(logger: new NullLogger()),
+			logger: new NullLogger(),
+			registrations: $this->service(),
+			kindAdapters: [
+				'oidc-rp' => function (IdpRegistration $registration) use (&$built): GovernmentIdpAdapterInterface {
+					$built[] = $registration->id;
+					return $this->createMock(GovernmentIdpAdapterInterface::class);
+				},
+			]
+		);
+
+		$this->stored = [$this->object('reg-1', self::oidc(['clientId' => '']))];
+		$this->assertInstanceOf(LogGovernmentIdpAdapter::class, $registry->forRegistration(organisation: 'gemeente-x', provider: 'digid'));
+		$this->assertSame(['status' => 'incomplete', 'reasons' => ['Missing: clientId.']], $this->readiness(self::oidc(['clientId' => '']))->toArray());
+
+		$this->stored = [$this->object('reg-1', self::oidc())];
+		$this->keepiq = false;
+		$this->assertInstanceOf(LogGovernmentIdpAdapter::class, $registry->forRegistration(organisation: 'gemeente-x', provider: 'digid'));
+		$this->assertSame('keepiq-missing', $this->readiness(self::oidc())->status);
+
+		$this->assertSame([], $built, 'no live adapter is built for a registration that is not ready');
+	}//end testANotReadyRegistrationIsNeverBoundLive()
+
+
+	/**
 	 * A ready `oidc-rp` registration gets the OIDC Relying Party adapter this app ships,
 	 * built for that registration; a kind builder given to the registry still wins.
 	 *
@@ -482,8 +523,8 @@ class IdpRegistrationServiceTest extends TestCase {
 	public function testAReadySamlRegistrationGetsTheBuiltInSamlAdapter(): void {
 		$this->stored = [$this->object(uuid: 'reg-1', data: self::oidc(overrides: ['kind' => 'saml-sp', 'idpMetadataUrl' => 'https://idp.example/md']))];
 		$built = [];
-		$factory = $this->createMock(originalClassName: SamlServiceProviderAdapterFactory::class);
-		$adapter = $this->createMock(originalClassName: SamlServiceProviderAdapter::class);
+		$factory = $this->createMock(SamlServiceProviderAdapterFactory::class);
+		$adapter = $this->createMock(SamlServiceProviderAdapter::class);
 		$factory->expects($this->once())->method('build')->willReturnCallback(
 			function (IdpRegistration $registration) use (&$built, $adapter): SamlServiceProviderAdapter {
 				$built[] = $registration->id;
@@ -561,5 +602,32 @@ class IdpRegistrationServiceTest extends TestCase {
 		$this->assertCount(1, $found);
 		$this->assertSame('reg-1', $found[0]->id);
 	}//end testAHitThatIsNotAnObjectIsSkipped()
+
+	/**
+	 * A hit of another organisation or provider is dropped even when the engine ignored the filter.
+	 *
+	 * @return void
+	 */
+	public function testAHitOfAnotherOrganisationOrProviderIsDropped(): void {
+		$objects = $this->createMock(ObjectService::class);
+		$objects->expects($this->once())->method('findAll')->willReturn(
+			[
+				$this->object('reg-other-org', self::oidc(['organisation' => 'gemeente-y'])),
+				$this->object('reg-other-provider', self::oidc(['provider' => 'eherkenning'])),
+				$this->object('reg-1', self::oidc()),
+			]
+		);
+
+		$service = new IdpRegistrationService(
+			$objects,
+			$this->createMock(IdpSecretSeam::class),
+			$this->createMock(IdpBrokerConfigInterface::class),
+			$this->createMock(IAppManager::class)
+		);
+
+		$found = $service->findAll(organisation: 'gemeente-x', provider: 'digid');
+		$this->assertCount(1, $found);
+		$this->assertSame('reg-1', $found[0]->id);
+	}//end testAHitOfAnotherOrganisationOrProviderIsDropped()
 
 }//end class

@@ -38,6 +38,19 @@ use OCA\Integriq\Service\Helper\QuietCall;
 class MsgParser {
 
 	/**
+	 * Constructor.
+	 *
+	 * @param MailHeaders   $mailHeaders   Reads and unfolds header blocks.
+	 * @param HtmlSanitizer $htmlSanitizer Strips executable constructs from an HTML body.
+	 */
+	public function __construct(
+		private readonly MailHeaders $mailHeaders = new MailHeaders(),
+		private readonly HtmlSanitizer $htmlSanitizer = new HtmlSanitizer(),
+	) {
+
+	}//end __construct()
+
+	/**
 	 * Prefix of every MAPI property stream.
 	 *
 	 * @var string
@@ -72,9 +85,9 @@ class MsgParser {
 			$this->senderOf(properties: $properties, headers: $headers),
 			$this->recipients(displayTo: $this->property(properties: $properties, propertyId: '0E04'), headers: $headers),
 			$this->firstProperty(properties: $properties, propertyIds: ['0037', '0E1D']),
-			MailHeaders::date(header: (string)($headers['date'] ?? '')),
+			$this->mailHeaders->date(header: (string)($headers['date'] ?? '')),
 			$this->property(properties: $properties, propertyId: '1000'),
-			HtmlSanitizer::sanitize($this->property(properties: $properties, propertyId: '1013')),
+			$this->htmlSanitizer->sanitize($this->property(properties: $properties, propertyId: '1013')),
 			$this->readAttachments(reader: $reader),
 		);
 
@@ -269,11 +282,7 @@ class MsgParser {
 	 * @return array<string,mixed> The attachment as `{name, mime, size, content}`.
 	 */
 	private function attachment(array $properties): array {
-		$name = $this->property(properties: $properties, propertyId: '3707');
-		if ($name === '') {
-			$name = $this->property(properties: $properties, propertyId: '3704');
-		}
-
+		$name = $this->attachmentName(properties: $properties);
 		$content = $this->property(properties: $properties, propertyId: '3701');
 
 		return [
@@ -284,6 +293,23 @@ class MsgParser {
 		];
 
 	}//end attachment()
+
+	/**
+	 * The attachment's long file name, else its short one.
+	 *
+	 * @param array<string, string> $properties The attachment's properties.
+	 *
+	 * @return string The name, empty when it carries neither.
+	 */
+	private function attachmentName(array $properties): string {
+		$name = $this->property(properties: $properties, propertyId: '3707');
+		if ($name === '') {
+			$name = $this->property(properties: $properties, propertyId: '3704');
+		}
+
+		return $name;
+
+	}//end attachmentName()
 
 	/**
 	 * A value, or the default when it is empty.
@@ -327,7 +353,7 @@ class MsgParser {
 			return [];
 		}
 
-		return MailHeaders::parse(headerBlock: str_replace(["\r\n", "\r"], "\n", $block));
+		return $this->mailHeaders->parse(headerBlock: str_replace(["\r\n", "\r"], "\n", $block));
 
 	}//end parseTransportHeaders()
 

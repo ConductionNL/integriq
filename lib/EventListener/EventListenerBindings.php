@@ -29,6 +29,7 @@ use OCA\DAV\Events\CachedCalendarObjectDeletedEvent;
 use OCA\DAV\Events\CachedCalendarObjectUpdatedEvent;
 use OCA\Forms\Events\FormSubmittedEvent;
 use OCA\Integriq\BackgroundJob\ViewDeletedEventListener;
+use OCA\Integriq\Event\AccountingSourcePullRequestedEvent;
 use OCA\Integriq\Event\ConnectionCallRequestedEvent;
 use OCA\Integriq\Event\ConnectionRefreshRequestedEvent;
 use OCA\Integriq\Event\ConnectionStatusReportedEvent;
@@ -67,6 +68,7 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\OpenRegister\Event\RegistrySubscriptionEndedEvent;
 use OCA\OpenRegister\Event\RegistrySubscriptionRequestedEvent;
+use OCA\OpenRegister\Event\FlowRunTerminalEvent;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCA\Tables\Event\RowAddedEvent;
 use OCA\Tables\Event\RowDeletedEvent;
@@ -111,8 +113,12 @@ final class EventListenerBindings {
 		$this->registerRosterAndLaunchListeners(context: $context);
 		// Speed: the SPA page carries the walkthrough preferences the shell reads (filinq#2644).
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, WalkthroughStateListener::class);
+		// Speed: an administrator's SPA page carries the setup status the shell reads.
+		$context->registerEventListener(BeforeTemplateRenderedEvent::class, SetupStatusInitialStateListener::class);
 		// REQ-GTP-006 (sandboxed-tenant-scripts): the rule editor offers `script` only when the runner is there.
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, ScriptRuntimeStateListener::class);
+		// Configuration-export-import: the import screen refuses a joined folder larger than the server accepts.
+		$context->registerEventListener(BeforeTemplateRenderedEvent::class, ImportLimitStateListener::class);
 	}//end register()
 
 	/**
@@ -244,6 +250,8 @@ final class EventListenerBindings {
 		// request (hitl-on-shared-tasks 2.1, 2.2). Only committed dispatches
 		// act: the listener may resume a run.
 		$context->registerEventListener(TaskTerminalEvent::class, SharedApprovalTaskListener::class);
+		// A flow run's end settles the incremental cursor its source reads proposed.
+		$context->registerEventListener(FlowRunTerminalEvent::class, FlowRunCursorListener::class);
 		$context->registerEventListener(ExchangeJobRequestedEvent::class, ExchangeJobRequestedListener::class);
 		// StUF-ZDS case messages a sibling app asks for (decision 193: dossiq's
 		// creeerZaak/updateZaak/actualiseerZaakstatus/geefZaakdetails/genereerZaakIdentificatie/vrijBericht).
@@ -381,6 +389,9 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: MailHandlerAccessListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: MailHandlerAccessListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: MailHandlerAccessListener::class);
+		// A configuration write keeps the stored webhook registration state, so the
+		// provider's hooks are never orphaned.
+		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: WebhookStateGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		// REQ-GTP-005/006 (sandboxed-tenant-scripts): a script rule the instance cannot run is not stored.
@@ -441,6 +452,9 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: CloudEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: CloudEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: CloudEventListener::class);
+		// The hand-written issue-tracker write-back listeners are no longer registered: the
+		// github-issues package's github-case-outbound and github-note-outbound flows write back
+		// to GitHub (REQ-ITS-021). Their classes go with the rest of the old sync (task 7.5).
 	}//end registerOutboundEventListeners()
 
 	/**
@@ -483,6 +497,8 @@ final class EventListenerBindings {
 		// Sources-route-distance-and-rdw-lookup: a sibling app calls a connection it declared, and asks a road distance.
 		$dispatcher->addServiceListener(eventName: ConnectionCallRequestedEvent::class, className: ConnectionCallRequestedListener::class);
 		$dispatcher->addServiceListener(eventName: RouteDistanceRequestedEvent::class, className: RouteDistanceRequestedListener::class);
+		// Accounting-source-pull REQ-ASP-001: a sibling app (shillinq) reads a page of its accounting source through the source's pull flow.
+		$dispatcher->addServiceListener(eventName: AccountingSourcePullRequestedEvent::class, className: AccountingSourcePullRequestedListener::class);
 		// Form-submission-registration-targets D2: portaliq registers a form submission at an outside system.
 		$dispatcher->addServiceListener(eventName: SubmissionRegistrationRequestedEvent::class, className: SubmissionRegistrationListener::class);
 	}//end registerSiblingRequestListeners()

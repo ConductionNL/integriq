@@ -71,6 +71,26 @@ use OCP\IRequest;
 use OCP\Util;
 use OCP\WorkflowEngine\Events\RegisterOperationsEvent;
 use Psr\Container\ContainerInterface;
+use OC;
+use OCA\Integriq\Service\OutboundContentGuard\DenylistSource;
+use OCA\Integriq\Service\OutboundContentGuard\RegisterDenylistSource;
+use OCA\Integriq\Service\Script\ScriptRunnerClient;
+use OCA\Integriq\Service\Script\ScriptRunnerInterface;
+use OCA\Integriq\Service\Sharing\ConnectorSetShareListener;
+use OCA\Integriq\Twig\MappingFunctionRegistrationListener;
+use OCA\OpenRegister\AppHost\Controller\GenericHealthController;
+use OCA\OpenRegister\AppHost\Controller\GenericMetricsController;
+use OCA\OpenRegister\AppHost\Observability\HealthCheckExecutor;
+use OCA\OpenRegister\AppHost\Observability\ManifestLoader;
+use OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard;
+use OCA\OpenRegister\AppHost\Observability\MetricsEngine;
+use OCA\OpenRegister\Service\Config\RegisterShareableConfigTypesEvent;
+use OCA\OpenRegister\Service\RegisterMappingFunctionsEvent;
+use OCP\App\IAppManager;
+use OCP\IAppConfig;
+use OCP\IConfig;
+use OCP\IGroupManager;
+use OCP\IUserSession;
 
 /**
  * Bootstrap entry point for the Integriq app.
@@ -140,33 +160,9 @@ class Application extends App implements IBootstrap {
 
 		$this->assertStorageMigrated();
 
-		(new ServiceRegistrar())->register(context: $context);
-		(new OutboundRegistrar())->register(context: $context);
-		(new FlowRegistrar())->register(context: $context);
-		(new DirectoryRegistrar())->register(context: $context);
-		(new ConnectorsRegistrar())->register(context: $context);
-		(new IntakeRegistrar())->register(context: $context);
-		(new ObservabilityRegistrar())->register(context: $context);
-		(new AuthRegistrar())->register(context: $context);
-		(new AdaptersRegistrar())->register(context: $context);
-		(new EventListenerRegistrar())->register(context: $context);
-		(new SourcesRegistrar())->register(context: $context);
-		(new RuleRegistrar())->register(context: $context);
-		(new PropertySourceRegistrar())->register(context: $context);
-		(new BrokerRegistrar())->register(context: $context);
-		(new MigrationRegistrar())->register(context: $context);
-		(new GatewayRegistrar())->register(context: $context);
-		(new McpRegistrar())->register(context: $context);
+		$this->registerDomainRegistrars(context: $context);
 		$this->registerPreferencesController(context: $context);
-		(new SettingsRegistrar())->register(context: $context);
-		(new SectionsRegistrar())->register(context: $context);
-		(new RepairRegistrar())->register(context: $context);
-		(new SetupCheckRegistrar())->register(context: $context);
-		(new NotificationRegistrar())->register(context: $context);
-		(new BridgeRegistrar())->register(context: $context);
-		(new ExpressionRegistrar())->register(context: $context);
-		(new DbRegistrar())->register(context: $context);
-		(new BackgroundJobRegistrar())->register(context: $context);
+		$this->registerPlatformRegistrars(context: $context);
 
 		/*
 		 * Event dispatcher registration.
@@ -187,6 +183,52 @@ class Application extends App implements IBootstrap {
 
 		$this->registerRegisterSlugResolver(context: $context);
 	}//end register()
+
+	/**
+	 * Runs the registrars for the app's domain services, in order.
+	 *
+	 * @param IRegistrationContext $context Registration context.
+	 *
+	 * @return void
+	 */
+	private function registerDomainRegistrars(IRegistrationContext $context): void {
+		(new ServiceRegistrar())->register(context: $context);
+		(new OutboundRegistrar())->register(context: $context);
+		(new FlowRegistrar())->register(context: $context);
+		(new DirectoryRegistrar())->register(context: $context);
+		(new ConnectorsRegistrar())->register(context: $context);
+		(new IntakeRegistrar())->register(context: $context);
+		(new ObservabilityRegistrar())->register(context: $context);
+		(new AuthRegistrar())->register(context: $context);
+		(new AdaptersRegistrar())->register(context: $context);
+		(new EventListenerRegistrar())->register(context: $context);
+		(new SourcesRegistrar())->register(context: $context);
+		(new RuleRegistrar())->register(context: $context);
+		(new PropertySourceRegistrar())->register(context: $context);
+		(new BrokerRegistrar())->register(context: $context);
+		(new MigrationRegistrar())->register(context: $context);
+		(new GatewayRegistrar())->register(context: $context);
+		(new McpRegistrar())->register(context: $context);
+	}//end registerDomainRegistrars()
+
+	/**
+	 * Runs the registrars for settings, setup and platform plumbing, in order.
+	 *
+	 * @param IRegistrationContext $context Registration context.
+	 *
+	 * @return void
+	 */
+	private function registerPlatformRegistrars(IRegistrationContext $context): void {
+		(new SettingsRegistrar())->register(context: $context);
+		(new SectionsRegistrar())->register(context: $context);
+		(new RepairRegistrar())->register(context: $context);
+		(new SetupCheckRegistrar())->register(context: $context);
+		(new NotificationRegistrar())->register(context: $context);
+		(new BridgeRegistrar())->register(context: $context);
+		(new ExpressionRegistrar())->register(context: $context);
+		(new DbRegistrar())->register(context: $context);
+		(new BackgroundJobRegistrar())->register(context: $context);
+	}//end registerPlatformRegistrars()
 
 	/**
 	 * Registers the event listeners, in the order they must run.
@@ -225,8 +267,8 @@ class Application extends App implements IBootstrap {
 		// A connector set as an OpenRegister shareable configuration type
 		// (ADR-022: OpenRegister owns the transport, integriq the document).
 		$dispatcher->addServiceListener(
-			eventName: \OCA\OpenRegister\Service\Config\RegisterShareableConfigTypesEvent::class,
-			className: \OCA\Integriq\Service\Sharing\ConnectorSetShareListener::class
+			eventName: RegisterShareableConfigTypesEvent::class,
+			className: ConnectorSetShareListener::class
 		);
 
 		// OpenTelemetry span command for other apps (REQ-OTEL-007).
@@ -264,91 +306,106 @@ class Application extends App implements IBootstrap {
 	 * @spec openspec/specs/apphost-adoption/spec.md
 	 */
 	private function registerAppHostObservability(IRegistrationContext $context): void {
-		// Build the thin integriq HealthController subclass (URL
-		// /api/health, route name health#index — both unchanged) with the
-		// engine collaborators resolved from OpenRegister's app container,
-		// scoped to this app's manifest via appName.
 		$context->registerService(
 			HealthController::class,
-			static function (ContainerInterface $c) {
-				$appManager = $c->get(\OCP\App\IAppManager::class);
-				// See registerAppHostObservability()'s docblock: this assert() is
-				// load-bearing, it is what makes the isEnabledForAnyone() call below
-				// statically checked at all.
-				assert($appManager instanceof \OCP\App\IAppManager);
-
-				// When OpenRegister is absent the engine delegate cannot be
-				// built; pass null so HealthController returns a clean 503
-				// naming the missing dependency (REQ-ADM-003) instead of a bare
-				// DI 500. Building the delegate references OpenRegister classes,
-				// so it is only done when OpenRegister is enabled.
-				$delegate = null;
-				if ($appManager->isEnabledForAnyone('openregister') === true) {
-					// phpcs:ignore CustomSniffs.Nextcloud.NoLegacyServerAccessors.LegacyNamedAccessor -- cross-app DI container lookup; no \OCP\Server equivalent, still used by NC34 core (OCP\AppFramework\App).
-					$orContainer = \OC::$server->getRegisteredAppContainer('openregister');
-					$delegate = new \OCA\OpenRegister\AppHost\Controller\GenericHealthController(
-						appName: self::APP_ID,
-						request: $c->get(IRequest::class),
-						manifestLoader: $orContainer->get(\OCA\OpenRegister\AppHost\Observability\ManifestLoader::class),
-						executor: $orContainer->get(\OCA\OpenRegister\AppHost\Observability\HealthCheckExecutor::class)
-					);
-				}
-
-				return new HealthController(
-					appName: self::APP_ID,
-					request: $c->get(IRequest::class),
-					appManager: $appManager,
-					delegate: $delegate
-				);
-			}
+			static fn (ContainerInterface $c): HealthController => self::healthController(container: $c)
 		);
 
-		// Build the thin integriq MetricsController (URL /api/metrics,
-		// route name metrics#index — both unchanged) with the engine delegate
-		// resolved from OpenRegister's app container, scoped to this app's
-		// manifest via appName. Admin-only posture is engine-owned and
-		// re-declared on the integriq method.
 		$context->registerService(
 			MetricsController::class,
-			static function (ContainerInterface $c) {
-				$appManager = $c->get(\OCP\App\IAppManager::class);
-				// See registerAppHostObservability()'s docblock: this assert() is
-				// load-bearing, it is what makes the isEnabledForAnyone() call below
-				// statically checked at all.
-				assert($appManager instanceof \OCP\App\IAppManager);
-
-				// Mirrors the HealthController guard above. When OpenRegister
-				// is absent the engine delegate cannot be built, so pass null
-				// and let MetricsController return a clean 503 instead of a
-				// bare DI 500 — getRegisteredAppContainer() throws for an app
-				// that is not registered. Building the delegate references
-				// OpenRegister classes, so it is only done when OpenRegister
-				// is enabled.
-				$delegate = null;
-				if ($appManager->isEnabledForAnyone('openregister') === true) {
-					// phpcs:ignore CustomSniffs.Nextcloud.NoLegacyServerAccessors.LegacyNamedAccessor -- cross-app DI container lookup; no \OCP\Server equivalent, still used by NC34 core (OCP\AppFramework\App).
-					$orContainer = \OC::$server->getRegisteredAppContainer('openregister');
-					$delegate = new \OCA\OpenRegister\AppHost\Controller\GenericMetricsController(
-						appName: self::APP_ID,
-						request: $c->get(IRequest::class),
-						manifestLoader: $orContainer->get(\OCA\OpenRegister\AppHost\Observability\ManifestLoader::class),
-						engine: $orContainer->get(\OCA\OpenRegister\AppHost\Observability\MetricsEngine::class),
-						// Without the guard the engine refuses every caller, the admin
-						// included: it decides who may read (admin session, the app's
-						// scraper token or an allowed address range).
-						accessGuard: self::metricsAccessGuard(orContainer: $orContainer)
-					);
-				}
-
-				return new MetricsController(
-					appName: self::APP_ID,
-					request: $c->get(IRequest::class),
-					appManager: $appManager,
-					delegate: $delegate
-				);
-			}
+			static fn (ContainerInterface $c): MetricsController => self::metricsController(container: $c)
 		);
 	}//end registerAppHostObservability()
+
+	/**
+	 * Build the thin HealthController (URL /api/health, route health#index) with the
+	 * engine delegate from OpenRegister's app container, or null while OpenRegister is absent.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return HealthController
+	 *
+	 * @spec openspec/specs/apphost-adoption/spec.md
+	 */
+	private static function healthController(ContainerInterface $container): HealthController {
+		$appManager = $container->get(IAppManager::class);
+		// See registerAppHostObservability()'s docblock: this assert() is
+		// load-bearing, it is what makes the isEnabledForAnyone() call below
+		// statically checked at all.
+		assert($appManager instanceof IAppManager);
+
+		// When OpenRegister is absent the engine delegate cannot be
+		// built; pass null so HealthController returns a clean 503
+		// naming the missing dependency (REQ-ADM-003) instead of a bare
+		// DI 500. Building the delegate references OpenRegister classes,
+		// so it is only done when OpenRegister is enabled.
+		$delegate = null;
+		if ($appManager->isEnabledForAnyone('openregister') === true) {
+			// phpcs:ignore CustomSniffs.Nextcloud.NoLegacyServerAccessors.LegacyNamedAccessor -- cross-app DI container lookup; no \OCP\Server equivalent, still used by NC34 core (OCP\AppFramework\App).
+			$orContainer = OC::$server->getRegisteredAppContainer('openregister');
+			$delegate = new GenericHealthController(
+				appName: self::APP_ID,
+				request: $container->get(IRequest::class),
+				manifestLoader: $orContainer->get(ManifestLoader::class),
+				executor: $orContainer->get(HealthCheckExecutor::class)
+			);
+		}
+
+		return new HealthController(
+			appName: self::APP_ID,
+			request: $container->get(IRequest::class),
+			appManager: $appManager,
+			delegate: $delegate
+		);
+	}//end healthController()
+
+	/**
+	 * Build the thin MetricsController (URL /api/metrics, route metrics#index) with the
+	 * engine delegate from OpenRegister's app container, or null while OpenRegister is absent.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return MetricsController
+	 *
+	 * @spec openspec/specs/apphost-adoption/spec.md
+	 */
+	private static function metricsController(ContainerInterface $container): MetricsController {
+		$appManager = $container->get(IAppManager::class);
+		// See registerAppHostObservability()'s docblock: this assert() is
+		// load-bearing, it is what makes the isEnabledForAnyone() call below
+		// statically checked at all.
+		assert($appManager instanceof IAppManager);
+
+		// Mirrors the HealthController guard above. When OpenRegister
+		// is absent the engine delegate cannot be built, so pass null
+		// and let MetricsController return a clean 503 instead of a
+		// bare DI 500 — getRegisteredAppContainer() throws for an app
+		// that is not registered. Building the delegate references
+		// OpenRegister classes, so it is only done when OpenRegister
+		// is enabled.
+		$delegate = null;
+		if ($appManager->isEnabledForAnyone('openregister') === true) {
+			// phpcs:ignore CustomSniffs.Nextcloud.NoLegacyServerAccessors.LegacyNamedAccessor -- cross-app DI container lookup; no \OCP\Server equivalent, still used by NC34 core (OCP\AppFramework\App).
+			$orContainer = OC::$server->getRegisteredAppContainer('openregister');
+			$delegate = new GenericMetricsController(
+				appName: self::APP_ID,
+				request: $container->get(IRequest::class),
+				manifestLoader: $orContainer->get(ManifestLoader::class),
+				engine: $orContainer->get(MetricsEngine::class),
+				// Without the guard the engine refuses every caller, the admin
+				// included: it decides who may read (admin session, the app's
+				// scraper token or an allowed address range).
+				accessGuard: self::metricsAccessGuard(orContainer: $orContainer)
+			);
+		}
+
+		return new MetricsController(
+			appName: self::APP_ID,
+			request: $container->get(IRequest::class),
+			appManager: $appManager,
+			delegate: $delegate
+		);
+	}//end metricsController()
 
 	/**
 	 * OpenRegister's metrics access guard, when the installed OpenRegister ships one.
@@ -362,12 +419,12 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @spec openspec/specs/prometheus-metrics/spec.md
 	 */
-	private static function metricsAccessGuard(ContainerInterface $orContainer): ?\OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard {
-		if (class_exists(\OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard::class) === false) {
+	private static function metricsAccessGuard(ContainerInterface $orContainer): ?MetricsAccessGuard {
+		if (class_exists(MetricsAccessGuard::class) === false) {
 			return null;
 		}
 
-		return $orContainer->get(\OCA\OpenRegister\AppHost\Observability\MetricsAccessGuard::class);
+		return $orContainer->get(MetricsAccessGuard::class);
 
 	}//end metricsAccessGuard()
 
@@ -400,8 +457,8 @@ class Application extends App implements IBootstrap {
 				return new GenericPreferencesController(
 					appName: AppIdentity::APP_ID,
 					request: $c->get(IRequest::class),
-					config: $c->get(\OCP\IConfig::class),
-					userSession: $c->get(\OCP\IUserSession::class)
+					config: $c->get(IConfig::class),
+					userSession: $c->get(IUserSession::class)
 				);
 			}
 		);
@@ -465,12 +522,18 @@ class Application extends App implements IBootstrap {
 		// registration reaches here. What reaches here is this alias plus
 		// autowiring of the concrete class.
 		$context->registerServiceAlias(
-			\OCA\Integriq\Service\Script\ScriptRunnerInterface::class,
-			\OCA\Integriq\Service\Script\ScriptRunnerClient::class
+			ScriptRunnerInterface::class,
+			ScriptRunnerClient::class
 		);
 		$context->registerServiceAlias(
 			RegisterSlugResolverInterface::class,
 			'OCA\OpenRegister\Service\RegisterSlugResolver'
+		);
+		// The outbound content guard reads its denylist from the integriq register
+		// (case-publish-to-github, REQ-OCG-003).
+		$context->registerServiceAlias(
+			DenylistSource::class,
+			RegisterDenylistSource::class
 		);
 	}//end registerRegisterSlugResolver()
 
@@ -509,7 +572,7 @@ class Application extends App implements IBootstrap {
 	private function registerNextcloudEventTriggers(EventListenerRegistrar $listeners, IEventDispatcher $dispatcher): void {
 		// Tables (REQ-003) — feature-detected.
 		try {
-			$appManager = $this->getContainer()->get(\OCP\App\IAppManager::class);
+			$appManager = $this->getContainer()->get(IAppManager::class);
 			if ($this->appEnabledForAnyone(appManager: $appManager, appId: 'tables') === true) {
 				$listeners->registerTablesListeners(dispatcher: $dispatcher);
 			}
@@ -564,7 +627,7 @@ class Application extends App implements IBootstrap {
 	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#requirement-tables-row-events-must-be-normalized-to-cloudevents-when-the-tables-app-is-installed-req-003
 	 * @spec openspec/specs/flow-workflowengine-operations/spec.md#requirement-workflowengine-operation-registration-must-be-feature-detected-on-the-workflowengine-app-req-001
 	 */
-	private function appEnabledForAnyone(\OCP\App\IAppManager $appManager, string $appId): bool {
+	private function appEnabledForAnyone(IAppManager $appManager, string $appId): bool {
 		return $appManager->isEnabledForAnyone($appId);
 	}//end appEnabledForAnyone()
 
@@ -601,7 +664,7 @@ class Application extends App implements IBootstrap {
 	 */
 	private function registerWorkflowEngineOperations(IRegistrationContext $context, IEventDispatcher $dispatcher): void {
 		try {
-			$appManager = $this->getContainer()->get(\OCP\App\IAppManager::class);
+			$appManager = $this->getContainer()->get(IAppManager::class);
 			if ($this->appEnabledForAnyone(appManager: $appManager, appId: 'workflowengine') === true) {
 				$dispatcher->addServiceListener(
 					eventName: RegisterOperationsEvent::class,
@@ -674,8 +737,8 @@ class Application extends App implements IBootstrap {
 		// lookup/lookupAll). Contributing them keeps the dependency pointing the
 		// right way; OpenRegister must load on an instance without Integriq.
 		$dispatcher->addServiceListener(
-			eventName: \OCA\OpenRegister\Service\RegisterMappingFunctionsEvent::class,
-			className: \OCA\Integriq\Twig\MappingFunctionRegistrationListener::class
+			eventName: RegisterMappingFunctionsEvent::class,
+			className: MappingFunctionRegistrationListener::class
 		);
 
 	}//end registerMappingFunctions()
@@ -788,8 +851,8 @@ class Application extends App implements IBootstrap {
 			static function (ContainerInterface $c) {
 				return new GenericActionAuthService(
 					appId: self::APP_ID,
-					appConfig: $c->get(\OCP\IAppConfig::class),
-					groupManager: $c->get(\OCP\IGroupManager::class)
+					appConfig: $c->get(IAppConfig::class),
+					groupManager: $c->get(IGroupManager::class)
 				);
 			}
 		);
@@ -847,7 +910,7 @@ class Application extends App implements IBootstrap {
 		}
 
 		try {
-			$appConfig = $this->getContainer()->get(\OCP\IAppConfig::class);
+			$appConfig = $this->getContainer()->get(IAppConfig::class);
 		} catch (\Throwable) {
 			// IAppConfig not resolvable this early — don't disturb boot over the guard.
 			return;

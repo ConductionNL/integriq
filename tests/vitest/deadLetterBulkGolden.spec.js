@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * options and run on a plain context against a scripted server. Every
  * request, toast and state step is recorded; the snapshot pins that trace.
  */
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const trace = []

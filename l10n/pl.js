@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Pole daty dla okresu",
+        "None: the widget does not follow the period": "Brak: widżet nie podąża za okresem",
+        "Report a bug": "Zgłoś błąd",
+        "View": "Wyświetl",
+        "The administrator has not set a start date field.": "Administrator nie ustawił pola daty rozpoczęcia pracy.",
+        "Starts {weekday}": "Zaczyna: {weekday}",
+        "Selection": "Wybór",
+        "People by filter": "Osoby według filtra",
+        "New colleagues": "Nowi współpracownicy",
+        "Started in the last (days, 1–90)": "Zaczęli w ciągu ostatnich (dni, 1–90)",
+        "Starts within (days, 0–30)": "Zaczynają w ciągu najbliższych (dni, 0–30)",
+        "Must be between {min} and {max}": "Musi być między {min} a {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "synchronizacje",
         "A signing secret is configured (hidden).": "Skonfigurowano sekret podpisujący (ukryty).",
         "Copied to clipboard": "Skopiowano do schowka",
@@ -518,7 +531,13 @@ OC.L10N.register(
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n list Berichtenbox czeka ponad 24 godziny na wynik od Logius. Jego status pozostaje „wysłany”; sprawdź adapter ebMS i Leveranciersportaal.","%n listy Berichtenbox czekają ponad 24 godziny na wynik od Logius. Ich status pozostaje „wysłany”; sprawdź adapter ebMS i Leveranciersportaal.","%n listów Berichtenbox czeka ponad 24 godziny na wynik od Logius. Ich status pozostaje „wysłany”; sprawdź adapter ebMS i Leveranciersportaal.","%n listu Berichtenbox czeka ponad 24 godziny na wynik od Logius. Ich status pozostaje „wysłany”; sprawdź adapter ebMS i Leveranciersportaal."],
         "_{count} account is in this group._::_{count} accounts are in this group._": ["W tej grupie jest {count} konto.","W tej grupie są {count} konta.","W tej grupie jest {count} kont.","W tej grupie jest {count} konta."],
         "New rule": "Nowa reguła",
-        "Failed to create the rule": "Nie udało się utworzyć reguły"
+        "Failed to create the rule": "Nie udało się utworzyć reguły",
+        "New": "Nowy",
+        "Unchanged": "Niezmieniony",
+        "Created as a disabled draft. Publish it to use it.": "Utworzono jako wyłączony szkic. Opublikuj go, aby go używać.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nowa wersja szkicu {version}. Opublikowana wersja działa, dopóki nie opublikujesz szkicu.",
+        "Updates draft version {version}.": "Aktualizuje wersję szkicu {version}.",
+        "Details updated. The version stays the same.": "Szczegóły zaktualizowane. Wersja pozostaje taka sama."
     },
     "nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);"
 )

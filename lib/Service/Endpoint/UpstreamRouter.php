@@ -26,7 +26,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Endpoint;
 
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -47,13 +47,13 @@ class UpstreamRouter {
 	/**
 	 * Constructor.
 	 *
-	 * @param ORObjectService  $objects     Loads the target sources and stamps the call log.
-	 * @param CallService      $calls       Makes the upstream call.
-	 * @param UpstreamSelector $selector    The selection rules.
+	 * @param ORObjectService      $objects  Loads the target sources and stamps the call log.
+	 * @param CallServiceInterface $calls    Makes the upstream call.
+	 * @param UpstreamSelector     $selector The selection rules.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objects,
-		private readonly CallService $calls,
+		private readonly CallServiceInterface $calls,
 		private readonly UpstreamSelector $selector,
 	) {
 	}//end __construct()
@@ -214,7 +214,7 @@ class UpstreamRouter {
 			// A gateway call is live: it waits only briefly for a paced turn (REQ-RLPC-002).
 			config: [
 				// Caller input travels unrendered, beneath the source's own query and headers (iq-a-f2).
-				CallService::CALLER_INPUT => [
+				CallServiceInterface::CALLER_INPUT => [
 					'query' => $request->parameters,
 					'headers' => $request->headers,
 					'body' => $request->rawBody,

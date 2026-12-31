@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -136,6 +136,32 @@ describe('McpEndpointFields', () => {
 		expect(writes.at(-1)).toEqual([
 			'mcpToolLimits',
 			{ search: { limit: 5, window: 60 } },
+		])
+	})
+
+	it('renames a tool, changes its window and removes one limit', async () => {
+		const { wrapper, writes } = await open({
+			mcpToolLimits: {
+				search: { limit: 10, window: 60 },
+				fetch: { limit: 2, window: 1 },
+			},
+		})
+		const row = wrapper.findAll('[data-testid="mcp-tool-limit"]')[0]
+		const [tool, , window] = row.findAllComponents({ name: 'NcTextField' })
+
+		tool.vm.$emit('update:modelValue', 'lookup')
+		window.vm.$emit('update:modelValue', '30')
+		expect(writes.at(-1)).toEqual([
+			'mcpToolLimits',
+			{ lookup: { limit: 10, window: 30 }, fetch: { limit: 2, window: 1 } },
+		])
+
+		row.findComponent({ name: 'NcButton' }).vm.$emit('click')
+		await flushPromises()
+		expect(wrapper.findAll('[data-testid="mcp-tool-limit"]')).toHaveLength(1)
+		expect(writes.at(-1)).toEqual([
+			'mcpToolLimits',
+			{ fetch: { limit: 2, window: 1 } },
 		])
 	})
 

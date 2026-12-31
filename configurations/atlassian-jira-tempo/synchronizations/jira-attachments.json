@@ -1,0 +1,30 @@
+{
+    "conditions": [],
+    "description": "The contracts of Jira attachments: each links one attachment id to the case its file is stored on, with the file name (originKey), the Jira address (originUrl) and who added it when (note). The `jira-issue-attachments` flow writes them; an attachment whose contract is committed is not fetched again. The read below lists the issues that have attachments, with only their attachments and restrictions, for the `jira-attachments-backfill` flow, limited to the same `projects` as `jira-issues` so the HR project stays out.",
+    "name": "Jira attachments",
+    "slug": "jira-attachments",
+    "sourceConfig": {
+        "endpoint": "/rest/api/3/search/jql",
+        "headers": [],
+        "idPosition": "id",
+        "lastPagePath": "isLast",
+        "maxPages": 1000,
+        "method": "GET",
+        "pageTokenParam": "nextPageToken",
+        "pageTokenPath": "nextPageToken",
+        "paginationMode": "bodyToken",
+        "query": {
+            "fields": "attachment,issuerestriction",
+            "jql": "{% if variables.projects|default([])|length > 0 %}project in (\"{{ variables.projects|join('\", \"') }}\") AND {% endif %}attachments is not EMPTY ORDER BY created ASC",
+            "maxResults": 100
+        },
+        "resultsPosition": "issues"
+    },
+    "sourceId": "jira-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "dossiq/case",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

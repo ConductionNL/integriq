@@ -126,10 +126,7 @@ class IntegrationObjectLookup {
 	 */
 	private function findAll(string $schema, array $filters, int $limit): array {
 		$found   = $this->objectService->findAll(
-			config: [
-				'filters' => array_merge(['register' => self::REGISTER, 'schema' => $schema], $filters),
-				'limit' => $limit,
-			],
+			config: ['filters' => array_merge(['register' => self::REGISTER, 'schema' => $schema], $filters), 'limit' => $limit],
 			_rbac: false,
 			// Unscoped: an occ command, run by the operator without a user session.
 			_multitenancy: false

@@ -22,15 +22,15 @@ namespace OCA\Integriq\Tests\Unit\Sources\Pdok;
 use OCA\Integriq\Adapters\Pdok\PdokWfsClient;
 use OCA\Integriq\Sources\Pdok\PdokWfsSourceAdapter;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for PdokWfsSourceAdapter.
- *
- * @covers \OCA\Integriq\Sources\Pdok\PdokWfsSourceAdapter
  */
+#[CoversClass(\OCA\Integriq\Sources\Pdok\PdokWfsSourceAdapter::class)]
 class PdokWfsSourceAdapterTest extends TestCase {
 
 	/**

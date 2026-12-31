@@ -88,9 +88,11 @@ class ConnectionStore implements ConnectionStoreInterface {
 	 * Constructor.
 	 *
 	 * @param OrObjectService $objectService OpenRegister's object service.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 */
 	public function __construct(
 		private readonly OrObjectService $objectService,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 	}//end __construct()
 
@@ -264,13 +266,24 @@ class ConnectionStore implements ConnectionStoreInterface {
 			)
 		);
 
+		return $this->entitiesOf(result: $result);
+	}//end findSources()
+
+	/**
+	 * The object entities of a findAll answer, as a list.
+	 *
+	 * @param mixed $result The findAll answer, paginated or a bare list.
+	 *
+	 * @return array<int, ObjectEntity> The entities.
+	 */
+	private function entitiesOf(mixed $result): array {
 		return array_values(
 			array_filter(
 				(array)($result['results'] ?? $result),
 				static fn (mixed $entity): bool => $entity instanceof ObjectEntity
 			)
 		);
-	}//end findSources()
+	}//end entitiesOf()
 
 	/**
 	 * Re-read a located source raw, so its write-only credentials survive.
@@ -287,7 +300,7 @@ class ConnectionStore implements ConnectionStoreInterface {
 	 *
 	 * @return ObjectEntity The raw source, or the one passed in when the re-read fails.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
 	 */
 	public function readSourceRaw(ObjectEntity $source): ObjectEntity {
 		$uuid = (string)$source->getUuid();
@@ -351,17 +364,31 @@ class ConnectionStore implements ConnectionStoreInterface {
 		}
 
 		$data = $raw->getObject();
-		if (is_array($changes['configuration'] ?? null) === true) {
-			$changes['configuration'] = array_replace((array)($data['configuration'] ?? []), $changes['configuration']);
-		}
 
 		$this->asSystem(
 			operation: fn () => $this->objectService->saveObject(
-				object: array_replace($data, $changes),
+				object: array_replace($data, $this->withMergedConfiguration(data: $data, changes: $changes)),
 				options: RegisterSave::options(register: self::REGISTER, schema: 'source', uuid: $uuid)
 			)
 		);
 	}//end updateSource()
+
+	/**
+	 * The changes with their configuration laid over the stored configuration.
+	 *
+	 * @param array<string,mixed> $data    The stored source data.
+	 * @param array<string,mixed> $changes The requested changes.
+	 *
+	 * @return array<string,mixed> The changes, configuration merged.
+	 */
+	private function withMergedConfiguration(array $data, array $changes): array {
+		if (is_array($changes['configuration'] ?? null) === true) {
+			$changes['configuration'] = array_replace((array)($data['configuration'] ?? []), $changes['configuration']);
+		}
+
+		return $changes;
+
+	}//end withMergedConfiguration()
 
 	/**
 	 * Read a source raw by uuid, so a write back keeps its write-only credentials.
@@ -489,14 +516,12 @@ class ConnectionStore implements ConnectionStoreInterface {
 	 * @param callable $operation The operation.
 	 *
 	 * @return mixed Whatever the operation returns.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemOperationContext is OpenRegister's static scope guard; there is no instance API.
 	 */
 	private function asSystem(callable $operation): mixed {
 		// 🔴 NO FALLBACK. This used to call $operation() plainly when the
 		// context was absent, which ran the identical write as whoever was
 		// signed in and returned the same value, so nothing distinguished it
 		// from having elevated. SystemWrite throws instead.
-		return SystemWrite::run(what: 'a connection registry write', operation: $operation);
+		return $this->systemWrite->run(what: 'a connection registry write', operation: $operation);
 	}//end asSystem()
 }//end class

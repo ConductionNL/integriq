@@ -144,13 +144,7 @@ class LtiRegistrationResolverService {
 	 */
 	public function findToolByClientId(string $clientId): ?ObjectEntity {
 		$matches = $this->orObjectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'lti_tool',
-					'clientId' => $clientId,
-				],
-			],
+			config: ['filters' => [ 'register' => 'integriq', 'schema' => 'lti_tool', 'clientId' => $clientId, ]],
 			_rbac: false,
 			// Unscoped: the LTI trust anchor, resolved for a caller authenticated by its signed token; only an approved registration is returned.
 			_multitenancy: false
@@ -175,10 +169,9 @@ class LtiRegistrationResolverService {
 	 * @spec openspec/specs/lti-platform/spec.md#requirement-launch-id-token-validation-and-dispatch-to-the-consuming-app-tool-role-req-lti-005
 	 */
 	public function findDeployment(string $registrationType, string $registrationUuid, string $deploymentIdClaim): ?ObjectEntity {
+		$relationField = 'ltiToolId';
 		if ($registrationType === 'lti_platform') {
 			$relationField = 'ltiPlatformId';
-		} else {
-			$relationField = 'ltiToolId';
 		}
 
 		$matches = $this->orObjectService->findAll(
@@ -276,6 +269,11 @@ class LtiRegistrationResolverService {
 	/**
 	 * Load an `lti_platform` or `lti_tool` registration by UUID.
 	 *
+	 * Same trust gate as findPlatformByIssuer()/findToolByClientId() (REQ-LTI-011) —
+	 * REQ-LTI-006's Platform-role launch initiation and Deep Linking response signing both
+	 * resolve their own registration via this method, so a pending/suspended registration must
+	 * not be usable to launch/sign through either.
+	 *
 	 * @param string $registrationType `lti_platform` or `lti_tool`.
 	 * @param string $registrationUuid The registration's UUID.
 	 *
@@ -295,11 +293,6 @@ class LtiRegistrationResolverService {
 			return null;
 		}
 
-		// Same trust gate as findPlatformByIssuer()/findToolByClientId()
-		// (REQ-LTI-011) — REQ-LTI-006's Platform-role launch initiation and
-		// Deep Linking response signing both resolve their own registration
-		// via this method, so a pending/suspended registration must not be
-		// usable to launch/sign through either.
 		return $this->requireApproved(registration: $registration, registrationType: $registrationType);
 	}//end findRegistrationByUuid()
 

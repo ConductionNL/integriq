@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  *
  * @spec openspec/specs/execution-trace/spec.md#requirement-traces-ui--typed-list-and-detail-timeline-req-007
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TraceDetailPage from '@/views/ExecutionTrace/TraceDetailPage.vue'
@@ -56,6 +57,19 @@ vi.mock('@nextcloud/vue', async () => {
 			render() {
 				return h('div', { class: 'NcLoadingIcon' })
 			},
+		}),
+	}
+})
+
+vi.mock('@/modals/SaveTestCaseModal.vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		__esModule: true,
+		default: defineComponent({
+			name: 'SaveTestCaseModal',
+			props: ['open', 'traceId', 'steps'],
+			emits: ['close'],
+			render: () => h('div', { class: 'save-case-modal' }),
 		}),
 	}
 })
@@ -319,4 +333,34 @@ describe('TraceDetailPage', () => {
 			expect(wrapper.vm.busy).toBe(false)
 		})
 	}
+
+	it('opens Save as test case for a trace with a recordable step and closes it again', async () => {
+		http.get.mockResolvedValue({
+			data: { ...TRACE, steps: [{ id: 's1', name: 'map', type: 'mapping' }] },
+		})
+		const { wrapper } = await mountPage()
+		expect(wrapper.find('.save-case-modal').exists()).toBe(false)
+
+		await button(wrapper, 'Save as test case').trigger('click')
+		await flushPromises()
+		await vi.waitFor(() =>
+			expect(
+				wrapper.findComponent({ name: 'SaveTestCaseModal' }).exists(),
+			).toBe(true),
+		)
+		const modal = wrapper.findComponent({ name: 'SaveTestCaseModal' })
+		expect(modal.props('traceId')).toBe('t-7')
+
+		modal.vm.$emit('close')
+		await flushPromises()
+		expect(wrapper.findComponent({ name: 'SaveTestCaseModal' }).exists()).toBe(
+			false,
+		)
+	})
+
+	it('offers no Save as test case when no step can be recorded', async () => {
+		http.get.mockResolvedValue({ data: TRACE })
+		const { wrapper } = await mountPage()
+		expect(button(wrapper, 'Save as test case')).toBeUndefined()
+	})
 })

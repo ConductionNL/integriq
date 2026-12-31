@@ -95,29 +95,54 @@ class FlowOwner {
 	public function resolve(array $context, string $nodeId): IUser {
 		$ownerId = trim((string)($context[self::CONTEXT_KEY] ?? ''));
 		if ($ownerId === '') {
-			throw new FlowNodeException(
-				message: $this->l10n->t(
-					'The "%1$s" step refuses to run: this flow run is unattributed — its context carries no '
-					. '"%2$s" owner. No fallback identity is used.',
-					[$nodeId, self::CONTEXT_KEY]
-				),
-				details: ['kind' => 'unattributed', 'node' => $nodeId]
-			);
+			throw $this->noOwner(nodeId: $nodeId);
 		}
 
 		$user = $this->userManager->get($ownerId);
 		if ($user === null) {
-			throw new FlowNodeException(
-				message: $this->l10n->t(
-					'The "%1$s" step refuses to run: the flow run owner "%2$s" cannot be resolved to an existing user.',
-					[$nodeId, $ownerId]
-				),
-				details: ['kind' => 'unattributed', 'node' => $nodeId, 'owner' => $ownerId]
-			);
+			throw $this->unknownOwner(nodeId: $nodeId, ownerId: $ownerId);
 		}
 
 		return $user;
 	}//end resolve()
+
+	/**
+	 * The refusal of a step whose run context carries no owner.
+	 *
+	 * @param string $nodeId The refusing step.
+	 *
+	 * @return FlowNodeException The exception to throw.
+	 */
+	private function noOwner(string $nodeId): FlowNodeException {
+		return new FlowNodeException(
+			message: $this->l10n->t(
+				'The "%1$s" step refuses to run: this flow run is unattributed — its context carries no '
+				. '"%2$s" owner. No fallback identity is used.',
+				[$nodeId, self::CONTEXT_KEY]
+			),
+			details: ['kind' => 'unattributed', 'node' => $nodeId]
+		);
+
+	}//end noOwner()
+
+	/**
+	 * The refusal of a step whose run owner is not an existing user.
+	 *
+	 * @param string $nodeId  The refusing step.
+	 * @param string $ownerId The owner named in the run context.
+	 *
+	 * @return FlowNodeException The exception to throw.
+	 */
+	private function unknownOwner(string $nodeId, string $ownerId): FlowNodeException {
+		return new FlowNodeException(
+			message: $this->l10n->t(
+				'The "%1$s" step refuses to run: the flow run owner "%2$s" cannot be resolved to an existing user.',
+				[$nodeId, $ownerId]
+			),
+			details: ['kind' => 'unattributed', 'node' => $nodeId, 'owner' => $ownerId]
+		);
+
+	}//end unknownOwner()
 
 	/**
 	 * Run a callback in the resolved owner's identity context.
@@ -125,6 +150,12 @@ class FlowOwner {
 	 * The prior session user is captured and restored in a `finally`, so an
 	 * identity never bleeds out of one flow step into the next one — the same
 	 * hazard `JobService` fixed for cron passes (integriq#1006).
+	 *
+	 * 🔴 Volatile, not `setUser()`. This is a scoped identity for one flow step, and `setUser()`
+	 * would persist it into the PHP session — where the `finally` below cannot reach it if the
+	 * step dies on a fatal rather than an exception. This duplicate of OpenRegister's
+	 * `ObjectService::runAs()` is retired in its own change; until then it must at least not
+	 * carry the defect the canonical one no longer has. See ADR-099.
 	 *
 	 * @param IUser $user The identity to run as.
 	 * @param callable $callback The work to perform.
@@ -138,14 +169,6 @@ class FlowOwner {
 	public function runAs(IUser $user, callable $callback): mixed {
 		$priorSessionUser = $this->userSession->getUser();
 
-		// 🔴 Volatile, not `setUser()`. This is a scoped identity for one flow
-		// step, and `setUser()` would persist it into the PHP session — where the
-		// `finally` below cannot reach it if the step dies on a fatal rather than
-		// an exception.
-		//
-		// This duplicate of OpenRegister's `ObjectService::runAs()` is retired in
-		// its own change; until then it must at least not carry the defect the
-		// canonical one no longer has. See ADR-099.
 		$this->userSession->setVolatileActiveUser($user);
 
 		try {

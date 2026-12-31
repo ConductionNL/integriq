@@ -311,10 +311,9 @@ class JobService implements JobServiceInterface {
 	 */
 	public function getJobListId(IJob|string $job): ?int {
 		// Extract the class name from either string or object.
+		$class = $job;
 		if ($job instanceof IJob) {
 			$class = get_class($job);
-		} else {
-			$class = $job;
 		}
 
 		// Build query to find the most recent job of this class.
@@ -376,7 +375,7 @@ class JobService implements JobServiceInterface {
 		?ExecutionTraceContext $trace = null,
 		bool $scheduled = false
 	): ?ObjectEntity {
-		$run  = new JobRun(job: $job, forceRun: $forceRun);
+		$run  = new JobRun(job: $job, forceRun: $forceRun, systemWrite: new SystemWrite(container: $this->containerInterface));
 		$run->scheduled = $scheduled;
 		$gate = $this->checkJobMayRun(run: $run);
 		if ($gate['run'] === false) {
@@ -634,12 +633,7 @@ class JobService implements JobServiceInterface {
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
 	private function runJobAction(JobRun $run): array {
-		$run->priorSessionUser = $this->userSession->getUser();
-		if ($run->user !== null) {
-			// Volatile: setUser() would also write the session, and a fatal skips
-			// the restore below. See ADR-099.
-			$this->userSession->setVolatileActiveUser($run->user);
-		}
+		$this->actAsJobUser(run: $run);
 
 		$timeStart = microtime(true);
 		$action    = $this->containerInterface->get($run->jobData['jobClass']);
@@ -650,6 +644,25 @@ class JobService implements JobServiceInterface {
 
 		return $outcome;
 	}//end runJobAction()
+
+	/**
+	 * Remember the session user and act as the job's run-as user, if it has one.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function actAsJobUser(JobRun $run): void {
+		$run->priorSessionUser = $this->userSession->getUser();
+		if ($run->user !== null) {
+			// Volatile: setUser() would also write the session, and a fatal skips
+			// the restore in invokeJobAction(). See ADR-099.
+			$this->userSession->setVolatileActiveUser($run->user);
+		}
+
+	}//end actAsJobUser()
 
 	/**
 	 * Calls the job's action, capturing what it throws, and restores the prior
@@ -672,13 +685,27 @@ class JobService implements JobServiceInterface {
 		} catch (\Throwable $e) {
 			$exception = $e;
 		} finally {
-			if ($run->user !== null) {
-				$this->userSession->setVolatileActiveUser($run->priorSessionUser);
-			}
+			$this->restoreSessionUser(run: $run);
 		}
 
 		return ['result' => $result, 'exception' => $exception];
 	}//end invokeJobAction()
+
+	/**
+	 * Put the prior session user back after a run that acted as its run-as user.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function restoreSessionUser(JobRun $run): void {
+		if ($run->user !== null) {
+			$this->userSession->setVolatileActiveUser($run->priorSessionUser);
+		}
+
+	}//end restoreSessionUser()
 
 	/**
 	 * Builds the arguments passed to a job's action.
@@ -721,18 +748,11 @@ class JobService implements JobServiceInterface {
 	 */
 	private function recordJobRun(ObjectEntity $job, array $jobData, bool $forceRun, array $outcome): ObjectEntity {
 		$jobConfig = $jobData;
-		$jobData['lastRun'] = (new DateTime())->format('c');
-		if ($forceRun === false && $this->calendar->isCalendar(jobData: $jobConfig) === true) {
-			$jobData = $this->withCalendarNextRun(jobData: $jobData);
-			if ($this->isSingleRunJob(jobConfig: $jobConfig) === true && $outcome['exception'] === null) {
-				$jobData['isEnabled'] = false;
-			}
-		} else if ($forceRun === false) {
-			$jobData['nextRun'] = $this->calculateNextRun(jobConfig: $jobConfig, outcome: $outcome)->format('c');
-			if ($this->isSingleRunJob(jobConfig: $jobConfig) === true && $outcome['exception'] === null) {
-				$jobData['isEnabled'] = false;
-			}
+		if ($forceRun === false) {
+			$jobData = $this->scheduleAfterRun(jobConfig: $jobConfig, outcome: $outcome);
 		}
+
+		$jobData['lastRun'] = (new DateTime())->format('c');
 
 		$stackTrace = [];
 		if ($forceRun === true) {
@@ -865,16 +885,43 @@ class JobService implements JobServiceInterface {
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
 	private function calculateNextRun(array $jobConfig, array $outcome): DateTime {
+		$nextRunDt = $this->calculateNextRunAfterResult(jobConfig: $jobConfig, result: $outcome['result']);
 		if ($outcome['exception'] !== null) {
 			$nextRunDt = new DateTime('now + ' . ((int)($jobConfig['interval'] ?? 0)) . ' seconds');
-		} else {
-			$nextRunDt = $this->calculateNextRunAfterResult(jobConfig: $jobConfig, result: $outcome['result']);
 		}
 
 		$nextRunDt->setTime(hour: (int)$nextRunDt->format('H'), minute: (int)$nextRunDt->format('i'));
 
 		return $nextRunDt;
 	}//end calculateNextRun()
+
+	/**
+	 * Sets the next run of a scheduled (not forced) run, and disables a single-run job that succeeded.
+	 *
+	 * @param array $jobConfig The job's data as loaded.
+	 * @param array{result: mixed, exception: \Throwable|null, executionTime: int} $outcome The run outcome.
+	 *
+	 * @return array The job data with its next run.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function scheduleAfterRun(array $jobConfig, array $outcome): array {
+		$isCalendar = $this->calendar->isCalendar(jobData: $jobConfig);
+		$jobData = $jobConfig;
+		if ($isCalendar === true) {
+			$jobData = $this->withCalendarNextRun(jobData: $jobConfig);
+		}
+
+		if ($isCalendar === false) {
+			$jobData['nextRun'] = $this->calculateNextRun(jobConfig: $jobConfig, outcome: $outcome)->format('c');
+		}
+
+		if ($this->isSingleRunJob(jobConfig: $jobConfig) === true && $outcome['exception'] === null) {
+			$jobData['isEnabled'] = false;
+		}
+
+		return $jobData;
+	}//end scheduleAfterRun()
 
 	/**
 	 * Calculates the next run after a run that returned normally.
@@ -1034,17 +1081,32 @@ class JobService implements JobServiceInterface {
 	private function describeThrowableFrames(\Throwable $exception): array {
 		$frames = [];
 		foreach (array_slice($exception->getTrace(), 0, 50) as $frame) {
-			if (isset($frame['file']) === true) {
-				$frames[] = $frame['file'] . ':' . ($frame['line'] ?? '?');
-			} elseif (isset($frame['class']) === true) {
-				$frames[] = $frame['class'] . ($frame['type'] ?? '::') . $frame['function'];
-			} else {
-				$frames[] = $frame['function'];
-			}
+			$frames[] = $this->describeFrame(frame: $frame);
 		}
 
 		return $frames;
 	}//end describeThrowableFrames()
+
+	/**
+	 * Describes one stack frame: its file and line, else its class and function, else its function.
+	 *
+	 * @param array $frame One frame of a throwable's trace.
+	 *
+	 * @return string The frame description.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function describeFrame(array $frame): string {
+		if (isset($frame['file']) === true) {
+			return $frame['file'] . ':' . ($frame['line'] ?? '?');
+		}
+
+		if (isset($frame['class']) === true) {
+			return $frame['class'] . ($frame['type'] ?? '::') . $frame['function'];
+		}
+
+		return $frame['function'];
+	}//end describeFrame()
 
 	/**
 	 * Persists a self-minted job trace once the run completes (execution-trace REQ-004).
@@ -1080,6 +1142,28 @@ class JobService implements JobServiceInterface {
 	}//end persistJobTrace()
 
 	/**
+	 * Turns a list of frame strings into the string-keyed object the job_log schema accepts, or null when empty.
+	 *
+	 * @param mixed $frames The frames of the log entry.
+	 *
+	 * @return array<string, mixed>|null The frames keyed `frame_0`, `frame_1`, and so on.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function normaliseStackTrace(mixed $frames): ?array {
+		if (empty($frames) === true) {
+			return null;
+		}
+
+		$normalised = [];
+		foreach (array_values((array)$frames) as $frameIndex => $frameValue) {
+			$normalised['frame_' . $frameIndex] = $frameValue;
+		}
+
+		return $normalised;
+	}//end normaliseStackTrace()
+
+	/**
 	 * Save a job log entry via ObjectService.
 	 *
 	 * @param ObjectEntity $job The job ObjectEntity.
@@ -1111,17 +1195,7 @@ class JobService implements JobServiceInterface {
 		// as a numerically-indexed list of frame strings (which JSON-encodes to an
 		// array). Normalise it to a string-keyed object (or null when empty) so it
 		// passes OpenRegister object validation instead of failing with a 500.
-		$stackTraceFrames = ($logObject['stackTrace'] ?? []);
-		if (empty($stackTraceFrames) === true) {
-			$logObject['stackTrace'] = null;
-		} else {
-			$normalisedStackTrace = [];
-			foreach (array_values((array)$stackTraceFrames) as $frameIndex => $frameValue) {
-				$normalisedStackTrace['frame_' . $frameIndex] = $frameValue;
-			}
-
-			$logObject['stackTrace'] = $normalisedStackTrace;
-		}
+		$logObject['stackTrace'] = $this->normaliseStackTrace(frames: ($logObject['stackTrace'] ?? []));
 
 		// Default expiry per level if not already set.
 		if (isset($logObject['expires']) === false) {
@@ -1166,6 +1240,41 @@ class JobService implements JobServiceInterface {
 	}//end runAsUserId()
 
 	/**
+	 * Whether a scheduled job runs on this tick; a calendar job without a slot gets one saved instead.
+	 *
+	 * @param ObjectEntity $job The job to judge.
+	 *
+	 * @return bool True when the job must be executed now.
+	 */
+	private function isDueToRun(ObjectEntity $job): bool {
+		$jobData = $job->getObject();
+		$nextRun = ($jobData['nextRun'] ?? null);
+		$isCalendar = $this->calendar->isCalendar(jobData: $jobData) === true;
+
+		// A calendar job without a next run, or whose calendar was edited,
+		// gets its next slot computed and saved; it does not run on this tick.
+		if ($isCalendar === true && $this->calendarNeedsNextRun(jobData: $jobData) === true) {
+			try {
+				$this->scheduleCalendarJob(job: $job, jobData: $jobData);
+			} catch (\Throwable $e) {
+				// A malformed calendar or a failed save must not stop the
+				// remaining jobs of this pass.
+				unset($e);
+			}
+
+			return false;
+		}
+
+		// A calendar job whose calendar has no slot never runs on its own.
+		if ($isCalendar === true && empty($nextRun) === true) {
+			return false;
+		}
+
+		// Skip jobs that are not yet due.
+		return ($nextRun === null || (new DateTime($nextRun)) <= new DateTime());
+	}//end isDueToRun()
+
+	/**
 	 * Run all jobs that are scheduled to run (nextRun <= now).
 	 *
 	 * @return ObjectEntity[] Array of job log results.
@@ -1192,32 +1301,7 @@ class JobService implements JobServiceInterface {
 		$results = [];
 
 		foreach ($jobs as $job) {
-			$jobData = $job->getObject();
-			$nextRun = ($jobData['nextRun'] ?? null);
-
-			// A calendar job without a next run, or whose calendar was edited,
-			// gets its next slot computed and saved; it does not run on this tick.
-			if ($this->calendar->isCalendar(jobData: $jobData) === true
-				&& $this->calendarNeedsNextRun(jobData: $jobData) === true
-			) {
-				try {
-					$this->scheduleCalendarJob(job: $job, jobData: $jobData);
-				} catch (\Throwable $e) {
-					// A malformed calendar or a failed save must not stop the
-					// remaining jobs of this pass.
-					unset($e);
-				}
-
-				continue;
-			}
-
-			// A calendar job whose calendar has no slot never runs on its own.
-			if ($this->calendar->isCalendar(jobData: $jobData) === true && empty($nextRun) === true) {
-				continue;
-			}
-
-			// Skip jobs that are not yet due.
-			if ($nextRun !== null && (new DateTime($nextRun)) > new DateTime()) {
+			if ($this->isDueToRun(job: $job) === false) {
 				continue;
 			}
 

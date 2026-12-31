@@ -172,6 +172,8 @@ class PeppolWebhookConsumerTest extends TestCase {
 	/**
 	 * A wrong signature answers 401 and writes nothing.
 	 *
+	 * @spec openspec/specs/peppol-access-point-connector/spec.md#scenario-an-unsigned-callback-is-rejected-before-any-side-effect
+	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-peppol-inbound-on-the-consumer-model/specs/peppol-access-point-connector/spec.md#scenario-a-wrong-signature-answers-401
@@ -190,6 +192,8 @@ class PeppolWebhookConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-refused-write-is-answered-503
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-refused-write-is-answered-503
 	 */
 	public function testARefusedWriteAnswers503(): void {
 		$this->worldRefuseWritesTo = ['peppol_transmission'];

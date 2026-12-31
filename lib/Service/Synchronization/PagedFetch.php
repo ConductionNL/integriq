@@ -59,6 +59,13 @@ class PagedFetch {
 	public ?bool $usesNextEndpoint = null;
 
 	/**
+	 * Whether this is a test run: it reads only the first object.
+	 *
+	 * @var bool
+	 */
+	public bool $isTest = false;
+
+	/**
 	 * The synchronization's source config, as stored.
 	 *
 	 * @var array
@@ -108,6 +115,38 @@ class PagedFetch {
 	public ?int $failureStatus = null;
 
 	/**
+	 * One entry per source page read: its number, endpoint, object count and,
+	 * for a failed page, its status. This is what makes each page of a read
+	 * visible in a run's trace.
+	 *
+	 * @var list<array{page: int, endpoint: string, objects: int, failed?: bool, status?: int|null}>
+	 */
+	public array $pageLog = [];
+
+	/**
+	 * Record one page read.
+	 *
+	 * @param array $pageData The page as fetchSinglePageData() answered it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
+	 */
+	public function recordPage(array $pageData): void {
+		$entry = [
+			'page' => $this->currentPage,
+			'endpoint' => $this->endpoint,
+			'objects' => count((array)($pageData['objects'] ?? [])),
+		];
+		if (($pageData['failed'] ?? false) === true) {
+			$entry['failed'] = true;
+			$entry['status'] = ($pageData['statusCode'] ?? null);
+		}
+
+		$this->pageLog[] = $entry;
+	}//end recordPage()
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array $source          The data source configuration.
@@ -120,6 +159,26 @@ class PagedFetch {
 		public array $synchronization,
 	) {
 	}//end __construct()
+
+	/**
+	 * Move to the next page as getNextPageInfo() described it, keeping its cursor on the synchronization.
+	 *
+	 * @param array{endpoint: string, config: array, page: int, usesNextEndpoint: bool, cursor?: string} $next The next page.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	public function advanceTo(array $next): void {
+		$this->endpoint = $next['endpoint'];
+		$this->config = $next['config'];
+		$this->currentPage = $next['page'];
+		$this->usesNextEndpoint = $next['usesNextEndpoint'];
+		$this->synchronization['currentPage'] = $this->currentPage;
+		if (isset($next['cursor']) === true) {
+			$this->synchronization['currentCursor'] = $next['cursor'];
+		}
+	}//end advanceTo()
 
 	/**
 	 * Stop the fetch before the source was fully read.
@@ -140,17 +199,29 @@ class PagedFetch {
 	/**
 	 * The fetch's answer: the objects and the fetch-completeness metadata.
 	 *
-	 * @return array{objects: array, complete: bool, failureReason: ?string, failureStatus: ?int, pagesFetched: int}
+	 * A read that stopped early answers the cursor of the page it did not read
+	 * (the synchronization's `currentCursor`, which a resumed read starts with) as
+	 * `resumeCursor`, so the next run starts there; a complete read answers null.
+	 *
+	 * @return array{objects: array, complete: bool, failureReason: ?string, failureStatus: ?int, pagesFetched: int,
+	 *     pageLog: list<array<string, mixed>>, resumeCursor: ?string}
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 */
 	public function result(): array {
+		$resumeCursor = null;
+		if ($this->complete === false) {
+			$resumeCursor = ($this->synchronization['currentCursor'] ?? null);
+		}
+
 		return [
 			'objects'       => $this->objects,
 			'complete'      => $this->complete,
 			'failureReason' => $this->failureReason,
 			'failureStatus' => $this->failureStatus,
 			'pagesFetched'  => $this->pageCount,
+			'pageLog'       => $this->pageLog,
+			'resumeCursor'  => $resumeCursor,
 		];
 	}//end result()
 }//end class

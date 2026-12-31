@@ -1,0 +1,141 @@
+[
+ {
+  "issue": {
+   "id": "301",
+   "fields": {
+    "status": {
+     "name": "In Progress",
+     "statusCategory": {
+      "key": "indeterminate"
+     }
+    }
+   }
+  },
+  "case": "9ea9e2e2-c59e-5b61-aac8-26e28cbf5b25",
+  "result": null
+ },
+ {
+  "issue": {
+   "id": "302",
+   "fields": {
+    "status": {
+     "name": "Done",
+     "statusCategory": {
+      "key": "done"
+     }
+    },
+    "resolution": {
+     "name": "Done"
+    }
+   }
+  },
+  "case": "24685a55-0dae-5a48-a4e5-469aad6ac741",
+  "result": {
+   "@self": {
+    "id": "a734e867-2cdc-5d0c-a568-bd0ce066870e"
+   },
+   "case": "24685a55-0dae-5a48-a4e5-469aad6ac741",
+   "name": "Opgelost",
+   "resultType": "24e20c33-52fe-5ba4-84eb-bc4f03f8318e",
+   "description": "Jira: Done"
+  }
+ },
+ {
+  "issue": {
+   "id": "303",
+   "fields": {
+    "status": {
+     "name": "Done",
+     "statusCategory": {
+      "key": "done"
+     }
+    },
+    "resolution": {
+     "name": "Won't Do"
+    },
+    "customfield_10071": {
+     "type": "doc",
+     "version": 1,
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Buiten "
+        },
+        {
+         "type": "text",
+         "text": "scope",
+         "marks": [
+          {
+           "type": "strong"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "case": "1cfa37d0-693b-5e5f-b3ef-357011f5f9e8",
+  "result": {
+   "@self": {
+    "id": "2d3f254d-4fae-5713-9453-e4e2057d42cf"
+   },
+   "case": "1cfa37d0-693b-5e5f-b3ef-357011f5f9e8",
+   "name": "Geen actie nodig",
+   "resultType": "e4f1900d-9723-552e-a940-679285093d04",
+   "description": "Buiten **scope**"
+  }
+ },
+ {
+  "issue": {
+   "id": "304",
+   "fields": {
+    "status": {
+     "name": "Afgewezen",
+     "statusCategory": {
+      "key": "done"
+     }
+    },
+    "resolution": {
+     "name": "Declined"
+    }
+   }
+  },
+  "case": "55ebce80-c8c1-5243-a28e-a34f3e47d2d4",
+  "result": {
+   "@self": {
+    "id": "f48ce6d0-4987-5a07-abc6-58cd2247f0aa"
+   },
+   "case": "55ebce80-c8c1-5243-a28e-a34f3e47d2d4",
+   "name": "Geen actie nodig",
+   "resultType": "e4f1900d-9723-552e-a940-679285093d04",
+   "description": "Jira: Declined"
+  }
+ },
+ {
+  "issue": {
+   "id": "305",
+   "fields": {
+    "status": {
+     "name": "Closed",
+     "statusCategory": {
+      "key": "done"
+     }
+    }
+   }
+  },
+  "case": "a8a3cb32-0fb9-53b8-a3f5-08ed24759db2",
+  "result": {
+   "@self": {
+    "id": "2b3a6be7-968c-55a3-a9a5-25d2273232d8"
+   },
+   "case": "a8a3cb32-0fb9-53b8-a3f5-08ed24759db2",
+   "name": "Opgelost",
+   "resultType": "24e20c33-52fe-5ba4-84eb-bc4f03f8318e"
+  }
+ }
+]

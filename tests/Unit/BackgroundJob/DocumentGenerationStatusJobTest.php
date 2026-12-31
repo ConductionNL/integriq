@@ -24,15 +24,14 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCA\OpenRegister\Service\SystemOperationContext;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\DocumentGenerationStatusJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\DocumentGenerationStatusJob::class)]
 class DocumentGenerationStatusJobTest extends TestCase {
 
 	/** @var ObjectService&MockObject The register the jobs are read from. */
@@ -77,7 +76,7 @@ class DocumentGenerationStatusJobTest extends TestCase {
 		$contexts = [];
 		$this->objects->method('findAll')->willReturnCallback(
 			function (array $config) use (&$contexts): array {
-				$contexts[] = SystemOperationContext::isActive();
+				$contexts[] = (new SystemOperationContext())->isActive();
 				if ($config['filters']['status'] === 'queued') {
 					return ['results' => [$this->entity(uuid: 'q1')]];
 				}
@@ -87,7 +86,7 @@ class DocumentGenerationStatusJobTest extends TestCase {
 		);
 		$this->service->method('pollJob')->willReturnCallback(
 			function (ObjectEntity $job) use (&$contexts): ObjectEntity {
-				$contexts[] = SystemOperationContext::isActive();
+				$contexts[] = (new SystemOperationContext())->isActive();
 				return $job;
 			}
 		);
@@ -95,7 +94,7 @@ class DocumentGenerationStatusJobTest extends TestCase {
 		$this->runJob(job: $this->job());
 
 		$this->assertSame(expected: [true, true, true], actual: $contexts);
-		$this->assertFalse(condition: SystemOperationContext::isActive());
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive());
 	}
 
 	public function testItRunsEveryFiveMinutesWhenTheServerIsIdle(): void {

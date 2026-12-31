@@ -28,6 +28,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -277,8 +278,11 @@ class ZgwSetPullFixtureTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider dataSets
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-the-zaken-set-pulls-a-1-6-store
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-remote-status-change-arrives
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-bound-schema-holds-the-stores-own-shape
 	 */
+	#[DataProvider('dataSets')]
 	public function testEachDataSetPullsThreeFixtureResourcesIntoTheBoundSchema(string $set, string $path): void {
 		$or = $this->or();
 		$this->installer($or)->install(slug: $set, register: 'cases', schema: 'bound');
@@ -304,6 +308,49 @@ class ZgwSetPullFixtureTest extends TestCase {
 		$this->assertCount(3, $this->store['bound']);
 		$this->assertCount(3, $this->store['synchronization_contract']);
 	}//end testEachDataSetPullsThreeFixtureResourcesIntoTheBoundSchema()
+
+	/**
+	 * No ZGW set file names a translator: the sets pull the store's own shape.
+	 *
+	 * Every key of every set configuration and of the set catalogue is walked; a
+	 * key or a string value naming a translator (or a translation step) fails.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-bound-schema-holds-the-store-s-own-shape
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-bound-schema-holds-the-stores-own-shape
+	 */
+	public function testNoSetFileNamesATranslator(): void {
+		$root = dirname(__DIR__, 4) . '/lib/Settings/';
+		$files = array_merge(glob($root . 'configurations/zgw-*.json'), [$root . 'register.d/zgw-consumer-sets.json']);
+		$this->assertGreaterThanOrEqual(7, count($files), 'the six set files and the set catalogue are read');
+
+		$found = [];
+		$walk = static function (mixed $node, string $path) use (&$walk, &$found): void {
+			if (is_string($node) === true && preg_match('/translat/i', $node) === 1) {
+				$found[] = $path;
+			}
+
+			if (is_array($node) === false) {
+				return;
+			}
+
+			foreach ($node as $key => $value) {
+				if (is_string($key) === true && preg_match('/translat/i', $key) === 1) {
+					$found[] = $path . '.' . $key;
+				}
+
+				$walk($value, $path . '.' . $key);
+			}
+		};
+		foreach ($files as $file) {
+			$decoded = json_decode((string)file_get_contents($file), true);
+			$this->assertIsArray($decoded, basename($file) . ' is valid JSON');
+			$walk($decoded, basename($file));
+		}
+
+		$this->assertSame([], $found, 'no set file names a translator');
+	}//end testNoSetFileNamesATranslator()
 
 	private function installer(ORObjectService $or): ZgwSetInstaller {
 		return new ZgwSetInstaller(

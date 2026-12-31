@@ -25,14 +25,14 @@ use OCA\Integriq\Service\AuthenticationServiceInterface;
 use OCA\Integriq\Twig\AuthenticationRuntime;
 use OCA\Integriq\Twig\AuthenticationRuntimeLoader;
 use OCA\Integriq\Twig\MappingRuntime;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for AuthenticationRuntime and AuthenticationRuntimeLoader.
- *
- * @covers \OCA\Integriq\Twig\AuthenticationRuntime
- * @covers \OCA\Integriq\Twig\AuthenticationRuntimeLoader
  */
+#[CoversClass(\OCA\Integriq\Twig\AuthenticationRuntime::class)]
+#[CoversClass(\OCA\Integriq\Twig\AuthenticationRuntimeLoader::class)]
 final class AuthenticationRuntimeTest extends TestCase {
 
 	/**
@@ -73,6 +73,8 @@ final class AuthenticationRuntimeTest extends TestCase {
 
 	/**
 	 * The JWT comes from fetchJWTToken with the source's authentication block.
+	 *
+	 * @spec openspec/specs/authentication-twig/spec.md#scenario-jwttoken-function-returns-the-result-of-fetchjwttoken
 	 *
 	 * @return void
 	 */

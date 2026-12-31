@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Поље датума за период",
+        "None: the widget does not follow the period": "Ниједно: виџет не прати период",
+        "Report a bug": "Пријави грешку",
+        "View": "Преглед",
+        "The administrator has not set a start date field.": "Администратор није поставио поље за датум почетка рада.",
+        "Starts {weekday}": "Почиње {weekday}",
+        "Selection": "Избор",
+        "People by filter": "Особе по филтеру",
+        "New colleagues": "Нове колеге",
+        "Started in the last (days, 1–90)": "Почели у последњих (дана, 1–90)",
+        "Starts within (days, 0–30)": "Почињу у наредних (дана, 0–30)",
+        "Must be between {min} and {max}": "Мора бити између {min} и {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "синхронизације",
         "A signing secret is configured (hidden).": "Тајна за потписивање је конфигурисана (скривена).",
         "Copied to clipboard": "Копирано у оставу",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Поново пошаљи %n позив","Поново пошаљи %n позива","Поново пошаљи %n позива"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} активност је стигла без imow-id или id активности и не може се мапирати.","{count} активности су стигле без imow-id или id активности и не могу се мапирати.","{count} активности је стигло без imow-id или id активности и не могу се мапирати."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox писмо чека резултат од Logius-а више од 24 сата. Његов статус остаје послато; проверите ebMS адаптер и Leveranciersportaal.","%n Berichtenbox писма чекају резултат од Logius-а више од 24 сата. Њихов статус остаје послато; проверите ebMS адаптер и Leveranciersportaal.","%n Berichtenbox писама чека резултат од Logius-а више од 24 сата. Њихов статус остаје послато; проверите ebMS адаптер и Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["У овој групи је {count} налог.","У овој групи су {count} налога.","У овој групи је {count} налога."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["У овој групи је {count} налог.","У овој групи су {count} налога.","У овој групи је {count} налога."],
+        "New": "Ново",
+        "Unchanged": "Непромењено",
+        "Created as a disabled draft. Publish it to use it.": "Креирано као онемогућен нацрт. Објавите га да бисте га користили.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Нова верзија нацрта {version}. Објављена верзија ради док не објавите нацрт.",
+        "Updates draft version {version}.": "Ажурира верзију нацрта {version}.",
+        "Details updated. The version stays the same.": "Детаљи ажурирани. Верзија остаје иста."
     },
     "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);"
 )

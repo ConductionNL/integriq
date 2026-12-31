@@ -6,7 +6,7 @@
  * Governed, read-only "resolve one value from a configured HTTP source"
  * service for dashboard/widget hosts (LaunchPad's `live-data-tile-widget` is
  * the first consumer). Runs the named `source` through the existing
- * {@see \OCA\Integriq\Service\CallService} HTTP-call engine (honouring
+ * {@see \OCA\Integriq\Service\CallServiceInterface} HTTP-call engine (honouring
  * the source's own configured auth from the encrypted secret store),
  * evaluates a JSONPath-lite expression against the decoded response, and
  * caches the resolved value. No new transport code — this is a thin,
@@ -35,7 +35,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Datasource;
 
 use DateTime;
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -93,24 +93,24 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	 * Constructor.
 	 *
 	 * @param OrObjectService $orObjectService Resolves the `source` object, enforcing RBAC read-access.
-	 * @param CallService $callService Runs the existing HTTP-call engine against the source.
+	 * @param CallServiceInterface $callService Runs the existing HTTP-call engine against the source.
 	 * @param JsonPathLiteEvaluator $evaluator Evaluates the `valueExpr` against the decoded response.
 	 * @param ICacheFactory $cacheFactory Builds the distributed cache used for resolved values.
 	 * @param LoggerInterface $logger Logger for non-fatal upstream/decode failures.
 	 * @param integer $rateLimitPerWindow Max resolve calls per source within
-	 *                                    `rateLimitWindowSeconds`; excess calls are
+	 *                                    `rateLimitWindow`; excess calls are
 	 *                                    served from cache or rejected without
 	 *                                    hitting upstream.
-	 * @param integer $rateLimitWindowSeconds Rate-limit window, in seconds.
+	 * @param integer $rateLimitWindow Rate-limit window, in seconds.
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly JsonPathLiteEvaluator $evaluator,
 		ICacheFactory $cacheFactory,
 		private readonly LoggerInterface $logger,
 		private readonly int $rateLimitPerWindow = 30,
-		private readonly int $rateLimitWindowSeconds = 60,
+		private readonly int $rateLimitWindow = 60,
 	) {
 		$this->cache = $cacheFactory->createDistributed('integriq.dashboarddatasource');
 
@@ -273,18 +273,10 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	private function staleOrNullResponse(string $staleKey): array {
 		$stale = $this->cache->get($staleKey);
 		if (is_array($stale) === true) {
-			return [
-				'value' => $stale['value'],
-				'fetchedAt' => $stale['fetchedAt'],
-				'stale' => true,
-			];
+			return ['value' => $stale['value'], 'fetchedAt' => $stale['fetchedAt'], 'stale' => true];
 		}
 
-		return [
-			'value' => null,
-			'fetchedAt' => (new DateTime())->format(DateTime::ATOM),
-			'stale' => true,
-		];
+		return ['value' => null, 'fetchedAt' => (new DateTime())->format(DateTime::ATOM), 'stale' => true];
 
 	}//end staleOrNullResponse()
 
@@ -321,11 +313,11 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	 */
 	private function isRateLimited(string $sourceId): bool {
 		$now = time();
-		$windowStart = (intdiv($now, $this->rateLimitWindowSeconds) * $this->rateLimitWindowSeconds);
+		$windowStart = (intdiv($now, $this->rateLimitWindow) * $this->rateLimitWindow);
 		$key = 'oc_ddc_rl_' . hash('sha256', $sourceId) . '_' . $windowStart;
 
 		$count = ((int)($this->cache->get($key) ?? 0) + 1);
-		$this->cache->set($key, $count, $this->rateLimitWindowSeconds);
+		$this->cache->set($key, $count, $this->rateLimitWindow);
 
 		return ($count > $this->rateLimitPerWindow);
 	}//end isRateLimited()

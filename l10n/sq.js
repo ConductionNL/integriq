@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Fusha e datës për periudhën",
+        "None: the widget does not follow the period": "Asnjë: widget-i nuk ndjek periudhën",
+        "Report a bug": "Raporto një gabim",
+        "View": "Shiko",
+        "The administrator has not set a start date field.": "Administratori nuk ka caktuar një fushë për datën e fillimit.",
+        "Starts {weekday}": "Fillon {weekday}",
+        "Selection": "Përzgjedhja",
+        "People by filter": "Njerëz sipas filtrit",
+        "New colleagues": "Kolegë të rinj",
+        "Started in the last (days, 1–90)": "Filluan gjatë (ditëve, 1–90) të fundit",
+        "Starts within (days, 0–30)": "Fillojnë gjatë (ditëve, 0–30) të ardhshme",
+        "Must be between {min} and {max}": "Duhet të jetë ndërmjet {min} dhe {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "sinkronizime",
         "A signing secret is configured (hidden).": "Një sekret nënshkrimi është konfiguruar (i fshehur).",
         "Copied to clipboard": "U kopjua në kujtesën e fragmenteve",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Ridërgo %n thirrje","Ridërgo %n thirrje"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} aktivitet mbërriti pa imow-id ose ID aktiviteti dhe nuk mund të lidhet.","{count} aktivitete mbërritën pa imow-id ose ID aktiviteti dhe nuk mund të lidhen."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n letër Berichtenbox ka pritur më shumë se 24 orë për një rezultat nga Logius. Statusi i saj mbetet i dërguar; kontrolloni përshtatësin ebMS dhe Leveranciersportaal.","%n letra Berichtenbox kanë pritur më shumë se 24 orë për një rezultat nga Logius. Statusi i tyre mbetet i dërguar; kontrolloni përshtatësin ebMS dhe Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} llogari është në këtë grup.","{count} llogari janë në këtë grup."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} llogari është në këtë grup.","{count} llogari janë në këtë grup."],
+        "New": "I ri",
+        "Unchanged": "I pandryshuar",
+        "Created as a disabled draft. Publish it to use it.": "U krijua si skicë e çaktivizuar. Publikojeni për ta përdorur.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Version i ri skicë {version}. Versioni i publikuar vazhdon të punojë derisa të publikoni skicën.",
+        "Updates draft version {version}.": "Përditëson versionin skicë {version}.",
+        "Details updated. The version stays the same.": "Detajet u përditësuan. Versioni mbetet i njëjtë."
     },
     "nplurals=2; plural=(n != 1);"
 )

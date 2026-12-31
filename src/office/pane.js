@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -226,7 +226,8 @@ export class DocumentPane extends Pane {
 			this.titleInput.value = titleFromUrl(this.office.context.document?.url)
 		}
 		if (this.credential() === null) {
-			this.say('')
+			// Leave the status alone: a failed sign-in has just said so, and
+			// sign-out clears it itself before it renders.
 			this.offer([
 				{ label: this.strings.signIn, onClick: () => this.signIn() },
 			])

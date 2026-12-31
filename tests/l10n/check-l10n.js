@@ -1,6 +1,6 @@
 #!/usr/bin/env node
  
-/**
+/*!
  * l10n extraction / drift check — FRONTEND catalogue.
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>

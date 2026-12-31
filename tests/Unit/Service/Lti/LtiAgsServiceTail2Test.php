@@ -29,6 +29,7 @@ use OCA\Integriq\Service\Lti\LtiRegistrationResolverService;
 use OCA\Integriq\Tests\Helpers\ArrayCache;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -37,9 +38,8 @@ use ReflectionMethod;
 /**
  * Covers the no-deployment token refusal, an undecodable cached token, a
  * score for an unknown deployment and a successful outbound pull.
- *
- * @covers \OCA\Integriq\Service\Lti\LtiAgsService
  */
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiAgsService::class)]
 final class LtiAgsServiceTail2Test extends TestCase {
 
 	private LtiRegistrationResolverService&MockObject $resolver;

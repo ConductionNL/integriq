@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Dátummező az időszakhoz",
+        "None: the widget does not follow the period": "Nincs: a widget nem követi az időszakot",
+        "Report a bug": "Hiba bejelentése",
+        "View": "Megtekintés",
+        "The administrator has not set a start date field.": "A rendszergazda nem állított be kezdési dátum mezőt.",
+        "Starts {weekday}": "Kezd: {weekday}",
+        "Selection": "Kiválasztás",
+        "People by filter": "Személyek szűrő szerint",
+        "New colleagues": "Új kollégák",
+        "Started in the last (days, 1–90)": "Az elmúlt (nap, 1–90) során kezdtek",
+        "Starts within (days, 0–30)": "A következő (nap, 0–30) során kezdenek",
+        "Must be between {min} and {max}": "{min} és {max} között kell lennie",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "szinkronizálások",
         "A signing secret is configured (hidden).": "Aláírási titok van beállítva (rejtett).",
         "Copied to clipboard": "Vágólapra másolva",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["%n hívás újraküldése","%n hívás újraküldése"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} tevékenység imow-id és tevékenységazonosító nélkül érkezett, és nem rendelhető hozzá.","{count} tevékenység imow-id és tevékenységazonosító nélkül érkezett, és nem rendelhetők hozzá."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox-levél több mint 24 órája vár a Logius eredményére. Állapota elküldött marad; az ebMS-adapter és a Leveranciersportaal ellenőrzése szükséges.","%n Berichtenbox-levél több mint 24 órája vár a Logius eredményére. Állapotuk elküldött marad; az ebMS-adapter és a Leveranciersportaal ellenőrzése szükséges."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} fiók van ebben a csoportban.","{count} fiók van ebben a csoportban."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} fiók van ebben a csoportban.","{count} fiók van ebben a csoportban."],
+        "New": "Új",
+        "Unchanged": "Változatlan",
+        "Created as a disabled draft. Publish it to use it.": "Kikapcsolt piszkozatként létrehozva. Tegye közzé a használatához.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Új piszkozatverzió: {version}. A közzétett verzió addig fut, amíg közzé nem teszi a piszkozatot.",
+        "Updates draft version {version}.": "Frissíti a(z) {version}. piszkozatverziót.",
+        "Details updated. The version stays the same.": "Adatok frissítve. A verzió nem változik."
     },
     "nplurals=2; plural=(n != 1);"
 )

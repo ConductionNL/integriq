@@ -37,6 +37,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Http\Client\IClientService;
 use OCP\IDBConnection;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -44,12 +45,12 @@ use RuntimeException;
 /**
  * Tests that the decision rides the delivery request and lands on the record.
  *
- * @covers \OCA\Integriq\Service\EventService
- * @covers \OCA\Integriq\EventListener\DeliveryRequestedListener
- * @covers \OCA\Integriq\Event\DeliveryRequestedEvent
  *
  * @spec openspec/specs/message-recipient-selection/spec.md#requirement-the-recipient-decision-travels-on-the-delivery-request-req-mrs-006
  */
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
+#[CoversClass(\OCA\Integriq\EventListener\DeliveryRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\DeliveryRequestedEvent::class)]
 class EventServiceRecipientSelectionTest extends TestCase {
 
 	/**
@@ -65,6 +66,20 @@ class EventServiceRecipientSelectionTest extends TestCase {
 	 * @var array<int,array<string,mixed>>
 	 */
 	private array $saved = [];
+
+	/**
+	 * The HTTP client factory the last service() was built with.
+	 *
+	 * @var IClientService&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private IClientService $clients;
+
+	/**
+	 * The call service the last service() was built with.
+	 *
+	 * @var CallService&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private CallService $calls;
 
 	/**
 	 * Build the fixture.
@@ -113,13 +128,18 @@ class EventServiceRecipientSelectionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/message-recipient-selection/spec.md#requirement-a-suppression-carries-a-reason-and-is-refused-without-one-req-mrs-003
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-suppression-without-a-reason-stops-the-send
 	 */
 	public function testASuppressionWithoutAReasonWritesNothing(): void {
 		$decision = $this->decision();
 		$decision['suppressed'][0]['reason'] = '';
 		$event = $this->request(payload: ['caseId' => 'case-1'], decision: $decision);
 
-		$this->listener(service: $this->service(gate: false))->handle($event);
+		$service = $this->service(gate: false);
+		$this->clients->expects($this->never())->method('newClient');
+		$this->calls->expects($this->never())->method('call');
+
+		$this->listener(service: $service)->handle($event);
 
 		$this->assertSame(RecipientResolver::REFUSED_NO_REASON, $event->getRefusal()['code']);
 		$this->assertSame([], $this->saved);
@@ -261,16 +281,18 @@ class EventServiceRecipientSelectionTest extends TestCase {
 		);
 		$objectService->method('findAll')->willReturn(['results' => []]);
 		$logger = new NullLogger();
+		$this->clients = $this->createMock(IClientService::class);
+		$this->calls   = $this->createMock(CallService::class);
 
 		return new EventService(
 			objectService: $objectService,
-			clientService: $this->createMock(IClientService::class),
+			clientService: $this->clients,
 			logger: $logger,
 			signatureService: new WebhookSignatureService($logger),
 			synchronizationService: $this->createMock(SynchronizationService::class),
 			jobService: $this->createMock(JobService::class),
-			callService: $this->createMock(CallService::class),
-			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			callService: $this->calls,
+			engineFlowRunner: $this->createMock(EngineFlowRunnerInterface::class),
 			eventDispatcher: $this->createMock(IEventDispatcher::class),
 			sendGate: ($gate === true ? $this->fx->gate(recorder: $recorder) : null),
 		);

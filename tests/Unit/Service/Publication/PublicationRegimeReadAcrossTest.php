@@ -13,18 +13,19 @@ use OCA\Integriq\Service\Publication\EngineObjectReader;
 use OCA\Integriq\Service\Publication\PublicationRegimeReadAcross;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * The retired rows are read across once, keyed on their uuid (REQ-WOOM-007).
- *
- * @covers \OCA\Integriq\Service\Publication\PublicationRegimeReadAcross
- * @uses   \OCA\Integriq\Service\Publication\EngineObjectReader
- * @uses   \OCA\Integriq\Service\SystemWrite
- * @uses   \OCA\Integriq\Service\Helper\RegisterSave
  */
+#[CoversClass(\OCA\Integriq\Service\Publication\PublicationRegimeReadAcross::class)]
+#[UsesClass(\OCA\Integriq\Service\Publication\EngineObjectReader::class)]
+#[UsesClass(\OCA\Integriq\Service\SystemWrite::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\RegisterSave::class)]
 class PublicationRegimeReadAcrossTest extends TestCase {
 
 	/**
@@ -187,6 +188,8 @@ class PublicationRegimeReadAcrossTest extends TestCase {
 	/**
 	 * GIVEN the read-across has run once WHEN it runs again THEN no binding or
 	 * package is written.
+	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-the-read-across-is-idempotent
 	 *
 	 * @return void
 	 */

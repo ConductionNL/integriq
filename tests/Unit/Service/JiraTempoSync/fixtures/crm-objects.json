@@ -1,0 +1,339 @@
+{
+ "users": [
+  {
+   "accountId": "acc:1",
+   "displayName": "Anna de Vries",
+   "emailAddress": "anna@example.org"
+  },
+  {
+   "accountId": "acc:2",
+   "displayName": "Bram Jansen"
+  }
+ ],
+ "accounts": {
+  "results": [
+   {
+    "id": 11,
+    "customer": {
+     "key": "GEMX",
+     "name": "Gemeente X"
+    }
+   },
+   {
+    "id": 12,
+    "customer": null
+   }
+  ]
+ },
+ "issues": [
+  {
+   "key": "AQ-1",
+   "fields": {
+    "summary": "Overheid",
+    "issuetype": {
+     "name": "Epic"
+    },
+    "status": {
+     "name": "Leads"
+    }
+   }
+  },
+  {
+   "key": "AQ-2",
+   "fields": {
+    "summary": "Website",
+    "issuetype": {
+     "name": "Sales Kanaal"
+    },
+    "status": {
+     "name": "Leads"
+    }
+   }
+  },
+  {
+   "key": "AQ-10",
+   "fields": {
+    "summary": "Titel AQ-10",
+    "issuetype": {
+     "name": "Lead"
+    },
+    "status": {
+     "name": "Leads"
+    },
+    "parent": {
+     "key": "AQ-1"
+    },
+    "customfield_10094": "AQ-2",
+    "customfield_10028": {
+     "id": 11
+    },
+    "assignee": {
+     "accountId": "acc:1",
+     "displayName": "Anna de Vries"
+    }
+   }
+  },
+  {
+   "key": "AQ-11",
+   "fields": {
+    "summary": "Titel AQ-11",
+    "issuetype": {
+     "name": "Lead"
+    },
+    "status": {
+     "name": "Order"
+    },
+    "customfield_10028": {
+     "id": 12
+    },
+    "resolutiondate": "2026-02-01T10:00:00.000+0100"
+   }
+  },
+  {
+   "key": "BEHEER-1",
+   "fields": {
+    "summary": "Onderhoud",
+    "issuetype": {
+     "name": "Epic"
+    },
+    "status": {
+     "name": "Leads"
+    }
+   }
+  },
+  {
+   "key": "BEHEER-5",
+   "fields": {
+    "summary": "Titel BEHEER-5",
+    "issuetype": {
+     "name": "Bug"
+    },
+    "status": {
+     "name": "Actief"
+    },
+    "parent": {
+     "key": "BEHEER-1"
+    },
+    "created": "2026-01-01T08:00:00.000+0100",
+    "customfield_10028": {
+     "id": 11
+    }
+   }
+  },
+  {
+   "key": "BEHEER-6",
+   "fields": {
+    "summary": "Titel BEHEER-6",
+    "issuetype": {
+     "name": "Subtaak"
+    },
+    "status": {
+     "name": "Actief"
+    }
+   }
+  },
+  {
+   "key": "BKISS-2",
+   "fields": {
+    "summary": "Titel BKISS-2",
+    "issuetype": {
+     "name": "Klantvraag"
+    },
+    "status": {
+     "name": "Gesloten"
+    },
+    "description": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Vraag over ADF"
+        }
+       ]
+      }
+     ]
+    },
+    "customfield_10028": {
+     "id": 99
+    }
+   }
+  }
+ ],
+ "comments": {
+  "AQ-10": [
+   {
+    "created": "2026-01-02T10:00:00.000+0100",
+    "body": "Bel terug",
+    "author": {
+     "accountId": "acc:2",
+     "displayName": "Bram Jansen"
+    }
+   },
+   {
+    "created": "2026-01-03T10:00:00.000+0100",
+    "body": "",
+    "author": {
+     "accountId": "acc:1"
+    }
+   },
+   {
+    "created": "2026-01-04T10:00:00.000+0100",
+    "body": {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Akkoord"
+        }
+       ]
+      }
+     ]
+    },
+    "author": {},
+    "updateAuthor": {
+     "accountId": "acc:1",
+     "displayName": "Anna de Vries"
+    }
+   }
+  ]
+ },
+ "userMap": {
+  "acc:1": "anna-de-vries",
+  "acc:2": "bram-jansen"
+ },
+ "built": {
+  "organisations": 1,
+  "slaPolicy": {
+   "@self": {
+    "id": "d6ef1dd9-b120-59ef-a140-adcb82566421"
+   },
+   "name": "SLA BKISS (uit Jira)",
+   "description": "De SLA-afspraak achter de tickets van Jira-project BKISS. De termijnen staan niet in Jira: de oplostermijn hieronder is een plaatshouder. Vul de afgesproken termijnen in voordat je het beleid activeert.",
+   "appliesTo": "request",
+   "customerTier": "*",
+   "targets": [
+    {
+     "kind": "resolution",
+     "duration": "P5D",
+     "calendar": "business-hours"
+    }
+   ],
+   "status": "draft",
+   "active": false,
+   "justification": "Aangemaakt door de Jira-migratie op 2026-12-20."
+  },
+  "leads": [
+   {
+    "@self": {
+     "id": "a4d3a4b6-b4ec-53c9-b7ae-930a5641a205"
+    },
+    "title": "Titel AQ-10",
+    "pipeline": "<pipeline:Sales>",
+    "stage": "Lead",
+    "status": "open",
+    "priority": "normal",
+    "externalSystem": "jira",
+    "externalKey": "AQ-10",
+    "notes": "Aangemaakt door onbekend in Jira (AQ-10).\n\n[2026-01-02 10:00] bram-jansen:\nBel terug\n\n[2026-01-04 10:00] anna-de-vries:\nAkkoord",
+    "submitterOrganisation": "Gemeente X",
+    "source": "Website",
+    "assignee": "anna-de-vries",
+    "labels": [
+     "Overheid"
+    ]
+   },
+   {
+    "@self": {
+     "id": "3fa6b411-7e2f-50f0-a238-b153996b9d06"
+    },
+    "title": "Titel AQ-11",
+    "pipeline": "<pipeline:Sales>",
+    "stage": "Gewonnen",
+    "status": "won",
+    "priority": "normal",
+    "externalSystem": "jira",
+    "externalKey": "AQ-11",
+    "notes": "Aangemaakt door onbekend in Jira (AQ-11).",
+    "wonAt": "2026-02-01T10:00:00.000+01:00"
+   }
+  ],
+  "tickets": [
+   {
+    "@self": {
+     "id": "f77ad40b-90d2-5fb5-9daa-3e3a0e2cb778"
+    },
+    "title": "Titel BEHEER-5",
+    "ticketType": "request",
+    "category": "bug",
+    "pipeline": "<pipeline:Service>",
+    "stage": "In behandeling",
+    "status": "in_progress",
+    "priority": "normal",
+    "channel": "jira",
+    "channelMetadata": {
+     "externalKey": "BEHEER-5",
+     "project": "BEHEER",
+     "issueType": "Bug",
+     "labels": [
+      "Onderhoud"
+     ]
+    },
+    "occurredAt": "2026-01-01T08:00:00.000+01:00",
+    "externalSystem": "jira",
+    "externalKey": "BEHEER-5",
+    "notes": "",
+    "reporterOrganisation": "Gemeente X"
+   },
+   {
+    "@self": {
+     "id": "692395a4-6586-56f0-b585-6fe8571e640d"
+    },
+    "title": "Titel BKISS-2",
+    "description": "Vraag over ADF",
+    "ticketType": "request",
+    "category": "klantvraag",
+    "pipeline": "<pipeline:Service>",
+    "stage": "Gesloten",
+    "status": "closed",
+    "priority": "normal",
+    "channel": "jira",
+    "channelMetadata": {
+     "externalKey": "BKISS-2",
+     "project": "BKISS",
+     "issueType": "Klantvraag",
+     "slaPolicy": "d6ef1dd9-b120-59ef-a140-adcb82566421"
+    },
+    "externalSystem": "jira",
+    "externalKey": "BKISS-2",
+    "notes": "",
+    "agreement": {
+     "kind": "resolution",
+     "state": "met"
+    }
+   }
+  ],
+  "sourceCounts": {
+   "AQ:Epic": 1,
+   "AQ:Lead": 2,
+   "AQ:Sales Kanaal": 1,
+   "BEHEER:Bug": 1,
+   "BEHEER:Epic": 1,
+   "BEHEER:Subtaak": 1,
+   "BKISS:Klantvraag": 1
+  },
+  "unmatchedAccounts": 2,
+  "scrubFindings": 0,
+  "scrubbed": false,
+  "assignees": {
+   "verified": false,
+   "matched": 0,
+   "unmatched": 0
+  }
+ }
+}

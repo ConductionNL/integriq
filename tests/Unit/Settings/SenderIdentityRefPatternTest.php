@@ -127,6 +127,7 @@ class SenderIdentityRefPatternTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-012-an-inline-secret-is-refused-where-a-reference-belongs
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-pasting-a-key-where-a-reference-belongs-is-refused
 	 */
 	public function testPastingAKeyWhereAReferenceBelongsIsRefused(): void {
 		$pattern = $this->properties()['smimePrivateKeyRef']['pattern'];
@@ -164,6 +165,8 @@ class SenderIdentityRefPatternTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-012-an-inline-secret-is-refused-where-a-reference-belongs
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-an-empty-reference-is-accepted
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-legitimate-reference-is-never-refused
 	 */
 	public function testALegitimateReferenceIsNeverRefused(): void {
 		$pattern = $this->properties()['smimePrivateKeyRef']['pattern'];
@@ -184,4 +187,47 @@ class SenderIdentityRefPatternTest extends TestCase {
 		}
 
 	}//end testALegitimateReferenceIsNeverRefused()
+
+	/**
+	 * The signing key is write-only and the reference and certificate are not: read
+	 * back through OpenRegister's render boundary, as an administrator (RBAC off), an
+	 * identity carries its certificate and its key reference, never the key, even
+	 * when the reference points at a credential the broker cannot resolve.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-private-key-is-never-returned-and-a-certificate-is
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-the-key-is-not-readable-and-the-reference-is
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-an-operator-can-tell-which-credential-is-wrong
+	 */
+	public function testTheKeyIsNeverReadAndTheReferenceAndCertificateAre(): void {
+		$properties = $this->properties();
+		$this->assertTrue(($properties['smimePrivateKey']['writeOnly'] ?? false), 'the key is declared write-only');
+		$this->assertFalse(($properties['smimePrivateKeyRef']['writeOnly'] ?? false), 'the reference stays readable');
+		$this->assertFalse(($properties['smimeCertificate']['writeOnly'] ?? false), 'the certificate stays readable');
+
+		$stripped = \OCA\Integriq\Tests\Helpers\RenderBoundarySimulatingObjectService::writeOnlyFields();
+		$this->assertContains('smimePrivateKey', $stripped);
+		$this->assertNotContains('smimePrivateKeyRef', $stripped);
+		$this->assertNotContains('smimeCertificate', $stripped);
+
+		$objects = new \OCA\Integriq\Tests\Helpers\RenderBoundarySimulatingObjectService();
+		$objects->stored['identity-1'] = [
+			'displayName' => 'Gemeente Voorbeeld',
+			'smimeCertificate' => "-----BEGIN CERTIFICATE-----\nMIIC\n-----END CERTIFICATE-----",
+			'smimePrivateKey' => "-----BEGIN PRIVATE KEY-----\nMIIE\n-----END PRIVATE KEY-----",
+			'smimePrivateKeyRef' => 'credential:sender-identity-1-smime-gone',
+		];
+
+		$read = $objects->find(
+			'identity-1',
+			new \OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions(register: 'integriq', schema: 'sender_identity'),
+			false
+		)->getObject();
+
+		$this->assertArrayNotHasKey('smimePrivateKey', $read, 'no key material in an administrator read');
+		$this->assertStringNotContainsString('PRIVATE KEY', json_encode($read));
+		$this->assertSame('credential:sender-identity-1-smime-gone', $read['smimePrivateKeyRef'], 'the reference shows which credential to repair');
+		$this->assertStringContainsString('BEGIN CERTIFICATE', $read['smimeCertificate'], 'the certificate is returned');
+	}//end testTheKeyIsNeverReadAndTheReferenceAndCertificateAre()
 }//end class

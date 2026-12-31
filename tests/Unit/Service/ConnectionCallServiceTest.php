@@ -31,6 +31,7 @@ use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -39,12 +40,12 @@ use RuntimeException;
 /**
  * Unit tests for the connection call command.
  *
- * @covers \OCA\Integriq\EventListener\ConnectionCallService
- * @covers \OCA\Integriq\EventListener\ConnectionCallRequestedListener
- * @covers \OCA\Integriq\Event\ConnectionCallRequestedEvent
  *
  * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#requirement-an-app-calls-a-connection-it-declared-through-a-typed-command-req-cc-001
  */
+#[CoversClass(\OCA\Integriq\EventListener\ConnectionCallService::class)]
+#[CoversClass(\OCA\Integriq\EventListener\ConnectionCallRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\ConnectionCallRequestedEvent::class)]
 class ConnectionCallServiceTest extends TestCase {
 
 	private const RDW_ANSWER = __DIR__ . '/../../fixtures/connection-calls/rdw-vehicle-GB123X.json';
@@ -139,6 +140,8 @@ class ConnectionCallServiceTest extends TestCase {
 	 * Humaniq looks up a plate on the linked RDW source and gets the vehicle back.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#scenario-an-hr-officer-fills-in-a-company-car-from-its-plate
 	 */
 	public function testALinkedConnectionAnswersTheVehicleRecord(): void {
 		$this->declareVehicleConnection(sourceId: 'src-rdw-open-data');
@@ -171,6 +174,8 @@ class ConnectionCallServiceTest extends TestCase {
 	 * A declared connection without a source is refused with its title, and nothing is called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#scenario-the-connection-is-not-linked-yet
 	 */
 	public function testAConnectionWithoutASourceIsNotLinked(): void {
 		$this->declareVehicleConnection(sourceId: null);

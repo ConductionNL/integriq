@@ -74,6 +74,8 @@ class TrustAndPseudonymTest extends TestCase {
 	 * An unmapped level ends the login. It does not become `low`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-an-unaliased-unknown-spelling-is-refused
 	 */
 	public function testAnUnknownLevelIsRefusedRatherThanLowered(): void {
 		$this->expectException(IdpAssertionException::class);
@@ -97,6 +99,8 @@ class TrustAndPseudonymTest extends TestCase {
 	 * A tenant alias is how an unverifiable spelling reaches the table.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-configured-alias-maps-an-unknown-spelling
 	 */
 	public function testATenantAliasMapsAnUnknownSpelling(): void {
 		$trust = (new TrustLevelMapper())->map(
@@ -126,8 +130,11 @@ class TrustAndPseudonymTest extends TestCase {
 	}//end testAnUnknownTrustLevelSatisfiesNothing()
 
 	/**
-	 * The same citizen in the same organisation gets the same pseudonym, and
-	 * the BSN is nowhere in it.
+	 * The same citizen in the same organisation gets the same pseudonym, the
+	 * BSN is nowhere in it, and another organisation gets another one.
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-salted-hmac-fallback-pseudonym-when-polymorphie-is-not-contracted
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-an-hmac-registration-yields-a-stable-pseudonym-per-organisation
 	 *
 	 * @return void
 	 */
@@ -140,6 +147,7 @@ class TrustAndPseudonymTest extends TestCase {
 		$this->assertSame($first, $second);
 		$this->assertStringNotContainsString('123456782', $first);
 		$this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $first);
+		$this->assertNotSame($first, $service->pseudonymFor('123456782', 'gemeente-y', self::SALT_Y));
 
 	}//end testThePseudonymIsStableWithinOneOrganisation()
 
@@ -192,6 +200,8 @@ class TrustAndPseudonymTest extends TestCase {
 	 * rather than read as "no subject".
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-polymorphic-pseudonym-used-when-contracted
 	 */
 	public function testThePolymorphicPseudonymPassesThroughOrIsRefused(): void {
 		$service = new SubjectPseudonymService();

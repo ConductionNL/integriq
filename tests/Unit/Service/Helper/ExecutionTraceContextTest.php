@@ -72,13 +72,15 @@ final class ExecutionTraceContextTest extends TestCase {
 	 * scenario — the traceId lives on the context, not per-step).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-step-order-reflects-real-execution-sequence
 	 */
 	public function testAddStepAssignsSequentialOrder(): void {
 		$context = new ExecutionTraceContext(entryPoint: 'endpoint');
 
-		$context->addStep(type: 'rule', name: 'first', timing: 'before', status: 'success');
-		$context->addStep(type: 'mapping', name: 'second', timing: 'before', status: 'success');
-		$context->addStep(type: 'call', name: 'third', timing: null, status: 'success');
+		$context->addStep(type: 'rule', name: 'first', status: 'success', detail: ['timing' => 'before']);
+		$context->addStep(type: 'mapping', name: 'second', status: 'success', detail: ['timing' => 'before']);
+		$context->addStep(type: 'call', name: 'third', status: 'success', detail: ['timing' => null]);
 
 		$steps = $context->getSteps();
 		$this->assertCount(3, $steps);
@@ -104,10 +106,8 @@ final class ExecutionTraceContextTest extends TestCase {
 		$context->addStep(
 			type: 'synchronization',
 			name: 'item',
-			timing: null,
 			status: 'success',
-			startedAtMicrotime: $start,
-			finishedAtMicrotime: $end
+			detail: ['timing' => null, 'startedAtMicrotime' => $start, 'finishedAtMicrotime' => $end]
 		);
 
 		$steps = $context->getSteps();
@@ -123,7 +123,7 @@ final class ExecutionTraceContextTest extends TestCase {
 	 */
 	public function testAddStepWithoutExplicitTimingReportsZeroDuration(): void {
 		$context = new ExecutionTraceContext(entryPoint: 'endpoint');
-		$context->addStep(type: 'rule', name: 'x', timing: 'before', status: 'skipped');
+		$context->addStep(type: 'rule', name: 'x', status: 'skipped', detail: ['timing' => 'before']);
 
 		$this->assertSame(0, $context->getSteps()[0]['durationMs']);
 	}//end testAddStepWithoutExplicitTimingReportsZeroDuration()
@@ -142,7 +142,7 @@ final class ExecutionTraceContextTest extends TestCase {
 		$rawLookingInput = ['headers' => ['authorization' => '***REDACTED***']];
 		$rawLookingOutput = ['body' => ['ok' => true]];
 
-		$context->addStep(type: 'rule', name: 'auth', timing: 'before', status: 'success', input: $rawLookingInput, output: $rawLookingOutput);
+		$context->addStep(type: 'rule', name: 'auth', status: 'success', detail: ['timing' => 'before', 'input' => $rawLookingInput, 'output' => $rawLookingOutput]);
 
 		$this->assertSame($rawLookingInput, $context->getSteps()[0]['input']);
 		$this->assertSame($rawLookingOutput, $context->getSteps()[0]['output']);
@@ -169,7 +169,7 @@ final class ExecutionTraceContextTest extends TestCase {
 			]
 		);
 
-		$context->addStep(type: 'rule', name: 'after-1', timing: 'after', status: 'success');
+		$context->addStep(type: 'rule', name: 'after-1', status: 'success', detail: ['timing' => 'after']);
 
 		$steps = $context->getSteps();
 		$this->assertCount(2, $steps);

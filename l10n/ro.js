@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Câmp de dată pentru perioadă",
+        "None: the widget does not follow the period": "Niciunul: widgetul nu urmează perioada",
+        "Report a bug": "Raportează o eroare",
+        "View": "Vizualizare",
+        "The administrator has not set a start date field.": "Administratorul nu a setat un câmp pentru data angajării.",
+        "Starts {weekday}": "Începe {weekday}",
+        "Selection": "Selecție",
+        "People by filter": "Persoane după filtru",
+        "New colleagues": "Colegi noi",
+        "Started in the last (days, 1–90)": "Au început în ultimele (zile, 1–90)",
+        "Starts within (days, 0–30)": "Încep în următoarele (zile, 0–30)",
+        "Must be between {min} and {max}": "Trebuie să fie între {min} și {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "sincronizări",
         "A signing secret is configured (hidden).": "Un secret de semnare este configurat (ascuns).",
         "Copied to clipboard": "Copiat în clipboard",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Retrimiteți %n apel","Retrimiteți %n apeluri","Retrimiteți %n de apeluri"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} activitate a sosit fără imow-id sau id de activitate și nu poate fi mapată.","{count} activități au sosit fără imow-id sau id de activitate și nu pot fi mapate.","{count} de activități au sosit fără imow-id sau id de activitate și nu pot fi mapate."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n scrisoare Berichtenbox așteaptă de peste 24 de ore un rezultat de la Logius. Starea ei rămâne trimisă; verificați adaptorul ebMS și Leveranciersportaal.","%n scrisori Berichtenbox așteaptă de peste 24 de ore un rezultat de la Logius. Starea lor rămâne trimisă; verificați adaptorul ebMS și Leveranciersportaal.","%n de scrisori Berichtenbox așteaptă de peste 24 de ore un rezultat de la Logius. Starea lor rămâne trimisă; verificați adaptorul ebMS și Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} cont este în acest grup.","{count} conturi sunt în acest grup.","{count} de conturi sunt în acest grup."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} cont este în acest grup.","{count} conturi sunt în acest grup.","{count} de conturi sunt în acest grup."],
+        "New": "Nou",
+        "Unchanged": "Nemodificat",
+        "Created as a disabled draft. Publish it to use it.": "Creat ca ciornă dezactivată. Publicați-o pentru a o folosi.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Versiune ciornă nouă {version}. Versiunea publicată rulează în continuare până când publicați ciorna.",
+        "Updates draft version {version}.": "Actualizează versiunea ciornă {version}.",
+        "Details updated. The version stays the same.": "Detalii actualizate. Versiunea rămâne aceeași."
     },
     "nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?2:1));"
 )

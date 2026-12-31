@@ -107,11 +107,13 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 	 * @param ORObjectService         $objectService OpenRegister object access.
 	 * @param ExchangeTargetCatalogue $targets       The target vocabulary.
 	 * @param LoggerInterface         $logger        Logger.
+	 * @param ExchangeRecurrence      $recurrence    Which jobs may run daily.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
 		private readonly ExchangeTargetCatalogue $targets,
 		private readonly LoggerInterface $logger,
+		private readonly ExchangeRecurrence $recurrence = new ExchangeRecurrence(),
 	) {
 
 	}//end __construct()
@@ -277,13 +279,7 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 	 *
 	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-006-a-rejected-record-is-a-dead-letter-with-a-correction-loop
 	 */
-	public function createResubmission(
-		array $original,
-		string $recordId,
-		string $ownerRef,
-		string $rejectionId,
-		string $actor
-	): ObjectEntity {
+	public function createResubmission(array $original, string $recordId, string $ownerRef, string $rejectionId, string $actor): ObjectEntity {
 		$resubmitted = $this->resubmissionData(original: $original, recordId: $recordId);
 		$resubmitted['ownerRef']    = $ownerRef;
 		$resubmitted['requestedBy'] = $actor;
@@ -403,7 +399,9 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 	 * @return array{code: string, reason: string}|null The refusal, or null when valid.
 	 */
 	private function validate(ExchangeJobRequest $request): ?array {
-		return ($this->routeRefusal(request: $request) ?? $this->mappingRefusal(request: $request));
+		return ($this->routeRefusal(request: $request)
+			?? $this->recurrence->refusal(request: $request)
+			?? $this->mappingRefusal(request: $request));
 
 	}//end validate()
 
@@ -471,29 +469,45 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 
 	/**
 	 * The native job fields of a new exchange job: a single run of the
-	 * exchange action, named after the target and direction by default.
+	 * exchange action, or a daily one when its scope asks for that, named
+	 * after the target and direction by default.
 	 *
 	 * @param ExchangeJobRequest $request The request.
 	 *
 	 * @return array<string,mixed> The job fields.
+	 *
+	 * @spec openspec/changes/class-roster-vendor-sources/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-may-run-every-day-on-its-own
 	 */
 	private function jobDefinition(ExchangeJobRequest $request): array {
-		$name = $request->name;
-		if ($name === '') {
-			$name = $this->targets->label(target: $request->target) . ' ' . $request->direction;
-		}
+		$runs = $this->recurrence->jobFields(scope: $request->scope);
 
 		return [
-			'name' => $name,
+			'name' => $this->jobName(request: $request),
 			'description' => sprintf('Data exchange job of %s for target %s.', $request->ownerApp, $request->target),
 			'jobClass' => ExchangeJobAction::class,
 			'arguments' => [],
-			'interval' => 0,
+			'interval' => $runs['interval'],
 			'isEnabled' => true,
-			'singleRun' => true,
+			'singleRun' => $runs['singleRun'],
 		];
 
 	}//end jobDefinition()
+
+	/**
+	 * The job's name: the one asked for, else the target's label and the direction.
+	 *
+	 * @param ExchangeJobRequest $request The validated request.
+	 *
+	 * @return string The name.
+	 */
+	private function jobName(ExchangeJobRequest $request): string {
+		if ($request->name !== '') {
+			return $request->name;
+		}
+
+		return $this->targets->label(target: $request->target) . ' ' . $request->direction;
+
+	}//end jobName()
 
 	/**
 	 * The exchange fields of a new, queued exchange job.

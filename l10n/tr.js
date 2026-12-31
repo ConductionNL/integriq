@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Dönem için tarih alanı",
+        "None: the widget does not follow the period": "Yok: pencere öğesi dönemi izlemez",
+        "Report a bug": "Hata bildir",
+        "View": "Görüntüle",
+        "The administrator has not set a start date field.": "Yönetici bir başlangıç tarihi alanı belirlemedi.",
+        "Starts {weekday}": "{weekday} başlıyor",
+        "Selection": "Seçim",
+        "People by filter": "Filtreye göre kişiler",
+        "New colleagues": "Yeni çalışma arkadaşları",
+        "Started in the last (days, 1–90)": "Son (gün, 1–90) içinde başlayanlar",
+        "Starts within (days, 0–30)": "Önümüzdeki (gün, 0–30) içinde başlayacaklar",
+        "Must be between {min} and {max}": "{min} ile {max} arasında olmalıdır",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "eşitlemeler",
         "A signing secret is configured (hidden).": "Bir imzalama gizli anahtarı yapılandırılmış (gizli).",
         "Copied to clipboard": "Panoya kopyalandı",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["%n çağrıyı yeniden gönder","%n çağrıyı yeniden gönder"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} etkinlik imow-id veya etkinlik kimliği olmadan geldi ve eşlenemiyor.","{count} etkinlik imow-id veya etkinlik kimliği olmadan geldi ve eşlenemiyor."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox mektubu Logius'tan sonuç için 24 saatten uzun süredir bekliyor. Durumu gönderildi olarak kalıyor; ebMS bağdaştırıcısını ve Leveranciersportaal'ı denetleyin.","%n Berichtenbox mektubu Logius'tan sonuç için 24 saatten uzun süredir bekliyor. Durumu gönderildi olarak kalıyor; ebMS bağdaştırıcısını ve Leveranciersportaal'ı denetleyin."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["Bu grupta {count} hesap var.","Bu grupta {count} hesap var."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["Bu grupta {count} hesap var.","Bu grupta {count} hesap var."],
+        "New": "Yeni",
+        "Unchanged": "Değişmedi",
+        "Created as a disabled draft. Publish it to use it.": "Devre dışı bir taslak olarak oluşturuldu. Kullanmak için yayımlayın.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Yeni taslak sürüm {version}. Taslağı yayımlayana kadar yayımlanmış sürüm çalışmaya devam eder.",
+        "Updates draft version {version}.": "{version} numaralı taslak sürümü günceller.",
+        "Details updated. The version stays the same.": "Ayrıntılar güncellendi. Sürüm aynı kalır."
     },
     "nplurals=2; plural=(n != 1);"
 )

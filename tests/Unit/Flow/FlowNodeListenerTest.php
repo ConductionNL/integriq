@@ -26,7 +26,11 @@ use OCA\Integriq\Flow\ApplyMappingNode;
 use OCA\Integriq\Flow\ApprovalRequestNode;
 use OCA\Integriq\Flow\AvgBsnPolicyNode;
 use OCA\Integriq\Flow\CompositeFanoutNode;
+use OCA\Integriq\Flow\ContentScrubNode;
 use OCA\Integriq\Flow\ContractCommitNode;
+use OCA\Integriq\Flow\ContractMergeNode;
+use OCA\Integriq\Service\OutboundContentGuard\OutboundContentGuard;
+use OCA\OpenRegister\Kernel\Contracts\ObjectActivityAuditInterface;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
 use OCA\Integriq\Flow\DownloadNode;
@@ -51,6 +55,14 @@ use OCA\Integriq\Flow\SourceCallNode;
 use OCA\Integriq\Flow\SourcePaginateNode;
 use OCA\Integriq\Flow\ResolveReferencesNode;
 use OCA\Integriq\Flow\SourceProbeNode;
+use OCA\Integriq\Flow\SourceWebhookEnsureNode;
+use OCA\Integriq\Service\ConnectionStoreInterface;
+use OCA\Integriq\Service\SourceWebhook\SourceRequests;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
+use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
+use OCA\Integriq\Service\SourceWebhook\WebhookStateWrites;
+use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\Integriq\Service\PeerCertificateReader;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCA\Integriq\Flow\SynchronizationRunNode;
@@ -138,19 +150,20 @@ class FlowNodeListenerTest extends TestCase {
 
 		$this->listener = new FlowNodeListener(
 			sourceCallNode: $this->sourceCallNode,
-			synchronizationRunNode: new SynchronizationRunNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+			syncRunNode: new SynchronizationRunNode(
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			sourcePaginateNode: new SourcePaginateNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
-				logger: $this->createMock(LoggerInterface::class)
+				logger: $this->createMock(LoggerInterface::class),
+				cursorLedger: $this->createMock(\OCA\Integriq\Service\Synchronization\IncrementalCursorLedger::class)
 			),
 			applyMappingNode: new ApplyMappingNode(
 				mappingService: $this->createMock(MappingService::class),
@@ -160,21 +173,21 @@ class FlowNodeListenerTest extends TestCase {
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			contractMatchNode: new ContractMatchNode(
-				synchronizationContractService: $this->createMock(SynchronizationContractService::class),
+				contractStore: $this->createMock(SynchronizationContractService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			contractCommitNode: new ContractCommitNode(
-				synchronizationContractService: $this->createMock(SynchronizationContractService::class),
+				contractStore: $this->createMock(SynchronizationContractService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			contractSweepNode: new ContractSweepNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
@@ -187,7 +200,7 @@ class FlowNodeListenerTest extends TestCase {
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
-			extendExternalInputNode: new ExtendExternalInputNode(
+			extendInputNode: new ExtendExternalInputNode(
 				ruleService: $this->createMock(RuleService::class),
 				objects: $this->createMock(OpenRegisterObjectService::class),
 				l10n: $l10n,
@@ -268,7 +281,7 @@ class FlowNodeListenerTest extends TestCase {
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
-			resolveReferencesNode: new ResolveReferencesNode(
+			resolveRefsNode: new ResolveReferencesNode(
 				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
@@ -282,6 +295,29 @@ class FlowNodeListenerTest extends TestCase {
 				timeFactory: $this->createMock(ITimeFactory::class),
 				l10n: $l10n,
 				urlGenerator: $urlGenerator
+			),
+			contentScrubNode: new ContentScrubNode(
+				guard: $this->createMock(OutboundContentGuard::class),
+				l10n: $l10n
+			),
+			contractMergeNode: new ContractMergeNode(
+				contracts: $this->createMock(SynchronizationContractService::class),
+				audit: $this->createMock(ObjectActivityAuditInterface::class),
+				l10n: $l10n,
+				logger: $this->createMock(LoggerInterface::class)
+			),
+			webhookEnsureNode: new SourceWebhookEnsureNode(
+				registration: new WebhookRegistration(
+					requests: $this->createMock(SourceRequests::class),
+					secrets: $this->createMock(WebhookSecrets::class),
+					flows: $this->createMock(WebhookFlows::class),
+					templates: new WebhookTemplates(),
+					store: $this->createMock(ConnectionStoreInterface::class),
+					writes: new WebhookStateWrites()
+				),
+				store: $this->createMock(ConnectionStoreInterface::class),
+				l10n: $l10n,
+				urlGenerator: $urlGenerator
 			)
 		);
 
@@ -291,6 +327,9 @@ class FlowNodeListenerTest extends TestCase {
 	 * Every node appears in the palette with non-empty metadata.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-nodes-appear-in-the-flow-palette
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-every-former-step-type-has-a-node
 	 */
 	public function testEveryNodeAppearsInThePalette(): void {
 		$registry = new FlowNodeRegistry($this->createMock(IEventDispatcher::class), new NullLogger());
@@ -321,7 +360,10 @@ class FlowNodeListenerTest extends TestCase {
 		$this->assertArrayHasKey('openconnector.dso-adviesverzoek', $nodes);
 		$this->assertArrayHasKey('openconnector.resolve-references', $nodes);
 		$this->assertArrayHasKey('openconnector.source-probe', $nodes);
-		$this->assertCount(22, $nodes);
+		$this->assertArrayHasKey('integriq.content-scrub', $nodes);
+		$this->assertArrayHasKey('integriq.contract-merge', $nodes);
+		$this->assertArrayHasKey('integriq.source-webhook-ensure', $nodes);
+		$this->assertCount(25, $nodes);
 
 		foreach ($nodes as $node) {
 			$this->assertNotSame('', $node->getDisplayName());

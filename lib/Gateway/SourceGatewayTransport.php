@@ -109,11 +109,7 @@ class SourceGatewayTransport implements GatewayTransport {
 			);
 		}
 
-		return GatewayDelivery::delivered(
-			$sent->gatewayId,
-			$this->identifierIn(body: $body),
-			$sent->transport
-		);
+		return GatewayDelivery::delivered($sent->gatewayId, $this->identifierIn(body: $body), $sent->transport);
 	}//end deliveryFor()
 
 	/**

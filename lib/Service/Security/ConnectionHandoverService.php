@@ -303,6 +303,8 @@ class ConnectionHandoverService {
 	/**
 	 * Mint and verify one secret part, keeping its reference for the save.
 	 *
+	 * A secret the source already holds is never compared and never replaced.
+	 *
 	 * @param ObjectEntity         $source The source entity (organisation, owner, name).
 	 * @param array<string, mixed> $data   The source data so far.
 	 * @param string               $part   The part name.
@@ -315,10 +317,24 @@ class ConnectionHandoverService {
 	private function takeSecret(ObjectEntity $source, array $data, string $part, string $secret): string {
 		$path = self::SECRET_PARTS[$part][0];
 		if ($this->paths->isEmpty(value: $this->paths->get(data: $data, path: $path)) === false) {
-			// A secret the source already holds is never compared and never replaced.
 			return self::ALREADY_SET;
 		}
 
+		return $this->mintPending(source: $source, data: $data, part: $part, secret: $secret);
+
+	}//end takeSecret()
+
+	/**
+	 * Mint a credential for the secret and hold its reference until the source is saved.
+	 *
+	 * @param ObjectEntity $source The source.
+	 * @param array        $data   The source's data.
+	 * @param string       $part   The secret part.
+	 * @param string       $secret The handed-over secret.
+	 *
+	 * @return string TAKEN, or FAILED when no credential could be minted.
+	 */
+	private function mintPending(ObjectEntity $source, array $data, string $part, string $secret): string {
 		$credentialId = $this->mintFor(source: $source, data: $data, part: $part, secret: $secret);
 		if ($credentialId === null) {
 			return self::FAILED;
@@ -327,8 +343,7 @@ class ConnectionHandoverService {
 		$this->pendingRefs[$part] = ['credentialRef' => ['credentialId' => $credentialId]];
 
 		return self::TAKEN;
-
-	}//end takeSecret()
+	}//end mintPending()
 
 	/**
 	 * Mint one secret part for the source's organisation and verify it, or null when that fails.

@@ -24,8 +24,6 @@ use OCA\Integriq\Event\DigitalPostDeliveredEvent;
 use OCA\Integriq\Event\DigitalPostSendRequestedEvent;
 use OCA\Integriq\Outbound\OutboundSendGateInterface;
 use OCA\Integriq\Service\ConnectionStore;
-use OCA\Integriq\Service\Helper\RegisterSave;
-use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\EventDispatcher\IEventDispatcher;
 use Psr\Log\LoggerInterface;
@@ -36,7 +34,7 @@ use Throwable;
  * before the provider is called, so a provider that throws leaves a letter
  * somebody can see and retry rather than a gap in a log.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
  */
 class DigitalPostService implements DigitalPostServiceInterface {
 
@@ -67,7 +65,19 @@ class DigitalPostService implements DigitalPostServiceInterface {
 		private readonly OutboundSendGateInterface $gate,
 		private readonly DigitalPostAccount $account,
 	) {
+		$this->records = new DigitalPostRecords(
+			connectionStore: $connectionStore,
+			objectService: $objectService,
+			logger: $logger
+		);
 	}//end __construct()
+
+	/**
+	 * Reads source configurations and stores tracked messages.
+	 *
+	 * @var DigitalPostRecords
+	 */
+	private readonly DigitalPostRecords $records;
 
 	/**
 	 * Handle a send request from another app.
@@ -76,7 +86,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function handleSendRequest(DigitalPostSendRequestedEvent $event): void {
@@ -101,7 +111,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 * @return DigitalPostSend|null The send, or null when the request was refused.
 	 */
 	private function startSend(DigitalPostSendRequestedEvent $event): ?DigitalPostSend {
-		$config = $this->sourceConfig(sourceId: $event->getSourceId());
+		$config = $this->records->sourceConfig(sourceId: $event->getSourceId());
 		if ($config === null) {
 			$this->refuseUnknownSource(event: $event);
 			return null;
@@ -263,7 +273,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 * @return bool True when the letter was stored.
 	 */
 	private function store(DigitalPostSend $send): bool {
-		$messageId = $this->persist(message: $send->message, uuid: null);
+		$messageId = $this->records->persist(message: $send->message, uuid: null);
 		$send->event->setHandled(true);
 
 		if ($messageId === null) {
@@ -278,6 +288,9 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	/**
 	 * Send the stored letter through its provider, record and announce the outcome, and answer the request.
 	 *
+	 * The attachments stay on the message whatever happened, which is what "a failed send keeps
+	 * the letter" means: the PDF is still there to retry with.
+	 *
 	 * @param DigitalPostSend $send The send, its message stored.
 	 *
 	 * @return void
@@ -287,10 +300,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 		$result = $this->sendThroughProvider(send: $send);
 		$this->recordOutcome(send: $send, result: $result);
 
-		// The attachments stay on the message whatever happened, which is what
-		// "a failed send keeps the letter" means: the PDF is still there to
-		// retry with.
-		$this->persist(message: array_merge($send->message, $result->toArray()), uuid: $send->messageId);
+		$this->records->persist(message: array_merge($send->message, $result->toArray()), uuid: $send->messageId);
 
 		$this->announce(
 			messageId: $send->messageId,
@@ -314,16 +324,21 @@ class DigitalPostService implements DigitalPostServiceInterface {
 		return $this->gate->open(
 			channel: 'digital-post',
 			subjectRef: $event->getCaseRef(),
-			subject: $event->getSubject(),
-			body: $send->body,
-			address: (string)$send->decision['address'],
-			options: ['sourceApp' => $event->getSourceApp(), 'correlationId' => $event->getCorrelationId(), 'caseRef' => $event->getCaseRef()],
-			decision: $send->decision
+			send: [
+				'subject' => $event->getSubject(),
+				'body' => $send->body,
+				'address' => (string)$send->decision['address'],
+				'decision' => $send->decision,
+			],
+			options: ['sourceApp' => $event->getSourceApp(), 'correlationId' => $event->getCorrelationId(), 'caseRef' => $event->getCaseRef()]
 		);
 	}//end openLogRow()
 
 	/**
 	 * Answer the request: the provider's refusal, or the message id.
+	 *
+	 * A provider that knows why (`not_subscribed`) says so; anything else stays the generic
+	 * provider refusal the sending apps already read.
 	 *
 	 * @param DigitalPostSend   $send   The send.
 	 * @param DigitalPostResult $result What the provider answered.
@@ -332,8 +347,6 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 */
 	private function answer(DigitalPostSend $send, DigitalPostResult $result): void {
 		if ($result->isRefused() === true) {
-			// A provider that knows why (`not_subscribed`) says so; anything else
-			// stays the generic provider refusal the sending apps already read.
 			$code = $result->getCode();
 			if ($code === '') {
 				$code = 'provider_refused';
@@ -407,7 +420,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 *
 	 * @return int How many messages changed status.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function pollStatuses(array $messages): int {
 		$changed = 0;
@@ -422,7 +435,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 				continue;
 			}
 
-			$config = ($this->sourceConfig(sourceId: (string)($message['sourceId'] ?? '')) ?? []);
+			$config = ($this->records->sourceConfig(sourceId: (string)($message['sourceId'] ?? '')) ?? []);
 
 			try {
 				$result = $this->providers->get($providerId)->status($reference, $config);
@@ -438,7 +451,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 				continue;
 			}
 
-			$saved = $this->persist(message: array_merge($message, $result->toArray()), uuid: $messageId);
+			$saved = $this->records->persist(message: array_merge($message, $result->toArray()), uuid: $messageId);
 			if ($saved === null) {
 				// Not stored, so the provider keeps the status for the next run.
 				continue;
@@ -460,7 +473,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 *
 	 * @return array<string,mixed> Last send, last error and queue depth.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function health(array $messages): array {
 		$lastSend = null;
@@ -493,6 +506,8 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 * @param DigitalPostSend $send The send: its provider, message and source configuration.
 	 *
 	 * @return DigitalPostResult What the provider answered.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::refused() is the named constructor of a value object.
 	 */
 	private function sendThroughProvider(DigitalPostSend $send): DigitalPostResult {
 		try {
@@ -527,62 +542,5 @@ class DigitalPostService implements DigitalPostServiceInterface {
 		);
 	}//end announce()
 
-	/**
-	 * The configuration of one digital post source.
-	 *
-	 * @param string $sourceId The source slug.
-	 *
-	 * @return array<string,mixed>|null The configuration, or null when there is no such source.
-	 */
-	private function sourceConfig(string $sourceId): ?array {
-		if ($sourceId === '') {
-			return null;
-		}
 
-		$source = $this->connectionStore->findSourceBySlug(slug: $sourceId);
-		if ($source instanceof ObjectEntity === false) {
-			return null;
-		}
-
-		// Unrendered, so the encrypted transport certificate is still there.
-		$data = $this->connectionStore->readSourceRaw(source: $source)->getObject();
-		$config = ($data['configuration'] ?? []);
-		if (is_string($config) === true) {
-			$config = json_decode($config, true);
-		}
-
-		if (is_array($config) === true) {
-			return $config;
-		}
-
-		return [];
-	}//end sourceConfig()
-
-	/**
-	 * Store a tracked message.
-	 *
-	 * @param array<string,mixed> $message The message.
-	 * @param string|null $uuid Its id, or null to create one.
-	 *
-	 * @return string|null The message id, or null when it could not be stored.
-	 */
-	private function persist(array $message, ?string $uuid): ?string {
-		try {
-			$saved = $this->objectService->saveObject(
-				object: $message,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $uuid)
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('digital-post.persist.failed', ['error' => $e->getMessage()]);
-
-			return null;
-		}
-
-		$savedUuid = (string)$saved->getUuid();
-		if ($savedUuid === '') {
-			return $uuid;
-		}
-
-		return $savedUuid;
-	}//end persist()
 }//end class

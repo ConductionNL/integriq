@@ -223,6 +223,8 @@ class DocumentGenerationServiceTest extends TestCase {
 	/**
 	 * A vendor that refused is recorded as a refusal, with its reason, and announced.
 	 *
+	 * @spec openspec/specs/document-generation-vendor-adapter/spec.md#scenario-a-vendor-error-keeps-the-job-and-names-the-cause
+	 *
 	 * @return void
 	 */
 	public function testARefusalIsRecordedWithItsReasonAndAnnounced(): void {

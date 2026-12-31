@@ -1,0 +1,30 @@
+{
+    "conditions": [],
+    "description": "Tempo worklogs updated since the cursor, followed through `metadata.next`. The cursor is the latest `updatedAt`, read back one minute. The flows write humaniq time entries and leave requests.",
+    "name": "Tempo worklogs",
+    "slug": "tempo-worklogs",
+    "sourceConfig": {
+        "backfillFrom": "",
+        "cursorField": "updatedAt",
+        "cursorOverlap": "PT1M",
+        "endpoint": "/worklogs",
+        "headers": [],
+        "idPosition": "tempoWorklogId",
+        "maxPages": 500,
+        "method": "GET",
+        "nextPath": "metadata.next",
+        "paginationMode": "nextLink",
+        "query": {
+            "limit": 50,
+            "updatedFrom": "{{ cursorDate ? cursorDate|date('Y-m-d\\\\TH:i:s\\\\Z', 'UTC') : '2000-01-01T00:00:00Z' }}"
+        },
+        "resultsPosition": "results"
+    },
+    "sourceId": "tempo-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "incremental",
+    "targetId": "humaniq/timeEntry",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

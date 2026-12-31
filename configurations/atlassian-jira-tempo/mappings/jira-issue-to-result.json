@@ -1,0 +1,18 @@
+{
+    "cast": {
+        "description": "unsetIfValue=="
+    },
+    "description": "The result of a done Jira issue. Reads `issue`, `facts` and `settings`; the flow only maps issues whose status category is done. A won't-fix reason or a rejected status gives the without-action result.",
+    "mapping": {
+        "case": "{{ facts.caseUuid }}",
+        "description": "{% set f = issue.fields ?? {} %}{% set _reason = '' %}{% if settings.fields.wontFix != '' and (f[settings.fields.wontFix] ?? null) %}{% set _reason = convertFormat(f[settings.fields.wontFix], 'adf', 'markdown')|trim %}{% endif %}{% set _res = f.resolution.name ?? null %}{% if _reason != '' or _res is null or _res is iterable or _res == '' %}{{ _reason }}{% else %}Jira: {{ _res }}{% endif %}",
+        "name": "{% set f = issue.fields ?? {} %}{% set _reason = '' %}{% if settings.fields.wontFix != '' and (f[settings.fields.wontFix] ?? null) %}{% set _reason = convertFormat(f[settings.fields.wontFix], 'adf', 'markdown')|trim %}{% endif %}{% set _rejected = ((f.status.name ?? '') ~ '')|trim|lower in settings.rejectedStatuses %}{% set _name = (_reason != '' or _rejected) ? 'withoutAction' : 'done' %}{% if settings.caseTypes == 'split' %}{% set _p = settings.profiles[facts.route[0]] ?? null %}{{ _p is not null ? _p.closedResults[_name == 'done' ? 0 : 1] : settings.results[_name] }}{% else %}{{ settings.results[_name] }}{% endif %}",
+        "resultType": "{% set f = issue.fields ?? {} %}{% set _reason = '' %}{% if settings.fields.wontFix != '' and (f[settings.fields.wontFix] ?? null) %}{% set _reason = convertFormat(f[settings.fields.wontFix], 'adf', 'markdown')|trim %}{% endif %}{% set _rejected = ((f.status.name ?? '') ~ '')|trim|lower in settings.rejectedStatuses %}{% set _name = (_reason != '' or _rejected) ? 'withoutAction' : 'done' %}{% if settings.caseTypes == 'split' and (settings.profiles[facts.route[0]] ?? null) is not null %}{% set _p = settings.profiles[facts.route[0]] %}{{ _p.results[_p.closedResults[_name == 'done' ? 0 : 1]] }}{% else %}{{ settings.results.types[settings.results[_name]] ?? '' }}{% endif %}"
+    },
+    "name": "Jira issue to dossiq result",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-issue-to-result",
+    "slug": "jira-issue-to-result",
+    "unset": [],
+    "version": "1.0.0"
+}

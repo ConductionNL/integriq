@@ -1,0 +1,6 @@
+{
+  "token": "ghs_fixture-token-not-real",
+  "expires_at": "2026-12-20T09:00:00Z",
+  "permissions": { "issues": "write", "metadata": "read" },
+  "repository_selection": "selected"
+}

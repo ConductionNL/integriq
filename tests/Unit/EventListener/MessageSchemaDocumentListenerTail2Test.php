@@ -26,15 +26,15 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Covers an unrelated event and a register lookup that throws.
- *
- * @covers \OCA\Integriq\EventListener\MessageSchemaDocumentListener
  */
+#[CoversClass(\OCA\Integriq\EventListener\MessageSchemaDocumentListener::class)]
 class MessageSchemaDocumentListenerTail2Test extends TestCase {
 
 	/**

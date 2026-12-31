@@ -288,6 +288,8 @@ class DsoIngestServiceTest extends TestCase {
 
 	/**
 	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-successful-ingest-reaches-mapped
+	 *
+	 * @spec openspec/specs/dso-connector-adapter/spec.md#scenario-successful-ingest-reaches-mapped
 	 */
 	public function testIngestReachesMappedForValidVerzoek(): void {
 		$service = $this->buildService();
@@ -391,6 +393,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * the request's uuid, and none for a request without.
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-endpoint-does-not-wait-for-the-bijlagen
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-endpoint-does-not-wait-for-the-bijlagen
 	 */
 	public function testIngestQueuesTheDownloadOnlyWhenThereAreBijlagen(): void {
 		$service = $this->buildService();
@@ -445,6 +449,10 @@ class DsoIngestServiceTest extends TestCase {
 	 * case types and strategy, and the register accepts what intake writes.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-one-to-one-activiteit-mapping-creates-zaak
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-activiteiten-array-tagged-with-zaaktypen
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-one-to-one-activiteit-mapping-creates-zaak
 	 */
 	public function testIngestMapsAnActiviteitOnItsImowId(): void {
 		$this->addMappingRow('row-bouwen', $this->demoRow('dso-activity-mapping-demo-bouwen'));
@@ -485,6 +493,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * is read as that activityId.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-fallback-identifier-matches
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-fallback-identifier-matches
 	 */
 	public function testIngestFallsBackOnTheActivityId(): void {
 		$this->addMappingRow(
@@ -525,6 +535,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * when the parent activity has a row too.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-onderliggende-activiteit-wins
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-onderliggende-activiteit-wins
 	 */
 	public function testTheUnderlyingActiviteitWins(): void {
 		$this->addMappingRow('row-milieu', $this->demoRow('dso-activity-mapping-demo-milieu'));
@@ -623,6 +635,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * departments, and a case type two activities share is listed once.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-one-to-many-mapping-creates-multiple-deelzaken
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-one-to-many-mapping-creates-multiple-deelzaken
 	 */
 	public function testOneActivityMapsToSeveralCaseTypes(): void {
 		$this->addMappingRow('row-milieu', $this->demoRow('dso-activity-mapping-demo-milieu'));
@@ -656,6 +670,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * bouwen although both rows say deelzaken.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-samenloop-rule-combines-a-pair
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-samenloop-rule-combines-a-pair
 	 */
 	public function testASamenloopRuleCombinesAPair(): void {
 		$this->addMappingRow('row-bouwen', $this->demoRow('dso-activity-mapping-demo-bouwen'));
@@ -711,10 +727,66 @@ class DsoIngestServiceTest extends TestCase {
 	}//end testADeelzakenRuleSplitsAndWithoutRulesEveryRowDecides()
 
 	/**
+	 * Two mapped activities whose rows both say deelzaken, with no rule for the
+	 * pair, give the verzoek the deelzaken strategy, and each mapped entry
+	 * keeps its own case type with that case type's department, which the
+	 * handoff routes each deelzaak by. Two rows that both say gecombineerd give
+	 * the gecombineerd strategy with both activities in the one verzoek.
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-samenloop-handling-req-dso-011
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-deelzaken-strategy-creates-hoofdzaak-plus-deelzaken
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-gecombineerd-strategy-creates-one-combined-zaak
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-deelzaken-routed-to-configured-afdelingen
+	 */
+	public function testRowsThatAgreeDecideTheStrategyAndKeepEachDepartment(): void {
+		$row = static fn (string $id, string $strategy): array => [
+			'imowId' => 'nl.imow-gm0000.activiteit.' . $id,
+			'activityName' => 'Demo: ' . $id,
+			'caseTypes' => [['reference' => 'DEMO-' . $id, 'title' => 'Demo zaaktype ' . $id, 'department' => 'Demo: afdeling ' . $id]],
+			'samenloopStrategy' => $strategy,
+			'samenloopRules' => [],
+		];
+		$this->addMappingRow('row-split-a', $row('SplitA', 'deelzaken'));
+		$this->addMappingRow('row-split-b', $row('SplitB', 'deelzaken'));
+		$this->addMappingRow('row-join-a', $row('JoinA', 'gecombineerd'));
+		$this->addMappingRow('row-join-b', $row('JoinB', 'gecombineerd'));
+		$service = $this->buildService();
+		$ingest = fn (string $verzoekId, array $ids): array => $service->ingest(
+			parsedRequest: $this->parsed(
+				$verzoekId,
+				array_map(static fn (string $id): array => ['imowId' => 'nl.imow-gm0000.activiteit.' . $id], $ids)
+			)
+		)->getObject();
+
+		$split = $ingest('dso-agree-1', ['SplitA', 'SplitB']);
+		$this->assertSame('deelzaken', $split['samenloopStrategy']);
+		$this->assertSame(
+			[
+				[['reference' => 'DEMO-SplitA', 'title' => 'Demo zaaktype SplitA', 'department' => 'Demo: afdeling SplitA']],
+				[['reference' => 'DEMO-SplitB', 'title' => 'Demo zaaktype SplitB', 'department' => 'Demo: afdeling SplitB']],
+			],
+			array_column($split['mappedActivities'], 'caseTypes')
+		);
+		$this->assertSame(['DEMO-SplitA', 'DEMO-SplitB'], $split['mappedCaseTypes']);
+
+		$joined = $ingest('dso-agree-2', ['JoinA', 'JoinB']);
+		$this->assertSame('gecombineerd', $joined['samenloopStrategy']);
+		$this->assertSame(['DEMO-JoinA', 'DEMO-JoinB'], $joined['mappedCaseTypes']);
+		$this->assertCount(2, array_filter($joined['mappedActivities'], static fn (array $entry): bool => ($entry['mapped'] ?? false) === true));
+		$this->assertFalse($joined['activityUnmapped'] ?? false);
+
+	}//end testRowsThatAgreeDecideTheStrategyAndKeepEachDepartment()
+
+	/**
 	 * A row an administrator changes is used for the next verzoek, and the
 	 * table is read once per verzoek.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-modified-mapping-applied-to-next-verzoek
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-modified-mapping-applied-to-next-verzoek
 	 */
 	public function testAChangedRowAppliesToTheNextVerzoek(): void {
 		$this->addMappingRow('row-bouwen', $this->demoRow('dso-activity-mapping-demo-bouwen'));
@@ -785,6 +857,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * affect a second, valid verzoek ingested after it.
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
+	 *
+	 * @spec openspec/specs/dso-connector-adapter/spec.md#scenario-a-translation-failure-isolates-to-one-verzoek
 	 */
 	public function testTranslationFailureIsolatesToOneVerzoek(): void {
 		$service = $this->buildService();
@@ -844,6 +918,9 @@ class DsoIngestServiceTest extends TestCase {
 		$this->assertCount(1, $this->messageStore);
 		$this->assertSame('status', $this->messageStore[0]->getObject()['type']);
 		$this->assertSame($request->getUuid(), $this->messageStore[0]->getObject()['verzoekUuid']);
+		$this->assertSame('sent', $this->messageStore[0]->getObject()['status']);
+		$this->assertNull($this->messageStore[0]->getObject()['error']);
+		$this->assertNotSame('', (string)$this->messageStore[0]->getObject()['syncedAt']);
 
 	}//end testPostOutboundDispatchesViaLogProviderByDefault()
 

@@ -22,15 +22,16 @@ namespace OCA\Integriq\Tests\Unit\Broker;
 
 use OCA\Integriq\Broker\CloudEventHttpBinding;
 use OCA\Integriq\Exception\CloudEventRefusedException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Reads received CloudEvents in both content modes and checks the envelope.
  *
- * @covers \OCA\Integriq\Broker\CloudEventHttpBinding
  *
  * @spec openspec/changes/archive/2026-11-20-cloudevents-receiver/specs/events-cloudevents/spec.md#requirement-outside-systems-shall-send-cloudevents-to-a-receiver-that-checks-and-routes-them-req-017
  */
+#[CoversClass(\OCA\Integriq\Broker\CloudEventHttpBinding::class)]
 class CloudEventHttpBindingDecodeTest extends TestCase {
 
 	/**

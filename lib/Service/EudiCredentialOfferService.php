@@ -98,7 +98,6 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	 *
 	 * @var string[]
 	 */
-	private const SUPPORTED_FORMATS = ['jwt_vc_json', 'dc+sd-jwt'];
 
 	/**
 	 * Signature algorithms accepted on an inbound wallet proof.jwt.
@@ -212,81 +211,26 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#requirement-credential-offer-creation-is-consumer-gated-and-app-facing-req-eudi-004
 	 */
 	public function createOffer(array $data, string $consumerId): array {
-		$format = ($data['format'] ?? '');
-		if (in_array(needle: $format, haystack: self::SUPPORTED_FORMATS, strict: true) === false) {
-			throw new EudiIssuanceException(
-				message: 'format must be one of: ' . implode(', ', self::SUPPORTED_FORMATS),
-				httpStatus: 400,
-				errorCode: 'invalid_request'
-			);
-		}
-
-		$subjectId = ($data['subjectId'] ?? '');
-		if (is_string($subjectId) === false || $subjectId === '') {
-			throw new EudiIssuanceException(message: 'subjectId is required', httpStatus: 400, errorCode: 'invalid_request');
-		}
-
-		$credentialPayload = ($data['credentialPayload'] ?? null);
-		if ($credentialPayload === null || $credentialPayload === '' || $credentialPayload === []) {
-			throw new EudiIssuanceException(
-				message: 'credentialPayload is required',
-				httpStatus: 400,
-				errorCode: 'invalid_request'
-			);
-		}
-
-		if (is_array($credentialPayload) === true) {
-			$storedPayload = json_encode($credentialPayload, JSON_UNESCAPED_SLASHES);
-		} else {
-			$storedPayload = (string)$credentialPayload;
-		}
+		$input = (new EudiOfferInput())->validate(data: $data);
 
 		$organisationId = $this->resolveOrganisationId();
 
-		$assignment = $this->statusListService->assignIndex($organisationId);
-
 		$preAuthorizedCode = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
 
-		$txCode = ($data['txCode'] ?? null);
-		$txCodeRequired = (is_string($txCode) === true && $txCode !== '');
-
-		$now = new DateTime();
-		$expiresAt = (clone $now)->modify('+' . self::OFFER_TTL_SECONDS . ' seconds');
+		$expiresAt = (new DateTime())->modify('+' . self::OFFER_TTL_SECONDS . ' seconds');
 		$uuid = self::generateUuid();
 
-		$callbackUrl = ($data['callbackUrl'] ?? null);
-		$callbackSigningSecret = null;
-		if (is_string($callbackUrl) === true && $callbackUrl !== '') {
-			$callbackSigningSecret = $this->signatureService->generateSecret();
-		} else {
-			$callbackUrl = null;
-		}
-
-		$credentialConfigurationId = ($data['credentialConfigurationId'] ?? $this->defaultConfigurationId(format: $format));
-
-		$txCodeHash = null;
-		if ($txCodeRequired === true) {
-			$txCodeHash = self::hashSecret(value: (string)$txCode);
-		}
-
-		$row = [
-			'consumerId' => $consumerId,
-			'format' => $format,
-			'credentialConfigurationId' => $credentialConfigurationId,
-			'credentialPayload' => $storedPayload,
-			'subjectId' => $subjectId,
-			'organisationId' => ($organisationId ?? EudiIssuerKeyService::DEFAULT_ORGANISATION_SCOPE),
-			'preAuthorizedCodeHash' => self::hashSecret(value: $preAuthorizedCode),
-			'txCodeRequired' => $txCodeRequired,
-			'txCodeHash' => $txCodeHash,
-			'txCodeFailedAttempts' => 0,
-			'status' => 'created',
-			'statusListId' => $assignment['statusListId'],
-			'statusListIndex' => $assignment['index'],
-			'callbackUrl' => $callbackUrl,
-			'callbackSigningSecret' => $callbackSigningSecret,
-			'expiresAt' => $expiresAt->format('c'),
-		];
+		$row = (new EudiOfferRowFactory(signatureService: $this->signatureService))->build(
+			data: $data,
+			// The server's own values come first, so a key in the input can never shadow them.
+			offer: [
+				'consumerId' => $consumerId,
+				'organisationId' => $organisationId,
+				'assignment' => $this->statusListService->assignIndex($organisationId),
+				'preAuthorizedCode' => $preAuthorizedCode,
+				'expiresAt' => $expiresAt,
+			] + $input
+		);
 
 		$this->saveUnscoped(
 			object: $row,
@@ -297,25 +241,10 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		// time (design.md D-REPLAY) — never persisted in the OR row.
 		$this->offerCodeCache->set('code:' . $uuid, $preAuthorizedCode, self::OFFER_TTL_SECONDS);
 
-		$this->logger->info('EudiCredentialOfferService: offer created', ['uuid' => $uuid, 'format' => $format]);
+		$this->logger->info('EudiCredentialOfferService: offer created', ['uuid' => $uuid, 'format' => $input['format']]);
 
 		return ['uuid' => $uuid, 'offerCode' => $preAuthorizedCode];
 	}//end createOffer()
-
-	/**
-	 * Default credential_configuration_id for a format when the caller does not supply one.
-	 *
-	 * @param string $format `jwt_vc_json` or `dc+sd-jwt`.
-	 *
-	 * @return string
-	 */
-	private function defaultConfigurationId(string $format): string {
-		if ($format === 'dc+sd-jwt') {
-			return 'open-badges-3';
-		}
-
-		return 'edci-diploma';
-	}//end defaultConfigurationId()
 
 	/**
 	 * Resolve a credential offer for wallet consumption (single-fetch,
@@ -342,17 +271,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 
 		$data = $entity->getObject();
 
-		if (empty($data['offerFetchedAt'] ?? null) === false) {
-			// Already fetched once — permanently unresolvable.
-			return null;
-		}
-
-		$expiresAt = ($data['expiresAt'] ?? null);
-		if (empty($expiresAt) === false && (new DateTime($expiresAt)) < (new DateTime())) {
-			return null;
-		}
-
-		if (in_array(needle: ($data['status'] ?? ''), haystack: ['revoked', 'expired'], strict: true) === true) {
+		if ((new EudiOfferShape())->isFetchable(data: $data) === false) {
 			return null;
 		}
 
@@ -368,24 +287,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		// returning the response body, so a concurrent second request that
 		// reads after this write observes the row as already consumed.
 		$data['offerFetchedAt'] = (new DateTime())->format('c');
-		$this->saveUnscoped(
-			object: $data,
-			options: $this->offerSaveOptions(uuid: $uuid)
-		);
+		$this->saveUnscoped(object: $data, options: $this->offerSaveOptions(uuid: $uuid));
 
-		$grant = ['pre-authorized_code' => $code];
-		if (($data['txCodeRequired'] ?? false) === true) {
-			$grant['tx_code'] = ['input_mode' => 'numeric', 'description' => 'Enter the PIN provided to you'];
-		}
-
-		return [
-			'credential_issuer' => 'openconnector',
-			'credential_configuration_ids' => [($data['credentialConfigurationId'] ?? $this->defaultConfigurationId(format: $data['format']))],
-			'grants' => [
-				'urn:ietf:params:oauth:grant-type:pre-authorized_code' => $grant,
-			],
-		];
-
+		return (new EudiOfferShape())->credentialOfferBody(data: $data, code: $code);
 	}//end resolveOfferForWallet()
 
 	/**
@@ -398,13 +302,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	private function findOfferByCode(string $code): ?ObjectEntity {
 		$hash = self::hashSecret(value: $code);
 		$matches = $this->orObjectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'eudi_credential_offer',
-					'preAuthorizedCodeHash' => $hash,
-				],
-			],
+			config: ['filters' => [ 'register' => 'integriq', 'schema' => 'eudi_credential_offer', 'preAuthorizedCodeHash' => $hash, ]],
 			_rbac: false,
 			// Unscoped: the wallet's token exchange resolves the offer by its pre-authorised code, no session.
 			_multitenancy: false
@@ -577,11 +475,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$accessToken = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
 		$cNonce = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
 
-		$now = new DateTime();
-		$sessionExpires = (clone $now)->modify('+' . self::SESSION_TTL_SECONDS . ' seconds');
-		$nonceExpires = (clone $now)->modify('+' . self::C_NONCE_TTL_SECONDS . ' seconds');
+		$sessionExpires = (new DateTime())->modify('+' . self::SESSION_TTL_SECONDS . ' seconds');
+		$nonceExpires = (new DateTime())->modify('+' . self::C_NONCE_TTL_SECONDS . ' seconds');
 
-		$sessionUuid = self::generateUuid();
 		$this->saveUnscoped(
 			object: [
 				'offerId' => $session['offerId'],
@@ -592,7 +488,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 				'credentialConfigurationId' => $session['credentialConfigurationId'],
 				'expiresAt' => $sessionExpires->format('c'),
 			],
-			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: $sessionUuid)
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: self::generateUuid())
 		);
 
 		return [
@@ -650,7 +546,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$verifier = new JWSVerifier($algorithmManager);
 		$jwkSet = new JWKSet([new JWK($jwkHeader)]);
 
-		if ($verifier->verifyWithKeySet(jws: $jws, jwkset: $jwkSet, signatureIndex: 0) === false) {
+		if ($verifier->verify(jws: $jws, keys: $jwkSet, signatureIndex: 0)->isVerified() === false) {
 			throw new EudiIssuanceException(
 				message: 'proof.jwt signature does not match its embedded key',
 				httpStatus: 400,
@@ -690,6 +586,49 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			throw new EudiIssuanceException(message: 'Missing Bearer access token', httpStatus: 401, errorCode: 'invalid_token');
 		}
 
+		$session = $this->findSessionByToken(bearerAccessToken: $bearerAccessToken);
+
+		$sessionData = $session->getObject();
+
+		$this->assertSessionUsable(sessionData: $sessionData);
+
+		$proofJwt = ($data['proof']['jwt'] ?? '');
+		if (is_string($proofJwt) === false || $proofJwt === '') {
+			throw new EudiIssuanceException(message: 'proof.jwt is required', httpStatus: 400, errorCode: 'invalid_proof');
+		}
+
+		$proof = $this->verifyProof(proofJwt: $proofJwt, expectedNonce: (string)($sessionData['cNonce'] ?? ''));
+
+		$offerEntity = $this->loadSessionOffer(sessionData: $sessionData);
+
+		$offerData = $offerEntity->getObject();
+		$format = ($sessionData['format'] ?? $offerData['format']);
+
+		$credential = $this->credentialFor(format: $format, offerData: $offerData, proof: $proof);
+
+		// Atomically mark the session consumed — a second presentation
+		// (replay) now finds `consumedAt` set above and is rejected.
+		$sessionData['consumedAt'] = (new DateTime())->format('c');
+		$this->saveUnscoped(
+			object: $sessionData,
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: $session->getUuid())
+		);
+
+		$this->reportClaim(offerId: (string)$offerEntity->getUuid(), offerData: $offerData, format: (string)$format);
+
+		return ['format' => $format, 'credential' => $credential];
+	}//end issueCredential()
+
+	/**
+	 * Find the issuance session a wallet's bearer token belongs to.
+	 *
+	 * @param string $bearerAccessToken The bearer access token.
+	 *
+	 * @return ObjectEntity The session.
+	 *
+	 * @throws EudiIssuanceException When no session matches the token.
+	 */
+	private function findSessionByToken(string $bearerAccessToken): ObjectEntity {
 		$hash = self::hashSecret(value: $bearerAccessToken);
 		$matches = $this->orObjectService->findAll(
 			config: [
@@ -710,8 +649,19 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			throw new EudiIssuanceException(message: 'Invalid access token', httpStatus: 401, errorCode: 'invalid_token');
 		}
 
-		$sessionData = $session->getObject();
+		return $session;
+	}//end findSessionByToken()
 
+	/**
+	 * Refuse an expired or already consumed session.
+	 *
+	 * @param array $sessionData The session data.
+	 *
+	 * @return void
+	 *
+	 * @throws EudiIssuanceException When the session is expired or consumed.
+	 */
+	private function assertSessionUsable(array $sessionData): void {
 		$expiresAt = ($sessionData['expiresAt'] ?? null);
 		if (empty($expiresAt) === false && (new DateTime($expiresAt)) < (new DateTime())) {
 			throw new EudiIssuanceException(message: 'Session has expired', httpStatus: 401, errorCode: 'invalid_token');
@@ -720,14 +670,18 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		if (empty($sessionData['consumedAt'] ?? null) === false) {
 			throw new EudiIssuanceException(message: 'This session has already issued its credential', httpStatus: 400, errorCode: 'invalid_proof');
 		}
+	}//end assertSessionUsable()
 
-		$proofJwt = ($data['proof']['jwt'] ?? '');
-		if (is_string($proofJwt) === false || $proofJwt === '') {
-			throw new EudiIssuanceException(message: 'proof.jwt is required', httpStatus: 400, errorCode: 'invalid_proof');
-		}
-
-		$proof = $this->verifyProof(proofJwt: $proofJwt, expectedNonce: (string)($sessionData['cNonce'] ?? ''));
-
+	/**
+	 * Load the credential offer a session was created for.
+	 *
+	 * @param array $sessionData The session data.
+	 *
+	 * @return ObjectEntity The offer.
+	 *
+	 * @throws EudiIssuanceException When the offer no longer exists.
+	 */
+	private function loadSessionOffer(array $sessionData): ObjectEntity {
 		$offerId = ($sessionData['offerId'] ?? '');
 		try {
 			$offerEntity = $this->orObjectService->find(
@@ -744,38 +698,36 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			);
 		}
 
-		$offerData = $offerEntity->getObject();
-		$format = ($sessionData['format'] ?? $offerData['format']);
+		return $offerEntity;
+	}//end loadSessionOffer()
 
+	/**
+	 * Produce the credential for an offer in the session's format.
+	 *
+	 * @param mixed $format The credential format.
+	 * @param array $offerData The offer data.
+	 * @param array $proof The verified proof.
+	 *
+	 * @return mixed The credential.
+	 */
+	private function credentialFor(mixed $format, array $offerData, array $proof): mixed {
 		if ($format === 'jwt_vc_json') {
-			$credential = ($offerData['credentialPayload'] ?? '');
-		} else {
-			$claims = (json_decode((string)($offerData['credentialPayload'] ?? '{}'), true) ?? []);
-			if (is_array($claims) === false) {
-				$claims = [];
-			}
-
-			$credential = $this->buildSdJwtCredential(
-				claims: $claims,
-				organisationId: ($offerData['organisationId'] ?? null),
-				subjectId: (string)($offerData['subjectId'] ?? ''),
-				credentialConfigurationId: (string)($offerData['credentialConfigurationId'] ?? 'open-badges-3'),
-				holderJwk: ($proof['jwk'] ?? null)
-			);
+			return ($offerData['credentialPayload'] ?? '');
 		}
 
-		// Atomically mark the session consumed — a second presentation
-		// (replay) now finds `consumedAt` set above and is rejected.
-		$sessionData['consumedAt'] = (new DateTime())->format('c');
-		$this->saveUnscoped(
-			object: $sessionData,
-			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: $session->getUuid())
+		$claims = (json_decode((string)($offerData['credentialPayload'] ?? '{}'), true) ?? []);
+		if (is_array($claims) === false) {
+			$claims = [];
+		}
+
+		return $this->buildSdJwtCredential(
+			claims: $claims,
+			organisationId: ($offerData['organisationId'] ?? null),
+			subjectId: (string)($offerData['subjectId'] ?? ''),
+			configurationId: (string)($offerData['credentialConfigurationId'] ?? 'open-badges-3'),
+			holderJwk: ($proof['jwk'] ?? null)
 		);
-
-		$this->reportClaim(offerId: (string)$offerEntity->getUuid(), offerData: $offerData, format: (string)$format);
-
-		return ['format' => $format, 'credential' => $credential];
-	}//end issueCredential()
+	}//end credentialFor()
 
 	/**
 	 * Tell the offering consumer that the wallet holder claimed the offer.
@@ -828,7 +780,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	 * @param array $claims The claims-shaped credential content.
 	 * @param string|null $organisationId The resolved organisation id, or null for default scope.
 	 * @param string $subjectId The credential subject id.
-	 * @param string $credentialConfigurationId Used to derive the `vct` (credential type) claim.
+	 * @param string $configurationId Used to derive the `vct` (credential type) claim.
 	 * @param array|null $holderJwk The wallet's public JWK from its proof (bound via `cnf`).
 	 *
 	 * @return string The SD-JWT VC serialization.
@@ -839,7 +791,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		array $claims,
 		?string $organisationId,
 		string $subjectId,
-		string $credentialConfigurationId,
+		string $configurationId,
 		?array $holderJwk,
 	): string {
 		$disclosures = [];
@@ -859,7 +811,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$payload = [
 			'iss' => 'openconnector',
 			'sub' => $subjectId,
-			'vct' => $credentialConfigurationId,
+			'vct' => $configurationId,
 			'iat' => $now->getTimestamp(),
 			'exp' => $exp->getTimestamp(),
 			'_sd' => $digests,
@@ -894,22 +846,8 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#requirement-revocation-flips-one-status-list-bit-and-fires-a-signed-callback-req-eudi-009
 	 */
 	public function revoke(string $offerUuid, string $consumerId): array {
-		try {
-			$entity = $this->orObjectService->find(
-				id: $offerUuid,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'eudi_credential_offer'),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (DoesNotExistException $exception) {
-			throw new EudiIssuanceException(message: 'Credential offer not found', httpStatus: 404, errorCode: 'not_found');
-		}
-
+		$entity = $this->findOwnedOffer(offerUuid: $offerUuid, consumerId: $consumerId);
 		$data = $entity->getObject();
-
-		if (($data['consumerId'] ?? null) !== $consumerId) {
-			throw new EudiIssuanceException(message: 'You do not own this credential offer', httpStatus: 403, errorCode: 'forbidden');
-		}
 
 		if (($data['status'] ?? '') === 'revoked') {
 			return ['alreadyRevoked' => true];
@@ -933,6 +871,47 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 
 		return ['alreadyRevoked' => false];
 	}//end revoke()
+
+	/**
+	 * Find an offer and check the consumer owns it.
+	 *
+	 * @param string $offerUuid  The offer uuid.
+	 * @param string $consumerId The authenticated consumer's uuid.
+	 *
+	 * @return ObjectEntity
+	 *
+	 * @throws EudiIssuanceException 404 when the offer does not exist, 403 when the consumer does not own it.
+	 */
+	private function findOwnedOffer(string $offerUuid, string $consumerId): ObjectEntity {
+		$entity = $this->findOffer(offerUuid: $offerUuid);
+		if (($entity->getObject()['consumerId'] ?? null) !== $consumerId) {
+			throw new EudiIssuanceException(message: 'You do not own this credential offer', httpStatus: 403, errorCode: 'forbidden');
+		}
+
+		return $entity;
+	}//end findOwnedOffer()
+
+	/**
+	 * Find an offer by uuid, whoever owns it.
+	 *
+	 * @param string $offerUuid The offer uuid.
+	 *
+	 * @return ObjectEntity
+	 *
+	 * @throws EudiIssuanceException 404 when the offer does not exist.
+	 */
+	private function findOffer(string $offerUuid): ObjectEntity {
+		try {
+			return $this->orObjectService->find(
+				id: $offerUuid,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'eudi_credential_offer'),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (DoesNotExistException $exception) {
+			throw new EudiIssuanceException(message: 'Credential offer not found', httpStatus: 404, errorCode: 'not_found');
+		}
+	}//end findOffer()
 
 	/**
 	 * Fire an HMAC-signed status callback to the offer's configured
@@ -966,19 +945,24 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			JSON_UNESCAPED_SLASHES
 		);
 
+		$this->postStatusCallback(callback: ['url' => (string)$callbackUrl, 'rawBody' => (string)$rawBody, 'secret' => (string)$secret]);
+	}//end fireStatusCallback()
+
+	/**
+	 * Deliver one signed status callback; a failure is logged, never thrown.
+	 *
+	 * @param array{url: string, rawBody: string, secret: string} $callback The offer's callback URL, the JSON
+	 *                                                                     body to sign and post, and the offer's
+	 *                                                                     callback signing secret.
+	 *
+	 * @return void
+	 */
+	private function postStatusCallback(array $callback): void {
 		try {
-			$signature = $this->signatureService->sign(rawBody: $rawBody, secret: $secret);
-			$client = $this->clientService->newClient();
-			$client->post(
-				$callbackUrl,
-				[
-					'body' => $rawBody,
-					'headers' => [
-						'Content-Type' => 'application/json',
-						'X-OpenConnector-Signature' => $signature,
-					],
-					'timeout' => 15,
-				]
+			$signature = $this->signatureService->sign(rawBody: $callback['rawBody'], secret: $callback['secret']);
+			$this->clientService->newClient()->post(
+				$callback['url'],
+				(new EudiOfferShape())->callbackRequest(rawBody: $callback['rawBody'], signature: $signature)
 			);
 		} catch (Throwable $exception) {
 			$this->logger->warning(
@@ -986,8 +970,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 				['exception' => $exception->getMessage()]
 			);
 		}
-
-	}//end fireStatusCallback()
+	}//end postStatusCallback()
 
 	/**
 	 * Where an offer is saved: the offer schema, under its uuid.

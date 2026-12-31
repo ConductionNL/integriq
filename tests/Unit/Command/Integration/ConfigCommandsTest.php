@@ -95,11 +95,11 @@ class ConfigCommandsTest extends TestCase {
 		$this->configurations = $this->createMock(ConfigurationServiceInterface::class);
 		$this->preview        = $this->createMock(ConfigurationImportPreviewServiceInterface::class);
 		$this->codec          = new ConfigurationDirectoryCodec(sensitiveFields: new SensitiveFieldRegistry());
-		$this->userManager    = $this->createMock(originalClassName: IUserManager::class);
-		$this->objectService  = $this->createMock(originalClassName: OrObjectService::class);
+		$this->userManager    = $this->createMock(IUserManager::class);
+		$this->objectService  = $this->createMock(OrObjectService::class);
 		$this->actedAs        = [];
 
-		$admin = $this->createMock(originalClassName: IUser::class);
+		$admin = $this->createMock(IUser::class);
 		$admin->method('getUID')->willReturn('admin');
 		$this->userManager->method('get')->willReturnMap([['admin', $admin]]);
 		$this->objectService->method('runAs')->willReturnCallback(
@@ -372,4 +372,30 @@ class ConfigCommandsTest extends TestCase {
 
 	}//end testThePreviewAndTheImportRunAsTheNamedUser()
 
+	/**
+	 * occ leaves flows out: the export writes none and says where they go, the import skips them and says so.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-occ-is-not-the-path-for-flows
+	 */
+	public function testFlowsAreNotPartOfOcc(): void {
+		$document = self::exported();
+		$document['components']['flows'] = ['issues-poll' => ['name' => 'Issues poll', 'slug' => 'issues-poll']];
+		$this->configurations->method('exportConfiguration')->willReturn($document);
+
+		$export = $this->export();
+		$this->assertFileDoesNotExist($this->directory.'/flows/issues-poll.json');
+		$this->assertStringContainsString('Flows are not part of this command.', $export->getDisplay());
+
+		$this->codec->writeDirectory(directory: $this->directory, files: $this->codec->split(document: $document, configuration: 'woo')['files']);
+		$this->preview->expects($this->once())->method('preview')
+			->with($this->callback(static fn (array $oas): bool => isset($oas['components']['flows']) === false))
+			->willReturn([]);
+
+		$import = $this->import();
+		$this->assertSame(0, $import->getStatusCode());
+		$this->assertStringContainsString('1 flows skipped.', $import->getDisplay());
+
+	}//end testFlowsAreNotPartOfOcc()
 }//end class

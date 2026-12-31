@@ -1,0 +1,27 @@
+{
+    "timestamp": 1797976512714,
+    "webhookEvent": "comment_created",
+    "comment": {
+        "id": "20077",
+        "self": "https://example.atlassian.net/rest/api/2/issue/10042/comment/20077",
+        "author": {
+            "accountId": "acc-example-1",
+            "displayName": "Example User",
+            "active": true
+        },
+        "body": "An example comment",
+        "created": "2026-12-22T22:19:13.000+0100",
+        "updated": "2026-12-22T22:19:13.000+0100"
+    },
+    "issue": {
+        "id": "10042",
+        "self": "https://example.atlassian.net/rest/api/2/issue/10042",
+        "key": "DEMO-7",
+        "fields": {
+            "summary": "Example issue"
+        }
+    },
+    "matchedWebhookIds": [
+        6
+    ]
+}

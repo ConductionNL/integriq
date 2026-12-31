@@ -65,7 +65,7 @@ class BrpPropertySource implements PropertySourceProviderInterface {
 	 *
 	 * @return string Provider id.
 	 */
-	public function id(): string {
+	public function sourceId(): string {
 		return self::ID;
 	}//end id()
 
@@ -137,7 +137,7 @@ class BrpPropertySource implements PropertySourceProviderInterface {
 	 * @throws SourceUnreachableException When the registry knows no such identifier.
 	 *
 	 * @spec openspec/changes/registry-bindings-speak-the-registry-api/specs/registry-field-source/spec.md#requirement-a-registry-binding-asks-the-way-its-registry-answers
-	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	public function resolve(string $identifier, array $config = []): array {
 		$body = $this->gateway->read(

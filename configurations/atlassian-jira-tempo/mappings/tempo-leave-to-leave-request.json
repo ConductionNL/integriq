@@ -1,0 +1,25 @@
+{
+    "cast": {
+        "employeeId": "setNullIfValue==",
+        "hours": "float",
+        "userId": "unsetIfValue=="
+    },
+    "description": "One coalesced leave period as a humaniq leave request. Reads `accountId`, `leaveType` and `accountKeys` (the aggregate step's group and the Tempo account keys in it), `range` ({start, end, count, sum}, one of its `periods`), `person` (from `tempo-leave-person`), `employeeFound` (the humaniq Employee whose `nextcloudUserId` is `person.uid`) and `settings`. `employeeId` is that Employee's id; the flow writes no request for a person without one, so no request points at an employee that does not exist. `userId` is the person's Nextcloud account; without one the field is left out, so a stored user stays.",
+    "mapping": {
+        "employeeId": "{% set _u = (person.uid ?? '') ~ '' %}{% set _e = (employeeFound[0] ?? null) %}{% if _u != '' and _e is not null and ((_e.nextcloudUserId ?? '') ~ '') == _u %}{{ _e.id ?? _e['@self'].id ?? '' }}{% endif %}",
+        "endDate": "{{ range.end }}",
+        "hours": "{{ range.sum|round(2) }}",
+        "leaveType": "{{ leaveType }}",
+        "reason": "Gemigreerd uit Tempo ({{ range.count }} boeking(en), account {{ (accountKeys ?? [])|length > 0 ? accountKeys|join(', ') : leaveType }})",
+        "startDate": "{{ range.start }}",
+        "status": "approved",
+        "userId": "{{ person.uid ?? '' }}",
+        "uuid": "{{ uuidFor('jira:leave:' ~ accountId ~ ':' ~ leaveType ~ ':' ~ range.start, 'url') }}"
+    },
+    "name": "Tempo leave to humaniq leave request",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-leave-to-leave-request",
+    "slug": "tempo-leave-to-leave-request",
+    "unset": [],
+    "version": "1.2.0"
+}

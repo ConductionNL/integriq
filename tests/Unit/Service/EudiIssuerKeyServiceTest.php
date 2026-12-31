@@ -20,6 +20,11 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
+use Jose\Component\Core\AlgorithmManager;
+use Jose\Component\KeyManagement\JWKFactory;
+use Jose\Component\Signature\Algorithm\ES256;
+use Jose\Component\Signature\JWSVerifier;
+use Jose\Component\Signature\Serializer\CompactSerializer;
 use OCA\Integriq\Service\EudiIssuerKeyService;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCP\IAppConfig;
@@ -79,6 +84,8 @@ class EudiIssuerKeyServiceTest extends TestCase {
 	/**
 	 * A generated key's private half is stored encrypted, never the raw PEM,
 	 * and the response returned to the caller contains no private material.
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-generated-keys-private-half-is-never-stored-in-plaintext
 	 *
 	 * @return void
 	 */
@@ -162,6 +169,36 @@ class EudiIssuerKeyServiceTest extends TestCase {
 	}//end testRotateKeyArchivesPreviousPublicKeyOnly()
 
 	/**
+	 * A credential signed before rotation still verifies against the archived
+	 * public key resolved by its kid, not against the new active key, and no
+	 * published key carries private material.
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-rotation-keeps-previously-issued-credentials-verifiable
+	 *
+	 * @return void
+	 */
+	public function testACredentialSignedBeforeRotationVerifiesAgainstTheArchivedKey(): void {
+		$service = $this->makeService();
+		$first   = $service->generateKey('org-1');
+		$jwt     = $service->signJwt('org-1', ['sub' => 'learner-1', 'iat' => time()], ['typ' => 'dc+sd-jwt']);
+
+		$second = $service->rotateKey('org-1');
+
+		$jws      = (new CompactSerializer())->unserialize($jwt);
+		$verifier = new JWSVerifier(new AlgorithmManager([new ES256()]));
+		$archived = (new JWKFactory())->fromKey($service->resolvePublicKeyByFingerprint('org-1', $first['kid']));
+		$active   = (new JWKFactory())->fromKey($second['publicKeyPem']);
+
+		$this->assertTrue($verifier->verifyWithKey($jws, $archived, 0));
+		$this->assertFalse($verifier->verifyWithKey($jws, $active, 0));
+
+		foreach ($service->getJwks('org-1')['keys'] as $jwk) {
+			$this->assertArrayNotHasKey('d', $jwk);
+		}
+
+	}//end testACredentialSignedBeforeRotationVerifiesAgainstTheArchivedKey()
+
+	/**
 	 * Rotation caps the archive at MAX_ARCHIVED_KEYS, pruning oldest first.
 	 *
 	 * @return void
@@ -207,6 +244,8 @@ class EudiIssuerKeyServiceTest extends TestCase {
 	 * or a hard failure.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-no-organisation-context-falls-back-to-a-single-default-key-not-a-silent-skip
 	 */
 	public function testNullOrganisationFallsBackToDefaultScope(): void {
 		$service = $this->makeService();

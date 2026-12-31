@@ -129,6 +129,8 @@ class ObjectenRoutesTest extends TestCase {
 		$this->assertSame(200, $response['status']);
 		$this->assertSame(2, $response['body']['count']);
 		$this->assertSame(['aaa', 'bbb'], array_column($response['body']['results'], 'uuid'));
+		$this->assertSame('https://example.nl/api/v2/objecttypes/aaa', $response['body']['results'][0]['url']);
+		$this->assertSame(['https://example.nl/api/v2/objecttypes/aaa/versions/1'], $response['body']['results'][0]['versions']);
 	}//end testTheObjecttypeListNamesBothAndCountsTheTotal()
 
 	/**
@@ -151,6 +153,8 @@ class ObjectenRoutesTest extends TestCase {
 	 * An edited schema shows through immediately, because it is read not stored.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-an-edited-schema-shows-through-immediately
 	 */
 	public function testAnEditedSchemaShowsThroughImmediately(): void {
 		$shape = ['type' => 'object', 'required' => ['straatnaam']];
@@ -165,6 +169,8 @@ class ObjectenRoutesTest extends TestCase {
 	 * 🔴 An unlisted version is a 404, not the newest one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-an-unlisted-version-is-a-404-not-a-newer-one
 	 */
 	public function testAnUnlistedVersionIsA404NotTheNewestOne(): void {
 		$response = $this->typesHandler()->version(uuid: 'aaa', version: '2');
@@ -366,6 +372,8 @@ class ObjectenRoutesTest extends TestCase {
 	 * docblock and the PR body.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-a-geometry-search-finds-what-is-inside-the-radius
 	 */
 	public function testAGeometrySearchFindsWhatIsInsideTheRadius(): void {
 		$response = $this->objectsHandler()->search(

@@ -627,7 +627,13 @@
             "U ovoj grupi je {count} račun.",
             "U ovoj grupi su {count} računa.",
             "U ovoj grupi je {count} računa."
-        ]
+        ],
+        "New": "Novo",
+        "Unchanged": "Nepromijenjeno",
+        "Created as a disabled draft. Publish it to use it.": "Stvoreno kao onemogućena skica. Objavite je da biste je koristili.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nova verzija skice {version}. Objavljena verzija radi dok ne objavite skicu.",
+        "Updates draft version {version}.": "Ažurira verziju skice {version}.",
+        "Details updated. The version stays the same.": "Pojedinosti ažurirane. Verzija ostaje ista."
     },
     "plurals": {},
     "pluralForm": "nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;"

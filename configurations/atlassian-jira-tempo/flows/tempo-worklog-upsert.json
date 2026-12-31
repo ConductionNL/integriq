@@ -1,0 +1,354 @@
+{
+    "app": "integriq",
+    "description": "One Tempo worklog as humaniq time entries, written as plain objects. A booking over the daily maximum is split into parts with their own uuids. The entry links to the case of its Jira issue when that case exists, also on a later run when the case arrived after the entry. The entry belongs to the humaniq Employee of its author, and is owned by that employee's Nextcloud account: a worklog whose author is not in the user map (`author-known`) or has no Employee with that account (`employee-known`) is not booked, and those steps count it in the run. Leave is not booked as time; `tempo-leave` handles it. With `settings.planning.enabled` the entry books to the planninq project of its Jira project key (`project-read`); without, no planninq read is made.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-issue-read",
+            "to": "issue-read"
+        },
+        {
+            "from": "issue-read",
+            "id": "issue-read-wfacts",
+            "to": "wfacts"
+        },
+        {
+            "from": "wfacts",
+            "id": "wfacts-work",
+            "to": "work"
+        },
+        {
+            "from": "contract",
+            "id": "contract-case-read",
+            "to": "case-read"
+        },
+        {
+            "from": "case-read",
+            "id": "case-read-case-known",
+            "to": "case-known"
+        },
+        {
+            "from": "author-user",
+            "id": "author-user-author-known",
+            "to": "author-known"
+        },
+        {
+            "from": "author-known",
+            "id": "author-known-employee-read",
+            "to": "employee-read"
+        },
+        {
+            "from": "employee-read",
+            "id": "employee-read-employee-known",
+            "to": "employee-known"
+        },
+        {
+            "from": "employee-known",
+            "id": "employee-known-parts",
+            "to": "parts"
+        },
+        {
+            "from": "parts",
+            "id": "parts-entry-map",
+            "to": "entry-map"
+        },
+        {
+            "from": "entry-map",
+            "id": "entry-map-entry-write",
+            "to": "entry-write"
+        },
+        {
+            "from": "entry-write",
+            "id": "entry-write-commit",
+            "to": "commit"
+        },
+        {
+            "from": "plan-route",
+            "id": "plan-route-project-read",
+            "to": "project-read"
+        },
+        {
+            "from": "plan-route",
+            "id": "plan-route-project-join",
+            "to": "project-join"
+        },
+        {
+            "from": "project-read",
+            "id": "project-read-project-join",
+            "to": "project-join"
+        },
+        {
+            "from": "case-known",
+            "id": "case-known-author-user",
+            "to": "author-user"
+        },
+        {
+            "from": "work",
+            "id": "work-plan-route",
+            "to": "plan-route"
+        },
+        {
+            "from": "project-join",
+            "id": "project-join-contract",
+            "to": "contract"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-worklog-upsert",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "acceptStatuses": [
+                    404
+                ],
+                "endpoint": "/rest/api/3/issue/{{worklog.issue.id}}",
+                "method": "GET",
+                "output": "issueRef",
+                "query": {
+                    "fields": "key"
+                },
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "issueRef": "$"
+                }
+            },
+            "id": "issue-read",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "tempo-worklog-facts",
+                "output": "wfacts"
+            },
+            "id": "wfacts",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.wfacts.isLeave"
+                        },
+                        false
+                    ]
+                }
+            },
+            "id": "work",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "default": "project-join",
+                "rules": [
+                    {
+                        "condition": {
+                            "==": [
+                                {
+                                    "var": "json.settings.planning.enabled"
+                                },
+                                true
+                            ]
+                        },
+                        "output": "project-read"
+                    }
+                ]
+            },
+            "id": "plan-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "filters": {
+                    "key": "{{wfacts.projectLookup}}"
+                },
+                "limit": 1,
+                "output": "projectFound",
+                "register": "planninq",
+                "schema": "project"
+            },
+            "id": "project-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {},
+            "id": "project-join",
+            "type": "openregister.join"
+        },
+        {
+            "config": {
+                "idPosition": "worklog.tempoWorklogId",
+                "matchByOriginIdOnly": true,
+                "output": "contract",
+                "synchronization": "tempo-worklogs"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "filters": {
+                    "id": "{{wfacts.caseUuid}}"
+                },
+                "limit": 1,
+                "output": "caseFound",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "case-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "compute": {
+                    "caseExists": {
+                        "!!": [
+                            {
+                                "var": "json.caseFound.0"
+                            }
+                        ]
+                    },
+                    "caseUuid": {
+                        "var": "json.wfacts.caseUuid"
+                    }
+                }
+            },
+            "id": "case-known",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "compute": {
+                    "authorUid": {
+                        "var": {
+                            "cat": [
+                                "json.settings.userMap.",
+                                {
+                                    "var": "json.worklog.author.accountId"
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "id": "author-user",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!!": [
+                        {
+                            "var": "json.authorUid"
+                        }
+                    ]
+                }
+            },
+            "id": "author-known",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "filters": {
+                    "nextcloudUserId": "{{authorUid}}"
+                },
+                "limit": 1,
+                "output": "employeeFound",
+                "register": "humaniq",
+                "schema": "employee"
+            },
+            "id": "employee-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.employeeFound.0"
+                                }
+                            ]
+                        },
+                        {
+                            "==": [
+                                {
+                                    "var": "json.employeeFound.0.nextcloudUserId"
+                                },
+                                {
+                                    "var": "json.authorUid"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "employee-known",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "as": "part",
+                "keepRecord": true,
+                "path": "wfacts.parts"
+            },
+            "id": "parts",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "mapping": "tempo-worklog-to-time-entry",
+                "output": "entry"
+            },
+            "id": "entry-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "keep": {
+                    "fields": [
+                        "sourceStatus",
+                        "userId"
+                    ],
+                    "unmapped": true
+                },
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{entry.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "owner": [
+                    "{{authorUid}}"
+                ],
+                "payloadFrom": "entry",
+                "register": "humaniq",
+                "replace": true,
+                "schema": "timeEntry"
+            },
+            "id": "entry-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "synchronization": "tempo-worklogs",
+                "targetIdPosition": "written.uuid"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit",
+            "exit": true
+        }
+    ],
+    "slug": "tempo-worklog-upsert",
+    "trigger": "manual"
+}

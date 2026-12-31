@@ -245,6 +245,8 @@ class ApprovalsControllerTest extends TestCase {
 	 * the request — REQ-003.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-approval-resumes-the-pipeline-with-the-original-context-and-completes
 	 */
 	public function testApproveEndpointHappyPathResumesAndCompletes(): void {
 		$request = $this->entity(['status' => 'pending', 'approverGroup' => 'woo-approvers', 'endpointId' => 'ep-1', 'resumeOrder' => 20, 'snapshot' => []]);
@@ -274,6 +276,8 @@ class ApprovalsControllerTest extends TestCase {
 	 * that runner is gone, so the run cannot resume.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-run-the-retired-runner-paused-cannot-be-approved
 	 */
 	public function testApproveRetiredFlowRunIsGone(): void {
 		$request = $this->entity(['status' => 'pending', 'approverGroup' => 'woo-approvers', 'flowRunId' => 'flow-run-1', 'resumeStepOrder' => 30, 'snapshot' => []]);
@@ -497,7 +501,7 @@ class ApprovalsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 	 */
 	public function testApproveSynchronizationGateStoresTheApproveBeforeTheRunResumes(): void {
 		$request = $this->entity(['status' => 'pending', 'approverGroup' => 'admin', 'synchronizationId' => 'sync-1']);
@@ -536,7 +540,7 @@ class ApprovalsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 	 */
 	public function testApproveSynchronizationGateReportsASupersededRequest(): void {
 		$request = $this->entity(['status' => 'pending', 'approverGroup' => 'admin', 'synchronizationId' => 'sync-1']);
@@ -562,7 +566,7 @@ class ApprovalsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 	 */
 	public function testApproveSynchronizationGateRecordsAFailedRun(): void {
 		$request = $this->entity(['status' => 'pending', 'approverGroup' => 'admin', 'synchronizationId' => 'sync-1']);
@@ -587,7 +591,7 @@ class ApprovalsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	public function testShowCarriesTheStoredChangeSet(): void {
 		$changeSet = ['created' => [['originId' => 'zt-1', 'fields' => ['omschrijving' => 'A']]], 'changed' => [], 'removed' => [], 'unchanged' => 3, 'counts' => ['created' => 1, 'changed' => 0, 'removed' => 0, 'unchanged' => 3], 'truncated' => false, 'limit' => 500, 'fingerprint' => 'abc'];

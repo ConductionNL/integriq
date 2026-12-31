@@ -75,7 +75,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 * @param CallServiceInterface $callService Service that performs outbound calls.
 	 * @param FileService $fileService Service that resolves file metadata.
 	 * @param SourceMappingServiceInterface $objectService Service that resolves OR objects.
-	 * @param SynchronizationContractServiceInterface $synchronizationContractService Service for contract lookups.
+	 * @param SynchronizationContractServiceInterface $contractService Service for contract lookups.
 	 * @param MappingLookupInterface|null $lookup The allowlisted register lookup; null refuses every lookup.
 	 */
 	public function __construct(
@@ -83,7 +83,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 		private readonly CallServiceInterface $callService,
 		private readonly FileService $fileService,
 		private readonly SourceMappingServiceInterface $objectService,
-		private readonly SynchronizationContractServiceInterface $synchronizationContractService,
+		private readonly SynchronizationContractServiceInterface $contractService,
 		private readonly ?MappingLookupInterface $lookup = null,
 	) {
 
@@ -244,7 +244,17 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	public const UUID_FOR_NAMESPACE = 'f3b6c1d2-8a4e-4f7b-9c2d-1e5a6b7c8d90';
 
 	/**
-	 * A UUID v5 for a name: the same name gives the same uuid on every run and every install.
+	 * The RFC 4122 namespaces a mapping may name instead of a uuid.
+	 *
+	 * @var array<string, string>
+	 */
+	public const UUID_FOR_NAMED_NAMESPACES = [
+		'dns' => '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
+		'url' => '6ba7b811-9dad-11d1-80b4-00c04fd430c8',
+	];
+
+	/**
+	 * A UUID v5 for a name: the same name and namespace give the same uuid on every run and every install.
 	 *
 	 * A synchronization writes one target object per source item, so two
 	 * objects written by two synchronizations cannot name each other through a
@@ -253,22 +263,39 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 * its lesson and its placement ids derived from the provider course id, and
 	 * OpenRegister takes a supplied id on create.
 	 *
-	 * @param string $name The name, e.g. `course-marketplace:go1:course:1830612`.
+	 * The namespace defaults to integriq's own. A mapping that must reproduce
+	 * ids another tool derived names that tool's namespace: a uuid, or `url` or
+	 * `dns` for the RFC 4122 namespaces (`uuidFor('jira:case:' ~ id, 'url')`).
+	 *
+	 * @param string      $name      The name, e.g. `course-marketplace:go1:course:1830612`.
+	 * @param string|null $namespace A namespace uuid, `url` or `dns`; null or empty for integriq's own.
 	 *
 	 * @return string The uuid.
 	 *
-	 * @throws InvalidArgumentException When the name is empty, which would give every caller the same uuid.
+	 * @throws InvalidArgumentException When the name is empty, which would give every caller the same uuid, or the namespace is no uuid.
 	 *
-	 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-derive-deterministic-ids-under-a-chosen-namespace-req-fss-001
 	 */
-	public function uuidFor(string $name): string {
+	public function uuidFor(string $name, ?string $namespace = null): string {
 		if (trim($name) === '') {
 			throw new InvalidArgumentException('uuidFor() needs a name: an empty one would give every caller the same uuid.');
 		}
 
 		// RFC 4122 section 4.3: SHA-1 over the namespace bytes and the name,
 		// then the version (5) and variant (10xx) bits.
-		$hash = sha1(hex2bin(str_replace('-', '', self::UUID_FOR_NAMESPACE)) . $name);
+		$hash = sha1(hex2bin(str_replace('-', '', $this->uuidNamespace(namespace: $namespace))) . $name);
+
+		return $this->uuidOfHash(hash: $hash);
+	}//end uuidFor()
+
+	/**
+	 * Lay a SHA-1 hash out as a version 5 uuid.
+	 *
+	 * @param string $hash The 40 hex characters
+	 *
+	 * @return string The uuid
+	 */
+	private function uuidOfHash(string $hash): string {
 		$timeHi = (hexdec(substr($hash, 12, 4)) & 0x0fff) | 0x5000;
 		$clockSeq = (hexdec(substr($hash, 16, 4)) & 0x3fff) | 0x8000;
 
@@ -280,7 +307,33 @@ class MappingRuntime implements RuntimeExtensionInterface {
 			$clockSeq,
 			substr($hash, 20, 12)
 		);
-	}//end uuidFor()
+	}//end uuidOfHash()
+
+	/**
+	 * The namespace uuid `uuidFor()` hashes under, lower-cased.
+	 *
+	 * @param string|null $namespace A namespace uuid, `url` or `dns`; null or empty for integriq's own.
+	 *
+	 * @return string The namespace uuid.
+	 *
+	 * @throws InvalidArgumentException When the namespace is neither a named one nor a uuid.
+	 */
+	private function uuidNamespace(?string $namespace): string {
+		$namespace = strtolower(trim((string)$namespace));
+		if ($namespace === '') {
+			return self::UUID_FOR_NAMESPACE;
+		}
+
+		if (isset(self::UUID_FOR_NAMED_NAMESPACES[$namespace]) === true) {
+			return self::UUID_FOR_NAMED_NAMESPACES[$namespace];
+		}
+
+		if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $namespace) !== 1) {
+			throw new InvalidArgumentException(sprintf('uuidFor() namespace "%s" is not a uuid, "url" or "dns".', $namespace));
+		}
+
+		return $namespace;
+	}//end uuidNamespace()
 
 	/**
 	 * Fetch the content of a specific file for an object.
@@ -338,6 +391,16 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 * 4. Remove multiple consecutive hyphens
 	 * 5. Trim hyphens from start and end
 	 *
+	 * Convert to lowercase.
+	 *
+	 * Replace spaces and underscores with hyphens.
+	 *
+	 * Remove all characters that are not a-z, 0-9, or hyphen.
+	 *
+	 * Replace multiple consecutive hyphens with single hyphen.
+	 *
+	 * Trim hyphens from start and end.
+	 *
 	 * @param string $text The text to convert to a slug.
 	 *
 	 * @return string The generated slug.
@@ -345,19 +408,14 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
 	public function createSlug(string $text): string {
-		// Convert to lowercase.
 		$slug = strtolower($text);
 
-		// Replace spaces and underscores with hyphens.
 		$slug = str_replace([' ', '_'], '-', $slug);
 
-		// Remove all characters that are not a-z, 0-9, or hyphen.
 		$slug = preg_replace('/[^a-z0-9\-]/', '', $slug);
 
-		// Replace multiple consecutive hyphens with single hyphen.
 		$slug = preg_replace('/-+/', '-', $slug);
 
-		// Trim hyphens from start and end.
 		$slug = trim($slug, '-');
 
 		return $slug;
@@ -383,7 +441,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 */
 	public function getTargetIdByOriginId(string $originId, ?string $synchronizationId = null): ?string {
 		if ($synchronizationId !== null) {
-			$contract = $this->synchronizationContractService->findBySyncAndOrigin(
+			$contract = $this->contractService->findBySyncAndOrigin(
 				synchronizationId: $synchronizationId,
 				originId: $originId
 			);
@@ -394,7 +452,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 			return null;
 		}
 
-		return $this->synchronizationContractService->findTargetIdByOriginId($originId);
+		return $this->contractService->findTargetIdByOriginId($originId);
 	}//end getTargetIdByOriginId()
 
 	/**
@@ -420,7 +478,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 			$filters['synchronizationId'] = $synchronizationId;
 		}
 
-		$contracts = $this->synchronizationContractService->findAllObjects(filters: $filters);
+		$contracts = $this->contractService->findAllObjects(filters: $filters);
 		if (empty($contracts) === true) {
 			return null;
 		}

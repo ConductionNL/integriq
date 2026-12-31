@@ -1,0 +1,48 @@
+{
+    "name": "OpenBesluitvorming meetings to decidesk Meetings",
+    "description": "Reads the meetings of one council from the OpenBesluitvorming bulk export (NDJSON, one record per line) and writes them into decidesk's Meeting objects. Entity ids sort alphabetically, so cursor `meeting:` starts at the first meeting; the condition keeps Meeting upserts and skips the records that follow them. One run reads one page of at most 1,000 records; the next page starts at the X-Next-Cursor response header. {{source}} is the council's source key from the source configuration; targetId is decidesk's register/schema id pair (fill in per instance: <decideskRegisterId>/<meetingSchemaId>).",
+    "version": "0.0.1",
+    "sourceId": "openbesluitvorming-v1",
+    "sourceType": "api",
+    "sourceTargetMapping": "OpenBesluitvorming Meeting to decidesk Meeting",
+    "sourceConfig": {
+        "idPosition": "entity_id",
+        "resultsPosition": "_root",
+        "endpoint": "/api/export/snapshot",
+        "format": "jsonl",
+        "cursorHeader": "X-Next-Cursor",
+        "cursorParameter": "cursor",
+        "hasMoreHeader": "X-Has-More",
+        "usesPagination": "false",
+        "deleteInvalidObjects": "false",
+        "headers": [],
+        "query": {
+            "source": "{{source}}",
+            "cursor": "meeting:",
+            "limit": "1000"
+        }
+    },
+    "currentPage": 1,
+    "targetId": "decidesk/meeting",
+    "targetType": "register/schema",
+    "conditions": {
+        "and": [
+            {
+                "==": [
+                    {
+                        "var": "entity_type"
+                    },
+                    "Meeting"
+                ]
+            },
+            {
+                "==": [
+                    {
+                        "var": "op"
+                    },
+                    "upsert"
+                ]
+            }
+        ]
+    }
+}

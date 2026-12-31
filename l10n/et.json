@@ -599,7 +599,13 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "Selles grupis on {count} konto.",
             "Selles grupis on {count} kontot."
-        ]
+        ],
+        "New": "Uus",
+        "Unchanged": "Muutmata",
+        "Created as a disabled draft. Publish it to use it.": "Loodud keelatud mustandina. Kasutamiseks avaldage see.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Uus mustandversioon {version}. Avaldatud versioon töötab edasi, kuni avaldate mustandi.",
+        "Updates draft version {version}.": "Uuendab mustandversiooni {version}.",
+        "Details updated. The version stays the same.": "Andmed uuendatud. Versioon jääb samaks."
     },
     "plurals": {}
 }

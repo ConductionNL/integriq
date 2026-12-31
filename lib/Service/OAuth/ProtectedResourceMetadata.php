@@ -273,10 +273,7 @@ class ProtectedResourceMetadata implements ProtectedResourceMetadataInterface {
 		} catch (DoesNotExistException) {
 			return null;
 		} catch (Throwable $e) {
-			$this->logger->error(
-				'[ProtectedResourceMetadata] could not read an endpoint rule',
-				['ruleId' => $ruleId, 'exception' => $e]
-			);
+			$this->logger->error('[ProtectedResourceMetadata] could not read an endpoint rule', ['ruleId' => $ruleId, 'exception' => $e]);
 			throw new RuntimeException(message: 'The endpoint rules could not be read', previous: $e);
 		}
 	}//end ruleObject()

@@ -32,6 +32,8 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -43,10 +45,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * Regenerate the golden file on the code it must describe with
  * DELIVERY_INGEST_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\EventService
- * @uses   \OCA\Integriq\Event\DeliveryRequestedEvent
  */
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
+#[UsesClass(\OCA\Integriq\Event\DeliveryRequestedEvent::class)]
 class EventServiceDeliveryIngestGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/event/delivery-ingest.json';
@@ -92,13 +93,10 @@ class EventServiceDeliveryIngestGoldenTest extends TestCase {
 			public function open(
 				string $channel,
 				string $subjectRef,
-				string $subject,
-				string $body,
-				string $address,
+				array $send,
 				array $options = [],
-				?array $decision = null,
 			): ?string {
-				$this->test->record(['gate.open', $channel, $subjectRef, $subject, $body, $address, $options, $decision]);
+				$this->test->record(['gate.open', $channel, $subjectRef, $send['subject'], $send['body'], $send['address'], $options, ($send['decision'] ?? null)]);
 				return $this->test->answer('open', 'row-1');
 			}
 
@@ -235,7 +233,7 @@ class EventServiceDeliveryIngestGoldenTest extends TestCase {
 					$this->createMock(SynchronizationService::class),
 					$this->createMock(JobService::class),
 					$this->createMock(CallService::class),
-					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+					$this->createMock(EngineFlowRunnerInterface::class),
 					null,
 					null,
 					null,

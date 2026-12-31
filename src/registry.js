@@ -49,6 +49,7 @@ import {
 	openRegistryLookupHandler,
 	previewDirectorySyncHandler,
 	refreshPaymentHandler,
+	registerSourceWebhookHandler,
 	releaseHeldMessageHandler,
 	rerunFailedRunHandler,
 	runDirectorySyncHandler,
@@ -147,6 +148,10 @@ const MigrationTestRunPanel = lazyComponent(
 	() => import('./components/MigrationTestRunPanel.vue'),
 	'MigrationTestRunPanel',
 )
+const SourceAppRegistrationPanel = lazyComponent(
+	() => import('./components/SourceAppRegistrationPanel.vue'),
+	'SourceAppRegistrationPanel',
+)
 const SourceHostKeyPanel = lazyComponent(
 	() => import('./components/SourceHostKeyPanel.vue'),
 	'SourceHostKeyPanel',
@@ -227,10 +232,6 @@ const TraceDetailPage = lazyComponent(
 	() => import('./views/ExecutionTrace/TraceDetailPage.vue'),
 	'TraceDetailPage',
 )
-const FlowDetailSidebar = lazyComponent(
-	() => import('./views/Flow/FlowDetailSidebar.vue'),
-	'FlowDetailSidebar',
-)
 const NotificatiesAbonnementenPage = lazyComponent(
 	() => import('./views/NotificatiesAbonnement/NotificatiesAbonnementenPage.vue'),
 	'NotificatiesAbonnementenPage',
@@ -238,10 +239,6 @@ const NotificatiesAbonnementenPage = lazyComponent(
 const DeadLettersPage = lazyComponent(
 	() => import('./views/Operations/DeadLettersPage.vue'),
 	'DeadLettersPage',
-)
-const RecipientOptOutsPage = lazyComponent(
-	() => import('./views/RecipientOptOuts/RecipientOptOutsPage.vue'),
-	'RecipientOptOutsPage',
 )
 const RuleDetailPage = lazyComponent(
 	() => import('./views/Rule/RuleDetailPage.vue'),
@@ -286,6 +283,9 @@ export default {
 	// Refresh a payment's status from its provider (messaging-payments-review
 	// D2): one POST, no dialog, the webhook's own re-derive on the server.
 	refreshPaymentHandler,
+	// Register the webhook a source declares (source-webhook-registration
+	// REQ-SWH-001): one POST, no dialog, the ensure step's own lifecycle.
+	registerSourceWebhookHandler,
 	// Release or withdraw a message a send check held for review: one POST each,
 	// gated on the send right server-side (REQ-OSI-010).
 	releaseHeldMessageHandler,
@@ -366,6 +366,11 @@ export default {
 	// (GET/POST /api/sources/{id}/host-key). Renders nothing for any other
 	// kind of source. sources-sftp-adapter REQ-SFTP-001.
 	SourceHostKeyPanel,
+	// SourceDetail body widget: registers the source's provider app (GitHub is
+	// the first template) through POST /api/sources/{id}/app-registration/start,
+	// and shows whether the callback connected it. Renders nothing for a source
+	// whose template declares no app registration.
+	SourceAppRegistrationPanel,
 	// ConsumerDetail body widget: the consumer's API keys (generated, shown
 	// once with a copy button, last used, revoked) and its pinned client
 	// certificates, over /api/consumers/{id}/credentials (administrator only).
@@ -567,7 +572,6 @@ export default {
 	// not the generic OR object CRUD a CnIndexPage drives. See
 	// notificaties-api-subscriber REQ-008.
 	NotificatiesAbonnementenPage,
-	RecipientOptOutsPage,
 
 	// Execution trace detail (custom page): step-timeline + dry-run/forced
 	// Replay over one execution_trace, backed by the
@@ -605,7 +609,6 @@ export const registry = {
 		kind: 'page',
 		component: NotificatiesAbonnementenPage,
 	},
-	RecipientOptOutsPage: { kind: 'page', component: RecipientOptOutsPage },
 	MappingDetailPage: { kind: 'page', component: MappingDetailPage },
 	RuleDetailPage: { kind: 'page', component: RuleDetailPage },
 	SynchronizationDetailPage: {
@@ -618,7 +621,6 @@ export const registry = {
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
 	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
 	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
-	FlowDetailSidebar: { kind: 'page', component: FlowDetailSidebar },
 	ApprovalDetail: { kind: 'page', component: ApprovalDetail },
 	TraceDetailPage: { kind: 'page', component: TraceDetailPage },
 }

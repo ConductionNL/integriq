@@ -135,6 +135,9 @@ class EndpointsControllerHandlePathTest extends TestCase {
 	 * exception text (ADR-050); both as problem documents with their instance.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-ambiguous-match-returns-409
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-no-matching-endpoint-returns-404
 	 */
 	public function testNoMatchAndAnAmbiguousMatchAreRefused(): void {
 		$missing = $this->controller(null, '', new JSONResponse())->handlePath('a/b');
@@ -156,10 +159,30 @@ class EndpointsControllerHandlePathTest extends TestCase {
 	}//end testNoMatchAndAnAmbiguousMatchAreRefused()
 
 	/**
+	 * An unknown ORI resource slug matches no registered endpoint, so the GET
+	 * answers the generic 404 and nothing is served.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-unknown-resource-slug-returns-404
+	 */
+	public function testAnUnknownOriResourceSlugAnswers404(): void {
+		$missing = $this->controller(null, '', new JSONResponse(), 'GET')->handlePath('api/ori/v1/not-a-real-resource');
+
+		$this->assertSame(expected: 404, actual: $missing->getStatus());
+		$this->assertSame(expected: 'No matching endpoint found for path and method: api/ori/v1/not-a-real-resource GET', actual: $missing->getData()['error']);
+		$this->assertSame(['find api/ori/v1/not-a-real-resource GET'], $this->calls);
+
+	}//end testAnUnknownOriResourceSlugAnswers404()
+
+	/**
 	 * A non-simple endpoint is served by EndpointService; its JSON answer is
 	 * converted to XML when XML is accepted; CORS then the endpoint's policy.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-single-matching-endpoint-is-routed-with-cors
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-xml-accept-header-converts-the-response
 	 */
 	public function testTheServedAnswerIsConvertedAndGetsItsHeaders(): void {
 		$served = new class(['a' => 1], 201) extends JSONResponse {
@@ -209,6 +232,8 @@ class EndpointsControllerHandlePathTest extends TestCase {
 	 * never reaches EndpointService; without a targetId it answers 500.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-simple-endpoint-bypasses-the-full-pipeline
 	 */
 	public function testASimpleEndpointTakesTheFastPath(): void {
 		$endpoint = $this->endpoint(['isPublic' => true, 'targetType' => 'register/schema']);

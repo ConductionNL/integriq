@@ -44,6 +44,7 @@ namespace OCA\Integriq\Migration;
 use Closure;
 use InvalidArgumentException;
 use OCA\Integriq\Service\Migration\LegacyToRegisterMigrator;
+use OCA\OpenRegister\Kernel\Contracts\Value\AppImport;
 use OCP\DB\ISchemaWrapper;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -167,25 +168,7 @@ class Version2Date20260908000000 extends SimpleMigrationStep {
 	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
 	 */
 	private function drain(IOutput $output): bool {
-		// `occ app:enable integriq` runs migrations with integriq's PSR-4 paths
-		// loaded but NOT openregister's, so the class_exists probe below would
-		// return false even when OR is enabled. Requiring OR's composer
-		// autoload directly registers its PSR-4 paths unconditionally and
-		// idempotently, independent of NC's per-command app-loading order.
-		try {
-			$orAutoload = $this->appManager->getAppPath('openregister').'/vendor/autoload.php';
-			if (file_exists($orAutoload) === true) {
-				include_once $orAutoload;
-			}
-		} catch (\Throwable $e) {
-			$this->logger->warning('chain-B: getAppPath(openregister) failed: '.$e->getMessage(), ['exception' => $e]);
-		}
-
-		try {
-			$this->appManager->loadApp('openregister');
-		} catch (\Throwable $e) {
-			$this->logger->info('chain-B: loadApp(openregister) skipped: '.$e->getMessage());
-		}
+		$this->loadOpenRegister();
 
 		if (class_exists('\\OCA\\OpenRegister\\Service\\ConfigurationService') === false) {
 			$output->warning(
@@ -205,15 +188,62 @@ class Version2Date20260908000000 extends SimpleMigrationStep {
 
 		$descriptorPath = __DIR__.'/../Settings/integriq_register.json';
 		$descriptor = json_decode((string) file_get_contents($descriptorPath), true, flags: JSON_THROW_ON_ERROR);
-		$configurationService->importFromApp(
-			appId: 'integriq',
-			data: $descriptor,
-			version: $this->appConfig->getValueString('integriq', 'installed_version', '1.0.0')
+		$importVersion = $this->appConfig->getValueString('integriq', 'installed_version', '1.0.0');
+		$this->importDescriptor(
+			configurationService: $configurationService,
+			import: ['appId' => 'integriq', 'data' => $descriptor, 'version' => $importVersion, 'force' => false]
 		);
 		$output->info('chain-B: register descriptor imported (idempotent — existing schemas reused).');
 
 		$result = $migrator->migrateAll(dryRun: false, entitySlug: null, batchSize: 10000);
 
+		$allOk = $this->reportEntities(output: $output, result: $result);
+
+		if ($allOk === false) {
+			return false;
+		}
+
+		$this->appConfig->setValueString('integriq', 'storage_migrated', 'true');
+		$output->info('chain-B: storage_migrated=true — all 15 entities copied successfully.');
+		return true;
+	}//end drain()
+
+	/**
+	 * Make openregister's classes loadable before the descriptor import.
+	 *
+	 * @return void
+	 */
+	private function loadOpenRegister(): void {
+		// `occ app:enable integriq` runs migrations with integriq's PSR-4 paths
+		// loaded but NOT openregister's, so the class_exists probe below would
+		// return false even when OR is enabled. Requiring OR's composer
+		// autoload directly registers its PSR-4 paths unconditionally and
+		// idempotently, independent of NC's per-command app-loading order.
+		try {
+			$orAutoload = $this->appManager->getAppPath('openregister').'/vendor/autoload.php';
+			if (file_exists($orAutoload) === true) {
+				include_once $orAutoload;
+			}
+		} catch (\Throwable $e) {
+			$this->logger->warning('chain-B: getAppPath(openregister) failed: '.$e->getMessage(), ['exception' => $e]);
+		}
+
+		try {
+			$this->appManager->loadApp('openregister');
+		} catch (\Throwable $e) {
+			$this->logger->info('chain-B: loadApp(openregister) skipped: '.$e->getMessage());
+		}
+	}//end loadOpenRegister()
+
+	/**
+	 * Report every migrated entity to the output.
+	 *
+	 * @param IOutput $output The migration output.
+	 * @param array   $result The per-entity result of the migrator.
+	 *
+	 * @return bool True when no entity skipped a row or reported an error.
+	 */
+	private function reportEntities(IOutput $output, array $result): bool {
 		$allOk = true;
 		foreach ($result as $perEntity) {
 			$skipped = (int) ($perEntity['skipped'] ?? 0);
@@ -233,14 +263,28 @@ class Version2Date20260908000000 extends SimpleMigrationStep {
 			}
 		}
 
-		if ($allOk === false) {
-			return false;
+		return $allOk;
+	}//end reportEntities()
+
+	/**
+	 * Import the register descriptor through importApp(AppImport) when the installed
+	 * OpenRegister has it, and through the older importFromApp otherwise.
+	 *
+	 * @param object               $configurationService OpenRegister's ConfigurationService.
+	 * @param array<string, mixed> $import               appId, data, version and force, as AppImport names them.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-register-descriptor-import-via-or-configurationservice-on-install-upgrade-req-001
+	 */
+	private function importDescriptor(object $configurationService, array $import): void {
+		if (class_exists(AppImport::class) === true && method_exists($configurationService, 'importApp') === true) {
+			$configurationService->importApp(import: new AppImport(...$import));
+			return;
 		}
 
-		$this->appConfig->setValueString('integriq', 'storage_migrated', 'true');
-		$output->info('chain-B: storage_migrated=true — all 15 entities copied successfully.');
-		return true;
-	}//end drain()
+		$configurationService->importFromApp(...$import);
+	}//end importDescriptor()
 
 	/**
 	 * Drop the legacy tables whose rows are now in OpenRegister.

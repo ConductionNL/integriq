@@ -63,11 +63,7 @@ class EventRetryJob extends TimedJob {
 	 *
 	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
 	 */
-	public function __construct(
-		ITimeFactory $time,
-		private readonly EventServiceInterface $eventService,
-		private readonly LoggerInterface $logger,
-	) {
+	public function __construct(ITimeFactory $time, private readonly EventServiceInterface $eventService, private readonly LoggerInterface $logger) {
 		parent::__construct(time: $time);
 
 		$this->setInterval(seconds: self::DEFAULT_INTERVAL);

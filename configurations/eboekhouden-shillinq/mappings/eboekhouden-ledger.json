@@ -1,0 +1,18 @@
+{
+    "cast": {},
+    "description": "One item of GET /v1/ledger (`ledger`) as a ledger account in shillinq's auditfile shape, with `hash` (contentHash of the record) and `sourceRef`. Reads `settings`.",
+    "mapping": {
+        "code": "{{ ledger.code ?? '' }}",
+        "hash": "{{ contentHash({code: (ledger.code ?? '') ~ '', name: (ledger.description ?? '') ~ '', rgsCode: '', type: ((ledger.category ?? '') in settings.profitAndLossCategories) ? 'P' : 'B'}) }}",
+        "name": "{{ ledger.description ?? '' }}",
+        "rgsCode": "",
+        "sourceRef": "{{ settings.sourcePrefix }}:{{ settings.administration }}:ledger:{{ ledger.id ?? '' }}",
+        "type": "{{ ((ledger.category ?? '') in settings.profitAndLossCategories) ? 'P' : 'B' }}"
+    },
+    "name": "e-Boekhouden ledger to ledger account",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-ledger",
+    "slug": "eboekhouden-ledger",
+    "unset": [],
+    "version": "0.1.0"
+}

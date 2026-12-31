@@ -139,6 +139,20 @@ class IdpRegistrationService {
 			_multitenancy: false
 		);
 
+		return $this->matching(objects: $objects, organisation: $organisation, provider: $provider);
+
+	}//end findAll()
+
+	/**
+	 * The registrations among some objects that really belong to one organisation and provider.
+	 *
+	 * @param iterable<mixed> $objects What the search answered.
+	 * @param string $organisation The organisation.
+	 * @param string $provider The provider.
+	 *
+	 * @return list<IdpRegistration>
+	 */
+	private function matching(iterable $objects, string $organisation, string $provider): array {
 		$registrations = [];
 		foreach ($objects as $object) {
 			$registration = self::fromObject(object: $object);
@@ -151,7 +165,7 @@ class IdpRegistrationService {
 
 		return $registrations;
 
-	}//end findAll()
+	}//end matching()
 
 	/**
 	 * The registration of one organisation and provider, or null.
@@ -233,22 +247,9 @@ class IdpRegistrationService {
 			return new IdpReadiness(status: IdpReadiness::KEEPIQ_MISSING, reasons: ['Keepiq is not installed or not enabled.']);
 		}
 
-		$unresolved = [];
-		foreach ($registration->requiredCredentialRoles() as $role) {
-			try {
-				$this->secretSeam->read(
-					registration: $registration->id,
-					organisation: $registration->organisation(),
-					role: $role,
-					reference: $registration->credential(role: $role)
-				);
-			} catch (IdpSecretRefusedException $refusal) {
-				if ($refusal->reason === IdpSecretSeam::REASON_KEEPIQ_MISSING) {
-					return new IdpReadiness(status: IdpReadiness::KEEPIQ_MISSING, reasons: ['Keepiq is not installed or not enabled.']);
-				}
-
-				$unresolved[] = 'The ' . $role . ' credential cannot be read.';
-			}
+		$unresolved = $this->unresolvedCredentials(registration: $registration);
+		if ($unresolved === null) {
+			return new IdpReadiness(status: IdpReadiness::KEEPIQ_MISSING, reasons: ['Keepiq is not installed or not enabled.']);
 		}
 
 		if ($unresolved !== []) {
@@ -262,6 +263,36 @@ class IdpRegistrationService {
 		return new IdpReadiness(status: IdpReadiness::READY);
 
 	}//end readiness()
+
+	/**
+	 * The credentials of a registration that cannot be read, one sentence each.
+	 *
+	 * @param IdpRegistration $registration The registration.
+	 *
+	 * @return list<string>|null The sentences, or null when Keepiq itself is missing.
+	 */
+	private function unresolvedCredentials(IdpRegistration $registration): ?array {
+		$unresolved = [];
+		foreach ($registration->requiredCredentialRoles() as $role) {
+			try {
+				$this->secretSeam->read(
+					registration: $registration->id,
+					organisation: $registration->organisation(),
+					role: $role,
+					reference: $registration->credential(role: $role)
+				);
+			} catch (IdpSecretRefusedException $refusal) {
+				if ($refusal->reason === IdpSecretSeam::REASON_KEEPIQ_MISSING) {
+					return null;
+				}
+
+				$unresolved[] = 'The ' . $role . ' credential cannot be read.';
+			}
+		}
+
+		return $unresolved;
+
+	}//end unresolvedCredentials()
 
 	/**
 	 * Incomplete readiness for a registration missing a required property or

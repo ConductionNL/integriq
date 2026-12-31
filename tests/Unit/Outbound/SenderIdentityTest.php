@@ -166,6 +166,8 @@ class SenderIdentityTest extends TestCase {
 	 * Two teams send under their own address, signature and all.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-two-teams-send-under-their-own-address
 	 */
 	public function testTwoTeamsSendUnderTheirOwnAddress(): void {
 		$this->seedIdentities();
@@ -186,6 +188,8 @@ class SenderIdentityTest extends TestCase {
 	 * the fallback is reported so the log row can record it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-message-without-an-identity-falls-back
 	 */
 	public function testAMessageWithoutAnIdentityFallsBack(): void {
 		$this->seedIdentities();
@@ -217,6 +221,8 @@ class SenderIdentityTest extends TestCase {
 	 * A missing DKIM record is reported absent, with the record to publish.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-an-administrator-is-told-what-to-publish
 	 */
 	public function testAMissingDkimRecordSaysWhatToPublish(): void {
 		$checker = new DomainAlignmentChecker(
@@ -282,6 +288,8 @@ class SenderIdentityTest extends TestCase {
 	 * A reply to a bezwaarmaker quotes nothing when the identity says so.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-reply-to-a-bezwaarmaker-quotes-nothing
 	 */
 	public function testQuotingNoneQuotesNothing(): void {
 		$composed = $this->composer()->compose(
@@ -292,6 +300,10 @@ class SenderIdentityTest extends TestCase {
 
 		$this->assertSame(SenderIdentityService::QUOTING_NONE, $composed['quotingLevel']);
 		$this->assertStringNotContainsString('>', $composed['body']);
+		foreach (['eerste bericht', 'tweede bericht', 'derde bericht'] as $earlier) {
+			$this->assertStringNotContainsString($earlier, $composed['body'], 'no earlier message is quoted');
+		}
+
 		$this->assertStringContainsString('Team Bezwaar', $composed['body']);
 
 	}//end testQuotingNoneQuotesNothing()
@@ -350,6 +362,8 @@ class SenderIdentityTest extends TestCase {
 	 * original is still whole.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-four-line-corporate-disclaimer-is-not-in-the-timeline
 	 */
 	public function testADisclaimerIsStrippedFromTheTimelineOnly(): void {
 		$message = "Beste mevrouw,\n\nHierbij mijn reactie.\n\nMet vriendelijke groet,\nJan\n\n"
@@ -468,6 +482,7 @@ class SenderIdentityTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-011-signing-keeps-working-once-the-key-is-brokered
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-signing-still-obtains-the-key-after-the-field-is-write-only
 	 */
 	public function testABrokeredReferenceYieldsKeyMaterial(): void {
 		$broker = new class {

@@ -58,10 +58,11 @@ class WebhookConnection implements WebhookConnectionInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param DsoConnection           $consumers        The raw consumer read and runAs(), shared with DSO.
-	 * @param WebhookSignatureService $signatureService Verifies a delivery against the consumer's trust.
-	 * @param IUserManager            $userManager      Resolves the consumer's account.
-	 * @param DsoAccountRights        $rights           Checks the account's rights on the profile's schema.
+	 * @param DsoConnection             $consumers        The raw consumer read and runAs(), shared with DSO.
+	 * @param WebhookSignatureService   $signatureService Verifies a delivery against the consumer's trust.
+	 * @param IUserManager              $userManager      Resolves the consumer's account.
+	 * @param DsoAccountRights          $rights           Checks the account's rights on the profile's schema.
+	 * @param BrokerSignatureCheck|null $brokerCheck      Checks a signature against a broker-held secret; without it only the stored secret is used.
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
@@ -70,6 +71,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 		private readonly WebhookSignatureService $signatureService,
 		private readonly IUserManager $userManager,
 		private readonly DsoAccountRights $rights,
+		private readonly ?BrokerSignatureCheck $brokerCheck = null,
 	) {
 
 	}//end __construct()
@@ -95,18 +97,59 @@ class WebhookConnection implements WebhookConnectionInterface {
 		$trust = self::trustOf(data: $data);
 
 		$headerValue = (string)$headerOf((string)($trust['header'] ?? $profile->defaultHeader));
-		$verified = $this->signatureService->verify(
-			rawBody: $rawBody,
-			headerValue: $headerValue,
-			config: self::signatureConfig(trust: $trust, profile: $profile)
-		);
-		if ($verified === false) {
+		$check = self::signatureConfig(trust: $trust, profile: $profile);
+		$check['headerValue'] = $headerValue;
+		if ($this->signatureVerified(rawBody: $rawBody, check: $check) === false) {
 			throw new DsoSignatureException(message: $profile->label . ' webhook signature validation failed');
 		}
 
 		return $this->identityOf(profile: $profile, consumer: $consumer);
 
 	}//end authenticate()
+
+	/**
+	 * The one place a delivery's signature is checked. A GitHub consumer that names a broker
+	 * credential (`credentialRef`) is verified by OpenRegister, so the secret never leaves the
+	 * broker; any other consumer against its stored secret.
+	 *
+	 * @param string               $rawBody The raw request body.
+	 * @param array<string, mixed> $check   The signature config plus the header's value under `headerValue`.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
+	 */
+	private function signatureVerified(string $rawBody, array $check): bool {
+		if ($this->brokerCheck !== null && $this->brokerVerifies(check: $check) === true) {
+			$delivery = ['scheme' => 'github', 'body' => $rawBody, 'headers' => ['X-Hub-Signature-256' => (string)$check['headerValue']]];
+
+			return $this->brokerCheck->matches(credentialId: (string)$check['credentialRef'], delivery: $delivery);
+		}
+
+		$config = array_diff_key($check, ['headerValue' => true, 'credentialRef' => true]);
+
+		return $this->signatureService->verify(rawBody: $rawBody, headerValue: (string)$check['headerValue'], config: $config);
+
+	}//end signatureVerified()
+
+	/**
+	 * Whether the broker credential decides: a GitHub consumer naming one, with no secret of its
+	 * own or with OpenRegister's sessionless path available.
+	 *
+	 * @param array<string, mixed> $check The signature config.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
+	 */
+	private function brokerVerifies(array $check): bool {
+		if (($check['credentialRef'] ?? '') === '' || $check['scheme'] !== 'github') {
+			return false;
+		}
+
+		return ($check['secret'] ?? '') === '' || $this->brokerCheck?->unavailableReason() === null;
+
+	}//end brokerVerifies()
 
 	/**
 	 * Resolve the webhook's consumer, account and rights, without a body signature.
@@ -172,14 +215,16 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 * @param array<string, mixed> $trust   The consumer's trust settings.
 	 * @param WebhookProfile       $profile The intake profile.
 	 *
-	 * @return array{scheme: string, secret: string, toleranceSeconds: int}
+	 * @return array{scheme: string, secret: string, credentialRef: string, toleranceSeconds: int}
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
 	 */
 	private static function signatureConfig(array $trust, WebhookProfile $profile): array {
 		return [
 			'scheme' => (string)($trust['scheme'] ?? $profile->defaultScheme),
 			'secret' => (string)($trust['secret'] ?? ''),
+			'credentialRef' => (string)($trust['credentialRef'] ?? ''),
 			'toleranceSeconds' => (int)($trust['toleranceSeconds'] ?? WebhookSignatureService::DEFAULT_TOLERANCE_SECONDS),
 		];
 	}//end signatureConfig()

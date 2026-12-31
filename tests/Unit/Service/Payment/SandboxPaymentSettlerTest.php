@@ -82,10 +82,10 @@ class SandboxPaymentSettlerTest extends TestCase {
 		$payments = new PaymentIntentService(
 			objectService: $this->objectService,
 			logProvider: $this->logProvider,
-			mollieProvider: $this->createMock(originalClassName: MolliePaymentProvider::class),
+			mollieProvider: $this->createMock(MolliePaymentProvider::class),
 			eventService: $this->eventService,
 			l: $l,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$this->settler = new SandboxPaymentSettler(payments: $payments);
 
@@ -121,6 +121,8 @@ class SandboxPaymentSettlerTest extends TestCase {
 	/**
 	 * Opening the checkout stores the payment paid, emits one captured event
 	 * and gives the return address, without asking the provider.
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-the-payer-returns-from-the-sandbox-checkout-as-paid
 	 *
 	 * @return void
 	 */
@@ -170,6 +172,8 @@ class SandboxPaymentSettlerTest extends TestCase {
 	/**
 	 * A second visit emits nothing: the lastOutcome guard of the webhook path applies.
 	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-second-visit-changes-nothing
+	 *
 	 * @return void
 	 */
 	public function testASecondVisitEmitsNoSecondEvent(): void {
@@ -181,6 +185,7 @@ class SandboxPaymentSettlerTest extends TestCase {
 		$result = $this->settler->settle(providerPaymentId: self::ID);
 
 		$this->assertSame('noop', $result['result']);
+		$this->assertSame('https://portal.example/done', $result['redirectUrl']);
 
 	}//end testASecondVisitEmitsNoSecondEvent()
 

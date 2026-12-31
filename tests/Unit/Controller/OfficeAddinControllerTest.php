@@ -19,12 +19,12 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\OfficeAddinController;
 use OCA\Integriq\Controller\OfficeIntakeController;
+use OCA\Integriq\Controller\OutlookAddinManifest;
 use OCA\Integriq\Intake\Adapter\OfficeDocumentAdapter;
 use OCA\Integriq\Intake\InboundMessage;
 use OCA\Integriq\Intake\IntakeRoutingServiceInterface;
 use OCA\Integriq\Intake\OfficeDocumentIntake;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
-use OCA\Integriq\Service\Mail\OutlookAddinManifest;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
 use OCP\IConfig;
@@ -253,6 +253,13 @@ final class OfficeAddinControllerTest extends TestCase {
 		$this->assertDoesNotMatchRegularExpression('#script-src [^;]*\*#', $policy);
 	}
 
+	/**
+	 * A Word document becomes a case.
+	 *
+	 * @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#scenario-a-word-document-becomes-a-case
+	 *
+	 * @return void
+	 */
 	public function testASentDocumentIsRoutedAsAnOfficeDocumentMessage(): void {
 		$response = $this->intake()->send();
 
@@ -269,6 +276,13 @@ final class OfficeAddinControllerTest extends TestCase {
 		$this->assertSame(hash('sha256', "handler1\nPK-docx-bytes"), $this->routed->getExternalId());
 	}
 
+	/**
+	 * A document no rule matches waits in the inbox.
+	 *
+	 * @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#scenario-a-document-no-rule-matches-waits-in-the-inbox
+	 *
+	 * @return void
+	 */
 	public function testADocumentNoRuleMatchesSaysItIsHeld(): void {
 		$response = $this->intake(['answer' => ['status' => 'held', 'reason' => 'No routing rule matched channel "office-document".']])->send();
 
@@ -284,6 +298,13 @@ final class OfficeAddinControllerTest extends TestCase {
 		$this->assertNull($this->routed);
 	}
 
+	/**
+	 * Someone without the action is told why.
+	 *
+	 * @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#scenario-someone-without-the-action-is-told-why
+	 *
+	 * @return void
+	 */
 	public function testSomeoneWithoutTheActionIsRefusedAndNothingIsRouted(): void {
 		$response = $this->intake(['allowed' => false])->send();
 

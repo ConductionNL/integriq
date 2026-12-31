@@ -96,7 +96,18 @@ final class SourceCallRequest {
 			return ['json' => (array)FlowTemplate::lookup(path: $bodyFrom, json: $json)];
 		}
 
-		$body = ($config['body'] ?? null);
+		return self::renderedBody(body: ($config['body'] ?? null), json: $json);
+	}//end body()
+
+	/**
+	 * The authored `body` rendered against the item: an array as `json`, a string as `body`, else nothing.
+	 *
+	 * @param mixed $body The authored body.
+	 * @param array $json The current item's record.
+	 *
+	 * @return array `['json' => ...]`, `['body' => ...]` or nothing.
+	 */
+	private static function renderedBody(mixed $body, array $json): array {
 		if (is_array($body) === true && $body !== []) {
 			return ['json' => FlowTemplate::renderValue(value: $body, json: $json)];
 		}
@@ -106,7 +117,7 @@ final class SourceCallRequest {
 		}
 
 		return [];
-	}//end body()
+	}//end renderedBody()
 
 	/**
 	 * Refuse the step before any call when `bodyFrom` names no object.
@@ -135,10 +146,7 @@ final class SourceCallRequest {
 
 		if (is_array(FlowTemplate::lookup(path: $path, json: $json)) === false) {
 			throw new FlowNodeException(
-				message: $l10n->t(
-					'The "bodyFrom" path "%1$s" did not resolve to an object on item %2$s; nothing was sent.',
-					[$path, (string)$index]
-				),
+				message: $l10n->t('The "bodyFrom" path "%1$s" did not resolve to an object on item %2$s; nothing was sent.', [$path, (string)$index]),
 				details: ['kind' => 'body', 'bodyFrom' => $path, 'item' => $index]
 			);
 		}

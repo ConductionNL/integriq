@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-payments-review/specs/live-payment-providers/spec.md
  */
+
 import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest.js'
 import { flushPromises, mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
@@ -275,6 +276,66 @@ describe('payment provider step', () => {
 		expect(result.text()).not.toContain('cred-1')
 	})
 
+	it('reports an accepted live key as real payments', async () => {
+		post.mockResolvedValue({
+			data: { provider: 'mollie', ok: true, mode: 'live' },
+		})
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: MOLLIE },
+		})
+		await flushPromises()
+		await wrapper.find('button').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[role="status"]').text()).toBe(
+			'The key is accepted. It is a live key: payments are real.',
+		)
+	})
+
+	it('reports the log provider as ready without charging anyone', async () => {
+		post.mockResolvedValue({ data: { provider: 'log', ok: true, mode: null } })
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: { provider: 'log' } },
+		})
+		await flushPromises()
+		await wrapper.find('button').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[role="status"]').text()).toBe(
+			'The log provider is ready. It charges nobody.',
+		)
+	})
+
+	it('shows the error of a check that fails to reach the server as a refusal', async () => {
+		post.mockRejectedValue({ response: { data: { message: 'Bad gateway' } } })
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: MOLLIE },
+		})
+		await flushPromises()
+		await wrapper.find('button').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[role="status"]').text()).toBe(
+			'The provider refused: Bad gateway',
+		)
+	})
+
+	it('falls back to an empty picker when the provider list fails, and ignores an empty pick', async () => {
+		get.mockRejectedValue(new Error('offline'))
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: {} },
+		})
+		await flushPromises()
+
+		const select = wrapper.findComponent({ name: 'NcSelect' })
+		expect(select.props('options')).toEqual([])
+		expect(warn).toHaveBeenCalled()
+		select.vm.$emit('update:modelValue', null)
+		expect(wrapper.emitted('update:configuration')).toBeUndefined()
+		warn.mockRestore()
+	})
+
 	it('reports a refused key with the reason', async () => {
 		post.mockResolvedValue({
 			data: {
@@ -292,8 +353,15 @@ describe('payment provider step', () => {
 		await wrapper.find('button').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('[role="status"]').text()).toBe(
+		const result = wrapper.find('[role="status"]')
+		expect(result.text()).toBe(
 			'The provider refused: Mollie responded with HTTP 401.',
 		)
+		// The draft carries only the broker reference: no key value is sent or shown.
+		expect(post.mock.calls[0][1]).toEqual({ configuration: MOLLIE })
+		expect(JSON.stringify(post.mock.calls[0][1])).not.toMatch(
+			/apiKey|secret|test_|live_/,
+		)
+		expect(result.text()).not.toContain('cred-1')
 	})
 })

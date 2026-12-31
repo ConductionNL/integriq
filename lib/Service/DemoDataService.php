@@ -181,6 +181,10 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * outcome to an operator who just asked for this, so "nothing happened" must
 	 * not be presentable as success.
 	 *
+	 * Counted from the FILE, not the importer's reply, so the number reported is the number
+	 * ASKED FOR. An object whose schema does not resolve is SKIPPED rather than errored, so a
+	 * discrepancy here is a real condition an operator should be able to see.
+	 *
 	 * @return array{objects: integer, registers: integer, schemas: integer} What was imported.
 	 *
 	 * @throws RuntimeException When the descriptor is missing, unreadable, or OpenRegister is absent.
@@ -189,10 +193,6 @@ class DemoDataService implements DemoDataServiceInterface {
 	 */
 	public function install(): array {
 		$data = $this->descriptorData();
-		// Counted from the FILE, not the importer's reply, so the number reported
-		// is the number ASKED FOR. An object whose schema does not resolve is
-		// SKIPPED rather than errored, so a discrepancy here is a real condition
-		// an operator should be able to see.
 		$objects = $this->objectCount(data: $data);
 
 		$result = $this->importDescriptor(data: $data);
@@ -221,11 +221,10 @@ class DemoDataService implements DemoDataServiceInterface {
 		// those copies, and integriq's own register never sees them.
 		unset($data['components']['schemas'], $data['components']['registers']);
 
-		return $this->configurationService()->importFromApp(
-			appId: self::CONFIG_APP_ID,
-			data: $data,
-			version: $this->appManager->getAppVersion(AppIdentity::APP_ID),
-			force: true
+		$importVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
+		return (new OpenRegisterAppImport())->run(
+			importer: $this->configurationService(),
+			import: ['appId' => self::CONFIG_APP_ID, 'data' => $data, 'version' => $importVersion, 'force' => true]
 		);
 	}//end importDescriptor()
 

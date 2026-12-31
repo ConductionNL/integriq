@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Datofelt for perioden",
+        "None: the widget does not follow the period": "Ingen: widgetten følger ikke perioden",
+        "Report a bug": "Rapportér en fejl",
+        "View": "Vis",
+        "The administrator has not set a start date field.": "Administratoren har ikke angivet et felt til startdato.",
+        "Starts {weekday}": "Starter {weekday}",
+        "Selection": "Udvalg",
+        "People by filter": "Personer efter filter",
+        "New colleagues": "Nye kolleger",
+        "Started in the last (days, 1–90)": "Startet inden for de sidste (dage, 1–90)",
+        "Starts within (days, 0–30)": "Starter inden for de næste (dage, 0–30)",
+        "Must be between {min} and {max}": "Skal være mellem {min} og {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "synkroniseringer",
         "A signing secret is configured (hidden).": "En signeringshemmelighed er konfigureret (skjult).",
         "Copied to clipboard": "Kopieret til udklipsholder",
@@ -517,7 +530,13 @@ OC.L10N.register(
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox-brev har ventet mere end 24 timer på et resultat fra Logius. Dets status forbliver sendt; kontrollér ebMS-adapteren og Leveranciersportaal.","%n Berichtenbox-breve har ventet mere end 24 timer på et resultat fra Logius. Deres status forbliver sendt; kontrollér ebMS-adapteren og Leveranciersportaal."],
         "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} konto er i denne gruppe.","{count} konti er i denne gruppe."],
         "New rule": "Ny regel",
-        "Failed to create the rule": "Reglen kunne ikke oprettes"
+        "Failed to create the rule": "Reglen kunne ikke oprettes",
+        "New": "Ny",
+        "Unchanged": "Uændret",
+        "Created as a disabled draft. Publish it to use it.": "Oprettet som en deaktiveret kladde. Udgiv den for at bruge den.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Ny kladdeversion {version}. Den udgivne version kører videre, indtil du udgiver kladden.",
+        "Updates draft version {version}.": "Opdaterer kladdeversion {version}.",
+        "Details updated. The version stays the same.": "Oplysninger opdateret. Versionen forbliver den samme."
     },
     "nplurals=2; plural=(n != 1);"
 )

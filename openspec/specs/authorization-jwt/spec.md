@@ -37,7 +37,7 @@ to the consumer's configured `userId`.
   `IUserSession` current user
 
 #### Scenario: a JWT signed by an unregistered issuer is rejected
-@e2e exclude a PHP service call (authorizeJwt throws AuthenticationException 'The issuer was not found' for an unknown iss) with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeJwt throws AuthenticationException 'The issuer was not found' for an unknown iss) with no screen of its own; covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeHmacSecretTest.php::testAnUnknownIssuerIsStillRefusedByOpenRegister` (phpunit)
 
 - **GIVEN** the JWT's `iss` claim does not match any registered consumer
 - **WHEN** `authorizeJwt(...)` runs
@@ -90,7 +90,7 @@ accepted but **not enforced** — the user/group membership gate is commented ou
 the implementation (see Notes).
 
 #### Scenario: a correct username + password sets the session user
-@e2e exclude a PHP service call (authorizeBasic sets the session user on a correct password) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthAreHandedOnAsGiven` (phpunit); integriq hands the header and the allow-lists to OpenRegister as given and resolves no consumer; the session user is set by OpenRegister, which that test does not drive; a PHP service call with no screen of its own
 
 - **GIVEN** `Authorization: Basic <base64("alice:correctpw")>` and `alice` exists in
   Nextcloud with that password
@@ -99,7 +99,7 @@ the implementation (see Notes).
 - **AND** no exception SHALL be thrown
 
 #### Scenario: an unknown user or wrong password is rejected
-@e2e exclude a PHP service call (authorizeBasic throws 'Invalid username or password') with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthRefusalsAreTranslated` (phpunit); OpenRegister's refusal comes back as integriq's AuthenticationException with the same message and details; the password check itself is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** `IUserManager::checkPassword` returns `false`
 - **WHEN** `authorizeBasic(...)` runs
@@ -126,7 +126,7 @@ session — it relies on the caller having already authenticated via the standar
 Nextcloud OAuth2 flow before reaching this rule.
 
 #### Scenario: an OAuth-authenticated session passes
-@e2e exclude a PHP service call (authorizeOAuth passes a logged-in Bearer session without mutating it) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthAreHandedOnAsGiven` (phpunit); integriq hands the Bearer header and the allow-lists to OpenRegister as given; the session check is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** the Nextcloud user is logged in via the OAuth2 app and the request carries
   `Authorization: Bearer <token>`
@@ -135,7 +135,7 @@ Nextcloud OAuth2 flow before reaching this rule.
 - **AND** SHALL NOT modify the user session
 
 #### Scenario: a request without an active OAuth session is rejected
-@e2e exclude a PHP service call (authorizeOAuth throws 'Not authorized' without a logged-in session) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthRefusalsAreTranslated` (phpunit); OpenRegister's refusal comes back as integriq's AuthenticationException with the same message and details; the session check is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** the Nextcloud session is not logged in
 - **WHEN** `authorizeOAuth(...)` runs with a `Bearer` header
@@ -144,7 +144,7 @@ Nextcloud OAuth2 flow before reaching this rule.
   token
 
 #### Scenario: a non-Bearer authorization scheme is rejected
-@e2e exclude a PHP service call (authorizeOAuth throws 'Invalid method' on a non-Bearer header) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthRefusalsAreTranslated` (phpunit); a refusal from OpenRegister for the header comes back with its message and details unchanged; the scheme check is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** the header is `Authorization: Basic …` (or any prefix other than
   `Bearer`)
@@ -168,7 +168,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
 `AuthenticationException` with `message = "Invalid API key"`.
 
 #### Scenario: a configured API key sets the session user
-@e2e exclude a PHP service call (authorizeApiKey maps a configured key to its uid and sets the session user) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testRuleInlineKeyStillMatches` (phpunit); a rule key resolves to its uid, the user is made the active user (`setVolatileActiveUser`) and no consumer is resolved; a PHP service call with no screen of its own
 
 - **GIVEN** `$keys = ['key-abc' => 'alice']` and the header is `key-abc`
 - **WHEN** `authorizeApiKey('key-abc', $keys)` runs
@@ -176,7 +176,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
 - **AND** no exception SHALL be thrown
 
 #### Scenario: an unknown key is rejected
-@e2e exclude a PHP service call (authorizeApiKey throws 'Invalid API key' on an unknown key) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testWrongApiKeyIsRejected` and `::testMissingApiKeyIsRejected` (phpunit); 'Invalid API key', no session user and no resolved consumer; a PHP service call with no screen of its own
 
 - **GIVEN** the header is not present as a key in `$keys`
 - **WHEN** `authorizeApiKey(...)` runs
@@ -184,7 +184,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
   `message = "Invalid API key"`
 
 #### Scenario: a known key mapped to a deleted user is rejected
-@e2e exclude a PHP service call (authorizeApiKey throws 'Invalid API key' when the mapped uid no longer exists) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testKnownKeyMappedToDeletedUserIsRejected` (phpunit); 'Invalid API key' and no session user when the mapped uid no longer exists; a PHP service call with no screen of its own
 
 - **GIVEN** `$keys = ['key-zoe' => 'zoe-deleted']` and Nextcloud no longer has user
   `zoe-deleted`
@@ -209,7 +209,7 @@ after-middleware. When the request carries an `HTTP_ORIGIN` header, the method M
 does not carry `HTTP_ORIGIN`, the response MUST be returned unchanged.
 
 #### Scenario: a cross-origin request gets its origin echoed back
-@e2e exclude a response-header rule (corsAfterController echoes Origin as Access-Control-Allow-Origin) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testCorsIsOpenRegistersResponse` (phpunit); integriq returns OpenRegister's response unchanged; the header rule is OpenRegister's, which that test does not drive; a response-header rule with no screen of its own
 
 - **GIVEN** the request carries `Origin: https://app.example.test`
 - **AND** the response does NOT include `Access-Control-Allow-Credentials: true`
@@ -266,7 +266,7 @@ Integriq MUST verify inbound JWT, Basic, OAuth, API-key and Nextcloud-session cr
 - THEN the endpoint answers 401 with "The token has already been used (jti replay)" or "The token has an invalid issue time"
 
 #### Scenario: a consumer API key resolves its consumer
-@e2e exclude an HTTP contract (an apikey rule resolves the consumer by its key, 401 'Invalid API key' otherwise) with no screen of its own; asserted by Newman
+@e2e exclude an HTTP contract (an apikey rule resolves the consumer by its key, 401 'Invalid API key' otherwise) with no screen of its own; covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testValidConsumerApiKeyAuthenticatesAndResolvesConsumer` and `::testWrongApiKeyIsRejected` (phpunit)
 - GIVEN consumer `key-consumer` of authorizationType `apiKey`
 - WHEN a caller presents its key on an `apikey` rule with no rule-inline keys
 - THEN the call passes as that consumer, and a wrong key is refused with "Invalid API key"
@@ -276,7 +276,7 @@ Integriq MUST verify inbound JWT, Basic, OAuth, API-key and Nextcloud-session cr
 Integriq MUST refuse a token whose `exp` lies more than 3600 seconds after its `iat`, on the endpoint runtime and on the LTI timing check, after OpenRegister accepted the token. A refusal MUST leave neither the consumer's user acting nor a resolved consumer. A lifetime of exactly 3600 seconds MUST pass.
 
 #### Scenario: a two-hour token is refused
-@e2e exclude an HTTP contract (401 when exp exceeds iat by more than 3600 seconds on a jwt rule) with no screen of its own; asserted by PHPUnit
+@e2e exclude an HTTP contract (401 when exp exceeds iat by more than 3600 seconds on a jwt rule) with no screen of its own; covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testALongLivedJwtDropsTheActingUser` and `::testAPayloadValidForMoreThanAnHourIsRefused` (phpunit)
 - GIVEN a token signed correctly for `hs-consumer`, `rs-consumer` or `ps-consumer` with `exp = iat + 7200`
 - WHEN it is presented on a `jwt` rule
 - THEN the endpoint answers 401 with "The token lifetime exceeds the maximum allowed duration", nobody acts for the request and no consumer is resolved
@@ -383,19 +383,19 @@ Integriq SHALL name, in the administration overview, every consumer (register `i
 - GIVEN the consumer "Zaaksysteem" acts as the enabled user "zs-bot"
 - WHEN the administrator opens the administration overview
 - THEN the check "Integriq: API consumers" passes
-- @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/ConsumerUserCheckTest.php::testEveryConsumerWithAnEnabledUserPasses` (phpunit); a setup check has no integriq page
 
 #### Scenario: A consumer without a usable user is named
 - GIVEN a consumer "Zonder" with no user and a consumer "Uit" whose user is disabled
 - WHEN the administrator opens the administration overview
 - THEN the check warns, naming "Zonder" and "Uit", and says to link an enabled user to each
-- @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/ConsumerUserCheckTest.php::testEachConsumerWithoutAUsableUserIsNamed` (phpunit); a setup check has no integriq page
 
 #### Scenario: OpenRegister cannot be asked for the consumers
 - GIVEN the consumers cannot be read
 - WHEN the check runs
 - THEN it warns that the consumers could not be read, never passes
-- @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/ConsumerUserCheckTest.php::testConsumersThatCannotBeReadWarn` (phpunit); a setup check has no integriq page
 
 
 ### Requirement: An anonymous protocol path acts with the app's authority (REQ-010)
@@ -403,13 +403,13 @@ Integriq SHALL name, in the administration overview, every consumer (register `i
 A route that answers a caller without a Nextcloud user, and authenticates that caller through its own protocol (a ZGW notification's abonnement token, an EUDI wallet's pre-authorized code or access token, an EUDI consumer key, an endpoint an administrator published as `isPublic`), SHALL read and write integriq's own protocol state in OpenRegister with the app's authority (`_rbac: false`), not as the anonymous caller. Such a path SHALL keep working when OpenRegister requires a signed-in caller for a schema without its own rule (openregister change `rbac-default-authenticated`). A signed webhook keeps running as its connection's account (REQ-CM-020), and a credentialed call keeps acting as its consumer's user (REQ-006); neither changes here.
 
 #### Scenario: A ZGW notification arrives for an abonnement
-@e2e exclude a background delivery (a ZGW notification callback finds its abonnement with the app's authority) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Security/AnonymousProtocolPathsActWithAppAuthorityTest.php::testTheOpenRegisterCallDoesNotDependOnAnAnonymousCaller` (phpunit), data set "ZGW callback finds its abonnement": the lookup passes `_rbac: false`; the callback itself is not driven, and the change is not exercised against an OpenRegister that refuses anonymous callers
 - GIVEN an abonnement on the schema `notificaties_abonnement`, which has no authorization rule
 - WHEN the notification service calls back with the abonnement's token and no Nextcloud user
 - THEN integriq finds the abonnement with the app's authority and handles the notification
 
 #### Scenario: A wallet collects a credential
-@e2e exclude an external system (an EUDI wallet's offer, token and credential writes run with the app's authority) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Security/AnonymousProtocolPathsActWithAppAuthorityTest.php::testTheOpenRegisterCallDoesNotDependOnAnAnonymousCaller` (phpunit), the "wallet ..." and "status list ..." data sets: every offer, session and status-list write goes through the helper that passes `_rbac: false`; the wallet exchange itself is not driven
 - GIVEN an offer and an issuance session on `eudi_credential_offer` and `eudi_issuance_session`, which have no authorization rule
 - WHEN a wallet resolves the offer, exchanges its code and collects the credential, with no Nextcloud user
 - THEN each write of the offer, the session and the status list runs with the app's authority
@@ -428,16 +428,16 @@ Integriq SHALL name, in the administration overview, every endpoint published wi
 - GIVEN the public endpoint "Raadsinformatie" serves a schema with `read: ["public"]`, and "ORI" serves a schema without a rule in a register with `read: ["authenticated", "public"]`
 - WHEN the administrator opens the administration overview
 - THEN the check "Integriq: public endpoints" passes
-- @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/PublicEndpointSchemaCheckTest.php::testAPublicEndpointOnASchemaWithAPublicReadRulePasses` and `::testTheRegistersReadRuleCountsWhenTheSchemaHasNone` (phpunit); a setup check has no integriq page
 
 #### Scenario: A public endpoint on a schema without a read rule is named
 - GIVEN the public endpoint "Open" serves a schema without authorization in a register without authorization
 - WHEN the administrator opens the administration overview
 - THEN the check warns, naming "Open", and says to give the schema or its register a read rule for the group public
-- @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/PublicEndpointSchemaCheckTest.php::testEachPublicEndpointThatReadsUnderTheDefaultIsNamed` (phpunit); a setup check has no integriq page
 
 #### Scenario: OpenRegister cannot be asked for the endpoints
 - GIVEN the endpoints cannot be read
 - WHEN the check runs
 - THEN it warns that the endpoints could not be read, never passes
-- @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/PublicEndpointSchemaCheckTest.php::testEndpointsThatCannotBeReadWarn` (phpunit); a setup check has no integriq page

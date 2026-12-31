@@ -40,7 +40,23 @@ class AuthenticationExtension extends AbstractExtension {
 			new TwigFunction(name: 'oauthToken', callable: [AuthenticationRuntime::class, 'oauthToken']),
 			new TwigFunction(name: 'decosToken', callable: [AuthenticationRuntime::class, 'decosToken']),
 			new TwigFunction(name: 'jwtToken', callable: [AuthenticationRuntime::class, 'jwtToken']),
+			new TwigFunction(name: 'signedJwtExchangeToken', callable: [AuthenticationRuntime::class, 'signedJwtExchangeToken']),
 		];
 
 	}//end getFunctions()
+
+	/**
+	 * Return the names of the Twig functions registered by this extension.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	public function getFunctionNames(): array {
+		return array_map(
+			static fn (TwigFunction $function): string => $function->getName(),
+			$this->getFunctions()
+		);
+
+	}//end getFunctionNames()
 }//end class

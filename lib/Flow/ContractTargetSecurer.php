@@ -29,8 +29,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Flow;
 
 use DateTime;
-use OCA\Integriq\Service\SynchronizationContractService;
+use OCA\Integriq\Service\ContractUuid;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
+use OCA\OpenRegister\Service\Flow\FlowRunMode;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -76,6 +77,20 @@ class ContractTargetSecurer {
 	private string $stepId = '';
 
 	/**
+	 * How many items of the page being secured were left out although they have an origin id.
+	 *
+	 * @var int
+	 */
+	private int $leftOut = 0;
+
+	/**
+	 * Whether the page being secured is matched in a dry run.
+	 *
+	 * @var boolean
+	 */
+	private bool $dryRun = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $contracts The contract store.
@@ -103,7 +118,39 @@ class ContractTargetSecurer {
 	public function startPage(string $reference, string $stepId): void {
 		$this->reference = $reference;
 		$this->stepId = $stepId;
+		$this->leftOut = 0;
 	}//end startPage()
+
+	/**
+	 * Follow the run's mode for the pages to come: a dry run claims and saves no contract.
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	public function followRun(array $context): void {
+		$this->dryRun = (new FlowRunMode())->isDryRun(context: $context);
+	}//end followRun()
+
+	/**
+	 * The synchronization reference of the page being secured.
+	 *
+	 * @return string The reference.
+	 */
+	public function reference(): string {
+		return $this->reference;
+	}//end reference()
+
+	/**
+	 * How many items of the page were left out although they have an origin id, so a later run can read them again.
+	 *
+	 * @return int The count.
+	 */
+	public function leftOut(): int {
+		return $this->leftOut;
+	}//end leftOut()
 
 	/**
 	 * Secure one item, or log why it cannot be and return null.
@@ -117,18 +164,22 @@ class ContractTargetSecurer {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	public function secureOrRecord(array $decision, ?array $contract, int $index): ?array {
+		if ($this->dryRun === true && ($decision['outcome'] ?? 'invalid') === 'invalid') {
+			return null;
+		}
+
+		if ($this->dryRun === true) {
+			return $decision;
+		}
+
 		try {
 			return $this->secure(decision: $decision, contract: $contract, reference: $this->reference);
 		} catch (FlowNodeException $exception) {
+			// An item without an origin id could never be read back; only one with an id counts.
+			$this->leftOut += (int)(($decision['outcome'] ?? 'invalid') !== 'invalid');
 			$this->logger->warning(
 				'[openconnector.contract] Item left out of the write: ' . $exception->getMessage(),
-				[
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'step' => $this->stepId,
-					'synchronization' => $this->reference,
-					'item' => $index,
-				]
+				['file' => __FILE__, 'line' => __LINE__, 'step' => $this->stepId, 'synchronization' => $this->reference, 'item' => $index]
 			);
 			return null;
 		}
@@ -188,14 +239,7 @@ class ContractTargetSecurer {
 	 */
 	private function claimFor(array $decision, string $reference): array {
 		$originId = (string)$decision['originId'];
-		$contract = [
-			'uuid' => SynchronizationContractService::deriveContractUuid(synchronizationId: $reference, originId: $originId),
-			'synchronizationId' => $reference,
-			'originId' => $originId,
-			'targetId' => (string)Uuid::v4(),
-			'targetLastAction' => self::TARGET_CLAIMED,
-			'sourceLastChecked' => (new DateTime())->format(DateTime::ATOM),
-		];
+		$contract = $this->newContract(originId: $originId, reference: $reference);
 
 		try {
 			$claimed = $this->contracts->claim(contract: $contract);
@@ -215,13 +259,32 @@ class ContractTargetSecurer {
 		}
 
 		if ($claimed !== null) {
-			$decision['contractUuid'] = $contract['uuid'];
-			$decision['targetId'] = $contract['targetId'];
-			return $decision;
+			return array_merge($decision, ['contractUuid' => $contract['uuid'], 'targetId' => $contract['targetId']]);
 		}
 
 		return $this->followExisting(decision: $decision, existing: $existing, reference: $reference);
 	}//end claimFor()
+
+	/**
+	 * The contract of a new source object: derived uuid, random target uuid.
+	 *
+	 * @param string $originId  The source object's origin id.
+	 * @param string $reference The authored synchronization reference.
+	 *
+	 * @return array The contract payload to claim.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) Uuid::v4() and the shared, pure contract-uuid derivation.
+	 */
+	private function newContract(string $originId, string $reference): array {
+		return [
+			'uuid' => ContractUuid::derive(synchronizationId: $reference, originId: $originId),
+			'synchronizationId' => $reference,
+			'originId' => $originId,
+			'targetId' => (string)Uuid::v4(),
+			'targetLastAction' => self::TARGET_CLAIMED,
+			'sourceLastChecked' => (new DateTime())->format(DateTime::ATOM),
+		];
+	}//end newContract()
 
 	/**
 	 * Follow the contract another run claimed for the same source object.

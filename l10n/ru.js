@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Поле даты для периода",
+        "None: the widget does not follow the period": "Нет: виджет не следует периоду",
+        "Report a bug": "Сообщить об ошибке",
+        "View": "Просмотр",
+        "The administrator has not set a start date field.": "Администратор не задал поле даты начала работы.",
+        "Starts {weekday}": "Начинает: {weekday}",
+        "Selection": "Выбор",
+        "People by filter": "Люди по фильтру",
+        "New colleagues": "Новые коллеги",
+        "Started in the last (days, 1–90)": "Начали за последние (дней, 1–90)",
+        "Starts within (days, 0–30)": "Начнут в ближайшие (дней, 0–30)",
+        "Must be between {min} and {max}": "Должно быть от {min} до {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "синхронизации",
         "A signing secret is configured (hidden).": "Секрет подписи настроен (скрыт).",
         "Copied to clipboard": "Скопировано в буфер обмена",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Отправить повторно %n вызов","Отправить повторно %n вызова","Отправить повторно %n вызовов","Отправить повторно %n вызова"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} действие поступило без imow-id или id действия и не может быть сопоставлено.","{count} действия поступили без imow-id или id действия и не могут быть сопоставлены.","{count} действий поступило без imow-id или id действия и не могут быть сопоставлены.","{count} действия поступило без imow-id или id действия и не могут быть сопоставлены."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n письмо Berichtenbox ждёт результата от Logius более 24 часов. Его статус остаётся «отправлено»; проверьте адаптер ebMS и Leveranciersportaal.","%n письма Berichtenbox ждут результата от Logius более 24 часов. Их статус остаётся «отправлено»; проверьте адаптер ebMS и Leveranciersportaal.","%n писем Berichtenbox ждут результата от Logius более 24 часов. Их статус остаётся «отправлено»; проверьте адаптер ebMS и Leveranciersportaal.","%n письма Berichtenbox ждут результата от Logius более 24 часов. Их статус остаётся «отправлено»; проверьте адаптер ebMS и Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["В этой группе {count} учётная запись.","В этой группе {count} учётные записи.","В этой группе {count} учётных записей.","В этой группе {count} учётной записи."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["В этой группе {count} учётная запись.","В этой группе {count} учётные записи.","В этой группе {count} учётных записей.","В этой группе {count} учётной записи."],
+        "New": "Новый",
+        "Unchanged": "Без изменений",
+        "Created as a disabled draft. Publish it to use it.": "Создан как отключённый черновик. Опубликуйте его, чтобы использовать.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Новая версия-черновик {version}. Опубликованная версия продолжает работать, пока вы не опубликуете черновик.",
+        "Updates draft version {version}.": "Обновляет версию-черновик {version}.",
+        "Details updated. The version stays the same.": "Сведения обновлены. Версия остаётся прежней."
     },
     "nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);"
 )

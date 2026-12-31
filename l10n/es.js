@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Campo de fecha para el período",
+        "None: the widget does not follow the period": "Ninguno: el widget no sigue el período",
+        "Report a bug": "Informar de un error",
+        "View": "Ver",
+        "The administrator has not set a start date field.": "El administrador no ha definido un campo de fecha de incorporación.",
+        "Starts {weekday}": "Empieza el {weekday}",
+        "Selection": "Selección",
+        "People by filter": "Personas por filtro",
+        "New colleagues": "Nuevos compañeros",
+        "Started in the last (days, 1–90)": "Incorporados en los últimos (días, 1–90)",
+        "Starts within (days, 0–30)": "Se incorporan en los próximos (días, 0–30)",
+        "Must be between {min} and {max}": "Debe estar entre {min} y {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "sincronizaciones",
         "A signing secret is configured (hidden).": "Hay un secreto de firma configurado (oculto).",
         "Copied to clipboard": "Copiado al portapapeles",
@@ -518,7 +531,13 @@ OC.L10N.register(
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n carta de Berichtenbox lleva más de 24 horas esperando un resultado de Logius. Su estado sigue como enviada; comprobar el adaptador ebMS y el Leveranciersportaal.","%n cartas de Berichtenbox llevan más de 24 horas esperando un resultado de Logius. Su estado sigue como enviadas; comprobar el adaptador ebMS y el Leveranciersportaal."],
         "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} cuenta está en este grupo.","{count} cuentas están en este grupo."],
         "New rule": "Nueva regla",
-        "Failed to create the rule": "No se pudo crear la regla"
+        "Failed to create the rule": "No se pudo crear la regla",
+        "New": "Nuevo",
+        "Unchanged": "Sin cambios",
+        "Created as a disabled draft. Publish it to use it.": "Creado como borrador desactivado. Publíquelo para usarlo.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nueva versión de borrador {version}. La versión publicada sigue funcionando hasta que publique el borrador.",
+        "Updates draft version {version}.": "Actualiza la versión de borrador {version}.",
+        "Details updated. The version stays the same.": "Datos actualizados. La versión sigue siendo la misma."
     },
     "nplurals=2; plural=(n != 1);"
 )

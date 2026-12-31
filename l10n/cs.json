@@ -657,7 +657,13 @@
             "V této skupině je {count} účtů."
         ],
         "New rule": "Nové pravidlo",
-        "Failed to create the rule": "Pravidlo se nepodařilo vytvořit"
+        "Failed to create the rule": "Pravidlo se nepodařilo vytvořit",
+        "New": "Nový",
+        "Unchanged": "Beze změny",
+        "Created as a disabled draft. Publish it to use it.": "Vytvořeno jako vypnutý koncept. Pro použití jej publikujte.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nová verze konceptu {version}. Publikovaná verze běží dál, dokud koncept nepublikujete.",
+        "Updates draft version {version}.": "Aktualizuje verzi konceptu {version}.",
+        "Details updated. The version stays the same.": "Údaje aktualizovány. Verze zůstává stejná."
     },
     "plurals": {},
     "pluralForm": "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;"

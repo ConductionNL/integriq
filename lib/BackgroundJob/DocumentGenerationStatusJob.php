@@ -68,12 +68,14 @@ class DocumentGenerationStatusJob extends TimedJob {
 	 * @param ORObjectService $objectService Reads the unsettled jobs.
 	 * @param DocumentGenerationServiceInterface $service Polls one job.
 	 * @param LoggerInterface $logger Logger for sweep outcomes.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 */
 	public function __construct(
 		ITimeFactory $time,
 		private readonly ORObjectService $objectService,
 		private readonly DocumentGenerationServiceInterface $service,
 		private readonly LoggerInterface $logger,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 		parent::__construct(time: $time);
 
@@ -91,7 +93,6 @@ class DocumentGenerationStatusJob extends TimedJob {
 	 *
 	 * @spec openspec/specs/document-generation-vendor-adapter/spec.md#requirement-a-render-is-a-typed-command-with-a-tracked-job-req-dgv-002
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite wraps OpenRegister's static scope guard; there is no instance API.
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $argument is Nextcloud's TimedJob::run()
 	 * signature; this job is scheduled, never given an argument.
 	 */
@@ -100,7 +101,7 @@ class DocumentGenerationStatusJob extends TimedJob {
 		// system (decision 25 Nov 2026: integriq jobs without a userId run in
 		// OpenRegister's SystemOperationContext). As 'Anonymous' OpenRegister
 		// refused the job's source, and no queued render ever settled.
-		SystemWrite::run(
+		$this->systemWrite->run(
 			what: 'the document generation status sweep',
 			operation: function (): void {
 				foreach (['queued', 'unreachable'] as $status) {

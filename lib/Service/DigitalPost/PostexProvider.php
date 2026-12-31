@@ -26,7 +26,7 @@ use OCA\Integriq\Gateway\GatewayTransport;
  * A REST binding over the shared gateway transport, so Postex carries no
  * client of its own and every call lands in the same call log as the rest.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
  */
 class PostexProvider implements DigitalPostProviderInterface {
 	/**
@@ -58,32 +58,39 @@ class PostexProvider implements DigitalPostProviderInterface {
 	}//end getProviderId()
 
 	/**
+	 * The configuration schema of a Postex source.
+	 *
+	 * @var array
+	 */
+	private const CONFIG_SCHEMA = [
+		'type' => 'object',
+		'title' => 'Postex',
+		'description' => 'Postex digital and paper post. Credentials live on the source, by reference, '
+			. 'as for every other API source.',
+		'properties' => [
+			'source' => [
+				'type' => 'string',
+				'title' => 'Source',
+				'description' => 'The slug of the configured Postex source. Defaults to "postex".',
+			],
+			'campaign' => [
+				'type' => 'string',
+				'title' => 'Campaign',
+				'description' => 'The Postex campaign a message is sent under.',
+			],
+		],
+		'required' => ['campaign'],
+	];
+
+	/**
 	 * What a Postex source has to be configured with.
 	 *
 	 * @return array<string,mixed> The configuration schema.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function getConfigSchema(): array {
-		return [
-			'type' => 'object',
-			'title' => 'Postex',
-			'description' => 'Postex digital and paper post. Credentials live on the source, by reference, '
-				. 'as for every other API source.',
-			'properties' => [
-				'source' => [
-					'type' => 'string',
-					'title' => 'Source',
-					'description' => 'The slug of the configured Postex source. Defaults to "postex".',
-				],
-				'campaign' => [
-					'type' => 'string',
-					'title' => 'Campaign',
-					'description' => 'The Postex campaign a message is sent under.',
-				],
-			],
-			'required' => ['campaign'],
-		];
+		return self::CONFIG_SCHEMA;
 	}//end getConfigSchema()
 
 	/**
@@ -93,7 +100,7 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<int,string> The refusals.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function activationRefusals(array $config): array {
 		if (trim((string)($config['campaign'] ?? '')) === '') {
@@ -111,7 +118,9 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return DigitalPostResult What Postex answered, or the refusal.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	public function send(array $message, array $config = []): DigitalPostResult {
 		$refusals = $this->activationRefusals(config: $config);
@@ -150,7 +159,9 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return DigitalPostResult The status.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	public function status(string $providerReference, array $config = []): DigitalPostResult {
 		$outcome = $this->transport->send(
@@ -180,7 +191,7 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<int,array<string,mixed>> The inbound items.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function pollInbound(array $config = []): array {
 		unset($config);
@@ -198,7 +209,7 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
 	 */
 	public function statusRecorded(string $providerReference, array $config): void {
 		unset($providerReference, $config);

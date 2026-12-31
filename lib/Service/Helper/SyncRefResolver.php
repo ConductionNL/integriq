@@ -133,13 +133,9 @@ final class SyncRefResolver {
 			// OpenRegister's ObjectService::findAll takes a single config array
 			// (register/schema/id live inside `filters`), NOT positional
 			// register/schema arguments. See OR ObjectService::findAll().
-			$result = $this->objectService->findAll(
-				config: ['filters' => ['register' => 'integriq', 'schema' => 'source', 'id' => $legacyId]]
-			);
+			$result = $this->objectService->findAll(config: ['filters' => ['register' => 'integriq', 'schema' => 'source', 'id' => $legacyId]]);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				sprintf('SyncRefResolver: lookup of source legacyId=%d raised %s — treating as unresolved', $legacyId, $e::class)
-			);
+			$this->logger->warning(sprintf('SyncRefResolver: lookup of source legacyId=%d raised %s — treating as unresolved', $legacyId, $e::class));
 			return null;
 		}
 

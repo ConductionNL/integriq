@@ -10,26 +10,25 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Helper;
 
 use OCA\Integriq\Service\Helper\OcsPayload;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
 /**
  * A decoded OCS value as an array: an array is kept, anything else is empty.
- *
- * @covers \OCA\Integriq\Service\Helper\OcsPayload
  */
+#[CoversClass(\OCA\Integriq\Service\Helper\OcsPayload::class)]
 final class OcsPayloadTest extends TestCase {
 
 	public function testAnArrayIsKeptAsItIs(): void {
-		$this->assertSame(['id' => 3, 'rows' => [1]], OcsPayload::asArray(value: ['id' => 3, 'rows' => [1]]));
-		$this->assertSame([], OcsPayload::asArray(value: []));
+		$this->assertSame(['id' => 3, 'rows' => [1]], (new OcsPayload())->asArray(value: ['id' => 3, 'rows' => [1]]));
+		$this->assertSame([], (new OcsPayload())->asArray(value: []));
 	}
 
-	/**
-	 * @dataProvider notArrays
-	 */
+	#[DataProvider('notArrays')]
 	public function testAnythingElseIsEmpty(mixed $value): void {
-		$this->assertSame([], OcsPayload::asArray(value: $value));
+		$this->assertSame([], (new OcsPayload())->asArray(value: $value));
 	}
 
 	/**

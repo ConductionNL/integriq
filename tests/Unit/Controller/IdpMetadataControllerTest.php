@@ -94,6 +94,8 @@ class IdpMetadataControllerTest extends TestCase {
 	 * A SAML registration answers its metadata XML as SAML metadata.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-broker-fetches-an-organisation-s-saml-metadata
 	 */
 	public function testASamlRegistrationAnswersItsMetadataXml(): void {
 		$this->metadata->method('published')->with('org-x', 'digid')->willReturn($this->registration(kind: IdpRegistration::KIND_SAML));
@@ -130,6 +132,8 @@ class IdpMetadataControllerTest extends TestCase {
 	 * Anything not published answers the same throttled 404.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-the-endpoint-does-not-reveal-which-organisations-exist
 	 */
 	public function testAnythingNotPublishedAnswersTheSameThrottled404(): void {
 		$this->metadata->method('published')->willReturnCallback(
@@ -209,6 +213,8 @@ class IdpMetadataControllerTest extends TestCase {
 	 * Both endpoints are public, without CSRF, rate limited and brute-force protected.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-broker-fetches-an-organisation-s-saml-metadata
 	 */
 	public function testTheEndpointsArePublicAndThrottled(): void {
 		foreach (['metadata', 'jwks'] as $method) {

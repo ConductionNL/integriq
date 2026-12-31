@@ -78,9 +78,10 @@ class SynchronizationResourceLimitsTest extends TestCase {
 	 */
 	public static function memoryLimitShorthands(): array {
 		return [
-			'megabytes' => ['512M', (512 * 1024 * 1024)],
+			'megabytes' => ['3072M', (3072 * 1024 * 1024)],
 			'gigabytes' => ['2G', (2 * 1024 * 1024 * 1024)],
-			// Deliberately no sub-100M cases: PHP REFUSES an ini_set of
+			// A CI process can already hold over 512M, so the megabyte case sits
+			// above that. Deliberately no sub-100M cases: PHP REFUSES an ini_set of
 			// memory_limit below what the process already holds, so a '1048576'
 			// case silently never applies and the test asserts against whatever
 			// the limit was before — passing or failing for reasons unrelated to
@@ -121,12 +122,12 @@ class SynchronizationResourceLimitsTest extends TestCase {
 	 */
 	public function testAnAbsurdlyLowCeilingTrips(): void {
 		$original = ini_get('memory_limit');
-		ini_set('memory_limit', '512M');
+		ini_set('memory_limit', '4096M');
 
 		try {
 			$this->assertTrue(
 				$this->reach('exceededMemoryCeiling')->invoke($this->service, ['maxMemoryPercent' => 1]),
-				'PHP already holds more than 1% of 512M; a ceiling that never trips guards nothing.'
+				'PHP already holds more than 1% of 4096M; a ceiling that never trips guards nothing.'
 			);
 		} finally {
 			ini_set('memory_limit', $original);

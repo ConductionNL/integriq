@@ -24,12 +24,12 @@ use OCA\Integriq\Auth\Idp\EnvelopeReplayGuard;
 use OCA\Integriq\Exception\IdpAssertionException;
 use OCP\ICacheFactory;
 use OCP\IMemcache;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Auth\Idp\EnvelopeReplayGuard
- * @uses   \OCA\Integriq\Auth\Idp\AtomicCache
- */
+#[CoversClass(\OCA\Integriq\Auth\Idp\EnvelopeReplayGuard::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\AtomicCache::class)]
 class EnvelopeReplayGuardTest extends TestCase {
 
 	/**
@@ -40,7 +40,7 @@ class EnvelopeReplayGuardTest extends TestCase {
 	 * @return ICacheFactory
 	 */
 	private function factory(?IMemcache $cache): ICacheFactory {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn($cache !== null);
 		if ($cache !== null) {
 			$factory->method('createDistributed')->willReturn($cache);
@@ -55,7 +55,7 @@ class EnvelopeReplayGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnIdentifierPassesOnce(): void {
-		$cache = $this->createMock(originalClassName: IMemcache::class);
+		$cache = $this->createMock(IMemcache::class);
 		$cache->expects($this->exactly(count: 2))
 			->method('add')
 			->with(hash(algo: 'sha256', data: 'jti-1'), 1, 45)
@@ -75,7 +75,7 @@ class EnvelopeReplayGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmptyIdentifierIsRefused(): void {
-		$cache = $this->createMock(originalClassName: IMemcache::class);
+		$cache = $this->createMock(IMemcache::class);
 		$cache->expects($this->never())->method('add');
 		$guard = new EnvelopeReplayGuard(cacheFactory: $this->factory(cache: $cache));
 

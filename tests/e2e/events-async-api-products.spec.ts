@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -124,6 +124,7 @@ test.describe('API product channels', () => {
 	})
 
 	// @e2e openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#scenario-an-administrator-adds-a-publications-channel
+	// @e2e api-product-gateway::an-administrator-adds-a-publications-channel
 	test('an administrator adds a publications channel and it is listed with its type', async ({
 		page,
 		request,

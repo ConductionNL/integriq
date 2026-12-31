@@ -599,7 +599,13 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "{count} сметка е во оваа група.",
             "{count} сметки се во оваа група."
-        ]
+        ],
+        "New": "Ново",
+        "Unchanged": "Непроменето",
+        "Created as a disabled draft. Publish it to use it.": "Создаден како оневозможен нацрт. Објавете го за да го користите.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Нова нацрт-верзија {version}. Објавената верзија продолжува да работи додека не го објавите нацртот.",
+        "Updates draft version {version}.": "Ја ажурира нацрт-верзијата {version}.",
+        "Details updated. The version stays the same.": "Деталите се ажурирани. Верзијата останува иста."
     },
     "plurals": {}
 }

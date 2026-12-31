@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "gone": "bool"
+    },
+    "description": "Whether Jira still holds a stored case's issue: the case is gone when no issue of this page's bulk fetch derives its uuid. Matching on the issue id keeps a moved issue (new key, same id) held. Reads `row` and `held`.",
+    "mapping": {
+        "gone": "{% set _held = false %}{% for _i in (held.body.issues ?? []) %}{% if uuidFor('jira:case:' ~ (_i.id ?? ''), 'url') == row.caseUuid %}{% set _held = true %}{% endif %}{% endfor %}{{ _held ? 'false' : 'true' }}"
+    },
+    "name": "Case still held in Jira",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-case-held",
+    "slug": "jira-case-held",
+    "unset": [],
+    "version": "1.0.0"
+}

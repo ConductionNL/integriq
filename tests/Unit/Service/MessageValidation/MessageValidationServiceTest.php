@@ -136,6 +136,8 @@ class MessageValidationServiceTest extends TestCase {
 	 * location, and libxml's loader is never asked for it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-a-remote-import-is-not-fetched
 	 */
 	public function testARemoteImportIsNotFetchedAndIsReported(): void {
 		$this->installRecordingLoader();
@@ -245,6 +247,57 @@ class MessageValidationServiceTest extends TestCase {
 		$this->assertStringContainsString('deletePersoon', $outcome->errors()[0]['message']);
 
 	}//end testAnUnknownOperationIsReported()
+
+	/**
+	 * A request body checked against an OpenAPI operation by its id: a
+	 * startdatum that is not a date is refused, naming /startdatum.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-an-openapi-operation-checks-the-body
+	 */
+	public function testAnOpenApiOperationRefusesABodyWhoseDateIsNotADate(): void {
+		$document = <<<'YAML'
+openapi: 3.0.3
+info:
+  title: Zaken
+  version: 1.0.0
+paths:
+  /zaken:
+    post:
+      operationId: createZaak
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [startdatum]
+              properties:
+                startdatum:
+                  type: string
+                  format: date
+      responses:
+        '201':
+          description: Aangemaakt
+YAML;
+		$schema = ['name' => 'zaken', 'kind' => 'openapi', 'document' => $document, 'version' => '1.0.0'];
+
+		$refused = $this->service()->validate(
+			messageSchema: $schema,
+			payload: ['startdatum' => 'volgende week'],
+			context: ['operationId' => 'createZaak', 'direction' => 'request']
+		);
+		$this->assertFalse($refused->isValid());
+		$this->assertContains('/startdatum', $refused->paths());
+
+		$accepted = $this->service()->validate(
+			messageSchema: $schema,
+			payload: ['startdatum' => '2026-12-20'],
+			context: ['operationId' => 'createZaak', 'direction' => 'request']
+		);
+		$this->assertTrue($accepted->isValid());
+
+	}//end testAnOpenApiOperationRefusesABodyWhoseDateIsNotADate()
 
 	// ---------------------------------------------------------------------
 	// The service.

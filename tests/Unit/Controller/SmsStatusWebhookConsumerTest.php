@@ -87,7 +87,7 @@ class SmsStatusWebhookConsumerTest extends TestCase {
 	private function controller(?ObjectEntity $source): SmsStatusController {
 		$this->seenAs = [];
 		$objectService = $this->buildWorldObjectService();
-		$service = $this->createMock(originalClassName: SmsStatusCallbackService::class);
+		$service = $this->createMock(SmsStatusCallbackService::class);
 		$service->method('sourceFor')->willReturnCallback(
 			function () use ($source): ?ObjectEntity {
 				$this->seenAs[] = $this->worldSession->getUser()?->getUID();

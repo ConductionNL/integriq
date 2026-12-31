@@ -92,13 +92,43 @@ class ApprovalServiceSubscriptionTest extends TestCase {
 	 * the configured approverGroup.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-gold-tier-requiring-approval-creates-a-pending-subscription
 	 */
 	public function testSuspendForSubscriptionPersistsPendingWithSubscriptionIdAndNotifiesApprovers(): void {
-		// No group members -> notifyApprovers()'s foreach body never runs,
-		// but get() must still resolve the group for the warning-free path.
+		// One member of the tier's approver group, who must be told.
+		$approver = $this->createMock(\OCP\IUser::class);
+		$approver->method('getUID')->willReturn('approver-1');
 		$group = $this->createMock(\OCP\IGroup::class);
-		$group->method('getUsers')->willReturn([]);
-		$this->groupManager->method('get')->willReturn($group);
+		$group->method('getUsers')->willReturn([$approver]);
+		$this->groupManager->method('get')->with('gateway-approvers')->willReturn($group);
+
+		$told = [];
+		$notification = $this->createMock(\OCP\Notification\INotification::class);
+		foreach (['setApp', 'setDateTime', 'setLink', 'addAction'] as $fluent) {
+			$notification->method($fluent)->willReturnSelf();
+		}
+
+		$notification->method('setUser')->willReturnCallback(
+			function (string $user) use (&$told, $notification) {
+				$told['user'] = $user;
+				return $notification;
+			}
+		);
+		$notification->method('setObject')->willReturnCallback(
+			function (string $type, string $id) use (&$told, $notification) {
+				$told['object'] = [$type, $id];
+				return $notification;
+			}
+		);
+		$notification->method('setSubject')->willReturnCallback(
+			function (string $subject, array $parameters) use (&$told, $notification) {
+				$told['subject'] = [$subject, $parameters];
+				return $notification;
+			}
+		);
+		$this->notificationManager->method('createNotification')->willReturn($notification);
+		$this->notificationManager->expects($this->once())->method('notify')->with($notification);
 
 		$captured = null;
 		$this->objectService->method('saveObject')->willReturnCallback(
@@ -125,6 +155,7 @@ class ApprovalServiceSubscriptionTest extends TestCase {
 		$this->assertNotEmpty($captured['expiresAt']);
 		$this->assertArrayNotHasKey('endpointId', $captured);
 		$this->assertArrayNotHasKey('synchronizationId', $captured);
+		$this->assertSame(['user' => 'approver-1', 'object' => ['approval_request', 'approval-created'], 'subject' => ['approval_pending', ['approverGroup' => 'gateway-approvers']]], $told);
 	}//end testSuspendForSubscriptionPersistsPendingWithSubscriptionIdAndNotifiesApprovers()
 
 }//end class

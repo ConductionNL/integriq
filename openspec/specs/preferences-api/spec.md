@@ -31,3 +31,16 @@ The system SHALL persist a per-user preference value for a given key scoped to t
 - **WHEN** set-preference is called with an empty value
 - **THEN** the preference MUST be deleted and null returned
 
+### Requirement: The page carries the user's stored preferences (REQ-PREF-003)
+The system SHALL provide every preference the signed-in user stored for this app as the initial state `user_preferences`, shaped `{values: {<stored key>: <value>}}` with `values` always a JSON object, on the app's own SPA page only. A key the user never set MUST be absent, and nothing MUST be carried when nobody is signed in, so the shell asks the preferences endpoint as before.
+
+#### Scenario: Stored preferences travel with the page
+- **GIVEN** a signed-in user with a stored saved-view menu preference
+- **WHEN** the integriq SPA page renders
+- **THEN** `user_preferences.values` MUST hold that preference under its stored key
+
+#### Scenario: Nobody signed in
+- **GIVEN** no signed-in user
+- **WHEN** the preferences are read for the page
+- **THEN** nothing MUST be carried
+

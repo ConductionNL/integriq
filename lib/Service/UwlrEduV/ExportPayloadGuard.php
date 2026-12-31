@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\UwlrEduV;
 
 use OCA\Integriq\Exception\UwlrEduVTranslationException;
+use OCA\Integriq\Service\Stuf\ExportEnvelope;
 use OCA\Integriq\Service\Stuf\RequiredPayloadFields;
 use OCA\Integriq\Service\Stuf\StufLiteralLeakGuard;
 
@@ -51,6 +52,59 @@ final class ExportPayloadGuard {
 	) {
 
 	}//end __construct()
+
+	/**
+	 * Refuse an empty kenmerk (the correlation id) before anything is built.
+	 *
+	 * @param string $kenmerk The correlation id.
+	 *
+	 * @return void
+	 *
+	 * @throws UwlrEduVTranslationException When the kenmerk is empty.
+	 *
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#requirement-req-004-basispoort-sync-translation-with-sso-hand-off
+	 */
+	public function assertKenmerk(string $kenmerk): void {
+		if (trim($kenmerk) === '') {
+			throw new UwlrEduVTranslationException(
+				message: ucfirst($this->envelopeLabel) . ' requires a non-empty kenmerk (correlation id).'
+			);
+		}
+
+	}//end assertKenmerk()
+
+	/**
+	 * The envelope XML of a guarded payload.
+	 *
+	 * Every required field is asserted first; the header gets the given texts,
+	 * the message time and the body, and the rendered XML is refused when a
+	 * template marker survives.
+	 *
+	 * @param ExportEnvelope       $envelope   The envelope, root and kenmerk set.
+	 * @param array<int, string>   $fields     The required field names, in check order.
+	 * @param array                $payload    The field payload.
+	 * @param array<string,string> $headerText Header texts by element name, in order.
+	 *
+	 * @return string The fully rendered envelope XML.
+	 *
+	 * @throws UwlrEduVTranslationException When a required field is missing/empty, or a marker survives.
+	 *
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#requirement-req-004-basispoort-sync-translation-with-sso-hand-off
+	 */
+	public function render(ExportEnvelope $envelope, array $fields, array $payload, array $headerText = []): string {
+		$this->assertRequiredFields(fields: $fields, payload: $payload);
+
+		foreach ($headerText as $name => $value) {
+			$envelope->header()->addText(name: $name, value: $value);
+		}
+
+		$envelope->stampMessageTime();
+		$envelope->addBody(fields: $fields, payload: $payload);
+		$xml = $envelope->toXml();
+		$this->assertNoUnresolvedPlaceholder(xml: $xml);
+
+		return $xml;
+	}//end render()
 
 	/**
 	 * Assert every required field is present and non-empty — the

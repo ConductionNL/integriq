@@ -24,12 +24,11 @@ namespace OCA\Integriq\Tests\Unit\Service\StufZkn;
 
 use OCA\Integriq\Service\StufZkn\StufZdsCircuitBreaker;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsCircuitBreaker
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsCircuitBreaker::class)]
 class StufZdsCircuitBreakerTest extends TestCase {
 
 	/**

@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Dagsetningarreitur fyrir tímabilið",
+        "None: the widget does not follow the period": "Ekkert: græjan fylgir ekki tímabilinu",
+        "Report a bug": "Tilkynna villu",
+        "View": "Skoða",
+        "The administrator has not set a start date field.": "Stjórnandi hefur ekki skilgreint reit fyrir upphafsdag.",
+        "Starts {weekday}": "Byrjar {weekday}",
+        "Selection": "Val",
+        "People by filter": "Fólk eftir síu",
+        "New colleagues": "Nýir samstarfsmenn",
+        "Started in the last (days, 1–90)": "Byrjuðu á síðustu (dögum, 1–90)",
+        "Starts within (days, 0–30)": "Byrja á næstu (dögum, 0–30)",
+        "Must be between {min} and {max}": "Verður að vera á milli {min} og {max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "samstillingar",
         "A signing secret is configured (hidden).": "Undirritunarleyndarmál er stillt (falið).",
         "Copied to clipboard": "Afritað á klippiborð",
@@ -515,7 +528,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Endursenda %n kall","Endursenda %n köll"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} athöfn barst án imow-id eða athafnarauðkennis og ekki er hægt að varpa henni.","{count} athafnir bárust án imow-id eða athafnarauðkennis og ekki er hægt að varpa þeim."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox-bréf hefur beðið í meira en 24 klukkustundir eftir niðurstöðu frá Logius. Staða þess helst „sent“; athugaðu ebMS-millistykkið og Leveranciersportaal.","%n Berichtenbox-bréf hafa beðið í meira en 24 klukkustundir eftir niðurstöðu frá Logius. Staða þeirra helst „sent“; athugaðu ebMS-millistykkið og Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} aðgangur er í þessum hópi.","{count} aðgangar eru í þessum hópi."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} aðgangur er í þessum hópi.","{count} aðgangar eru í þessum hópi."],
+        "New": "Nýtt",
+        "Unchanged": "Óbreytt",
+        "Created as a disabled draft. Publish it to use it.": "Búið til sem óvirk drög. Gefðu þau út til að nota þau.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Ný drög, útgáfa {version}. Útgefna útgáfan keyrir áfram þar til þú gefur drögin út.",
+        "Updates draft version {version}.": "Uppfærir drög, útgáfu {version}.",
+        "Details updated. The version stays the same.": "Upplýsingar uppfærðar. Útgáfan helst sú sama."
     },
     "nplurals=2; plural=(n != 1);"
 )

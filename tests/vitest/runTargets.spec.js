@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -229,6 +229,12 @@ describe('synchronization/run — the force-deletion switch', () => {
 		// REQ-018 hard-blocks deletion while syncMode is incremental and
 		// forceDeletion only overrides the ratio guard, not that block.
 		expect(forceDeletion.disabledWhen({ syncMode: 'incremental' })).toBe(true)
+		// The disabled switch says why: detection is off, force cannot override it.
+		expect(forceDeletion.disabledNote).toContain('incremental mode')
+		expect(forceDeletion.disabledNote).toContain(
+			'deletion detection is switched off',
+		)
+		expect(forceDeletion.disabledNote).toContain('cannot override')
 	})
 
 	it('is enabled on a full synchronization, and when syncMode is absent', () => {
@@ -278,6 +284,7 @@ describe('job descriptors — request routing and locked force', () => {
 describe('job status classification', () => {
 	const { status } = getRunDescriptor('job', 'run')
 
+	// @spec openspec/specs/app-shell-and-logs-ui/spec.md#scenario-a-job-that-did-not-run-is-not-reported-as-having-run
 	it('reports a literal null body as "nothing ran", not as success', () => {
 		// job-scheduling REQ-002: a job that is not due and not forced answers
 		// with literal JSON null. The old toast called that a successful trigger.
@@ -356,6 +363,33 @@ describe('synchronization sections', () => {
 	it('returns nothing for a null payload', () => {
 		expect(sections(null)).toEqual([])
 	})
+
+	it('shows the execution time and the contract and log counts, linking to the filtered logs', () => {
+		const payload = {
+			message: 'Success',
+			executionTime: 1500,
+			result: {
+				objects: { found: 2 },
+				contracts: ['c-1', 'c-2', null],
+				logs: ['l-1'],
+			},
+		}
+		const meta = sections(payload).find((section) => section.id === 'run')
+		const byLabel = Object.fromEntries(
+			meta.value.map((row) => [row.label, row.value]),
+		)
+		expect(byLabel['Execution time']).not.toBe('—')
+		expect(byLabel.Contracts).toBe('2')
+		expect(byLabel['Contract logs']).toBe('1')
+		// Counts only: no uuid is rendered inline.
+		expect(JSON.stringify(meta.value)).not.toContain('c-1')
+		expect(
+			getRunDescriptor('synchronization', 'run').logsLink({ id: 9 }),
+		).toEqual({
+			name: 'SynchronizationLogs',
+			query: { synchronizationId: 9 },
+		})
+	})
 })
 
 describe('deletion guard reporting', () => {
@@ -389,6 +423,7 @@ describe('deletion guard reporting', () => {
 		)
 	})
 
+	// @spec openspec/specs/app-shell-and-logs-ui/spec.md#scenario-a-guarded-cleanup-pass-is-explained-not-hidden-behind-deleted-0
 	it('explains a tripped ratio guard ahead of the counters, with its figures', () => {
 		const sections = descriptor.sections(
 			withGuard({

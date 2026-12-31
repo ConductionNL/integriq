@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  * user would (type into Name / Description) and asserts what is on screen,
  * then the stored record where the scenario promises persistence.
  */
+
 import type { Page } from '@playwright/test'
 import type { ApiClient } from '../workflows/_fixture.ts'
 

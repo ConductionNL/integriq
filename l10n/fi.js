@@ -1,6 +1,19 @@
 OC.L10N.register(
     "integriq",
     {
+        "Date field for the period": "Jakson päivämääräkenttä",
+        "None: the widget does not follow the period": "Ei mitään: pienoisohjelma ei seuraa jaksoa",
+        "Report a bug": "Ilmoita virheestä",
+        "View": "Näytä",
+        "The administrator has not set a start date field.": "Ylläpitäjä ei ole määrittänyt aloituspäivän kenttää.",
+        "Starts {weekday}": "Aloittaa {weekday}",
+        "Selection": "Valinta",
+        "People by filter": "Henkilöt suodattimen mukaan",
+        "New colleagues": "Uudet kollegat",
+        "Started in the last (days, 1–90)": "Aloittaneet viimeisten (päivää, 1–90) aikana",
+        "Starts within (days, 0–30)": "Aloittavat seuraavien (päivää, 0–30) aikana",
+        "Must be between {min} and {max}": "On oltava välillä {min}–{max}",
+        "__nextcloud-vue-l10n__": "1",
         "synchronizations": "synkronoinnit",
         "A signing secret is configured (hidden).": "Allekirjoitussalaisuus on määritetty (piilotettu).",
         "Copied to clipboard": "Kopioitu leikepöydälle",
@@ -516,7 +529,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Lähetä %n kutsu uudelleen","Lähetä %n kutsua uudelleen"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} toiminto saapui ilman imow-id:tä tai toiminnon tunnusta, eikä sitä voi yhdistää.","{count} toimintoa saapui ilman imow-id:tä tai toiminnon tunnusta, eikä niitä voi yhdistää."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox-kirje on odottanut Logiuksen tulosta yli 24 tuntia. Sen tila pysyy lähetettynä; tarkista ebMS-sovitin ja Leveranciersportaal.","%n Berichtenbox-kirjettä on odottanut Logiuksen tulosta yli 24 tuntia. Niiden tila pysyy lähetettynä; tarkista ebMS-sovitin ja Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["Tässä ryhmässä on {count} tili.","Tässä ryhmässä on {count} tiliä."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["Tässä ryhmässä on {count} tili.","Tässä ryhmässä on {count} tiliä."],
+        "New": "Uusi",
+        "Unchanged": "Muuttumaton",
+        "Created as a disabled draft. Publish it to use it.": "Luotu käytöstä poistettuna luonnoksena. Julkaise se, jotta voit käyttää sitä.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Uusi luonnosversio {version}. Julkaistu versio on käytössä, kunnes julkaiset luonnoksen.",
+        "Updates draft version {version}.": "Päivittää luonnosversion {version}.",
+        "Details updated. The version stays the same.": "Tiedot päivitetty. Versio pysyy samana."
     },
     "nplurals=2; plural=(n != 1);"
 )

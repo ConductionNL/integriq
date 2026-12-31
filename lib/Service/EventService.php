@@ -168,7 +168,7 @@ class EventService implements EventServiceInterface {
 	 * @param WebhookSignatureService $signatureService Signs outbound deliveries when configured.
 	 * @param SynchronizationService $synchronizationService Runs `action.kind = 'synchronization'` dispatches (REQ-008).
 	 * @param JobService $jobService Runs `action.kind = 'job'` dispatches (REQ-008).
-	 * @param CallService $callService Runs `action.kind = 'notificaties'`/`'mapping'`
+	 * @param CallServiceInterface $callService Runs `action.kind = 'notificaties'`/`'mapping'`
 	 *                                 dispatches against a `Source`
 	 *                                 (REQ-010/REQ-012).
 	 * @param EngineFlowRunnerInterface $engineFlowRunner Runs `action.kind = 'flow'` dispatches on
@@ -223,7 +223,7 @@ class EventService implements EventServiceInterface {
 		private readonly WebhookSignatureService $signatureService,
 		private readonly SynchronizationService $synchronizationService,
 		private readonly JobService $jobService,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly EngineFlowRunnerInterface $engineFlowRunner,
 		private readonly ?MappingService $mappingService = null,
 		private readonly ?FormsAnswerResolver $formsAnswerResolver = null,
@@ -260,14 +260,7 @@ class EventService implements EventServiceInterface {
 	 */
 	public function hasActiveSubscriptions(): bool {
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'event_subscription',
-					'status' => 'active',
-				],
-				'limit' => 1,
-			],
+			config: ['filters' => [ 'register' => 'integriq', 'schema' => 'event_subscription', 'status' => 'active', ], 'limit' => 1],
 			// System context: see processEvent(). The gate runs in sessionless
 			// listeners too, and must not report "no subscriptions" there.
 			_rbac: false,
@@ -395,13 +388,7 @@ class EventService implements EventServiceInterface {
 		// raise an event is decided where it is raised, not here, the same way
 		// emitCloudEvent() saves the event in system context (#2224).
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'event_subscription',
-					'status' => 'active',
-				],
-			],
+			config: ['filters' => [ 'register' => 'integriq', 'schema' => 'event_subscription', 'status' => 'active', ]],
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -561,72 +548,69 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-cloudevent-fan-out-to-matching-subscriptions-req-001
 	 */
 	private function evaluateFilters(array $eventData, array $filters): bool {
-		// Lazily instantiated: symfony/expression-language is not this app's
-		// OWN direct composer dependency (it is transitively bundled by NC
-		// core in production, masking the gap there) — eagerly constructing
-		// it here for every evaluateFilters() call, even when no `expression`
-		// filter is present, made every OTHER dialect (including this
-		// change's `jsonlogic`) fail with "Class ... ExpressionLanguage not
-		// found" in the standalone composer/PHPUnit environment. Pre-existing
-		// bug, uncovered while adding jsonlogic test coverage — no prior test
-		// exercised this method at all.
-		$expressionLanguage = null;
-
 		foreach ($filters as $filter) {
 			foreach ($filter as $dialect => $condition) {
-				switch ($dialect) {
-					case 'exact':
-						foreach ($condition as $field => $value) {
-							if (($eventData[$field] ?? null) !== $value) {
-								return false;
-							}
-						}
-						break;
-
-					case 'prefix':
-						foreach ($condition as $field => $value) {
-							if (str_starts_with(($eventData[$field] ?? ''), $value) === false) {
-								return false;
-							}
-						}
-						break;
-
-					case 'suffix':
-						foreach ($condition as $field => $value) {
-							if (str_ends_with(($eventData[$field] ?? ''), $value) === false) {
-								return false;
-							}
-						}
-						break;
-
-					case 'expression':
-						// A subscriber-written expression: no functions, plain data
-						// only (integriq#967). New filters should use `jsonlogic`.
-						if ($expressionLanguage === null) {
-							$expressionLanguage = new FilterExpressionLanguage();
-						}
-
-						if ($expressionLanguage->evaluateFilter(expression: (string)$condition, eventData: $eventData) === false) {
-							return false;
-						}
-						break;
-
-					case 'jsonlogic':
-						// Same jwadhams/json-logic-php library EndpointService's rule-condition
-						// engine already uses. JsonLogic::apply can return non-boolean truthy/
-						// falsy values (e.g. `""`, `0`, an empty array); a `(bool)` cast applies
-						// PHP's standard truthiness so the filter gates correctly without a
-						// loose `==` comparison.
-						if ((bool)JsonLogic::apply(logic: $condition, data: $eventData) === false) {
-							return false;
-						}
-						break;
-				}//end switch
-			}//end foreach
-		}//end foreach
+				if ($this->dialectPasses(dialect: (string)$dialect, condition: $condition, eventData: $eventData) === false) {
+					return false;
+				}
+			}
+		}
 
 		return true;
 	}//end evaluateFilters()
+
+	/**
+	 * Whether one filter dialect's condition holds for the event data; an unknown dialect holds.
+	 *
+	 * The expression language is built only inside the `expression` arm: symfony/expression-language
+	 * is not this app's own composer dependency, so building it for every dialect broke the others
+	 * in the standalone composer/PHPUnit environment.
+	 *
+	 * @param string $dialect The filter dialect: exact, prefix, suffix, expression or jsonlogic.
+	 * @param mixed $condition The dialect's condition.
+	 * @param array $eventData The event data as plain array.
+	 *
+	 * @return boolean
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) -- JWadhams\JsonLogic exposes only a static `apply()`.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-cloudevent-fan-out-to-matching-subscriptions-req-001
+	 */
+	private function dialectPasses(string $dialect, mixed $condition, array $eventData): bool {
+		return match ($dialect) {
+			'exact', 'prefix', 'suffix' => $this->fieldsPass(match: $dialect, fields: (array)$condition, eventData: $eventData),
+			// A subscriber-written expression: no functions, plain data only (integriq#967). New filters use `jsonlogic`.
+			'expression' => (new FilterExpressionLanguage())->evaluateFilter(expression: (string)$condition, eventData: $eventData) !== false,
+			// The same json-logic library EndpointService's rule engine uses; its truthy/falsy results gate through a `(bool)` cast.
+			'jsonlogic' => (bool)JsonLogic::apply(logic: $condition, data: $eventData),
+			default => true,
+		};
+	}//end dialectPasses()
+
+	/**
+	 * Whether every field of a filter condition matches the event data.
+	 *
+	 * @param string $match How a field matches: exact (identical), prefix (starts with) or suffix (ends with).
+	 * @param array $fields Field name => wanted value.
+	 * @param array $eventData The event data as plain array.
+	 *
+	 * @return boolean
+	 */
+	private function fieldsPass(string $match, array $fields, array $eventData): bool {
+		foreach ($fields as $field => $wanted) {
+			$actual = ($eventData[$field] ?? null);
+			$passes = match ($match) {
+				'prefix' => str_starts_with(($actual ?? ''), $wanted),
+				'suffix' => str_ends_with(($actual ?? ''), $wanted),
+				default => $actual === $wanted,
+			};
+			if ($passes === false) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end fieldsPass()
 
 	/**
 	 * Create a new event message.
@@ -703,13 +687,9 @@ class EventService implements EventServiceInterface {
 
 			$this->buildPushRequest(delivery: $delivery);
 
-		// Egress guard (integriq#2212, hydra ADR-067 decision 3): the sink is
-		// judged here, at the one place a push leaves the instance, because a
-		// subscription can be written through the object API as well as the
-		// subscribe route. A refusal is abandoned at once: retrying it only
-		// repeats the refusal.
-			$refusal = $this->refuseUnsafeSink(message: $message, subscriptionData: $delivery->subscriptionData);
-			if ($refusal !== null) {
+			// Egress guard (integriq#2212, hydra ADR-067 decision 3): judged at the
+			// one place a push leaves the instance. A refusal is abandoned at once.
+			if ($this->refuseUnsafeSink(message: $message, subscriptionData: $delivery->subscriptionData) !== null) {
 				return false;
 			}
 
@@ -717,73 +697,83 @@ class EventService implements EventServiceInterface {
 				return false;
 			}
 
-			$response = $this->clientService->newClient()->post(
-				$delivery->subscriptionData['sink'],
-				[
-					'body' => $delivery->rawBody,
-					'headers' => $delivery->headers,
-					'timeout' => 30,
-				]
-			);
-			$this->tracePushCall(delivery: $delivery, response: $response);
-
-			if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
-				$this->markPushDelivered(delivery: $delivery, response: $response);
-				return true;
-			}
-
-			$statusCode = $response->getStatusCode();
-			$this->recordFailure(
-				message: $message,
-				error: 'Delivery failed with status code: ' . $statusCode,
-				statusCode: $statusCode,
-				retryAfter: $this->parseRetryAfter(header: $response->getHeader('Retry-After')),
-				retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData),
-				signed: $delivery->signed
-			);
-
-			return false;
+			return $this->sendPush(delivery: $delivery);
 		} catch (Exception $e) {
-			// The exception is described, not attached.
-			//
-			// Passing the object made Nextcloud serialise the whole thing, and a
-			// Guzzle transfer exception carries the Request — headers, body and
-			// every middleware frame. Measured on this instance: 7.2 MB PER
-			// FAILURE, from one subscription pointing at 127.0.0.1:9 that can
-			// never answer. Three of those lines were 75% of a 2.1 GB log.
-			//
-			// Nothing was lost by dropping it. A delivery failure is fully
-			// described by its class, its message (which already names the host,
-			// port and curl error) and which subscription was being served; the
-			// stack is always the same few frames inside the HTTP client.
-			//
-			// NOT 'message': Nextcloud's logger treats a `message` key in the
-			// CONTEXT as the log message itself, so an array here makes
-			// OC\Log::getLogLevel() receive an array and throw — the error
-			// handler fatals, turning a handled delivery failure into an
-			// uncaught TypeError.
-			$this->logger->error(
-				'Failed to deliver message: ' . $e->getMessage(),
-				[
-					'exceptionClass' => get_class($e),
-					'eventMessage' => $message->jsonSerialize(),
-				]
-			);
-
-			// The subscription data is empty when the exception was thrown before it was read.
-			$this->recordFailure(
-				message: $message,
-				error: $e->getMessage(),
-				statusCode: null,
-				retryAfter: null,
-				retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData),
-				signed: $delivery->signed
-			);
+			$this->recordDeliveryException(delivery: $delivery, exception: $e);
 
 			return false;
 		}//end try
 
 	}//end deliverMessage()
+
+	/**
+	 * Post the built request to the sink and record the outcome.
+	 *
+	 * @param PushDelivery $delivery The delivery attempt, request built.
+	 *
+	 * @return boolean True when the sink answered 2xx.
+	 */
+	private function sendPush(PushDelivery $delivery): bool {
+		$response = $this->clientService->newClient()->post(
+			$delivery->subscriptionData['sink'],
+			[
+				'body' => $delivery->rawBody,
+				'headers' => $delivery->headers,
+				'timeout' => 30,
+			]
+		);
+		$this->tracePushCall(delivery: $delivery, response: $response);
+
+		$statusCode = $response->getStatusCode();
+		if ($statusCode >= 200 && $statusCode < 300) {
+			$this->markPushDelivered(delivery: $delivery, response: $response);
+			return true;
+		}
+
+		$this->recordFailure(
+			message: $delivery->message,
+			error: 'Delivery failed with status code: ' . $statusCode,
+			statusCode: $statusCode,
+			retryAfter: $this->parseRetryAfter(header: $response->getHeader('Retry-After')),
+			retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData),
+			signed: $delivery->signed
+		);
+
+		return false;
+	}//end sendPush()
+
+	/**
+	 * Log a failed delivery and record it against the message.
+	 *
+	 * The exception is described, not attached: a Guzzle transfer exception
+	 * carries the whole Request, which measured 7.2 MB per logged failure. And
+	 * the context key is NOT `message`, which Nextcloud's logger treats as the
+	 * log message itself, so an array there turns a handled failure into a fatal.
+	 *
+	 * @param PushDelivery $delivery  The delivery attempt (its subscription data is empty when the
+	 *                                exception was thrown before it was read).
+	 * @param Exception    $exception The failure.
+	 *
+	 * @return void
+	 */
+	private function recordDeliveryException(PushDelivery $delivery, Exception $exception): void {
+		$this->logger->error(
+			'Failed to deliver message: ' . $exception->getMessage(),
+			[
+				'exceptionClass' => get_class($exception),
+				'eventMessage' => $delivery->message->jsonSerialize(),
+			]
+		);
+
+		$this->recordFailure(
+			message: $delivery->message,
+			error: $exception->getMessage(),
+			statusCode: null,
+			retryAfter: null,
+			retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData),
+			signed: $delivery->signed
+		);
+	}//end recordDeliveryException()
 
 	/**
 	 * Reads the message's subscription onto the delivery.
@@ -926,23 +916,25 @@ class EventService implements EventServiceInterface {
 		$delivery->trace->addStep(
 			type: 'call',
 			name: ($subscriptionData['name'] ?? $subscriptionData['sink'] ?? 'webhook'),
-			timing: null,
 			status: $callStepStatus,
-			input: $sensitiveFieldRegistry->redactArray(
-				data: [
-					'url' => ($subscriptionData['sink'] ?? null),
-					'method' => 'POST',
-					'headers' => $delivery->headers,
-				]
-			),
-			output: $sensitiveFieldRegistry->redactArray(
-				data: [
-					'statusCode' => $response->getStatusCode(),
-					'headers' => $response->getHeaders(),
-				]
-			),
-			startedAtMicrotime: $delivery->startedAt,
-			finishedAtMicrotime: microtime(true),
+			detail: [
+				'timing' => null,
+				'input' => $sensitiveFieldRegistry->redactArray(
+					data: [
+						'url' => ($subscriptionData['sink'] ?? null),
+						'method' => 'POST',
+						'headers' => $delivery->headers,
+					]
+				),
+				'output' => $sensitiveFieldRegistry->redactArray(
+					data: [
+						'statusCode' => $response->getStatusCode(),
+						'headers' => $response->getHeaders(),
+					]
+				),
+				'startedAtMicrotime' => $delivery->startedAt,
+				'finishedAtMicrotime' => microtime(true),
+			],
 		);
 	}//end tracePushCall()
 
@@ -975,12 +967,7 @@ class EventService implements EventServiceInterface {
 			error: null,
 			signed: $delivery->signed
 		);
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $delivery->message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->saveMessage(messageData: $messageData, uuid: $delivery->message->getUuid());
 	}//end markPushDelivered()
 
 	/**
@@ -1061,12 +1048,7 @@ class EventService implements EventServiceInterface {
 		$messageData['error'] = $held['reason'];
 		$messageData['retryAfter'] = (int)$held['retryAfter'];
 		$messageData['nextAttempt'] = (new DateTime())->modify('+' . (int)$held['retryAfter'] . ' seconds')->format('c');
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());
 	}//end deferForQuota()
 
 	/**
@@ -1089,17 +1071,8 @@ class EventService implements EventServiceInterface {
 			$this->egressGuard->assertAllowed(url: (string)($subscriptionData['sink'] ?? ''));
 		} catch (EgressRefusedException $exception) {
 			$reason = 'Sink refused by the egress guard: ' . $exception->getMessage();
-			$this->logger->warning(
-				'[EventService] ' . $reason,
-				['subscription' => ($message->getObject()['subscription'] ?? null)]
-			);
-			$this->recordFailure(
-				message: $message,
-				error: $reason,
-				statusCode: null,
-				retryAfter: null,
-				retryPolicy: ['maxRetries' => 0]
-			);
+			$this->logger->warning('[EventService] ' . $reason, ['subscription' => ($message->getObject()['subscription'] ?? null)]);
+			$this->recordFailure(message: $message, error: $reason, statusCode: null, retryAfter: null, retryPolicy: ['maxRetries' => 0]);
 
 			return $reason;
 		}
@@ -1144,10 +1117,9 @@ class EventService implements EventServiceInterface {
 
 		// Transport exceptions (no statusCode) record the error on the attempt;
 		// HTTP-level failures record only the statusCode.
+		$attemptError = null;
 		if ($statusCode === null) {
 			$attemptError = $error;
-		} else {
-			$attemptError = null;
 		}
 
 		$messageData['retryCount'] = $retryCount;
@@ -1160,27 +1132,20 @@ class EventService implements EventServiceInterface {
 			error: $attemptError,
 			signed: $signed
 		);
-
-		if ($retryCount >= $maxRetries) {
-			// Terminal: no further attempts will be scheduled.
-			$messageData['status'] = 'abandoned';
-			$messageData['nextAttempt'] = null;
-		} else {
-			$messageData['status'] = 'failed';
-			$messageData['nextAttempt'] = $this->computeNextAttempt(
-				base: $now,
-				retryCount: $retryCount,
-				retryAfter: $retryAfter,
-				retryPolicy: $retryPolicy
-			);
+		// The last attempt schedules no further retry.
+		$nextPolicy = null;
+		if ($retryCount < $maxRetries) {
+			$nextPolicy = $retryPolicy;
 		}
 
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$messageData = array_merge($messageData, $this->failureSchedule(
+			now: $now,
+			retryCount: $retryCount,
+			retryAfter: $retryAfter,
+			retryPolicy: $nextPolicy
+		));
+
+		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());
 
 		if ($messageData['status'] === 'abandoned') {
 			$this->dispatchDeliveryConcluded(
@@ -1192,6 +1157,34 @@ class EventService implements EventServiceInterface {
 		}
 
 	}//end recordFailure()
+
+	/**
+	 * The status and next attempt a failed delivery ends up with.
+	 *
+	 * Terminal once the retries are used up: no further attempt is scheduled.
+	 *
+	 * @param DateTime $now         The attempt timestamp.
+	 * @param int      $retryCount  The retries used, this one included.
+	 * @param int|null $retryAfter  The Retry-After hint in seconds, if any.
+	 * @param array|null $retryPolicy The resolved retry policy; null once the retries are used up.
+	 *
+	 * @return array `status` and `nextAttempt`.
+	 */
+	private function failureSchedule(DateTime $now, int $retryCount, ?int $retryAfter, ?array $retryPolicy): array {
+		if ($retryPolicy === null) {
+			return ['status' => 'abandoned', 'nextAttempt' => null];
+		}
+
+		return [
+			'status' => 'failed',
+			'nextAttempt' => $this->computeNextAttempt(
+				base: $now,
+				retryCount: $retryCount,
+				retryAfter: $retryAfter,
+				retryPolicy: $retryPolicy
+			),
+		];
+	}//end failureSchedule()
 
 	/**
 	 * Compute the next-attempt timestamp from the exponential backoff schedule,
@@ -1484,6 +1477,9 @@ class EventService implements EventServiceInterface {
 	 * `_rbac: false` one (ocon#215, openregister#389/#429). `_render: false`
 	 * is what actually preserves it; see the note on deliverMessage().
 	 *
+	 * `$subscriptionId` holds the message's `subscription` uuid FK; the `(string)` cast is
+	 * defensive (find() signs for a string $id).
+	 *
 	 * @param ObjectEntity $message The message being dispatched.
 	 *
 	 * @return ObjectEntity|null The subscription, or null when the message names none that exists.
@@ -1496,8 +1492,6 @@ class EventService implements EventServiceInterface {
 			return null;
 		}
 
-		// `$subscriptionId` holds the message's `subscription` uuid FK; the
-		// `(string)` cast is defensive (find() signs for a string $id).
 		return $this->objectService->find(
 			id: (string)$subscriptionId,
 			options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription', render: false),
@@ -1522,10 +1516,7 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 */
 	private function dispatchSynchronizationAction(ActionDelivery $delivery): bool {
-		$synchronization = $this->findActionTarget(
-			id: (string)($delivery->action['synchronizationId'] ?? ''),
-			schema: 'synchronization'
-		);
+		$synchronization = $this->findActionTarget(id: (string)($delivery->action['synchronizationId'] ?? ''), schema: 'synchronization');
 		if ($synchronization === null) {
 			return $this->failAction(delivery: $delivery, error: 'synchronization not found');
 		}
@@ -2174,43 +2165,46 @@ class EventService implements EventServiceInterface {
 			return false;
 		}
 
-		if ($this->brokerRegistry === null) {
-			// No registry wired at all: this dispatch kind cannot run in this
-			// deployment. A configuration problem, not a transient one.
-			$this->recordConfigurationError(
-				message: $delivery->message,
-				error: "No broker transport registry is available for action.kind='broker' dispatch."
-			);
+		$resolved = $this->resolveBrokerTransport(delivery: $delivery, brokerId: $brokerId);
+		if ($resolved === null) {
 			return false;
 		}
 
-		try {
-			$transport = $this->brokerRegistry->get($brokerId);
-		} catch (BrokerTransportException $exception) {
-			// A brokerId nothing answers to will not start answering on a
-			// retry, so it fails once outside the retry loop, the same
-			// treatment an unrecognised action.kind gets.
-			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
-			return false;
-		}
+		[$transport, $configuration] = $resolved;
 
-		try {
-			$configuration = $this->brokerSettings(brokerId: $brokerId, subscriptionData: $delivery->subscriptionData);
-		} catch (BrokeredCallConfigurationException $exception) {
-			// A credential reference that does not resolve will not resolve on a
-			// retry either (REQ-EBSC-003): it fails once, like an unknown broker id.
-			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
-			return false;
-		}
+		return $this->publishToBroker(delivery: $delivery, brokerId: $brokerId, transport: $transport, configuration: $configuration);
+	}//end dispatchBrokerAction()
 
+	/**
+	 * The CloudEvent payload of a broker delivery's message.
+	 *
+	 * @param ActionDelivery $delivery The delivery.
+	 *
+	 * @return array The CloudEvent, empty when the payload is not an array.
+	 */
+	private function brokerCloudEvent(ActionDelivery $delivery): array {
 		$messageData = $delivery->message->getObject();
 		$cloudEvent = ($messageData['payload'] ?? []);
 		if (is_array($cloudEvent) === false) {
-			$cloudEvent = [];
+			return [];
 		}
 
+		return $cloudEvent;
+	}//end brokerCloudEvent()
+
+	/**
+	 * Publish a delivery's CloudEvent through a resolved broker transport and settle the outcome.
+	 *
+	 * @param ActionDelivery $delivery The delivery.
+	 * @param string $brokerId The broker id.
+	 * @param mixed $transport The broker transport.
+	 * @param mixed $configuration The transport configuration.
+	 *
+	 * @return bool True when the broker accepted the publication.
+	 */
+	private function publishToBroker(ActionDelivery $delivery, string $brokerId, mixed $transport, mixed $configuration): bool {
 		$publication = $this->brokerPublication(
-			cloudEvent: $cloudEvent,
+			cloudEvent: $this->brokerCloudEvent(delivery: $delivery),
 			subscriptionData: $delivery->subscriptionData,
 			action: $delivery->action
 		);
@@ -2259,8 +2253,48 @@ class EventService implements EventServiceInterface {
 			retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData)
 		);
 		return false;
+	}//end publishToBroker()
 
-	}//end dispatchBrokerAction()
+	/**
+	 * Load the broker transport and its connection settings, recording a configuration error when either cannot be had.
+	 *
+	 * @param ActionDelivery $delivery The message being dispatched.
+	 * @param string         $brokerId The broker id of the action.
+	 *
+	 * @return array|null The transport and the configuration, or null after a configuration error was recorded.
+	 */
+	private function resolveBrokerTransport(ActionDelivery $delivery, string $brokerId): ?array {
+		if ($this->brokerRegistry === null) {
+			// No registry wired at all: this dispatch kind cannot run in this
+			// deployment. A configuration problem, not a transient one.
+			$this->recordConfigurationError(
+				message: $delivery->message,
+				error: "No broker transport registry is available for action.kind='broker' dispatch."
+			);
+			return null;
+		}
+
+		try {
+			$transport = $this->brokerRegistry->get($brokerId);
+		} catch (BrokerTransportException $exception) {
+			// A brokerId nothing answers to will not start answering on a
+			// retry, so it fails once outside the retry loop, the same
+			// treatment an unrecognised action.kind gets.
+			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
+			return null;
+		}
+
+		try {
+			$configuration = $this->brokerSettings(brokerId: $brokerId, subscriptionData: $delivery->subscriptionData);
+		} catch (BrokeredCallConfigurationException $exception) {
+			// A credential reference that does not resolve will not resolve on a
+			// retry either (REQ-EBSC-003): it fails once, like an unknown broker id.
+			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
+			return null;
+		}
+
+		return [$transport, $configuration];
+	}//end resolveBrokerTransport()
 
 	/**
 	 * The trace status of a broker publication.
@@ -2315,24 +2349,26 @@ class EventService implements EventServiceInterface {
 		$delivery->trace->addStep(
 			type: 'call',
 			name: ($delivery->subscriptionData['name'] ?? $brokerId),
-			timing: null,
 			status: $status,
-			// The routing key is an address, not a secret; the registry masks
-			// every name ending in "key", so it joins after the redaction.
-			input: $registry->redactArray(
-				data: [
-					'brokerId' => $brokerId,
-					'topic' => $publication->getTopic(),
-					'contentMode' => $publication->getContentMode(),
-					'eventId' => $publication->getEventId(),
-					'eventType' => ($cloudEvent['type'] ?? null),
-					'eventSource' => ($cloudEvent['source'] ?? null),
-					'headers' => $publication->getHeaders(),
-				]
-			) + ['routingKey' => $publication->getRoutingKey()],
-			output: $registry->redactArray(data: $output),
-			startedAtMicrotime: $startedAt,
-			finishedAtMicrotime: microtime(true),
+			detail: [
+				'timing' => null,
+				// The routing key is an address, not a secret; the registry masks
+				// every name ending in "key", so it joins after the redaction.
+				'input' => $registry->redactArray(
+					data: [
+						'brokerId' => $brokerId,
+						'topic' => $publication->getTopic(),
+						'contentMode' => $publication->getContentMode(),
+						'eventId' => $publication->getEventId(),
+						'eventType' => ($cloudEvent['type'] ?? null),
+						'eventSource' => ($cloudEvent['source'] ?? null),
+						'headers' => $publication->getHeaders(),
+					]
+				) + ['routingKey' => $publication->getRoutingKey()],
+				'output' => $registry->redactArray(data: $output),
+				'startedAtMicrotime' => $startedAt,
+				'finishedAtMicrotime' => microtime(true),
+			],
 		);
 	}//end traceBrokerPublish()
 
@@ -2514,27 +2550,8 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 */
 	private function recordDeliverySuccess(ObjectEntity $message): void {
-		$messageData = $message->getObject();
 		$now = (new DateTime())->format('c');
-		$priorAttempts = (array)($messageData['attempts'] ?? []);
-
-		$messageData['status'] = 'delivered';
-		$messageData['deliveredAt'] = $now;
-		$messageData['lastAttempt'] = $now;
-		$messageData['nextAttempt'] = null;
-		$messageData['attempts'] = $this->appendAttempt(
-			attempts: $priorAttempts,
-			at: $now,
-			statusCode: null,
-			error: null
-		);
-
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$messageData = $this->concludeAttempt(message: $message, now: $now, fields: ['status' => 'delivered', 'deliveredAt' => $now], error: null);
 
 		$this->dispatchDeliveryConcluded(
 			message: $message,
@@ -2635,27 +2652,8 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 */
 	private function recordConfigurationError(ObjectEntity $message, string $error): void {
-		$messageData = $message->getObject();
 		$now = (new DateTime())->format('c');
-		$priorAttempts = (array)($messageData['attempts'] ?? []);
-
-		$messageData['status'] = 'failed';
-		$messageData['error'] = $error;
-		$messageData['lastAttempt'] = $now;
-		$messageData['nextAttempt'] = null;
-		$messageData['attempts'] = $this->appendAttempt(
-			attempts: $priorAttempts,
-			at: $now,
-			statusCode: null,
-			error: $error
-		);
-
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->concludeAttempt(message: $message, now: $now, fields: ['status' => 'failed', 'error' => $error], error: $error);
 
 	}//end recordConfigurationError()
 
@@ -3183,6 +3181,9 @@ class EventService implements EventServiceInterface {
 	 * {@see dispatchDeliveryConcluded} — ordinary CloudEvent traffic carries
 	 * no `data.delivery` and never produces one.
 	 *
+	 * The route to a Source of its own is integriq's own subscription, made the first time it is
+	 * needed.
+	 *
 	 * @param DeliveryRequestedEvent $request The typed cross-app delivery request.
 	 *
 	 * A payload that names a personal `recipient` (a string, or `{address,
@@ -3208,7 +3209,6 @@ class EventService implements EventServiceInterface {
 		}
 
 		if (RequestedSourceRoute::namesTarget(payload: $run->payload) === true) {
-			// The route to a Source of its own is integriq's own subscription, made the first time it is needed.
 			$this->requestedSources()->ensureSubscription();
 		}
 
@@ -3396,11 +3396,13 @@ class EventService implements EventServiceInterface {
 		return $this->sendGate->open(
 			channel: $run->optOut['channel'],
 			subjectRef: $run->request->getSubjectId(),
-			subject: $run->request->getSubjectLabel(),
-			body: (string)($run->payload['body'] ?? ''),
-			address: $address,
-			options: $this->deliveryLogOptions(run: $run),
-			decision: $run->optOut['decision']
+			send: [
+				'subject' => $run->request->getSubjectLabel(),
+				'body' => (string)($run->payload['body'] ?? ''),
+				'address' => $address,
+				'decision' => $run->optOut['decision'],
+			],
+			options: $this->deliveryLogOptions(run: $run)
 		);
 
 	}//end openDeliveryLogRow()
@@ -3449,10 +3451,7 @@ class EventService implements EventServiceInterface {
 			return $selection;
 		}
 
-		$asked = array_filter(
-			$request->getRecipientDecision(),
-			static fn (mixed $part): bool => (is_array($part) === true && $part !== [])
-		);
+		$asked = array_filter($request->getRecipientDecision(), static fn (mixed $part): bool => (is_array($part) === true && $part !== []));
 		if ($asked !== []) {
 			throw new RuntimeException('The delivery request carries a recipient decision that was not resolved; nothing was sent.');
 		}
@@ -3732,4 +3731,50 @@ class EventService implements EventServiceInterface {
 
 		return $this->queueFanOut(event: $event);
 	}//end handleObjectDeleted()
+
+	/**
+	 * Save an event message as the system, without RBAC or multitenancy.
+	 *
+	 * @param array<string, mixed> $messageData The message data.
+	 * @param string|null          $uuid        The message's uuid.
+	 *
+	 * @return void
+	 */
+	private function saveMessage(array $messageData, ?string $uuid): void {
+		$this->objectService->saveObject(
+			object: $messageData,
+			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+	}//end saveMessage()
+
+	/**
+	 * Record a final attempt without a status code on the message, with no
+	 * next attempt, and save it.
+	 *
+	 * @param ObjectEntity         $message The message.
+	 * @param string               $now     The attempt's time (ISO 8601).
+	 * @param array<string, mixed> $fields  The fields the outcome sets (status, deliveredAt or error).
+	 * @param string|null          $error   The attempt's error, or null.
+	 *
+	 * @return array<string, mixed> The saved message data.
+	 */
+	private function concludeAttempt(ObjectEntity $message, string $now, array $fields, ?string $error): array {
+		$messageData = array_merge($message->getObject(), $fields);
+		$messageData['lastAttempt'] = $now;
+		$messageData['nextAttempt'] = null;
+		$messageData['attempts'] = $this->appendAttempt(
+			attempts: (array)($messageData['attempts'] ?? []),
+			at: $now,
+			statusCode: null,
+			error: $error
+		);
+		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());
+
+		return $messageData;
+
+	}//end concludeAttempt()
+
 }//end class

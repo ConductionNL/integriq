@@ -105,7 +105,7 @@ class OptOutLogMapper extends QBMapper implements OptOutLogMapperInterface {
 	 *
 	 * @return list<string> The addresses.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
 	 */
 	public function findPlainAddresses(): array {
 		$qb = $this->db->getQueryBuilder();
@@ -135,7 +135,7 @@ class OptOutLogMapper extends QBMapper implements OptOutLogMapperInterface {
 	 *
 	 * @return int How many entries changed.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
 	 */
 	public function rewriteAddress(string $from, string $to): int {
 		$qb = $this->db->getQueryBuilder();

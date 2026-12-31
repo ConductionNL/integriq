@@ -51,4 +51,22 @@ final class SamlCurrentAddressTest extends TestCase {
 		$this->assertSame('a=1', $_SERVER['QUERY_STRING']);
 		unset($_SERVER['REQUEST_URI'], $_SERVER['QUERY_STRING']);
 	}//end testHttpAddressWithoutPortPinsPort80AndRestores()
+
+	/**
+	 * An https address without a port pins 443, and the restore puts the toolkit's base path back.
+	 *
+	 * @return void
+	 */
+	public function testHttpsAddressPins443AndRestoresTheBasePath(): void {
+		Utils::setBaseURLPath('/nextcloud');
+
+		$restore = (new SamlCurrentAddress())->pin(address: 'https://sp.example.com/acs');
+		$this->assertSame(expected: 443, actual: Utils::getSelfPort());
+
+		$restore();
+
+		$this->assertSame(expected: '/nextcloud/', actual: Utils::getBaseURLPath());
+		Utils::setBaseURLPath('');
+		unset($_SERVER['REQUEST_URI']);
+	}//end testHttpsAddressPins443AndRestoresTheBasePath()
 }//end class

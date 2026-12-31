@@ -97,11 +97,11 @@ final class StudytubeLmsSetTest extends TestCase {
 	private function map(string $slug, array $input): array {
 		$service = OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: ORObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(CallService::class),
+			fileService: $this->createMock(FileService::class),
+			objectService: $this->createMock(ObjectService::class),
+			orObjectService: $this->createMock(ORObjectService::class),
+			synchronizationContractService: $this->createMock(SynchronizationContractService::class),
 		);
 
 		return $service->executeMapping(mapping: $this->seeds()['mapping'][$slug], input: $input);
@@ -167,6 +167,8 @@ final class StudytubeLmsSetTest extends TestCase {
 	 * Pulling the same completion twice gives the same origin id and the same record, so one TrainingRecord exists.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hr-data-exchange/spec.md#scenario-a-bhv-refresher-is-finished-in-studytube
 	 */
 	public function testARepeatPullOfTheSameCompletionKeepsOneRecord(): void {
 		$sync = $this->seeds()['synchronization']['lms-completions-pull'];

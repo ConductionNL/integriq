@@ -253,9 +253,9 @@ class IdpMetadataService {
 	public function jwks(IdpRegistration $registration): array {
 		$certificate = $this->certificate(registration: $registration, role: 'signing');
 		try {
-			$key = JWKFactory::createFromCertificate(
+			$key = (new JWKFactory())->fromCertificate(
 				certificate: $this->pem(certificate: $certificate),
-				additional_values: ['use' => 'sig']
+				additionalValues: ['use' => 'sig']
 			)->toPublic();
 		} catch (Throwable $exception) {
 			throw $this->unavailable(
@@ -411,13 +411,26 @@ class IdpMetadataService {
 		$name->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:lang', 'nl');
 		$service->appendChild($name);
 		foreach ($attributes as $attribute) {
-			$requested = $document->createElementNS(self::NS_MD, 'md:RequestedAttribute');
-			$requested->setAttribute('Name', $attribute);
-			$requested->setAttribute('NameFormat', self::ATTRIBUTE_NAME_FORMAT);
-			$service->appendChild($requested);
+			$service->appendChild($this->requestedAttribute(document: $document, attribute: $attribute));
 		}
 
 		return $service;
 
 	}//end attributeService()
+
+	/**
+	 * One `md:RequestedAttribute`, named in the URI name format.
+	 *
+	 * @param DOMDocument $document  The metadata document.
+	 * @param string      $attribute The attribute name.
+	 *
+	 * @return DOMElement The element.
+	 */
+	private function requestedAttribute(DOMDocument $document, string $attribute): DOMElement {
+		$requested = $document->createElementNS(self::NS_MD, 'md:RequestedAttribute');
+		$requested->setAttribute('Name', $attribute);
+		$requested->setAttribute('NameFormat', self::ATTRIBUTE_NAME_FORMAT);
+
+		return $requested;
+	}//end requestedAttribute()
 }//end class

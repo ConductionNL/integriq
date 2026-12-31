@@ -117,6 +117,7 @@ built complete — rules included — before it first exists.
 #### Scenario: Creating a mapping with rules in one pass
 - WHEN the user opens Add, fills in a name, adds mapping rules and saves
 - THEN a single `saveObject` call creates the mapping with its rules
+- @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::creates a new mapping together with its rules through one confirm` (vitest); in create mode, naming the mapping, adding two rules and pressing save calls the host's confirm binding (CnIndexPage's single saveObject) exactly once with the name and both rules and no id
 
 #### Scenario: Cancelling discards rule edits
 - WHEN the user edits rules on an existing mapping and cancels
