@@ -65,7 +65,7 @@ class JiraIssueChildrenKeepTest extends TestCase {
 	/**
 	 * The steps after the splits read nothing outside what the splits keep.
 	 *
-	 * A note step reads its case, the note and the part; the follow step reads its case.
+	 * A note step reads its case, the note, the part and the part's contract; the follow step reads its case.
 	 *
 	 * @return void
 	 *
@@ -74,7 +74,7 @@ class JiraIssueChildrenKeepTest extends TestCase {
 	public function testTheStepsAfterTheSplitsReadOnlyWhatIsKept(): void {
 		$nodes = array_column(self::flow()['nodes'], null, 'id');
 		$reads = [
-			'note'   => ['facts', 'note', 'part'],
+			'note'   => ['facts', 'note', 'noteContract', 'part'],
 			'follow' => ['facts'],
 		];
 
@@ -83,6 +83,45 @@ class JiraIssueChildrenKeepTest extends TestCase {
 			$this->assertSame(expected: [], actual: array_values(array_diff(array_unique($found[1]), $allowed)), message: $id);
 		}
 	}//end testTheStepsAfterTheSplitsReadOnlyWhatIsKept()
+
+	/**
+	 * A synced comment's note holds no Jira id: a `jira-comments` contract links the comment to it.
+	 *
+	 * The note step deduplicates on the note id the part's contract names, writes no external id
+	 * and no Jira account id, and the contract is committed with the note it posted.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/notes-by-contract/specs/integrations/spec.md
+	 */
+	public function testACommentsNoteHoldsNoJiraIdAndAContractLinksIt(): void {
+		$flow  = self::flow();
+		$nodes = array_column($flow['nodes'], null, 'id');
+
+		$contract = $nodes['note-contract'];
+		$this->assertSame(expected: 'openconnector.contract', actual: $contract['type']);
+		$this->assertSame(expected: 'jira-comments', actual: $contract['config']['synchronization']);
+		$this->assertSame(expected: 'part.externalId', actual: $contract['config']['idPosition']);
+
+		$note = $nodes['note']['config'];
+		$this->assertSame(expected: 'noteId', actual: $note['dedupe']);
+		$this->assertSame(expected: '{{noteContract.targetId}}', actual: $note['noteId']);
+		$this->assertArrayNotHasKey(key: 'externalId', array: $note);
+		$this->assertArrayNotHasKey(key: 'originalAuthorId', array: $note['metadata']);
+		$this->assertArrayNotHasKey(key: 'jiraCommentId', array: $note['metadata']);
+
+		$commit = $nodes['note-commit']['config'];
+		$this->assertSame(expected: 'openconnector.contract-commit', actual: $nodes['note-commit']['type']);
+		$this->assertSame(expected: 'noteContract', actual: $commit['contractPosition']);
+		$this->assertSame(expected: '_note.noteId', actual: $commit['targetIdPosition']);
+		$this->assertSame(expected: 'note.originalAuthorId', actual: $commit['originKeyPosition']);
+
+		$path = array_map(static fn(array $edge): string => $edge['from'].'>'.$edge['to'], $flow['edges']);
+		$this->assertContains(needle: 'note-parts>note-contract', haystack: $path);
+		$this->assertContains(needle: 'note-contract>note', haystack: $path);
+		$this->assertContains(needle: 'note>note-commit', haystack: $path);
+		$this->assertNotContains(needle: 'note-parts>note', haystack: $path);
+	}//end testACommentsNoteHoldsNoJiraIdAndAContractLinksIt()
 
 	/**
 	 * The shipped `jira-issue-children` flow.

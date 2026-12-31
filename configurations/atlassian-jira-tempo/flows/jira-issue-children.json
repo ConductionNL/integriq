@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "The comments and watchers of one issue. A comment becomes one note on the case, or labelled parts when it is longer than a note holds; a note with the same text is not posted twice. Comments come from the issue when Jira embedded them all, else from the comment endpoint. Mapped watchers follow the case. A watchers read that still fails after its retries is recorded as the contract's lastError, so the next run retries the issue.",
+    "description": "The comments and watchers of one issue. A comment becomes one note on the case, or labelled parts when it is longer than a note holds; a note with the same text is not posted twice. Each part has a contract on the `jira-comments` synchronization that links the comment id (`<id>#<n>` for a part) to its note, with the Jira author's account id as originKey, so the note holds no Jira id; a comment read again finds its note through that contract and is skipped or synced, never copied. Comments come from the issue when Jira embedded them all, else from the comment endpoint. Mapped watchers follow the case. A watchers read that still fails after its retries is recorded as the contract's lastError, so the next run retries the issue.",
     "edges": [
         {
             "from": "trigger",
@@ -34,8 +34,8 @@
         },
         {
             "from": "note-parts",
-            "id": "note-parts-note",
-            "to": "note"
+            "id": "note-parts-note-contract",
+            "to": "note-contract"
         },
         {
             "from": "comments-route",
@@ -86,6 +86,16 @@
             "from": "watchers-failed",
             "id": "watchers-failed-watchers-error-commit",
             "to": "watchers-error-commit"
+        },
+        {
+            "from": "note-contract",
+            "id": "note-contract-note",
+            "to": "note"
+        },
+        {
+            "from": "note",
+            "id": "note-note-commit",
+            "to": "note-commit"
         }
     ],
     "enabled": false,
@@ -170,18 +180,27 @@
         },
         {
             "config": {
+                "idPosition": "part.externalId",
+                "matchByOriginIdOnly": true,
+                "output": "noteContract",
+                "synchronization": "jira-comments"
+            },
+            "id": "note-contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
                 "adopt": true,
                 "adoptText": "{{part.adoptText}}",
                 "author": "{{note.author}}",
                 "authorName": "{{note.authorName}}",
                 "createdAt": "{{note.createdAt}}",
-                "dedupe": "externalId",
-                "externalId": "{{part.externalId}}",
+                "dedupe": "noteId",
                 "message": "{{part.message}}",
                 "metadata": {
-                    "originalAuthor": "{{note.originalAuthor}}",
-                    "originalAuthorId": "{{note.originalAuthorId}}"
+                    "originalAuthor": "{{note.originalAuthor}}"
                 },
+                "noteId": "{{noteContract.targetId}}",
                 "sourceSystem": "jira",
                 "sourceVersion": "{{note.sourceVersion}}",
                 "unknownAuthor": "external",
@@ -189,7 +208,17 @@
                 "visibility": "internal"
             },
             "id": "note",
-            "type": "openregister.object-note",
+            "type": "openregister.object-note"
+        },
+        {
+            "config": {
+                "contractPosition": "noteContract",
+                "originKeyPosition": "note.originalAuthorId",
+                "synchronization": "jira-comments",
+                "targetIdPosition": "_note.noteId"
+            },
+            "id": "note-commit",
+            "type": "openconnector.contract-commit",
             "exit": true
         },
         {

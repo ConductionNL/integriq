@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A public note on a case linked to a Jira issue is posted as a comment on that issue, with a closing line naming its cloud author. The Jira comment id is then stamped on the note (an `object-note` step that only adopts), so the inbound sync recognises the comment and does not file it a second time. Notes filed by `jira-issue-upsert`, `jira-issue-children` or `jira-webhook` do not start this flow, so an inbound comment is never echoed back. A write Jira refuses leaves an internal note on the case with Jira's reason, and keeps the comment on the case in its `jiraNotesPending` property, so `jira-note-outbound-retry` posts it again at night (REQ-JTS-026).",
+    "description": "A public note on a case linked to a Jira issue is posted as a comment on that issue, with a closing line naming its cloud author. The new Jira comment id is then linked to the note by a `jira-comments` contract (an `object-note` step that only adopts, then a contract commit), so the note holds no Jira id and the inbound sync recognises the comment and does not file it a second time. Notes filed by `jira-issue-upsert`, `jira-issue-children` or `jira-webhook` do not start this flow, so an inbound comment is never echoed back. A write Jira refuses leaves an internal note on the case with Jira's reason, and keeps the comment on the case in its `jiraNotesPending` property, so `jira-note-outbound-retry` posts it again at night (REQ-JTS-026).",
     "edges": [
         {
             "from": "trigger",
@@ -24,8 +24,18 @@
         },
         {
             "from": "send",
-            "id": "send-stamp",
+            "id": "send-sent-contract",
+            "to": "sent-contract"
+        },
+        {
+            "from": "sent-contract",
+            "id": "sent-contract-stamp",
             "to": "stamp"
+        },
+        {
+            "from": "stamp",
+            "id": "stamp-stamp-commit",
+            "to": "stamp-commit"
         },
         {
             "from": "send",
@@ -136,17 +146,36 @@
         },
         {
             "config": {
+                "idPosition": "sent.id",
+                "matchByOriginIdOnly": true,
+                "output": "sentContract",
+                "synchronization": "jira-comments"
+            },
+            "id": "sent-contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
                 "adopt": "only",
                 "adoptText": "{{comment.message}}",
-                "dedupe": "externalId",
-                "externalId": "{{sent.id}}",
+                "dedupe": "noteId",
                 "message": "{{comment.message}}",
+                "noteId": "{{sentContract.targetId}}",
                 "sourceSystem": "jira",
                 "uuid": "{{case.uuid}}",
                 "visibility": "public"
             },
             "id": "stamp",
-            "type": "openregister.object-note",
+            "type": "openregister.object-note"
+        },
+        {
+            "config": {
+                "contractPosition": "sentContract",
+                "synchronization": "jira-comments",
+                "targetIdPosition": "_note.noteId"
+            },
+            "id": "stamp-commit",
+            "type": "openconnector.contract-commit",
             "exit": true
         },
         {

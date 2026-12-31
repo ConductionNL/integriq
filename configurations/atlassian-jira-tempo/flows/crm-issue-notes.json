@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "The comments of one CRM issue as notes of its pipelinq lead or ticket, after `crm-issue-upsert` wrote it. The comments are the scrubbed ones of `crmText`, so a secret or BSN the scrub redacted never reaches a note. A comment becomes one note, or parts when it is longer than a note holds; a note with the same source id is not posted twice. The author is the account the Jira author resolves to, else an external author with the Jira name; the note keeps the Jira date.",
+    "description": "The comments of one CRM issue as notes of its pipelinq lead or ticket, after `crm-issue-upsert` wrote it. The comments are the scrubbed ones of `crmText`, so a secret or BSN the scrub redacted never reaches a note. A comment becomes one note, or parts when it is longer than a note holds; each part has a contract on the `jira-comments` synchronization that links the comment id (`<id>#<n>` for a part) to its note, with the Jira author's account id as originKey, so the note holds no Jira id and a comment read again finds its note and is not posted twice. The author is the account the Jira author resolves to, else an external author with the Jira name; the note keeps the Jira date.",
     "edges": [
         {
             "from": "trigger",
@@ -24,8 +24,18 @@
         },
         {
             "from": "note-parts",
-            "id": "note-parts-note",
+            "id": "note-parts-note-contract",
+            "to": "note-contract"
+        },
+        {
+            "from": "note-contract",
+            "id": "note-contract-note",
             "to": "note"
+        },
+        {
+            "from": "note",
+            "id": "note-note-commit",
+            "to": "note-commit"
         }
     ],
     "enabled": false,
@@ -86,16 +96,25 @@
         },
         {
             "config": {
+                "idPosition": "part.externalId",
+                "matchByOriginIdOnly": true,
+                "output": "noteContract",
+                "synchronization": "jira-comments"
+            },
+            "id": "note-contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
                 "author": "{{note.author}}",
                 "authorName": "{{note.authorName}}",
                 "createdAt": "{{note.createdAt}}",
-                "dedupe": "externalId",
-                "externalId": "{{part.externalId}}",
+                "dedupe": "noteId",
                 "message": "{{part.message}}",
                 "metadata": {
-                    "originalAuthor": "{{note.originalAuthor}}",
-                    "originalAuthorId": "{{note.originalAuthorId}}"
+                    "originalAuthor": "{{note.originalAuthor}}"
                 },
+                "noteId": "{{noteContract.targetId}}",
                 "sourceSystem": "jira",
                 "sourceVersion": "{{note.sourceVersion}}",
                 "unknownAuthor": "external",
@@ -103,7 +122,17 @@
                 "visibility": "internal"
             },
             "id": "note",
-            "type": "openregister.object-note",
+            "type": "openregister.object-note"
+        },
+        {
+            "config": {
+                "contractPosition": "noteContract",
+                "originKeyPosition": "note.originalAuthorId",
+                "synchronization": "jira-comments",
+                "targetIdPosition": "_note.noteId"
+            },
+            "id": "note-commit",
+            "type": "openconnector.contract-commit",
             "exit": true
         }
     ],

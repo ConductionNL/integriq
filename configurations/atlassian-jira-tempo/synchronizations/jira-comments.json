@@ -1,0 +1,14 @@
+{
+    "conditions": [],
+    "description": "The contracts of Jira comments: each links one comment id (`<comment id>#<n>` for a part of a long comment) to the note it became, with the Jira author's account id as originKey. The `jira-issue-children` flow writes them; a note holds no Jira id, so the tracker can be replaced without touching the notes. Nothing is read through this synchronization.",
+    "name": "Jira comments",
+    "slug": "jira-comments",
+    "sourceConfig": {},
+    "sourceId": "jira-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "dossiq/case",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}
