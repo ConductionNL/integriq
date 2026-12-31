@@ -126,6 +126,8 @@ final class PdokControllerAnswersGoldenTest extends TestCase {
 	 * @param array<string,mixed> $payload  The connector payload.
 	 * @param array{int, mixed}   $expected Status and body.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-all-four-routes-are-reachable-by-an-authenticated-user
+	 *
 	 * @return void
 	 */
 	#[DataProvider('payloads')]
@@ -139,6 +141,8 @@ final class PdokControllerAnswersGoldenTest extends TestCase {
 
 	/**
 	 * Suggest and free answer the connector payload as is, even when empty.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-all-four-routes-are-reachable-by-an-authenticated-user
 	 *
 	 * @return void
 	 */
