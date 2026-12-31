@@ -80,7 +80,9 @@ test.describe('ADR-080 — merged Dead letters operations surface', () => {
 		// Start on the events queue, so the click below is a real switch.
 		await gotoAppRoute(page, `${DEAD_LETTERS_ROUTE}?queue=events`)
 		await expectRouteMatched(page, DEAD_LETTERS_ROUTE)
-		await expect(page.locator('[data-testid="dead-letters-events"]')).toBeVisible({
+		await expect(
+			page.locator('[data-testid="dead-letters-events"]'),
+		).toBeVisible({
 			timeout: 15_000,
 		})
 
