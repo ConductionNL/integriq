@@ -474,6 +474,8 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 	/**
 	 * PUT without putPatchSemantics does not check mandatory fields.
 	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-semantics-are-opt-in-per-endpoint
+	 *
 	 * @return void
 	 */
 	public function testAPutWithoutSemanticsSkipsTheMandatoryCheck(): void {
@@ -485,6 +487,8 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 
 	/**
 	 * PATCH updates as a patch, even with putPatchSemantics on and fields missing.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-patch-updates-only-the-supplied-fields
 	 *
 	 * @return void
 	 */
