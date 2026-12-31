@@ -339,28 +339,9 @@ operation', message: <e->getMessage()> }`. Carries `@NoAdminRequired`
 - **THEN** 15 `SELECT COUNT(*)` queries fire, one per registered table
 - **AND** the response carries `totals.totalCallLogs`, `totals.totalJobs`, etc
 
-#### Scenario: rebase on PostgreSQL uses interval syntax
-@e2e exclude a DB-vendor SQL rule (PostgreSQL interval syntax in SettingsService::rebase) not observable in a page; asserted by PHPUnit
+**Superseded: the vendor-specific rebase scenarios.**
 
-- **GIVEN** the DB platform is `PostgreSQLPlatform`
-- **AND** `retention.callLogRetention = 86_400_000` (1 day in ms)
-- **WHEN** `rebase()` is called
-- **THEN** the call-logs UPDATE uses `expires = created + (? || ' microseconds')::interval` with `86_400_000_000` (microseconds) as the bound parameter
-
-#### Scenario: rebase on MySQL uses DATE_ADD
-@e2e exclude a DB-vendor SQL rule (MySQL DATE_ADD syntax in SettingsService::rebase) not observable in a page; asserted by PHPUnit
-
-- **GIVEN** the DB platform is MySQL (default branch)
-- **WHEN** `rebase()` runs the same retention
-- **THEN** the UPDATE uses `expires = DATE_ADD(created, INTERVAL ? MICROSECOND)`
-
-#### Scenario: missing legacy table is silently skipped
-@e2e exclude a migration rule (rebase skipping the dropped legacy event_messages.expires column via columnExists) with no screen of its own; asserted by PHPUnit
-
-- **GIVEN** the `event_messages.expires` column does NOT exist (legacy table dropped post #820)
-- **WHEN** `rebase()` reaches the event-messages bucket
-- **THEN** `columnExists` returns `false` (the `\Throwable` catch fires)
-- **AND** the result dict contains `retentionResults.eventMessagesUpdated = 'Column expires not found - skipped'`
+The three scenarios that stood here (rebase on PostgreSQL with interval syntax, rebase on MySQL with `DATE_ADD`, and a missing legacy table skipped through `columnExists`) described a `SettingsService::rebase` that ran one `UPDATE` per table. That code is gone: `rebase()` now validates the kinds, stores the progress and queues a background job, and the job moves the logs page by page through OpenRegister, with no SQL of its own. The behaviour is specified and tested under REQ-ADEF-003 ("Changed retention can be applied to existing logs"): `SettingsServiceTest::testARebaseQueuesTheJob`, `testARebaseWithoutKindsCoversEveryLogWithAnExpiry` and `RetentionRebaseJobTest`.
 
 #### Notes
 
