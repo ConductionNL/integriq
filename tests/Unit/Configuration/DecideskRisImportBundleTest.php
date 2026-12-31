@@ -273,7 +273,8 @@ class DecideskRisImportBundleTest extends TestCase {
 
 	/**
 	 * A GemeenteOplossingen export record becomes a Meeting whose title has the
-	 * convocation's HTML stripped, and a cancelled meeting stays cancelled.
+	 * convocation's HTML stripped; held in 2025, it arrives closed, and a cancelled
+ * meeting stays cancelled.
 	 *
 	 * @return void
 	 *
@@ -298,13 +299,41 @@ class DecideskRisImportBundleTest extends TestCase {
 		$this->assertSame('2025-04-08T17:45:00', $render('scheduledDate', $record));
 		$this->assertSame('Vergaderzaal 5', $render('location', $record));
 		$this->assertSame('meeting:gemeenteoplossingen:gemeente:dordrecht:1002', $render('externalReference', $record));
-		$this->assertSame('scheduled', $render('lifecycle', $record));
+		$this->assertSame('closed', $render('lifecycle', $record));
 
 		$record['payload']['status'] = 'cancelled';
 		$this->assertSame('cancelled', $render('lifecycle', $record));
 		$this->assertSame(255, mb_strlen($render('title', ['payload' => ['name' => str_repeat('a', 300)]])));
 
 	}//end testAGoMeetingRecordBecomesAMeeting()
+
+	/**
+	 * A meeting held before the import arrives closed, judged on its end date or
+	 * else its start date; a future meeting stays scheduled and a cancelled one
+	 * stays cancelled, also when it lies in the past.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/obv-past-meetings-closed/specs/decidesk-ris-import-go/spec.md#scenario-a-past-meeting-arrives-closed
+	 */
+	public function testAPastMeetingArrivesClosed(): void {
+		$mapping   = $this->json('mappings/Mapping-OpenBesluitvorming Meeting to Meeting-v0.0.1.json')['mapping'];
+		$twig      = new Environment(new ArrayLoader());
+		$lifecycle = fn (array $payload): string => $twig->createTemplate($mapping['lifecycle'])->render(['values' => ['payload' => $payload]]);
+		$at        = fn (string $modifier): string => (new \DateTimeImmutable($modifier))->format('Y-m-d\TH:i:s');
+
+		$past   = ['status' => 'confirmed', 'start_date' => $at('-30 days'), 'end_date' => $at('-30 days +3 hours')];
+		$future = ['status' => 'confirmed', 'start_date' => $at('+30 days')];
+
+		$this->assertSame('closed', $lifecycle($past), 'past start and end');
+		$this->assertSame('closed', $lifecycle(['start_date' => $at('-2 days')]), 'past start, no end date');
+		$this->assertSame('scheduled', $lifecycle($future), 'future start');
+		$this->assertSame('scheduled', $lifecycle(['start_date' => $at('-1 hour'), 'end_date' => $at('+2 hours')]), 'started, not ended');
+		$this->assertSame('scheduled', $lifecycle([]), 'no dates at all');
+		$this->assertSame('cancelled', $lifecycle(['status' => 'cancelled'] + $past), 'cancelled in the past');
+		$this->assertSame('cancelled', $lifecycle(['status' => 'Canceled'] + $future), 'cancelled in the future');
+
+	}//end testAPastMeetingArrivesClosed()
 
 	/**
 	 * A motion's normalised result sets the outcome or the lifecycle, and an
