@@ -79,6 +79,7 @@ states and the three EEA states that are not in the EU.
 - GIVEN a call log entry to `api.example.com` that matches no source
 - WHEN the destinations are listed
 - THEN `api.example.com` is listed as an undeclared destination with `sourceId` null and zone `unknown`
+- @e2e exclude covered by `tests/Unit/Service/Residency/EgressDestinationServiceTest.php::testACallLogHostWithoutASourceIsListed` (phpunit); backend listing with no browser surface of its own
 
 #### Scenario: Norway is not the EU
 - GIVEN a source with residency `NO`
