@@ -284,6 +284,7 @@ The repo MUST vendor the Logius XSD package and example messages with their sour
 - GIVEN a letter with `SoortGebruiker` other than `Burger` injected into the payload
 - WHEN it reaches the fake
 - THEN the fake answers `XmlValidatieTegenXsdValtNegatiefUit` for it
+- @e2e exclude covered by `tests/fake/berichtenbox/test_fake.py::FakeTest::test_a_malformed_letter_is_rejected_as_logius_would` (python unittest, `python3 -m unittest test_fake` in tests/fake/berichtenbox); a letter with SoortGebruiker `Bedrijf` gets the result code XmlValidatieTegenXsdValtNegatiefUit, and the test fails when the fake stops refusing letters that fail the vendored XSD
 
 #### Scenario: A changed vendored file is caught
 - GIVEN a vendored XSD whose sha256 differs from its `SOURCE.md` entry
@@ -295,6 +296,7 @@ The repo MUST vendor the Logius XSD package and example messages with their sour
 - GIVEN a WUS call to the fake without a client certificate
 - WHEN it connects
 - THEN the TLS handshake is refused
+- @e2e exclude covered by `tests/fake/berichtenbox/test_fake.py::FakeTest::test_wus_without_a_client_certificate_is_refused` (python unittest, `python3 -m unittest test_fake` in tests/fake/berichtenbox); a WUS call without a client certificate fails the handshake while `test_wus_answers_per_bsn` gets an answer with the test CA's client certificate, and the refusal test fails when the fake stops requiring a client certificate
 
 ### Requirement: Opt-out and category rules run first and do not change (REQ-DPA-014)
 
