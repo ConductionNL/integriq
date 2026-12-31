@@ -131,12 +131,15 @@ class FakeTest(unittest.TestCase):
         self.assertIn('<b:Key>999990019</b:Key><b:Rol>Burger</b:Rol></a:klant><a:isBerichtSturen>false', body)
 
     def test_wus_without_a_client_certificate_is_refused(self):
-        with self.assertRaises((ssl.SSLError, urllib.error.URLError, ConnectionResetError, socket.error)):
+        with self.assertRaises((ssl.SSLError, urllib.error.URLError, ConnectionResetError, socket.error)) as refused:
             self.wus(None, ['999993653'])
+        # The fake refused us, not the other way round: our client trusts the fake's server certificate.
+        self.assertNotIsInstance(getattr(refused.exception, 'reason', refused.exception), ssl.SSLCertVerificationError)
 
     def test_wus_with_a_certificate_from_another_ca_is_refused(self):
-        with self.assertRaises((ssl.SSLError, urllib.error.URLError, ConnectionResetError, socket.error)):
+        with self.assertRaises((ssl.SSLError, urllib.error.URLError, ConnectionResetError, socket.error)) as refused:
             self.wus('stranger', ['999993653'])
+        self.assertNotIsInstance(getattr(refused.exception, 'reason', refused.exception), ssl.SSLCertVerificationError)
 
     def test_wus_fault_bsn_answers_a_fault(self):
         status, body = self.wus('client', ['999990056'])

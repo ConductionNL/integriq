@@ -283,6 +283,7 @@ The repo MUST vendor the Logius XSD package and example messages with their sour
 - GIVEN a letter with `SoortGebruiker` other than `Burger` injected into the payload
 - WHEN it reaches the fake
 - THEN the fake answers `XmlValidatieTegenXsdValtNegatiefUit` for it
+- @e2e exclude covered by `tests/fake/berichtenbox/test_fake.py::test_a_malformed_letter_is_rejected_as_logius_would` (python unittest against the running fake: a letter with `SoortGebruiker` Bedrijf gets an XmlValidatieTegenXsdValtNegatiefUit result) and `tests/Integration/Berichtenbox/BerichtenboxFakeIntegrationTest.php::testAMalformedLetterIsRejectedByTheFakeAndFails` (phpunit: integriq's own adapter sends the broken batch and the result fails the letter with that code); a fake behind TLS, no browser surface
 
 #### Scenario: A changed vendored file is caught
 - GIVEN a vendored XSD whose sha256 differs from its `SOURCE.md` entry
@@ -294,6 +295,7 @@ The repo MUST vendor the Logius XSD package and example messages with their sour
 - GIVEN a WUS call to the fake without a client certificate
 - WHEN it connects
 - THEN the TLS handshake is refused
+- @e2e exclude covered by `tests/fake/berichtenbox/test_fake.py::test_wus_without_a_client_certificate_is_refused` (python unittest against the running fake: a client that trusts the fake's server certificate but presents none is refused in the handshake) and `test_wus_with_a_certificate_from_another_ca_is_refused`; a TLS handshake, no browser surface
 
 ### Requirement: Opt-out and category rules run first and do not change (REQ-DPA-014)
 
