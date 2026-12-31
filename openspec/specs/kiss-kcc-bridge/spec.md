@@ -186,6 +186,7 @@ number MUST still dispatch with `caller = null`.
 - GIVEN a `partij` with the phone number `+31612345678` and one open case
 - WHEN a `ringing` event for that number arrives
 - THEN a `CallEvent` with the partij and that case reference is dispatched and a CloudEvent `nl.conduction.integriq.call.ringing` is published
+- @e2e exclude covered by `tests/Unit/Service/Kiss/CtiEventIntakeTest.php::testAKnownCitizenRings` (phpunit); a ringing event for a known number is dispatched as a CallEvent carrying the partij, its open case and the call.ringing CloudEvent type; backend behaviour with no browser surface
 
 #### Scenario: An unknown number still rings
 - GIVEN no `partij` matches the number
