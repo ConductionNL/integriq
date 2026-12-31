@@ -2583,7 +2583,10 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"const cases = pm.response.json().results || [];",
+									"// Only the cases this run's sandbox issues made: S.52a read them from the contracts. The case holds no GitHub",
+									"// reference to search on any more, and every other case on the instance is left alone.",
+									"const refs = JSON.parse(pm.collectionVariables.get('caseRefs') || '{}');",
+									"const cases = (pm.response.json().results || []).filter((c) => refs[c.id || c.uuid || (c['@self'] || {}).id]);",
 									"cases.forEach((c) => pm.sendRequest({ url: pm.variables.replaceIn('{{base_url}}') + '/index.php/apps/openregister/api/objects/dossiq/case/' + (c.id || c.uuid), method: 'DELETE',",
 									"  header: { Authorization: 'Basic ' + btoa(pm.variables.replaceIn('{{admin_user}}:{{admin_password}}')) } }, () => {}));"
 								]
