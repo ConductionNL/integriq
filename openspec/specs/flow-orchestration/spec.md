@@ -617,7 +617,7 @@ would be the regression this requirement exists to prevent.
 - **WHEN** the responses settle in an order other than the order dispatched
 - **THEN** at most two calls are ever in flight, and each item receives its OWN
   response with `pairedItem` intact and the output in INPUT order
-- @e2e exclude same measurement; a run log ordered by whichever upstream
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testTheAuthoredLimitBoundsTheFanOutAndOutputKeepsInputOrder` (phpunit); same measurement, a run log ordered by whichever upstream
   answered first is not comparable between two runs of the same flow
 
 #### Scenario: one item's failure leaves the others their results
@@ -637,7 +637,7 @@ would be the regression this requirement exists to prevent.
   the render-and-guard pass completes before dispatch begins, so the refusal
   cannot be demoted into a per-item `continue` nor arrive after calls are
   already in flight
-- @e2e exclude a security guard's refusal is asserted at the unit boundary
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testAnEscapingEndpointOnALaterItemPreventsEveryCall` (phpunit); a security guard's refusal is asserted at the unit boundary
 
 ### Requirement: A node contributes its own run-log links (REQ-016)
 
