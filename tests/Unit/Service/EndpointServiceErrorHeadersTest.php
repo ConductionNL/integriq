@@ -114,6 +114,39 @@ class EndpointServiceErrorHeadersTest extends TestCase {
 	}//end testTheErrorTransformKeepsTheChallenge()
 
 	/**
+	 * A validation failure becomes a problem document with its type, code, status, instance, detail and invalid parameters.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-validation-error-becomes-an-rfc-7807-problem-document
+	 *
+	 * @return void
+	 */
+	public function testAValidationFailureBecomesAProblemDocumentWithInvalidParams(): void {
+		$message = 'The required properties (bronorganisatie, zaaktype) are missing';
+		$result = new JSONResponse(
+			data: ['message' => 'Validation failed', 'errors' => [['message' => $message]]],
+			statusCode: 400
+		);
+
+		$problem = $this->call(method: 'transformError', arguments: ['result' => $result, 'request' => $this->request()]);
+
+		$this->assertInstanceOf(expected: ProblemResponse::class, actual: $problem);
+		$this->assertSame(expected: 400, actual: $problem->getStatus());
+		$document = $problem->getData();
+		$this->assertSame(expected: 400, actual: $document['status']);
+		$this->assertSame(expected: 'req-1', actual: $document['instance']);
+		$this->assertSame(expected: $message, actual: $document['detail']);
+		$this->assertArrayHasKey(key: 'type', array: $document);
+		$this->assertArrayHasKey(key: 'code', array: $document);
+		$this->assertSame(
+			expected: [
+				['property' => 'bronorganisatie', 'code' => 'required', 'reason' => 'The required property is missing'],
+				['property' => 'zaaktype', 'code' => 'required', 'reason' => 'The required property is missing'],
+			],
+			actual: $document['invalidParams']
+		);
+	}//end testAValidationFailureBecomesAProblemDocumentWithInvalidParams()
+
+	/**
 	 * A success passes the transform unchanged.
 	 *
 	 * @return void
