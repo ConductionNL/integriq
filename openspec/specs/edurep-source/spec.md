@@ -154,7 +154,7 @@ Kennisnet. A second source (Edusources) MUST be addable as another implementatio
 with its own connection entry; until then learniq declares it as not available.
 
 #### Scenario: Health is reported to the consumer
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own; covered by `tests/Unit/Adapters/LearningMaterial/EdurepConnectionTest.php::testHealthIsReportedAndCachedForFiveMinutes` (phpunit)
 - GIVEN the health check succeeded in 0.3 seconds
 - WHEN learniq asks for the connection status
 - THEN it receives Werkt, the response time and the time of the check
