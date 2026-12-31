@@ -720,7 +720,7 @@ retry policy. A `brokerId` that names no registered transport, and an absent
 recorded as such rather than entering the retry loop.
 
 #### Scenario: A matched event is published to the named broker
-@e2e exclude an outbound delivery (a matched event is published to the named rabbitmq broker) needing an external broker; asserted by PHPUnit
+@e2e exclude an outbound delivery (a matched event is published to the named rabbitmq broker) needing an external broker; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerActionTest.php::testAMatchedEventIsPublishedThroughTheNamedBroker` (phpunit)
 
 - **GIVEN** an active push subscription with `action = {kind: 'broker', brokerId: 'rabbitmq', topic: 'zaken'}`
 - **WHEN** a matching event is processed
@@ -728,7 +728,7 @@ recorded as such rather than entering the retry loop.
 - **AND** the message SHALL persist `status = 'delivered'`
 
 #### Scenario: An unknown brokerId is a configuration error, not a retry
-@e2e exclude a background dispatch (an unknown brokerId records a configuration error without retry) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background dispatch (an unknown brokerId records a configuration error without retry) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerActionTest.php::testAnUnknownBrokerIdDoesNotRetry` (phpunit)
 
 - **GIVEN** a subscription with `action = {kind: 'broker', brokerId: 'nothing-answers-to-this'}`
 - **WHEN** a matching event is processed
@@ -736,7 +736,7 @@ recorded as such rather than entering the retry loop.
 - **AND** `retryCount` SHALL remain 0 and `nextAttempt` SHALL be null
 
 #### Scenario: A refused publish retries like any other failed delivery
-@e2e exclude an outbound delivery (a refused broker publish sets retryCount 1 and nextAttempt) needing an external broker; asserted by PHPUnit
+@e2e exclude an outbound delivery (a refused broker publish sets retryCount 1 and nextAttempt) needing an external broker; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerActionTest.php::testARefusedPublishRetriesLikeAnyFailedDelivery` (phpunit)
 
 - **GIVEN** a subscription whose transport refuses the publish
 - **WHEN** a matching event is processed
@@ -890,13 +890,13 @@ that cannot be resolved MUST be recorded as a configuration error on the event
 message and MUST NOT enter the retry loop.
 
 #### Scenario: a publish uses the referenced credential
-@e2e exclude an outbound delivery (a broker publish resolves credentialRef to the stored password) needing an external broker; asserted by PHPUnit
+@e2e exclude an outbound delivery (a broker publish resolves credentialRef to the stored password) needing an external broker; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerTest.php::testARabbitMqPublishUsesTheReferencedCredential` (phpunit)
 - GIVEN a broker subscription whose `credentialRef` names credential `rabbitmq-zaken`
 - WHEN a matching event is dispatched
 - THEN the RabbitMQ transport receives the username stored on the subscription and the password held by that credential, and the subscription object holds no secret
 
 #### Scenario: an unknown credential fails once
-@e2e exclude a background dispatch (an unknown credentialRef records a configuration error without retry) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background dispatch (an unknown credentialRef records a configuration error without retry) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerTest.php::testAnUnknownCredentialFailsOnce` (phpunit)
 - GIVEN a broker subscription whose `credentialRef` names a credential that does not exist
 - WHEN a matching event is dispatched
 - THEN the event message records a configuration error and is not scheduled for retry
@@ -926,7 +926,7 @@ status code, reference, detail) or the error as output, both passed through
 `SensitiveFieldRegistry`. The step SHALL NOT carry the event's `data`.
 
 #### Scenario: a published event is traced without its data
-@e2e exclude a security property (the broker trace step carries no event data or BSN) not observable in a page; asserted by PHPUnit
+@e2e exclude a security property (the broker trace step carries no event data or BSN) not observable in a page; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerActionTest.php::testAPublishedEventLeavesARedactedTraceStepWithoutItsData` (phpunit)
 
 - **GIVEN** a broker subscription and an event whose `data` holds a BSN
 - **WHEN** the broker accepts the publish
@@ -934,7 +934,7 @@ status code, reference, detail) or the error as output, both passed through
 - **AND** the step holds no `data` and no BSN
 
 #### Scenario: a failed publish is traced as an error
-@e2e exclude a background dispatch (a throwing broker transport leaves an error trace step and retries) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background dispatch (a throwing broker transport leaves an error trace step and retries) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerActionTest.php::testAFailedPublishIsTracedAsAnError` (phpunit)
 
 - **GIVEN** a broker subscription whose transport throws
 - **WHEN** a matching event is processed
