@@ -21,7 +21,7 @@ creating or updating an `api_product` MUST NOT create, modify, or delete the
 - GIVEN three existing `Endpoint`s serving `/publications`, `/publications/{id}`, and `/publications/{id}/attachments`
 - WHEN an administrator creates an `api_product` with `productSlug: "woo-publications"`, `version: "2.0.0"`, and those three endpoint uuids in `endpoints`
 - THEN the `api_product` is persisted with all three endpoint uuids AND none of the three `Endpoint` objects are modified
-- @e2e tests/e2e/spec-coverage/api-product-gateway.spec.ts
+- @e2e exclude partly covered by `tests/e2e/spec-coverage/api-product-gateway.spec.ts` (the detail-page test stores an endpoint's uuid in the product's `endpoints` and removes it again); no test yet groups three endpoints or asserts that the `Endpoint` objects are left unmodified
 
 #### Scenario: a product version is independent of other versions of the same product
 
