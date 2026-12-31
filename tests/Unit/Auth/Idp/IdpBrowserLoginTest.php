@@ -1087,6 +1087,37 @@ class IdpBrowserLoginTest extends TestCase {
 	}//end testALoginRunsThroughTheOrganisationsOwnRegistration()
 
 	/**
+	 * A resident logging in through the organisation's own SAML registration
+	 * redeems an envelope with the provider, the trust level and a pseudonym.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-saml-registration-logs-a-resident-in-through-the-stub-identity-provider
+	 */
+	public function testASamlRegistrationLoginRedeemsAPseudonymEnvelopeAtSubstantial(): void {
+		$adapter = $this->digid();
+		$service = $this->serviceThroughRegistration(adapter: $adapter);
+
+		$service->start(provider: 'digid', params: $this->startParams());
+		$relay = (string)$adapter->begun[0]['relayState'];
+
+		$back  = $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId, 'RelayState' => $relay]);
+		$query = $this->queryOf(url: $back);
+
+		$this->assertStringStartsWith(prefix: self::RETURN_URL . '?', string: $back);
+		$this->assertArrayNotHasKey(key: 'error', array: $query);
+
+		$token  = $this->exchange()->redeemCode(code: $query['code'], consumer: 'portaliq', presentedSecret: self::SECRET);
+		$claims = json_decode((string)base64_decode(strtr(explode('.', $token)[1], '-_', '+/')), true);
+
+		$this->assertSame(expected: 'digid', actual: $claims['provider']);
+		$this->assertSame(expected: 'substantial', actual: $claims['trust']);
+		$this->assertSame(expected: 'bsn-pseudonym', actual: $claims['subType']);
+		$this->assertMatchesRegularExpression(pattern: '/^[0-9a-f]{64}$/', string: $claims['sub']);
+		$this->assertStringNotContainsString(needle: '999993653', haystack: $token);
+	}//end testASamlRegistrationLoginRedeemsAPseudonymEnvelopeAtSubstantial()
+
+	/**
 	 * With nothing live bound, a start for an organisation without a
 	 * registration reaches no identity provider, and a callback without a
 	 * relay state, or with the relay of another login, earns no code.
