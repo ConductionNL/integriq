@@ -27,6 +27,7 @@ use OCA\Integriq\Service\IwmoIjw\IStandardsClient;
 use OCA\Integriq\Service\IwmoIjw\LogIwmoIjwProvider;
 use OCA\Integriq\Service\IwmoIjw\OutboundMessageTranslator;
 use OCA\Integriq\Service\IwmoIjwSyncService;
+use OCA\Integriq\Service\IwmoIjw\IwmoIjwProviderInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -262,6 +263,34 @@ class IwmoIjwSyncServiceTest extends TestCase {
 		$this->assertSame($this->restProvider, $this->service->resolveProvider(['provider' => 'rest']));
 
 	}//end testResolveProviderSelectsRest()
+
+	/**
+	 * A transport registered with its own id is selected by that id; an unknown id falls back to log.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function testARegisteredTransportIsSelectedByItsProviderId(): void {
+		$other = $this->createStub(IwmoIjwProviderInterface::class);
+		$other->method('getProviderId')->willReturn('alternative');
+		$service = new IwmoIjwSyncService(
+			$this->objectService,
+			$this->logProvider,
+			$this->restProvider,
+			new OutboundMessageTranslator(),
+			new InboundReturnTranslator(),
+			$this->createStub(IL10N::class),
+			$this->logger,
+			new RawSourceResolver($this->objectService, $this->logger),
+			[$other]
+		);
+
+		$this->assertSame($other, $service->resolveProvider(['provider' => 'alternative']));
+		$this->assertSame($this->restProvider, $service->resolveProvider(['provider' => 'rest']));
+		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
+
+	}//end testARegisteredTransportIsSelectedByItsProviderId()
 
 	/**
 	 * resolveActiveSource() throws when no active source is configured.
