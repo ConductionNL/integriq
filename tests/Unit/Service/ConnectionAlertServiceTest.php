@@ -152,6 +152,8 @@ final class ConnectionAlertServiceTest extends TestCase {
 	 * Eleven failed calls in the hour open one alert with count 11, and the register takes it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-run-monitoring/spec.md#scenario-a-source-fails-more-than-ten-times-in-an-hour
 	 */
 	public function testElevenFailedCallsOpenOneAlert(): void {
 		$this->sourceWithFailedCalls(11);
@@ -188,6 +190,8 @@ final class ConnectionAlertServiceTest extends TestCase {
 	 * While an alert is open and the count stays above, no second alert opens.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-run-monitoring/spec.md#scenario-an-alert-does-not-repeat-while-open
 	 */
 	public function testAnOpenAlertDoesNotRepeat(): void {
 		$this->sourceWithFailedCalls(12);
