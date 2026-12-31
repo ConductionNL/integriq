@@ -225,6 +225,8 @@ class ApprovalsControllerTest extends TestCase {
 	 * TC-12: an already-expired pending request returns 409 (race close) —
 	 * REQ-005.
 	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-approving-an-already-expired-request-is-refused
+	 *
 	 * @return void
 	 */
 	public function testApproveExpiredReturns409(): void {
