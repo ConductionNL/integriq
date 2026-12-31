@@ -32,7 +32,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ExchangeController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ExecutionTracesController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/FormsBridgeController.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Controller/GatewaysController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/IdpBrokerController.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Controller/IntakeChannelsController.php" method="__construct"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/IntakeChannelsController.php"/>
@@ -83,7 +82,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Gateway/Adapter/WkpbGateway.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Gateway/GatewayDelivery.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Gateway/GatewayRegistry.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Gateway/GatewayRegistry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Gateway/SourceGatewayTransport.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/Adapter/FormSubmissionAdapter.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/Adapter/MessagingChannelAdapter.php"/>
@@ -105,7 +103,6 @@
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Outbound/Call/CallReplayService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/Call/VerdictService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/ForwardService.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="lib/Outbound/Identity/HoldQueue.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/Identity/HoldQueue.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/Identity/NoReplyHandler.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Outbound/Identity/OptOutRegistry.php"/>
@@ -114,7 +111,6 @@
   <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Outbound/Identity/OutboundSecurityService.php" method="encrypt"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/MessageBodyReader.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/MessageRecorder.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/PropertySource/PropertySourceRegistry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/PropertySource/PropertySourceResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/PropertySource/PropertySourceResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/MaterializeCatalogItems.php"/>

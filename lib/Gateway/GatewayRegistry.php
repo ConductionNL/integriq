@@ -101,7 +101,7 @@ class GatewayRegistry implements GatewayRegistryInterface {
 		}
 
 		return array_values(
-			array_filter($all, static fn (GatewayDescriptor $g): bool => $g->getStandard() === $standard)
+			array_filter($all, static fn (GatewayDescriptor $gateway): bool => $gateway->getStandard() === $standard)
 		);
 	}//end all()
 
