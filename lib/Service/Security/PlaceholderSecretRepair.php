@@ -142,7 +142,10 @@ class PlaceholderSecretRepair implements PlaceholderSecretRepairInterface {
 			// Unscoped: a repair step rewriting stored secrets, run as the system.
 			$this->objectService->saveObject(
 				object: $data,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: InlineSecretMigrationPlannerInterface::REGISTER, schema: $row['schema']), uuid: $row['uuid']),
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: InlineSecretMigrationPlannerInterface::REGISTER, schema: $row['schema']),
+					uuid: $row['uuid']
+				),
 				_rbac: false,
 				_multitenancy: false
 			);

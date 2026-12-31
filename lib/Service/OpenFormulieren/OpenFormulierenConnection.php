@@ -252,7 +252,10 @@ class OpenFormulierenConnection {
 	public function saveConsumer(array $data, ?string $uuid): ObjectEntity {
 		return $this->objectService->saveObject(
 			object: $data,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: DsoConnection::REGISTER, schema: DsoConnection::SCHEMA_CONSUMER), uuid: $uuid)
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: DsoConnection::REGISTER, schema: DsoConnection::SCHEMA_CONSUMER),
+				uuid: $uuid
+			)
 		);
 
 	}//end saveConsumer()
