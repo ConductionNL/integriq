@@ -194,6 +194,7 @@ with neither a schema nor a source target MUST raise an error.
 - **THEN** before-rules run, the schema CRUD operation is dispatched via the
   OpenRegister mapper, after-rules run, and the response carries the
   method-appropriate status code.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceDispatchTailTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit: a register/schema endpoint dispatches POST, PUT, PATCH and DELETE to the mapper, runs the after-rules on the answer and answers 201, 200 or 204 by method, and an after-rule refusal or a configured default status replaces it) and `tests/Unit/Service/EndpointAuthenticationClosesTest.php::testACallerWithoutAKeyIsRefusedBeforeTheTarget` (phpunit: the before-rules run first and a refusal stops the target)
 
 #### Scenario: api target is proxied to the Source
 
