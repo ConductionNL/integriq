@@ -324,6 +324,7 @@ no bespoke `MetricsController` code.
 - **THEN** the output includes `integriq_traces_total{status="success"}
   7`, `integriq_traces_total{status="failed"} 2`, and
   `integriq_traces_total{status="running"} 1`
+- test: `tests/Unit/Observability/ExecutionTraceMetricDescriptorTest.php` (phpunit) pins the manifest counter that produces these lines
 
 ### Requirement: Retention-bounded trace persistence (REQ-009)
 
