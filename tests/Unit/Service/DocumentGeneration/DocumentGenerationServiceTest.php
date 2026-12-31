@@ -191,6 +191,46 @@ class DocumentGenerationServiceTest extends TestCase {
 	}//end testTheJobRecordsAHashAndNeverTheData()
 
 	/**
+	 * A render the vendor queues is kept as a queued job with only the data's hash,
+	 * and a later poll moves it to rendered and announces it with the document.
+	 *
+	 * @spec openspec/specs/document-generation-vendor-adapter/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAQueuedRenderIsSettledByALaterPoll(): void {
+		$provider = $this->providerDouble();
+		$provider->method('render')->willReturn(RenderOutcome::queued(providerJobId: 'vendor-1'));
+		$provider->method('status')->willReturn(
+			RenderOutcome::rendered(providerJobId: 'vendor-1', fileReference: 'doc-1')
+		);
+		$provider->method('fetch')->willReturn('%PDF-1.4 a whole beschikking');
+		$service = $this->serviceWith(provider: $provider);
+
+		$job = $service->requestRender(
+			sourceId: 'source-1',
+			templateId: 'sd-beschikking',
+			data: ['bsn' => '999990019'],
+			requestedBy: 'ambtenaar'
+		);
+
+		$queued = $job->getObject();
+		$this->assertSame(expected: 'queued', actual: $queued['status']);
+		$this->assertSame(expected: hash(algo: 'sha256', data: json_encode(value: ['bsn' => '999990019'])), actual: $queued['dataHash']);
+		$this->assertStringNotContainsString(needle: '999990019', haystack: json_encode(value: $queued), message: 'the merge data is not stored');
+		$this->assertCount(expectedCount: 0, haystack: $this->dispatched, message: 'nothing is announced while the vendor is still rendering');
+
+		$settled = $service->pollJob(job: $job)->getObject();
+
+		$this->assertSame(expected: 'rendered', actual: $settled['status']);
+		$this->assertSame(expected: 'doc-1', actual: $settled['fileReference']);
+		$this->assertCount(expectedCount: 1, haystack: $this->dispatched);
+		$this->assertSame(expected: 'doc-1', actual: $this->dispatched[0]->getFileReference());
+		$this->assertSame(expected: '%PDF-1.4 a whole beschikking', actual: $this->dispatched[0]->getDocument());
+
+	}//end testAQueuedRenderIsSettledByALaterPoll()
+
+	/**
 	 * A vendor nobody could reach leaves the job unreachable, not failed.
 	 *
 	 * @return void

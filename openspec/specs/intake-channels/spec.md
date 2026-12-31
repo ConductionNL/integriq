@@ -352,3 +352,4 @@ MUST see why, not a bare error.
 - GIVEN an administrator on the integriq admin page
 - WHEN they download the Word and Excel add-in manifest
 - THEN it is a task pane add-in for Word and Excel whose source location is this instance's `/office/pane` route
+- test: `tests/Unit/Controller/OfficeAddinControllerTest.php::testTheManifestIsATaskPaneForWordAndExcelOnThisInstance` (phpunit); the manifest is a TaskPaneApp on the Document and Workbook hosts and its SourceLocation is the instance's pane address

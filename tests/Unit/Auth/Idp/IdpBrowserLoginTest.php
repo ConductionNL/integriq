@@ -535,6 +535,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-the-callback-returns-the-browser-with-a-one-time-code-req-idp-002
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-the-resident-comes-back-signed-in
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-digid-login-never-exposes-the-bsn-downstream
 	 */
 	public function testTheResidentComesBackSignedIn(): void {
 		$adapter = $this->digid();
