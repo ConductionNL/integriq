@@ -122,7 +122,7 @@ final class GitHubAppManifestSteps {
 		return [
 			'action'        => $action,
 			'manifest'      => json_encode($manifest, (JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)),
-			'webhookActive' => $manifest['hook_attributes']['active'],
+			'webhookActive' => isset($manifest['hook_attributes']),
 		];
 	}//end start()
 

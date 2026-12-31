@@ -52,17 +52,24 @@ final class GitHubAppManifest {
 	public static function build(string $name, GitHubAppManifestUrls $urls): array {
 		$needs = self::needs();
 
-		return [
+		$manifest = [
 			'name'                => self::name(name: $name),
 			'url'                 => $urls->homepage,
-			'hook_attributes'     => ['url' => $urls->webhook, 'active' => self::isPublic(url: $urls->webhook)],
 			'redirect_url'        => $urls->redirect,
 			'setup_url'           => $urls->setup,
 			'setup_on_update'     => true,
 			'public'              => false,
 			'default_permissions' => $needs['permissions'],
-			'default_events'      => $needs['events'],
 		];
+
+		// GitHub rejects a manifest whose hook URL is not publicly reachable, even with the hook
+		// inactive, so a non-public instance creates the App without a webhook or event subscriptions.
+		if (self::isPublic(url: $urls->webhook) === true) {
+			$manifest['hook_attributes'] = ['url' => $urls->webhook, 'active' => true];
+			$manifest['default_events']  = $needs['events'];
+		}
+
+		return $manifest;
 	}//end build()
 
 	/**
