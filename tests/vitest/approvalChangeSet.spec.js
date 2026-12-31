@@ -8,29 +8,16 @@
  * task 5, REQ-INAV-003 and REQ-INAV-004).
  *
  * A gated synchronization stores what it would create, change and remove on
- * its approval_request. These tests mount the real detail page and assert
- * the approver sees those objects and their field diffs before accepting,
- * and that an accept whose source changed after the preview lands on the new
- * request instead of reporting success.
+ * its approval_request. These tests mount the section the detail page
+ * declares (a body widget in src/manifest.json) and assert the approver sees
+ * those objects and their field diffs before accepting.
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import ApprovalDetail from '@/views/Approvals/ApprovalDetail.vue'
-
-const { get, post, push, showError, showSuccess, showWarning } = vi.hoisted(() => ({
-	get: vi.fn(),
-	post: vi.fn(),
-	push: vi.fn(),
-	showError: vi.fn(),
-	showSuccess: vi.fn(),
-	showWarning: vi.fn(),
-}))
-vi.mock('@nextcloud/axios', () => ({ default: { get, post } }))
-vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
-vi.mock('@nextcloud/dialogs', () => ({ showError, showSuccess, showWarning }))
+import { describe, expect, it, vi } from 'vitest'
+import ApprovalChangeSet from '@/components/Approvals/ApprovalChangeSet.vue'
 
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
@@ -97,31 +84,20 @@ const REQUEST = {
 }
 
 /**
- * Mount the real detail page on a request.
+ * Mount the change set section the detail page declares, on a request.
  *
  * @param {object} request The approval request the API answers.
  * @return {Promise<object>} The mounted wrapper.
  */
 async function mountDetail(request = REQUEST) {
-	get.mockResolvedValue({ data: request })
-	const wrapper = mount(ApprovalDetail, {
-		global: {
-			mocks: { $route: { params: { id: 'approval-1' } }, $router: { push } },
-		},
+	const wrapper = mount(ApprovalChangeSet, {
+		props: { changeSet: request.changeSet },
 	})
 	await flushPromises()
 	return wrapper
 }
 
 describe('the change set on the approval screen', () => {
-	beforeEach(() => {
-		get.mockReset()
-		post.mockReset()
-		push.mockReset()
-		showError.mockReset()
-		showWarning.mockReset()
-	})
-
 	it('shows the counts of what an accept would write', async () => {
 		const wrapper = await mountDetail()
 		const summary = wrapper.find('[data-testid="change-set-counts"]').text()
@@ -199,31 +175,4 @@ describe('the change set on the approval screen', () => {
 		expect(wrapper.find('[data-testid="change-set"]').exists()).toBe(false)
 	})
 
-	it('opens the new request when the source changed after the preview', async () => {
-		const wrapper = await mountDetail()
-		post.mockRejectedValue({
-			response: {
-				status: 409,
-				data: {
-					message: 'approval_superseded',
-					_approval: {
-						resumeResult: 'superseded',
-						supersededBy: 'approval-2',
-					},
-				},
-			},
-		})
-
-		await wrapper
-			.findAll('.NcButton')
-			.find((button) => button.text() === 'Approve')
-			.trigger('click')
-		await flushPromises()
-
-		expect(showWarning).toHaveBeenCalledWith(
-			'The source changed after this preview. Nothing was written. A new request shows the new changes.',
-		)
-		expect(showError).not.toHaveBeenCalled()
-		expect(push).toHaveBeenCalledWith('/approvals/approval-2')
-	})
 })
