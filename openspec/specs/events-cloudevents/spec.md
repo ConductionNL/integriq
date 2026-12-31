@@ -395,7 +395,7 @@ and log any exception from the sweep so a single poisoned message cannot wedge
 the cron pipeline.
 
 #### Scenario: the retry job is registered and runs the sweep
-@e2e exclude a background job (EventRetryJob runs processRetries from cron) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background job (EventRetryJob runs processRetries from cron) with no screen of its own; asserted by PHPUnit; covered in part by `tests/Unit/BackgroundJob/EventRetryJobTest.php::testRunInvokesProcessRetries` (phpunit; the run is asserted, the cron registration and the delivered transition are not)
 
 - **GIVEN** the app is installed and cron runs
 - **WHEN** the `EventRetryJob` interval elapses
@@ -404,7 +404,7 @@ the cron pipeline.
   `delivered` without any manual intervention
 
 #### Scenario: a sweep exception is contained
-@e2e exclude a background job (EventRetryJob logs a sweep exception without rethrowing) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background job (EventRetryJob logs a sweep exception without rethrowing) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/BackgroundJob/EventRetryJobTest.php::testRunContainsExceptions` (phpunit)
 
 - **GIVEN** `processRetries()` throws for one corrupt message
 - **WHEN** `EventRetryJob` runs
@@ -437,7 +437,7 @@ parameter). The listener's top-level exception handling MUST catch
 into the host app's save operation that triggered the underlying OR event.
 
 #### Scenario: a matching event with an active subscription is forwarded
-@e2e exclude a background listener (CloudEventListener forwards a matching object event to EventService) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background listener (CloudEventListener forwards a matching object event to EventService) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testForwardsCreatedEventWhenSubscriptionsExist` (phpunit)
 
 - **GIVEN** at least one active `event_subscription` exists
 - **AND** an OR object of register `someapp`/schema `person` is created
@@ -446,7 +446,7 @@ into the host app's save operation that triggered the underlying OR event.
   `EventService::handleObjectCreated($object)`
 
 #### Scenario: zero active subscriptions means zero forwarding, for every event type
-@e2e exclude a background listener (no active subscription means CloudEventListener forwards nothing) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background listener (no active subscription means CloudEventListener forwards nothing) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testSkipsAllForwardingWhenNoActiveSubscriptions` (phpunit)
 
 - **GIVEN** no `event_subscription` with `status = 'active'` exists anywhere
   on the instance
@@ -468,7 +468,7 @@ into the host app's save operation that triggered the underlying OR event.
   result (breaking the recursion described in `design.md`)
 
 #### Scenario: an ordinary openconnector-register object still forwards
-@e2e exclude a background listener (an openconnector source object still forwards past the self-reference guard) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background listener (an openconnector source object still forwards past the self-reference guard) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testForwardsOpenconnectorObjectsThatAreNotSelfReferences` (phpunit)
 
 - **GIVEN** at least one active `event_subscription` exists
 - **AND** an OR object of register `openconnector`/schema `source` (NOT
@@ -488,7 +488,7 @@ into the host app's save operation that triggered the underlying OR event.
 - **AND** it MUST NOT throw
 
 #### Scenario: a Throwable from EventService does not unwind into the host save
-@e2e exclude a background listener (a Throwable from EventService is caught and not propagated to the host save) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background listener (a Throwable from EventService is caught and not propagated to the host save) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testContainsThrowableFromEventService` (phpunit)
 
 - **GIVEN** `EventService::handleObjectCreated()` throws a `\TypeError` (not
   an `\Exception`)
