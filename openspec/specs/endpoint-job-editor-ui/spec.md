@@ -24,6 +24,7 @@ options on update.
 #### Scenario: Register selection derives schema options
 - WHEN a register is selected
 - THEN `setSchemaOptions` populates the schema selector for that register
+- @e2e exclude covered by `tests/vitest/endpointFormFieldsRender.spec.js` 'clears the target on a new register and composes it from the picked schema' (vitest); picking a register offers exactly that register's schemas (10, 11, 12) and writes the composed target; component behaviour with no separate browser surface
 
 Notes: `EditEndpoint.vue` (9 methods/lifecycle).
 
