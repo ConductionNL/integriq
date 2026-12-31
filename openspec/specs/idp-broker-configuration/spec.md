@@ -47,7 +47,7 @@ reads.
 - **GIVEN** a ready `oidc-rp` registration for eHerkenning, pointing at the OIDC stub issuer
 - **WHEN** a login is started and the stub returns an ID token with `acr` mapped to EH3 and a KvK number
 - **THEN** the redeemed envelope SHALL carry `subType` `kvk` and `trust` `substantial`
-- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnEherkenningLoginCarriesItsBranch` (phpunit); an eHerkenning login at loa3 redeems an envelope with `subType` kvk and trust substantial; backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Auth/Idp/Adapter/OidcRelyingPartyAdapterTest.php::testAPrivateKeyJwtLoginRedeemsTheCodeAndReadsTheMappedSubject` and `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnEherkenningLoginCarriesItsBranch` (phpunit in two steps: against a stub issuer the OIDC adapter turns an ID token with an `acr` and a mapped KvK claim into an assertion of `subType` `kvk` and that assurance level, and the login service turns an eHerkenning assertion at EH3 into an envelope with `subType` `kvk` and `trust` `substantial`); the two steps are tested apart, never as one login against a live stub issuer
 
 #### Scenario: A forged or unsigned response is refused
 
