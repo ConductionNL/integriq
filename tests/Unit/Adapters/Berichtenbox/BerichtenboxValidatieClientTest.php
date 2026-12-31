@@ -203,6 +203,8 @@ class BerichtenboxValidatieClientTest extends TestCase {
 	 * Refused by the certificate: nothing is sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-an-expired-certificate-fails-closed
 	 */
 	public function testAnUnusableCertificateIsNotConfigured(): void {
 		$client = $this->client(new Response(200), null, new MtlsConfigurationException('expired', 'certificate_expired'));

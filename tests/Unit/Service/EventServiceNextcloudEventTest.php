@@ -241,6 +241,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindsynchronization-runs-the-synchronization-instead-of-an-http-call
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-action-kind-synchronization-runs-the-synchronization-instead-of-an-http-call
 	 */
 	public function testActionKindSynchronizationRunsSynchronization(): void {
 		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync-1'], 'sync-uuid');
@@ -398,6 +400,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindsynchronization-failure-follows-the-standard-retrybackoffabandon-machine
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-action-kind-synchronization-failure-follows-the-standard-retry-backoff-abandon-machine
 	 */
 	public function testActionKindSynchronizationFailureEntersRetryMachine(): void {
 		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync-1'], 'sync-uuid');
@@ -451,6 +455,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindjob-runs-the-job-instead-of-an-http-call
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-action-kind-job-runs-the-job-instead-of-an-http-call
 	 */
 	public function testActionKindJobRunsJob(): void {
 		$job = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'job-1'], 'job-uuid');
@@ -508,6 +514,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-unrecognised-actionkind-fails-once-without-entering-the-retry-loop
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-unrecognised-action-kind-fails-once-without-entering-the-retry-loop
 	 */
 	public function testUnrecognisedActionKindFailsOnceWithoutRetryIncrement(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(

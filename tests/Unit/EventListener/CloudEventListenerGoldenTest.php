@@ -88,6 +88,8 @@ class CloudEventListenerGoldenTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-the-cloudevent-machinerys-own-writes-are-never-re-forwarded
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-the-cloudevent-machinery-s-own-writes-are-never-re-forwarded
 	 */
 	public function testSelfReferencesAreSkippedOnEveryKind(): void {
 		$own = $this->entity('25', 'own');

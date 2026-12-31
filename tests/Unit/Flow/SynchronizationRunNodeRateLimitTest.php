@@ -75,6 +75,8 @@ class SynchronizationRunNodeRateLimitTest extends TestCase {
 	 *
 	 * @spec openspec/specs/flow-nodes/spec.md#scenario-the-sources-own-reset-time-is-honoured
 	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-github-code-search-runs-out-of-quota-on-page-3
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-the-source-s-own-reset-time-is-honoured
 	 */
 	public function testItWaitsUntilTheSourceSaysTheLimitLifts(): void {
 		$reset = (time() + 300);

@@ -781,6 +781,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-platform-role-launch-is-signed-with-the-tool-registrations-active-key
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-platform-role-launch-is-signed-with-the-tool-registration-s-active-key
 	 */
 	public function testPlatformRoleLaunchSignedWithToolActiveKey(): void {
 		$toolUuid = 'tool-uuid-1';
@@ -1131,6 +1133,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-pending-platforms-login-initiation-request-is-rejected-exactly-like-an-unregistered-one
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-pending-platform-s-login-initiation-request-is-rejected-exactly-like-an-unregistered-one
 	 */
 	public function testPendingPlatformLoginInitiationRejectedLikeUnregistered(): void {
 		// A resolver that (like the real gated resolver would for a pending
@@ -1272,6 +1276,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-resource_link-with-a-configured-mapping-resolves-to-its-target
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-resource-link-with-a-configured-mapping-resolves-to-its-target
 	 */
 	public function testResolveResourceMappingExactMatch(): void {
 		$deployment = new ObjectEntity();

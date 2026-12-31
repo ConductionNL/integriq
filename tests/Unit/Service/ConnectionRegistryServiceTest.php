@@ -343,6 +343,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-file-claiming-another-apps-id-is-refused
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-file-claiming-another-app-s-id-is-refused
 	 */
 	public function testFileClaimingAnotherAppIsRefused(): void {
 		$this->rows['existing'] = ['app' => 'dossiq', 'key' => 'zgw', 'title' => 'ZGW APIs', 'declaration' => []];

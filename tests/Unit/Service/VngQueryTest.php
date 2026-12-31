@@ -61,6 +61,8 @@ class VngQueryTest extends TestCase {
 	 * A double-underscore icontains operator translates to a nested OpenRegister filter fragment.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-double-underscore-operator-maps-to-a-search-filter
 	 */
 	public function testTranslateVngFilterOperatorsHandlesIcontains(): void {
 		$result = $this->service->translateVngFilterOperators(['achternaam__icontains' => 'moulin']);
@@ -83,6 +85,8 @@ class VngQueryTest extends TestCase {
 	 * An unsupported lookup operator is rejected rather than silently dropped.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-unknown-operator-is-rejected-not-silently-ignored
 	 */
 	public function testTranslateVngFilterOperatorsRejectsUnknownOperator(): void {
 		$this->expectException(\Exception::class);
@@ -95,6 +99,8 @@ class VngQueryTest extends TestCase {
 	 * A partijIdentificator codeSoortObjectId/objectId pair for BSN resolves against the stored hash.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-partijidentificator-filter-resolves-against-hashed-identity
 	 */
 	public function testTranslateVngFilterOperatorsHashesBsnIdentityFilter(): void {
 		$result = $this->service->translateVngFilterOperators(
@@ -124,6 +130,8 @@ class VngQueryTest extends TestCase {
 	 * expand= embeds a named relation inline by resolving it through OpenRegister.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-expand-embeds-a-named-relation-inline
 	 */
 	public function testExpandRelationsEmbedsNamedRelationInline(): void {
 		$related = new ObjectEntity();
@@ -173,6 +181,8 @@ class VngQueryTest extends TestCase {
 	 * Expansion beyond the depth cap stops and documents the truncation.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-expand-depth-is-bounded
 	 */
 	public function testExpandRelationsStopsAtDepthCap(): void {
 		$result = $this->service->expandRelations(

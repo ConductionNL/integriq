@@ -377,6 +377,8 @@ class FlowNodeListenerTest extends TestCase {
 	 * A colliding node id is refused, not silently displaced.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-duplicate-node-id-is-refused-at-registration
 	 */
 	public function testCollidingNodeIdIsRefused(): void {
 		$registry = new FlowNodeRegistry($this->createMock(IEventDispatcher::class), new NullLogger());

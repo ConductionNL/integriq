@@ -236,6 +236,8 @@ class SynchronizationRunNodeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-synchronisation-of-three-objects-produces-three-items
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-the-node-runs-a-configured-synchronization
 	 */
 	public function testThreeObjectsProduceThreeItems(): void {
 		$this->givenSynchronization();

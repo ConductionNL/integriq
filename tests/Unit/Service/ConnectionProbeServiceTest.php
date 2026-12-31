@@ -320,6 +320,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-example-sets-made-up-source
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-example-set-s-made-up-source
 	 */
 	public function testSwitchedOffSourceIsNotProbed(): void {
 		$this->addSource(uuid: 's-off', data: ['isEnabled' => false]);
@@ -356,6 +358,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * Linking a disabled source reads disabled, not error, and makes no call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-linking-a-disabled-source-reads-disabled
 	 */
 	public function testLinkingADisabledSourceReadsDisabled(): void {
 		$this->addSource(uuid: 's-books', data: ['isEnabled' => false]);
@@ -373,6 +377,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * A connection that already has a source is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-connection-that-already-has-a-source-is-refused
 	 */
 	public function testAlreadyLinkedIsRefused(): void {
 		$this->store->method('findRow')->willReturn(['uuid' => 'c-kvk', 'data' => ['app' => 'dossiq', 'source' => 's-old']]);
@@ -499,6 +505,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
 	 *
 	 * @spec openspec/specs/connection-registry/spec.md#scenario-check-all-probes-the-apps-linked-connections
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-check-all-probes-the-app-s-linked-connections
 	 */
 	public function testProbeAppProbesOnlyThatAppsLinkedRows(): void {
 		$this->addSource(uuid: 's-a');

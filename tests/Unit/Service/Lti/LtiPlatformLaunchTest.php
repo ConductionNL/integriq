@@ -188,6 +188,8 @@ class LtiPlatformLaunchTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-another-users-hint-is-refused
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-another-user-s-hint-is-refused
 	 */
 	public function testLaunchForAnotherUserIsRefused(): void {
 		$event = $this->raise(userId: 'someone-else');

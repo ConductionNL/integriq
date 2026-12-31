@@ -216,6 +216,8 @@ class SourceCallNodeTest extends TestCase {
 	 * Scope is answered with Nextcloud's constants and false for anything else.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-scope-is-answered-with-nextcloud-s-constants
 	 */
 	public function testIsAvailableForScope(): void {
 		$this->assertTrue($this->node->isAvailableForScope(IManager::SCOPE_ADMIN));
@@ -326,6 +328,8 @@ class SourceCallNodeTest extends TestCase {
 	 * @param string $field The offending field name.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-secret-in-node-config-is-rejected
 	 */
 	#[DataProvider('forbiddenFieldProvider')]
 	public function testValidateRejectsForbiddenField(string $field): void {

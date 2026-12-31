@@ -204,6 +204,10 @@ class AdaptersBindingsRegistrationTest extends TestCase {
 	 * @param string $mock     The mock implementation.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-the-flag-actually-changes-the-binding
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-the-flag-and-a-complete-source-select-the-live-binding
 	 */
 	#[DataProvider('flaggedClients')]
 	public function testAFlaggedClientFollowsItsFlag(string $abstract, string $flag, string $default, string $live, string $mock): void {

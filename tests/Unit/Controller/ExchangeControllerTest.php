@@ -159,6 +159,8 @@ class ExchangeControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-another-apps-job
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-another-app-s-job
 	 */
 	public function testAnotherAppsJob(): void {
 		$this->params = ['ownerApp' => 'learniq'];

@@ -133,6 +133,8 @@ final class StaleRunSweepJobTest extends TestCase {
 	 * fail on a degraded instance, which is why it is the arm listed first.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-a-failed-query-aborts-the-tick-without-touching-anything
 	 */
 	public function testAReadFailureIsSwallowedAndLogged(): void {
 		$objects = $this->createMock(OrObjectService::class);
@@ -150,6 +152,8 @@ final class StaleRunSweepJobTest extends TestCase {
 	 * A run that reported progress recently is left alone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-a-recently-updated-run-is-left-alone
 	 */
 	public function testARecentRunIsNotClosed(): void {
 		$recent = date('c', (time() - 60));
@@ -173,6 +177,8 @@ final class StaleRunSweepJobTest extends TestCase {
 	 * run's outcome.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-an-abandoned-run-is-closed-as-failed
 	 */
 	public function testAStaleRunIsClosedAsFailed(): void {
 		$old = date('c', (time() - (StaleRunSweepJob::STALE_AFTER_SECONDS + 60)));
@@ -246,6 +252,8 @@ final class StaleRunSweepJobTest extends TestCase {
 	 * passes every other arm in this file.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-a-record-whose-age-cannot-be-established-is-not-closed
 	 */
 	public function testARunWithNoUsableTimestampIsNotClosed(): void {
 		$objects = $this->createMock(OrObjectService::class);
