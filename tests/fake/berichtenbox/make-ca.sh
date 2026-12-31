@@ -9,7 +9,8 @@ OIN=${2:-00000001234567890000}
 NAMES=${3:-DNS:localhost,DNS:fake,IP:127.0.0.1}
 mkdir -p "$OUT"
 cd "$OUT"
-openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 30 -subj "/CN=Berichtenbox fake test CA" 2>/dev/null
+openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 30 -subj "/CN=Berichtenbox fake test CA" \
+    -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" 2>/dev/null
 openssl req -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj "/CN=fake" 2>/dev/null
 printf "subjectAltName=%s\nextendedKeyUsage=serverAuth\n" "$NAMES" > server.ext
 openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out server.pem -days 30 -extfile server.ext 2>/dev/null
