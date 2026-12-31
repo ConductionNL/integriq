@@ -345,6 +345,7 @@ The adapter MUST push zaak status updates back to DSO-LV so that the aanvrager c
 #### Scenario: Buiten behandeling status pushed with reden
 - **WHEN** the aanvraag is buiten behandeling gesteld (e.g., incomplete aanvulling) and the zaak is afgesloten
 - **THEN** the adapter pushes status "buiten behandeling" with a reden to DSO-LV
+- @e2e exclude covered in part by `tests/Unit/Service/DSOStatusServicePushPayloadTest.php::testABuitenBehandelingZaakIsPushedAsThatStatusToTheStatusEndpoint` (phpunit); the status "buiten behandeling" is pushed to DSO-LV, no reden is sent because the payload has no such field; backend behaviour with no browser surface
 
 #### Scenario: Failed status push retried
 - **WHEN** a status push to DSO-LV fails and the adapter encounters an HTTP 5xx from DSO-LV
