@@ -285,7 +285,7 @@ class HoldQueue implements HoldQueueInterface {
 			'detail' => $detail,
 		];
 
-		foreach ($record['recipients'] as $index => $recipient) {
+		foreach (array_keys($record['recipients']) as $index) {
 			$record['recipients'][$index]['status'] = 'failed';
 			$record['recipients'][$index]['failedStep'] = 'withdrawn';
 			$record['recipients'][$index]['reason'] = 'Withdrawn before it was sent.';
