@@ -383,6 +383,7 @@ Integriq MUST offer `OCA\Integriq\Event\PaymentRequestedEvent`, a typed ADR-041 
 - GIVEN a Mollie payment source and a shillinq job without a user session
 - WHEN shillinq dispatches `PaymentRequestedEvent` for invoice 2026-0142, EUR 125.00, description "Factuur 2026-0142"
 - THEN the result slot holds a payment intent id, the Mollie payment id and a checkout URL, the stored `payment_intent` names shillinq as source app, and Mollie was given integriq's own absolute webhook URL, all without a Nextcloud session
+- @e2e exclude a typed command from a background job, no screen of its own; covered by `tests/Unit/EventListener/PaymentRequestedListenerTest.php::testAMolliePaymentFillsTheResultSlot` (phpunit: invoice 2026-0142, EUR 125.00 and the description reach Mollie with integriq's absolute webhook URL, the result slot holds the intent id, Mollie payment id and checkout URL, and the stored intent names shillinq) and `::testTheCommandNeedsNoUserSession` (the listener takes no user session or request)
 
 #### Scenario: no payment source is configured
 - GIVEN an instance with no payment source
@@ -414,6 +415,7 @@ Integriq MUST list the point-of-sale terminals of a payment source to an adminis
 - GIVEN a Mollie source with the terminal `term_example0001` registered by user anna
 - WHEN shillinq dispatches the command with method `pointofsale` and that terminal for EUR 23.50
 - THEN a payment is created on the terminal, the result slot holds its provider payment id and no checkout URL, and its capture arrives later as an `nl.conduction.payment.status` event
+- @e2e exclude a typed command answered on a payment terminal, no screen of ours; covered by `tests/Unit/EventListener/PaymentRequestedListenerTest.php::testAPointOfSalePaymentGoesToTheTerminal` (phpunit: method pointofsale and terminal term_example0001 reach Mollie, the result slot holds the provider payment id and no checkout URL, the stored intent keeps the terminal) and `tests/Unit/Service/PaymentIntentServiceTest.php::testHandleWebhookCapturedStatusEmitsShapedEvent` (a paid payment emits one status event)
 
 #### Scenario: the provider has no point-of-sale method
 - GIVEN a source on the `log` provider
