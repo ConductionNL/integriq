@@ -118,7 +118,7 @@ class DashboardDatasourceServiceTest extends TestCase {
 			cacheFactory: $cacheFactory,
 			logger: $this->logger,
 			rateLimitPerWindow: 2,
-			rateLimitWindowSeconds: 60,
+			rateLimitWindow: 60,
 		);
 	}//end setUp()
 

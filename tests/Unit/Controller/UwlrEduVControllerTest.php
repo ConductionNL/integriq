@@ -309,7 +309,7 @@ class UwlrEduVControllerTest extends TestCase {
 	 * @return void
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('sendEndpointProvider')]
-	public function testEachEndpointRequiresKenmerk(string $endpoint, string $serviceMethod): void {
+	public function testEachEndpointRequiresKenmerk(string $endpoint, string $serviceMethod, mixed ...$providerRest): void {
 		$this->request->method('getParams')->willReturn(['kenmerk' => '', 'payload' => []]);
 		$this->uwlrEduVService->expects($this->never())->method($serviceMethod);
 
@@ -329,7 +329,7 @@ class UwlrEduVControllerTest extends TestCase {
 	 * @return void
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('sendEndpointProvider')]
-	public function testEachEndpointMapsATranslationFailureTo400(string $endpoint, string $serviceMethod): void {
+	public function testEachEndpointMapsATranslationFailureTo400(string $endpoint, string $serviceMethod, mixed ...$providerRest): void {
 		$this->request->method('getParams')->willReturn(['kenmerk' => 'k1', 'payload' => []]);
 		$this->uwlrEduVService->method($serviceMethod)->willThrowException(new UwlrEduVTranslationException(message: 'eckId is missing'));
 

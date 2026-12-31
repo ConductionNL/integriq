@@ -47,7 +47,7 @@ final class IssueTrackerSyncEdgesTest extends TestCase {
 	 * @return ClientInterface The client.
 	 */
 	private function client(array $responses): ClientInterface {
-		$client = $this->createMock(originalClassName: ClientInterface::class);
+		$client = $this->createMock(ClientInterface::class);
 		$client->method('request')->willReturnOnConsecutiveCalls(...$responses);
 
 		return $client;
@@ -155,9 +155,9 @@ final class IssueTrackerSyncEdgesTest extends TestCase {
 		$withReference->setObject(['externalReference' => 'github:example-org/example-repo#42']);
 		$withoutText = new ObjectEntity();
 		$withoutText->setObject(['externalReference' => ['not', 'text']]);
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('find')->willReturnOnConsecutiveCalls($withReference, null, $withoutText);
-		$store = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $this->createMock(originalClassName: NoteWriterInterface::class));
+		$store = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $this->createMock(NoteWriterInterface::class));
 
 		$this->assertSame(expected: 'github:example-org/example-repo#42', actual: $store->referenceOf(caseId: 'uuid-42'));
 		$this->assertNull(actual: $store->referenceOf(caseId: 'uuid-gone'));

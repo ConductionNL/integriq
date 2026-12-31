@@ -125,11 +125,11 @@ class EstoniaRhrConnectorFragmentTest extends TestCase {
 	private function map(array $notice): array {
 		$service = OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: OrObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(CallService::class),
+			fileService: $this->createMock(FileService::class),
+			objectService: $this->createMock(ObjectService::class),
+			orObjectService: $this->createMock(OrObjectService::class),
+			synchronizationContractService: $this->createMock(SynchronizationContractService::class),
 		);
 
 		return $service->executeMapping(mapping: $this->objects()['mapping'], input: $notice);

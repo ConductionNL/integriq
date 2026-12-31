@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 use OCA\Integriq\Repair\InitializeRegister;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -32,9 +33,8 @@ use Psr\Log\LoggerInterface;
  * Runs in its own process: the other InitializeRegister tests load the
  * OpenRegister ConfigurationService stub, after which the class exists for
  * the rest of the run.
- *
- * @covers \OCA\Integriq\Repair\InitializeRegister
  */
+#[CoversClass(\OCA\Integriq\Repair\InitializeRegister::class)]
 class InitializeRegisterWithoutOpenRegisterTest extends TestCase {
 
 	/**
@@ -79,9 +79,9 @@ class InitializeRegisterWithoutOpenRegisterTest extends TestCase {
 	#[RunInSeparateProcess]
 	public function testTheCheckAsksTheAutoloader(): void {
 		$step = new InitializeRegister(
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			container: $this->createMock(ContainerInterface::class),
+			appConfig: $this->createMock(IAppConfig::class),
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$check = new \ReflectionMethod($step, 'configurationServiceLoadable');
 

@@ -30,18 +30,19 @@ use OCA\Integriq\Service\Sms\LogSmsProvider;
 use OCA\Integriq\Service\Sms\RestNotifyNlProvider;
 use OCP\IL10N;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Tests for the SMS provider contract surface.
- *
- * @covers \OCA\Integriq\Service\Sms\RestNotifyNlProvider
- * @covers \OCA\Integriq\Service\Sms\LogSmsProvider
- * @covers \OCA\Integriq\Service\Sms\DeliveryResult
- * @uses   \OCA\Integriq\Exception\SmsProviderException
  */
+#[CoversClass(\OCA\Integriq\Service\Sms\RestNotifyNlProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\LogSmsProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\DeliveryResult::class)]
+#[UsesClass(\OCA\Integriq\Exception\SmsProviderException::class)]
 class SmsProviderContractTest extends TestCase {
 
 	/**
@@ -63,14 +64,14 @@ class SmsProviderContractTest extends TestCase {
 		$stack = HandlerStack::create(new MockHandler($responses));
 		$this->history = [];
 		$stack->push(Middleware::history($this->history));
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new RestNotifyNlProvider(
 			httpClient: new Client(['handler' => $stack]),
 			crypto: $crypto,
 			l: $l10n,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 	}//end notifyNl()
 
@@ -80,7 +81,7 @@ class SmsProviderContractTest extends TestCase {
 	 * @return ICrypto The crypto.
 	 */
 	private function workingCrypto(): ICrypto {
-		$crypto = $this->createMock(originalClassName: ICrypto::class);
+		$crypto = $this->createMock(ICrypto::class);
 		$crypto->method('decrypt')->willReturn(
 			'my_key_name-11111111-1111-1111-1111-111111111111-22222222-2222-2222-2222-222222222222'
 		);
@@ -113,7 +114,7 @@ class SmsProviderContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUndecryptableKeyIsRefusedBeforeDispatch(): void {
-		$crypto = $this->createMock(originalClassName: ICrypto::class);
+		$crypto = $this->createMock(ICrypto::class);
 		$crypto->method('decrypt')->willThrowException(exception: new RuntimeException(message: 'HMAC does not match'));
 		$provider = $this->notifyNl(responses: [], crypto: $crypto);
 

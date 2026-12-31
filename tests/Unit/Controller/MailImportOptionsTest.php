@@ -32,16 +32,17 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The inbox asks whether to offer "Import file" and under which mailbox.
  *
- * @covers \OCA\Integriq\Controller\MailIntakeController
  *
  * @spec openspec/specs/mail-intake/spec.md#requirement-eml-and-msg-files-import-into-the-same-message-shape-req-mail-002
  */
+#[CoversClass(\OCA\Integriq\Controller\MailIntakeController::class)]
 class MailImportOptionsTest extends TestCase {
 
 	/**

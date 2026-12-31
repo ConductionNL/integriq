@@ -34,7 +34,7 @@ use Psr\Log\NullLogger;
 /**
  * Old sync settings move into the package's objects once, and the old keys go after a good flow run.
  *
- * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+ * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
  */
 final class MigrateSyncSettingsToConfigurationTest extends TestCase {
 
@@ -182,7 +182,7 @@ final class MigrateSyncSettingsToConfigurationTest extends TestCase {
 			}
 		);
 
-		return new MigrateSyncSettingsToConfiguration(container: $container, appConfig: $appConfig, logger: new NullLogger(), packagesRoot: $this->root);
+		return new MigrateSyncSettingsToConfiguration(container: $container, appConfig: $appConfig, logger: new NullLogger(), planner: new AppConfigMigrationPlan(), packagesRoot: $this->root);
 	}//end step()
 
 	/**

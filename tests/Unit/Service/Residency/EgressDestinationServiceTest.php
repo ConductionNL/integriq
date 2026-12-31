@@ -165,6 +165,8 @@ class EgressDestinationServiceTest extends TestCase {
 	 * A source without residency makes the verdict not proven and is counted unknown.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-an-unknown-destination-blocks-the-verdict
 	 */
 	public function testAnUnknownDestinationBlocksTheVerdict(): void {
 		$this->addSource(uuid: 's1', host: 'a.example.org', country: 'NL');
@@ -216,6 +218,8 @@ class EgressDestinationServiceTest extends TestCase {
 	 * Norway is EEA, which is not EU.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-norway-is-not-the-eu
 	 */
 	public function testAnEeaCountryIsNotCountedAsEu(): void {
 		$this->addSource(uuid: 's1', host: 'no.example.org', country: 'NO');
@@ -242,6 +246,8 @@ class EgressDestinationServiceTest extends TestCase {
 	 * Switching EU-only mode on over a gap is refused and names the gap; nothing is stored.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-the-mode-cannot-be-switched-on-over-a-gap
 	 */
 	public function testEuOnlyCannotBeSwitchedOnOverAGap(): void {
 		$this->addSource(uuid: 's1', host: 'nl.example.org', country: 'NL');

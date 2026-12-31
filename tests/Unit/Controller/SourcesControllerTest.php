@@ -71,7 +71,7 @@ class SourcesControllerTest extends TestCase {
 		$l->method('t')->willReturnArgument(0);
 
 		$userSession = $this->createMock(IUserSession::class);
-		$userSession->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
+		$userSession->method('getUser')->willReturn($this->createMock(IUser::class));
 		$actionAuth = $this->createMock(ActionAuthService::class);
 
 		$this->controller = new SourcesController(
@@ -178,6 +178,7 @@ class SourcesControllerTest extends TestCase {
 	 * never calls the source.
 	 *
 	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/specs/tenant-scoping/spec.md#scenario-a-user-of-organisation-a-cannot-read-organisation-bs-source
 	 *
 	 * @return void
 	 */
@@ -185,7 +186,7 @@ class SourcesControllerTest extends TestCase {
 		$foreign = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'other-org-source'], 'source-b');
 		$this->orObjectService->method('find')->willReturnCallback(ForeignOrganisation::find($foreign));
 
-		$sourceTestService = $this->createMock(originalClassName: SourceTestServiceInterface::class);
+		$sourceTestService = $this->createMock(SourceTestServiceInterface::class);
 		$sourceTestService->expects($this->never())->method('run');
 
 		$response = $this->controller->test($sourceTestService, 'source-b');

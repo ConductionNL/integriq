@@ -132,6 +132,8 @@ class ConsumerScopeServiceTest extends TestCase {
 	 * BAD PATH: a caller outside a configured IP allowlist is rejected.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-source-ip-outside-a-configured-allowlist-is-forbidden
 	 */
 	public function testIpOutsideConfiguredAllowlistIsRejected(): void {
 		$service = $this->makeService();
@@ -147,6 +149,8 @@ class ConsumerScopeServiceTest extends TestCase {
 	 * NO REGRESSION: a consumer with no allowlist configured is unrestricted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-consumer-with-no-allowlist-is-unrestricted
 	 */
 	public function testConsumerWithoutAllowlistIsUnrestricted(): void {
 		$service = $this->makeService();
@@ -162,6 +166,8 @@ class ConsumerScopeServiceTest extends TestCase {
 	 * BAD PATH: an empty-but-present allowlist must NOT allow everything.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-an-empty-but-configured-allowlist-does-not-allow-everything
 	 */
 	public function testEmptyButPresentAllowlistDoesNotAllowAll(): void {
 		$service = $this->makeService();
@@ -189,6 +195,8 @@ class ConsumerScopeServiceTest extends TestCase {
 	 * BAD PATH: a caller whose confirmed hostname is outside `domains` is rejected.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-unlisted-domain-is-forbidden
 	 */
 	public function testDomainOutsideConfiguredAllowlistIsRejected(): void {
 		$service = $this->makeService(
@@ -284,6 +292,8 @@ class ConsumerScopeServiceTest extends TestCase {
 	 * reverse DNS binds a hostname to an IP.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-reverse-dns-that-does-not-forward-confirm-cannot-satisfy-domains
 	 */
 	public function testUnconfirmedReverseDnsIsRejected(): void {
 		$service = $this->makeService(
@@ -356,6 +366,8 @@ class ConsumerScopeServiceTest extends TestCase {
 	 * honours forwarded headers from a configured trusted proxy.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-forged-forwarded-header-cannot-satisfy-the-allowlist
 	 */
 	public function testForwardedHeaderCannotSpoofTheAllowlist(): void {
 		$service = $this->makeService();

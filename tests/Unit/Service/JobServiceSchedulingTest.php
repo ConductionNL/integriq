@@ -41,6 +41,7 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -48,9 +49,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Unit tests for scheduling jobs and finding their job-list id.
- *
- * @covers \OCA\Integriq\Service\JobService
  */
+#[CoversClass(\OCA\Integriq\Service\JobService::class)]
 class JobServiceSchedulingTest extends TestCase {
 
 	/** @var IJobList&MockObject */
@@ -92,6 +92,13 @@ class JobServiceSchedulingTest extends TestCase {
 		$this->assertSame('job-2', $saved->getUuid());
 	}//end testADisabledJobLosesItsJobListIdAndIsSaved()
 
+	/**
+	 * A new enabled job is added to the job list with its id and saved with the job list id.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-schedulejob-registers-a-new-jobtask-entry
+	 *
+	 * @return void
+	 */
 	public function testANewJobIsAddedWithItsIdAndSavedWithTheJobListId(): void {
 		$this->jobList->expects($this->once())->method('add')->with(JobTask::class, ['source' => 's-1', 'jobId' => 'job-3']);
 		$this->jobList->expects($this->never())->method('scheduleAfter');

@@ -92,9 +92,10 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Repair;
 
-use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\SystemWrite;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -425,29 +426,13 @@ class MigrateStoredJobClasses implements IRepairStep {
 		}
 
 		try {
-			$data = $item->getObject();
-			if (is_array($data) === false) {
+			$data = $this->dataWithRenamedClass(item: $item);
+			if ($data === null) {
 				return null;
 			}
 
-			$current = ($data[self::CLASS_PROPERTY] ?? null);
-			if (is_string($current) === false || $current === '') {
-				return null;
-			}
-
-			$renamed = $this->renamedClass(class: $current);
-			if ($renamed === null) {
-				return null;
-			}
-
-			$data[self::CLASS_PROPERTY] = $renamed;
-
-			$orObjectService->saveObject(
-				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $item->getUuid()),
-				// Occ and repair steps run without a user (99-engine-config-lockdown).
-				_rbac: false
-			);
+			// Occ and repair steps run without a user (99-engine-config-lockdown).
+			$orObjectService->saveObject(object: $data, options: $this->saveOptionsFor(item: $item), _rbac: false);
 
 			return true;
 		} catch (Throwable $e) {
@@ -458,6 +443,56 @@ class MigrateStoredJobClasses implements IRepairStep {
 			return false;
 		}//end try
 	}//end migrateOne()
+
+	/**
+	 * The save options that write a job object back in place.
+	 *
+	 * @param ObjectEntity $item The stored job
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function saveOptionsFor(ObjectEntity $item): ObjectSaveOptions {
+		return new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA), uuid: $item->getUuid());
+	}//end saveOptionsFor()
+
+	/**
+	 * The object data with its stored class renamed, or null when nothing changes.
+	 *
+	 * @param ObjectEntity $item The stored job
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function dataWithRenamedClass(ObjectEntity $item): ?array {
+		$data = $item->getObject();
+		if (is_array($data) === false) {
+			return null;
+		}
+
+		$renamed = $this->renamedClassOf(data: $data);
+		if ($renamed === null) {
+			return null;
+		}
+
+		$data[self::CLASS_PROPERTY] = $renamed;
+
+		return $data;
+	}//end dataWithRenamedClass()
+
+	/**
+	 * The new name of the class a stored job names, or null when it names none or one that kept its name.
+	 *
+	 * @param array<string, mixed> $data The stored job.
+	 *
+	 * @return string|null The renamed class, or null.
+	 */
+	private function renamedClassOf(array $data): ?string {
+		$current = ($data[self::CLASS_PROPERTY] ?? null);
+		if (is_string($current) === false || $current === '') {
+			return null;
+		}
+
+		return $this->renamedClass(class: $current);
+	}//end renamedClassOf()
 
 	/**
 	 * The new name of a stored class name, or null when it is left as it is.

@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -244,6 +245,8 @@ class RegisterDescriptorTest extends TestCase {
 	 * Asserts the register declares all schema slugs (15 base + 1 RIS connector = 16).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-the-register-descriptor-declares-stuf-message-consistently
 	 */
 	public function testRegisterDeclaresAllSchemaSlugs(): void {
 		$expected = array_values(self::SCHEMA_SLUGS);
@@ -318,9 +321,8 @@ class RegisterDescriptorTest extends TestCase {
 	 * @param string $schemaSlug The schema slug to test.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider schemaSlugProvider
 	 */
+	#[DataProvider('schemaSlugProvider')]
 	public function testEachSchemaDeclaresSomeProperties(string $schemaSlug): void {
 		$schemas = $this->descriptor['components']['schemas'] ?? [];
 		$schema = $schemas[$schemaSlug] ?? null;

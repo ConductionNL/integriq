@@ -34,6 +34,7 @@ use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Twig\Loader\ArrayLoader;
 
@@ -116,11 +117,11 @@ final class PayrollBureauSetsTest extends TestCase {
 	private function map(string $bureau, array $input): array {
 		$service = OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: ORObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(CallService::class),
+			fileService: $this->createMock(FileService::class),
+			objectService: $this->createMock(ObjectService::class),
+			orObjectService: $this->createMock(ORObjectService::class),
+			synchronizationContractService: $this->createMock(SynchronizationContractService::class),
 		);
 		$set = self::BUREAUS[$bureau];
 
@@ -145,9 +146,8 @@ final class PayrollBureauSetsTest extends TestCase {
 	 * @param string $bureau The bureau key.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider bureaus
 	 */
+	#[DataProvider('bureaus')]
 	public function testTheHandoffMatchesTheBureausExample(string $bureau): void {
 		$mapped = $this->map(bureau: $bureau, input: $this->fixture(file: 'handoff-2026-09.json'));
 
@@ -160,9 +160,8 @@ final class PayrollBureauSetsTest extends TestCase {
 	 * @param string $bureau The bureau key.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider bureaus
 	 */
+	#[DataProvider('bureaus')]
 	public function testEachMutationIsDeliveredOnce(string $bureau): void {
 		$handoff = $this->fixture(file: 'handoff-2026-09.json');
 		$mapped = $this->map(bureau: $bureau, input: $handoff);
@@ -227,9 +226,8 @@ final class PayrollBureauSetsTest extends TestCase {
 	 * @param string $bureau The bureau key.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider bureaus
 	 */
+	#[DataProvider('bureaus')]
 	public function testAHandoffWithoutMutationsMapsToAnEmptyList(string $bureau): void {
 		$handoff = $this->fixture(file: 'handoff-2026-09.json');
 		unset($handoff['mutations']);
@@ -242,10 +240,11 @@ final class PayrollBureauSetsTest extends TestCase {
 	 *
 	 * @param string $bureau The bureau key.
 	 *
-	 * @return void
+	 * @spec openspec/specs/hr-data-exchange/spec.md#scenario-the-bureau-templates-ship-dormant
 	 *
-	 * @dataProvider bureaus
+	 * @return void
 	 */
+	#[DataProvider('bureaus')]
 	public function testTheSourceIsDormantAndHoldsNoSecret(string $bureau): void {
 		$set = self::BUREAUS[$bureau];
 		$source = $this->seeds(fragment: $set['fragment'])['source'][$set['source']];

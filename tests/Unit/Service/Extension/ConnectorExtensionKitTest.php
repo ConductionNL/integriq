@@ -29,6 +29,8 @@ use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
 use OCA\Integriq\Service\Payment\PaymentProviderInterface;
 use OCA\Integriq\Service\Payment\PaymentProviderRegistry;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,16 +40,16 @@ use Psr\Log\LoggerInterface;
  * keeps integriq's built-ins, adds the contributions with their app id, and
  * refuses and logs one that claims a built-in's id.
  *
- * @covers \OCA\Integriq\Event\RegisterConnectorExtensionsEvent
- * @covers \OCA\Integriq\Service\Extension\ConnectorExtensionsCollectEvent
- * @covers \OCA\Integriq\Service\Extension\ConnectorExtensionCollector
- * @covers \OCA\Integriq\Intake\IntakeChannelRegistry
- * @covers \OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry
- * @covers \OCA\Integriq\Service\Payment\PaymentProviderRegistry
- * @uses   \OCA\Integriq\Service\Helper\ProviderIndex
  *
  * @spec openspec/changes/archive/2026-11-24-platform-connector-extension-kit/specs/connector-extension-kit/spec.md#requirement-an-extension-app-contributes-adapters-through-a-collect-event-req-cxk-001
  */
+#[CoversClass(\OCA\Integriq\Event\RegisterConnectorExtensionsEvent::class)]
+#[CoversClass(\OCA\Integriq\Service\Extension\ConnectorExtensionsCollectEvent::class)]
+#[CoversClass(\OCA\Integriq\Service\Extension\ConnectorExtensionCollector::class)]
+#[CoversClass(\OCA\Integriq\Intake\IntakeChannelRegistry::class)]
+#[CoversClass(\OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry::class)]
+#[CoversClass(\OCA\Integriq\Service\Payment\PaymentProviderRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ProviderIndex::class)]
 class ConnectorExtensionKitTest extends TestCase {
 
 	/**
@@ -185,6 +187,7 @@ class ConnectorExtensionKitTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-platform-connector-extension-kit/specs/connector-extension-kit/spec.md#requirement-an-extension-adds-and-never-replaces-a-built-in-req-cxk-002
+	 * @spec openspec/specs/connector-extension-kit/spec.md#scenario-an-extension-cannot-take-over-the-teams-channel
 	 */
 	public function testAChannelClaimingABuiltInIdIsRefusedAndLogged(): void {
 		$builtIn = $this->channel('teams');

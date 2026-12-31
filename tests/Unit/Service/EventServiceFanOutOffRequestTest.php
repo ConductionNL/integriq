@@ -168,7 +168,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 			synchronizationService: $this->createMock(SynchronizationService::class),
 			jobService: $this->createMock(JobService::class),
 			callService: $this->createMock(CallService::class),
-			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			engineFlowRunner: $this->createMock(EngineFlowRunnerInterface::class),
 			fanOutScheduler: new ProcessEventJobScheduler($jobList),
 		);
 	}//end setUp()
@@ -210,6 +210,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
+	 * @spec openspec/specs/events/spec.md#scenario-object-create-returns-without-fanning-out
 	 */
 	public function testAnObjectWriteQueuesOneJobAndCreatesNoMessages(): void {
 		$this->subscriptions = [$this->subscription('sub-1', 'push')];
@@ -237,6 +238,7 @@ class EventServiceFanOutOffRequestTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-active-subscriptions-shall-be-resolved-once-per-processing-run
+	 * @spec openspec/specs/events/spec.md#scenario-batch-of-events-queries-subscriptions-once
 	 */
 	public function testAQueuedRunQueriesTheSubscriptionsOnce(): void {
 		$this->subscriptions = [$this->subscription('sub-1', 'pull'), $this->subscription('sub-2', 'pull')];

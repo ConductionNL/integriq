@@ -25,14 +25,14 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\AgentTools\HttpHermiqVerdictClient
- * @uses   \OCA\Integriq\Service\AgentTools\AgentActionRefusedException
- */
+#[CoversClass(\OCA\Integriq\Service\AgentTools\HttpHermiqVerdictClient::class)]
+#[UsesClass(\OCA\Integriq\Service\AgentTools\AgentActionRefusedException::class)]
 class HttpHermiqVerdictClientTest extends TestCase {
 
 	/**
@@ -63,12 +63,12 @@ class HttpHermiqVerdictClientTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->http   = $this->createMock(originalClassName: IClient::class);
-		$clients      = $this->createMock(originalClassName: IClientService::class);
+		$this->http   = $this->createMock(IClient::class);
+		$clients      = $this->createMock(IClientService::class);
 		$clients->method('newClient')->willReturn($this->http);
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(IURLGenerator::class);
 		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $path): string => 'https://nc.example'.$path);
-		$this->apps   = $this->createMock(originalClassName: IAppManager::class);
+		$this->apps   = $this->createMock(IAppManager::class);
 		$this->client = new HttpHermiqVerdictClient(clientService: $clients, urlGenerator: $urls, appManager: $this->apps);
 	}//end setUp()
 
@@ -80,7 +80,7 @@ class HttpHermiqVerdictClientTest extends TestCase {
 	 * @return IResponse
 	 */
 	private function response(string $body): IResponse {
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(IResponse::class);
 		$response->method('getBody')->willReturn($body);
 
 		return $response;

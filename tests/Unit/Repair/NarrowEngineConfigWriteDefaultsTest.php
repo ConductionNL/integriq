@@ -30,12 +30,11 @@ use OCA\Integriq\Service\ObjectRightsService;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Repair\NarrowEngineConfigWriteDefaults
- */
+#[CoversClass(\OCA\Integriq\Repair\NarrowEngineConfigWriteDefaults::class)]
 final class NarrowEngineConfigWriteDefaultsTest extends TestCase {
 
 	/**

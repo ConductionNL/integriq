@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Dso;
 
 use OCA\Integriq\Exception\DsoTranslationException;
 use OCA\Integriq\Service\Dso\DsoRequestTranslator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -171,9 +172,8 @@ class DsoRequestTranslatorTest extends TestCase {
 	 * @param string $type The Verzoek type.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider normalPriorityTypeProvider
 	 */
+	#[DataProvider('normalPriorityTypeProvider')]
 	public function testNonAanvraagTypesResolveToNormalPriority(string $type): void {
 		$result = $this->translator->translate(request: ['verzoekId' => 'dso-1', 'type' => $type]);
 		$this->assertSame('normaal', $result['mappedPriority']);

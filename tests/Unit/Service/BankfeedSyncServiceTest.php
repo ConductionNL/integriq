@@ -302,6 +302,8 @@ class BankfeedSyncServiceTest extends TestCase {
 	 * consentExpiresAt, stores NO token on the object, emits consent.granted,
 	 * and returns the redirectUrl registered at connect time — REQ-002/005.
 	 *
+	 * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#scenario-a-granted-consent-emits-a-granted-event
+	 *
 	 * @return void
 	 */
 	public function testFinaliseConsentActivatesConnectionAndEmitsGranted(): void {
@@ -603,6 +605,8 @@ class BankfeedSyncServiceTest extends TestCase {
 	 * An expired connection is marked expired and skipped — no aggregator call,
 	 * no synced event (REQ-004).
 	 *
+	 * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#scenario-an-expired-connection-is-skipped-not-called
+	 *
 	 * @return void
 	 */
 	public function testSyncAllSkipsExpiredConnectionWithoutAggregatorCall(): void {
@@ -645,6 +649,8 @@ class BankfeedSyncServiceTest extends TestCase {
 	/**
 	 * A failed pull persists nothing and does NOT advance the watermark, so the
 	 * same window is re-attempted next sweep — REQ-004.
+	 *
+	 * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#scenario-a-failed-pull-does-not-advance-the-watermark
 	 *
 	 * @return void
 	 */

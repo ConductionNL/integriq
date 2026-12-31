@@ -211,6 +211,8 @@ class StufZknControllerTest extends TestCase {
 	 * When no stuf-zkn source is configured, the endpoint reports a clean 503 `not_configured`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-request-with-no-active-source-returns-not-configured
 	 */
 	public function testOutboundReportsNotConfiguredCleanly(): void {
 		$this->request->method('getParams')->willReturn(
@@ -319,6 +321,8 @@ class StufZknControllerTest extends TestCase {
 	 * response and a refused identification is answered as is.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-verified-request-always-receives-an-xml-bv03-fo03-reply
 	 */
 	public function testInboundAnswersTheReplyOrTheGatesRefusal(): void {
 		$refusal = new \OCP\AppFramework\Http\JSONResponse(['error' => 'bad signature'], Http::STATUS_UNAUTHORIZED);
@@ -326,7 +330,7 @@ class StufZknControllerTest extends TestCase {
 		$this->gate->method('identify')->willReturnOnConsecutiveCalls($refusal, $identity, $identity);
 		$this->syncService->method('receiveInbound')->with('')->willReturn('<Bv03/>');
 		$this->gate->expects($this->exactly(2))->method('deliver')->willReturnOnConsecutiveCalls(
-			$this->returnCallback(fn ($who, callable $operation) => $operation()),
+			new \PHPUnit\Framework\MockObject\Stub\ReturnCallback(fn ($who, callable $operation) => $operation()),
 			$this->throwException(new \RuntimeException('write refused'))
 		);
 		$notStored = new \OCP\AppFramework\Http\JSONResponse(['error' => 'not stored'], Http::STATUS_SERVICE_UNAVAILABLE);

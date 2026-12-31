@@ -71,6 +71,8 @@ class InformatieobjecttypeEndpointHandlerTest extends TestCase {
 	 * The spec's "Besluit": served with its own URL and a resolvable catalogus.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#scenario-a-document-store-resolves-a-document-type
 	 */
 	public function testATypeIsServedWithItsOwnUrl(): void {
 		$handler = $this->handler(stored: [['id' => 'type-1', 'name' => 'Besluit', 'confidentiality' => 'openbaar', 'category' => 'besluiten', 'active' => true]]);
@@ -99,6 +101,8 @@ class InformatieobjecttypeEndpointHandlerTest extends TestCase {
 	 * 120 types: count 120, 100 on the first page with next, 20 on the second with previous.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#scenario-a-list-is-filtered-by-catalogue-and-status
 	 */
 	public function testListsArePaged(): void {
 		$stored = [];
@@ -125,6 +129,8 @@ class InformatieobjecttypeEndpointHandlerTest extends TestCase {
 	 * The catalogus filter: ours lists, another catalogue lists nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#scenario-a-list-is-filtered-by-catalogue-and-status
 	 */
 	public function testTheCatalogusFilter(): void {
 		$handler = $this->handler(stored: [['id' => 'type-1', 'name' => 'Besluit', 'active' => true]]);
@@ -140,6 +146,8 @@ class InformatieobjecttypeEndpointHandlerTest extends TestCase {
 	 * Any write answers 405.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#scenario-a-write-is-refused
 	 */
 	public function testWritesAnswer405(): void {
 		$answer = $this->handler(stored: [])->write();
@@ -153,6 +161,8 @@ class InformatieobjecttypeEndpointHandlerTest extends TestCase {
 	 * Without a binding every route answers catalogue-not-configured and reads nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#scenario-no-catalogue-is-configured
 	 */
 	public function testAnUnboundFacadeAnswersNotConfigured(): void {
 		$handler = $this->handler(stored: [['id' => 'type-1']], bound: false);
@@ -173,6 +183,8 @@ class InformatieobjecttypeEndpointHandlerTest extends TestCase {
 	 * An inactive type is not listed by default and answers 404 by uuid.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#scenario-an-inactive-type-is-not-served-as-definitive
 	 */
 	public function testConceptTypesAreHiddenByDefault(): void {
 		$handler = $this->handler(stored: [['id' => 'final', 'name' => 'A', 'active' => true], ['id' => 'draft', 'name' => 'B', 'active' => false]]);
@@ -191,6 +203,8 @@ class InformatieobjecttypeEndpointHandlerTest extends TestCase {
 	 * A concept reader sees concepts when it asks for them.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#scenario-a-list-is-filtered-by-catalogue-and-status
 	 */
 	public function testAConceptReaderSeesConceptsWhenAsked(): void {
 		$handler = $this->handler(stored: [['id' => 'final', 'name' => 'A', 'active' => true], ['id' => 'draft', 'name' => 'B', 'active' => false]]);

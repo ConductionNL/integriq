@@ -25,6 +25,7 @@ use OCA\Integriq\PropertySource\ListResyncService;
 use OCA\Integriq\PropertySource\PropertySourceProviderInterface;
 use OCA\Integriq\PropertySource\PropertySourceRegistry;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -75,7 +76,7 @@ class ListResyncServiceTest extends TestCase {
 	 */
 	private function provider(): PropertySourceProviderInterface {
 		$provider = $this->createMock(PropertySourceProviderInterface::class);
-		$provider->method('id')->willReturn('classificatie');
+		$provider->method('sourceId')->willReturn('classificatie');
 		$provider->method('describe')->willReturn(
 			[
 				'id' => 'classificatie',
@@ -148,6 +149,8 @@ class ListResyncServiceTest extends TestCase {
 	 * A failed resync leaves the previous list in place and reports the failure.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-failed-resync-leaves-the-previous-list-in-place
 	 */
 	public function testAFailedResyncLeavesThePreviousListInPlace(): void {
 		$provider = $this->provider();
@@ -199,9 +202,8 @@ class ListResyncServiceTest extends TestCase {
 	 * @param int                            $changed The changes reported.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider listChanges
 	 */
+	#[DataProvider('listChanges')]
 	public function testAResyncCountsEachChange(array $before, array $after, int $changed): void {
 		$provider = $this->provider();
 		$provider->expects($this->once())->method('suggest')->with('', ['token' => 't'])->willReturn($after);

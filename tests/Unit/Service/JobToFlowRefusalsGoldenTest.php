@@ -31,11 +31,10 @@ use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\JobToFlowGenerator
- */
+#[CoversClass(\OCA\Integriq\Service\JobToFlowGenerator::class)]
 class JobToFlowRefusalsGoldenTest extends TestCase {
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/job-to-flow-refusals.json';
 

@@ -75,7 +75,7 @@ final class AllowIntegriqOnBrokeredCredentialsTest extends TestCase {
 	 * @return void
 	 */
 	public function testCredentialsThatAllowTheOldIdAlsoAllowIntegriq(): void {
-		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->repair()->run(output: $this->createMock(IOutput::class));
 
 		$this->assertSame(expected: ['openconnector', 'integriq'], actual: $this->stored['c-old']['allowedApps']);
 		$this->assertSame(expected: ['dossiq', 'openconnector', 'integriq'], actual: $this->stored['c-shared']['allowedApps']);
@@ -89,7 +89,7 @@ final class AllowIntegriqOnBrokeredCredentialsTest extends TestCase {
 	 * @return void
 	 */
 	public function testOtherCredentialsAreLeftAlone(): void {
-		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->repair()->run(output: $this->createMock(IOutput::class));
 
 		$this->assertSame(expected: ['openconnector', 'integriq'], actual: $this->stored['c-done']['allowedApps']);
 		$this->assertSame(expected: ['pipelinq'], actual: $this->stored['c-other']['allowedApps']);
@@ -101,10 +101,10 @@ final class AllowIntegriqOnBrokeredCredentialsTest extends TestCase {
 	 * @return void
 	 */
 	public function testASecondRunChangesNothing(): void {
-		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->repair()->run(output: $this->createMock(IOutput::class));
 		$saves = $this->saves;
 
-		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->repair()->run(output: $this->createMock(IOutput::class));
 
 		$this->assertSame(expected: $saves, actual: $this->saves);
 	}
@@ -120,7 +120,7 @@ final class AllowIntegriqOnBrokeredCredentialsTest extends TestCase {
 			$this->stored['c-' . $i] = ['name' => 'n' . $i, 'allowedApps' => ['openconnector']];
 		}
 
-		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->repair()->run(output: $this->createMock(IOutput::class));
 
 		$this->assertSame(expected: [0, 200, 400], actual: $this->offsets);
 		$this->assertSame(expected: 450, actual: $this->saves);
@@ -133,7 +133,7 @@ final class AllowIntegriqOnBrokeredCredentialsTest extends TestCase {
 	 */
 	public function testAFailedSaveWarnsAndDoesNotThrow(): void {
 		$this->saveFails = true;
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())->method('warning');
 
 		$this->repair()->run(output: $output);
@@ -147,7 +147,7 @@ final class AllowIntegriqOnBrokeredCredentialsTest extends TestCase {
 	 * @return AllowIntegriqOnBrokeredCredentials
 	 */
 	private function repair(): AllowIntegriqOnBrokeredCredentials {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('findAll')->willReturnCallback(callback:
 			function (array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
 				$this->assertSame(expected: 'credential-broker', actual: $config['filters']['register']);
@@ -176,7 +176,7 @@ final class AllowIntegriqOnBrokeredCredentialsTest extends TestCase {
 				return new ObjectEntity();
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn(value: $objects);
 
 		return new AllowIntegriqOnBrokeredCredentials(container: $container);

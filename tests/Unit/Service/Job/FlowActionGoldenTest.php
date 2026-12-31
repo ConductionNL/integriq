@@ -43,7 +43,7 @@ class FlowActionGoldenTest extends TestCase {
 	 * @return array The response.
 	 */
 	private function respond(array $argument, array $answer = []): array {
-		$runner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$runner = $this->createMock(EngineFlowRunnerInterface::class);
 		$runner->method('run')->with('7', 'cron')->willReturn($answer);
 
 		return (new FlowAction(engineFlowRunner: $runner))->run(argument: $argument);

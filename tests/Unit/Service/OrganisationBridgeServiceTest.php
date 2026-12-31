@@ -41,6 +41,8 @@ class OrganisationBridgeServiceTest extends TestCase {
 	 * Test that service returns null when OpenRegister is not installed
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-openregister-not-installed-returns-null-silently
 	 */
 	public function testGetOrganisationServiceWhenOpenRegisterNotInstalled(): void {
 		// Mock app manager to return false for openregister
@@ -49,7 +51,9 @@ class OrganisationBridgeServiceTest extends TestCase {
 			->willReturn(['integriq', 'files']);
 
 		$container = $this->createMock(IContainer::class);
+		$container->expects($this->never())->method('get');
 		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method($this->anything());
 
 		$service = new OrganisationBridgeService($appManager, $container, $logger);
 
@@ -61,6 +65,8 @@ class OrganisationBridgeServiceTest extends TestCase {
 	 * Test that service returns null when OpenRegister is installed but service not available
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-container-resolution-failure-returns-null-with-warning
 	 */
 	public function testGetOrganisationServiceWhenServiceNotAvailable(): void {
 		// Mock app manager to return true for openregister
@@ -88,6 +94,8 @@ class OrganisationBridgeServiceTest extends TestCase {
 	 * Test that service returns correct stats when OpenRegister is not available
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-or-unavailable-returns-empty-shape
 	 */
 	public function testGetUserOrganisationStatsWhenServiceNotAvailable(): void {
 		// Mock app manager to return false for openregister
@@ -107,6 +115,7 @@ class OrganisationBridgeServiceTest extends TestCase {
 		$this->assertNull($result['active']);
 		$this->assertEmpty($result['results']);
 		$this->assertFalse($result['available']);
+		$this->assertArrayNotHasKey('error', $result);
 	}
 
 	/**
@@ -137,6 +146,8 @@ class OrganisationBridgeServiceTest extends TestCase {
 	 * Test that service correctly identifies when organization service is available
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-or-present-returns-true
 	 */
 	public function testIsOrganisationServiceAvailable(): void {
 		// Mock app manager to return true for openregister
@@ -155,6 +166,23 @@ class OrganisationBridgeServiceTest extends TestCase {
 
 		$result = $service->isOrganisationServiceAvailable();
 		$this->assertTrue($result);
+	}
+
+	/**
+	 * The predicate is false when OpenRegister is not installed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-or-missing-returns-false
+	 */
+	public function testIsOrganisationServiceAvailableIsFalseWithoutOpenRegister(): void {
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('getEnabledApps')
+			->willReturn(['integriq', 'files']);
+
+		$service = new OrganisationBridgeService($appManager, $this->createMock(IContainer::class), $this->createMock(LoggerInterface::class));
+
+		$this->assertFalse($service->isOrganisationServiceAvailable());
 	}
 
 	/**

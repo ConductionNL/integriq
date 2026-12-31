@@ -33,6 +33,8 @@ use OCA\Integriq\Exception\DigikoppelingException;
 use OCA\Integriq\Service\Stuf\SignedEnvelopeDelivery;
 use OCA\Integriq\Service\Stuf\SignedEnvelopeRefusals;
 use OCA\Integriq\Service\Stuf\SignedEnvelopeRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -40,11 +42,11 @@ use RuntimeException;
 /**
  * A source with `encryption` on sends an encrypted body and opens the answer before verifying it (REQ-WSE-001).
  *
- * @covers \OCA\Integriq\Service\Stuf\SignedEnvelopeDelivery
- * @uses   \OCA\Integriq\Service\Stuf\SignedEnvelopeRequest
  *
  * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
  */
+#[CoversClass(\OCA\Integriq\Service\Stuf\SignedEnvelopeDelivery::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\SignedEnvelopeRequest::class)]
 class SignedEnvelopeDeliveryEncryptionTest extends TestCase {
 
 	/**
@@ -146,6 +148,8 @@ class SignedEnvelopeDeliveryEncryptionTest extends TestCase {
 	 * An answer that cannot be decrypted fails the call with the reason; nothing is passed on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-an-answer-that-cannot-be-decrypted-fails-the-call
 	 */
 	public function testAnUndecryptableAnswerFailsTheCall(): void {
 		$delivery = $this->delivery(responses: [new Response(200, [], '<EncryptedAnswer/>')]);

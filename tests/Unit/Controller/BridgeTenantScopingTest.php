@@ -68,14 +68,14 @@ class BridgeTenantScopingTest extends TestCase {
 		parent::setUp();
 
 		$foreign = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'organisation-b'], 'source-b');
-		$this->objects = $this->createMock(originalClassName: OrObjectService::class);
+		$this->objects = $this->createMock(OrObjectService::class);
 		$this->objects->method('find')->willReturnCallback(ForeignOrganisation::find($foreign));
 
-		$this->l = $this->createMock(originalClassName: IL10N::class);
+		$this->l = $this->createMock(IL10N::class);
 		$this->l->method('t')->willReturnArgument(0);
 
-		$this->session = $this->createMock(originalClassName: IUserSession::class);
-		$this->session->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
+		$this->session = $this->createMock(IUserSession::class);
+		$this->session->method('getUser')->willReturn($this->createMock(IUser::class));
 	}//end setUp()
 
 	/**
@@ -84,19 +84,19 @@ class BridgeTenantScopingTest extends TestCase {
 	 * @return void
 	 */
 	public function testFormsBehindASourceOfAnotherOrganisationAreRefused(): void {
-		$adapter = $this->createMock(originalClassName: FormsSyncAdapter::class);
+		$adapter = $this->createMock(FormsSyncAdapter::class);
 		$adapter->expects($this->never())->method('listFormsForEditor');
 		$adapter->expects($this->never())->method('listQuestionsForEditor');
 
 		$controller = new FormsBridgeController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			formsSyncAdapter: $adapter,
 			orObjectService: $this->objects,
 			l: $this->l,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			userSession: $this->session,
-			actionAuth: $this->createMock(originalClassName: ActionAuthService::class)
+			actionAuth: $this->createMock(ActionAuthService::class)
 		);
 
 		$this->assertSame(expected: 404, actual: $controller->forms('source-b')->getStatus());
@@ -109,19 +109,19 @@ class BridgeTenantScopingTest extends TestCase {
 	 * @return void
 	 */
 	public function testTablesBehindASourceOfAnotherOrganisationAreRefused(): void {
-		$adapter = $this->createMock(originalClassName: TablesSyncAdapter::class);
+		$adapter = $this->createMock(TablesSyncAdapter::class);
 		$adapter->expects($this->never())->method('listTablesForEditor');
 		$adapter->expects($this->never())->method('listColumnsForEditor');
 
 		$controller = new TablesBridgeController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			tablesSyncAdapter: $adapter,
 			orObjectService: $this->objects,
 			l: $this->l,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			userSession: $this->session,
-			actionAuth: $this->createMock(originalClassName: ActionAuthService::class)
+			actionAuth: $this->createMock(ActionAuthService::class)
 		);
 
 		$this->assertSame(expected: 404, actual: $controller->tables('source-b')->getStatus());

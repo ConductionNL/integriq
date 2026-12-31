@@ -450,7 +450,7 @@ class EudiIssuerKeyService implements EudiIssuerKeyServiceInterface {
 			$extraHeaderClaims
 		);
 
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode($payload, JSON_UNESCAPED_SLASHES))
 			->addSignature($jwk, $protectedHeader)
 			->build();

@@ -25,6 +25,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
 use OCA\Integriq\Service\Synchronization\RunPrerequisiteGuard;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
@@ -96,7 +97,6 @@ class RunPrerequisiteGuardTest extends TestCase {
 	/**
 	 * Without a deployment no synchronization of the set runs, and the refusal names the deployment.
 	 *
-	 * @dataProvider marketplaceSynchronizations
 	 *
 	 * @param string $slug     The synchronization.
 	 * @param string $provider The provider key.
@@ -104,6 +104,7 @@ class RunPrerequisiteGuardTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	#[DataProvider('marketplaceSynchronizations')]
 	public function testWithoutADeploymentNothingRunsAndTheLogNamesIt(string $slug, string $provider, string $name): void {
 		$missing = $this->guard()->missing(sourceConfig: $this->seeds['synchronization'][$slug]['sourceConfig']);
 
@@ -116,14 +117,14 @@ class RunPrerequisiteGuardTest extends TestCase {
 	/**
 	 * Once the deployment is set, every synchronization of the set runs.
 	 *
-	 * @dataProvider marketplaceSynchronizations
 	 *
 	 * @param string $slug     The synchronization.
 	 * @param string $provider The provider key.
 	 *
 	 * @return void
 	 */
-	public function testWithTheDeploymentSetTheSynchronizationRuns(string $slug, string $provider): void {
+	#[DataProvider('marketplaceSynchronizations')]
+	public function testWithTheDeploymentSetTheSynchronizationRuns(string $slug, string $provider, mixed ...$providerRest): void {
 		$this->seeds['mapping']['course-marketplace-' . $provider . '-placement']['mapping']['openconnectorDeploymentId'] = 'deployment-uuid-1';
 
 		$this->assertNull($this->guard()->missing(sourceConfig: $this->seeds['synchronization'][$slug]['sourceConfig']));

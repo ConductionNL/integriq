@@ -29,14 +29,15 @@ use OCA\Integriq\Db\OptOutMapper;
 use OCA\Integriq\Tests\Helpers\RecordingQueryBuilder;
 use OCP\DB\Exception as DbException;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Lookups, the opt-out list page and count, and insert-if-absent.
- *
- * @covers \OCA\Integriq\Db\OptOutMapper
- * @uses   \OCA\Integriq\Db\OptOut
  */
+#[CoversClass(\OCA\Integriq\Db\OptOutMapper::class)]
+#[UsesClass(\OCA\Integriq\Db\OptOut::class)]
 class OptOutMapperQueryTest extends TestCase {
 
 	private RecordingQueryBuilder $recorder;

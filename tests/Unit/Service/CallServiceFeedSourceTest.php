@@ -150,6 +150,8 @@ class CallServiceFeedSourceTest extends TestCase {
 	 * A dormant feed source is refused like any disabled source, before an answer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-an-administrator-switches-off-an-outside-system
 	 */
 	public function testADisabledFeedSourceIsRefused(): void {
 		$log = $this->callService()->call(source: $this->source(enabled: false), endpoint: '/vacancies/V-2026-0001', method: 'POST')->getObject();

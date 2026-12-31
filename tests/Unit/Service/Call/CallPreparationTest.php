@@ -23,14 +23,15 @@ namespace OCA\Integriq\Tests\Unit\Service\Call;
 use OCA\Integriq\Service\Call\CallPreparation;
 use OCA\Integriq\Service\Call\CallRequest;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The pacing mode: live for a gateway call or the interactive test, background otherwise.
- *
- * @covers \OCA\Integriq\Service\Call\CallPreparation
- * @uses \OCA\Integriq\Service\Call\CallRequest
  */
+#[CoversClass(\OCA\Integriq\Service\Call\CallPreparation::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\CallRequest::class)]
 class CallPreparationTest extends TestCase {
 
 	/**

@@ -25,14 +25,13 @@ namespace OCA\Integriq\Tests\Unit\Command;
 
 use OCA\Integriq\Command\FlowStepsToGraph;
 use OCA\Integriq\Service\FlowGraphMigrationService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
-/**
- * @covers \OCA\Integriq\Command\FlowStepsToGraph
- */
+#[CoversClass(\OCA\Integriq\Command\FlowStepsToGraph::class)]
 class FlowStepsToGraphTest extends TestCase {
 
 	/**

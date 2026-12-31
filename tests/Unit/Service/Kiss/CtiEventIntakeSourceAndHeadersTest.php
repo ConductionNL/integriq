@@ -27,14 +27,14 @@ use OCA\Integriq\Service\Kiss\CtiEventIntake;
 use OCA\Integriq\Service\Kiss\CtiSourceResolver;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * A source is looked up through the resolver; only allowlisted, non-empty headers are handed on.
- *
- * @covers \OCA\Integriq\Service\Kiss\CtiEventIntake
  */
+#[CoversClass(\OCA\Integriq\Service\Kiss\CtiEventIntake::class)]
 class CtiEventIntakeSourceAndHeadersTest extends TestCase {
 
 	/**
@@ -47,11 +47,11 @@ class CtiEventIntakeSourceAndHeadersTest extends TestCase {
 	private function intake(CtiSourceResolver $resolver): CtiEventIntake {
 		return new CtiEventIntake(
 			sources: $resolver,
-			deduplicator: $this->createMock(originalClassName: CallEventDeduplicator::class),
-			context: $this->createMock(originalClassName: CallContextService::class),
-			dispatcher: $this->createMock(originalClassName: IEventDispatcher::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			callEvents: $this->createMock(originalClassName: CallEventLog::class)
+			deduplicator: $this->createMock(CallEventDeduplicator::class),
+			context: $this->createMock(CallContextService::class),
+			dispatcher: $this->createMock(IEventDispatcher::class),
+			logger: $this->createMock(LoggerInterface::class),
+			callEvents: $this->createMock(CallEventLog::class)
 		);
 
 	}//end intake()
@@ -62,7 +62,7 @@ class CtiEventIntakeSourceAndHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testASourceIsFoundThroughTheResolver(): void {
-		$resolver = $this->createMock(originalClassName: CtiSourceResolver::class);
+		$resolver = $this->createMock(CtiSourceResolver::class);
 		$resolver->method('find')->willReturnMap(
 			[
 				['cti-1', ['provider' => 'webhook']],
@@ -82,7 +82,7 @@ class CtiEventIntakeSourceAndHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyAllowlistedHeadersWithAValueAreHandedOver(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturnCallback(
 			static fn (string $name): string => match ($name) {
 				'authorization' => 'Bearer abc',
@@ -94,7 +94,7 @@ class CtiEventIntakeSourceAndHeadersTest extends TestCase {
 
 		$this->assertSame(
 			expected: ['authorization' => 'Bearer abc', 'x-signature' => 'sig'],
-			actual: $this->intake(resolver: $this->createMock(originalClassName: CtiSourceResolver::class))->headersFrom($request)
+			actual: $this->intake(resolver: $this->createMock(CtiSourceResolver::class))->headersFrom($request)
 		);
 
 	}//end testOnlyAllowlistedHeadersWithAValueAreHandedOver()

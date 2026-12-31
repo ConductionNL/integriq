@@ -176,7 +176,7 @@ class EventServiceMappingActionTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$call,
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$mapping,
 			$resolver,
 			$adapter,
@@ -223,6 +223,8 @@ class EventServiceMappingActionTest extends TestCase {
 	 * Every case behaves as the golden file records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-an-outbound-mapping-subscription-fails-cleanly-when-forms-is-disabled
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
 		$method = new ReflectionMethod(EventService::class, 'dispatchMappingAction');

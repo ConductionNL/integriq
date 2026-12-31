@@ -23,6 +23,7 @@
 
 namespace OCA\Integriq\Service\ConfigurationHandlers;
 
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Db\Entity;
 
 /**
@@ -32,7 +33,7 @@ interface ConfigurationHandlerInterface {
 	/**
 	 * Export an entity to OpenAPI format.
 	 *
-	 * @param Entity $entity The entity to export.
+	 * @param Entity|ObjectEntity $entity The entity to export.
 	 * @param array<string,array{idToSlug:array<string,string>,slugToId:array<string,string>}> $mappings The global mappings for ID/slug conversion.
 	 * @param array<int, int|string> $mappingIds Collected mapping ids (out parameter).
 	 *
@@ -40,7 +41,7 @@ interface ConfigurationHandlerInterface {
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#REQ-001
 	 */
-	public function export(Entity $entity, array $mappings, array &$mappingIds = []): array;
+	public function export(Entity|ObjectEntity $entity, array $mappings, array &$mappingIds = []): array;
 
 	/**
 	 * Import an entity from OpenAPI format.

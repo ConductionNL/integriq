@@ -123,6 +123,8 @@ class ExchangeJobServiceTest extends TestCase {
 	 * An app asks integriq to carry a ROD export.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-an-app-asks-integriq-to-carry-a-rod-export
 	 */
 	public function testAnAppAsksIntegriqToCarryARodExport(): void {
 		$this->rows['mapping'] = [$this->entity('m-1', ['slug' => 'learniq-bron-rod-export-learner'])];
@@ -189,6 +191,8 @@ class ExchangeJobServiceTest extends TestCase {
 	 * An unknown target is refused and nothing is written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-an-unknown-target-is-refused
 	 */
 	public function testAnUnknownTargetIsRefused(): void {
 		$event = new ExchangeJobRequestedEvent(ownerApp: 'learniq', target: 'fax', direction: 'export');
@@ -203,6 +207,8 @@ class ExchangeJobServiceTest extends TestCase {
 	 * A direction the target does not support is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-direction-the-target-does-not-support-is-refused
 	 */
 	public function testADirectionTheTargetDoesNotSupportIsRefused(): void {
 		$event = new ExchangeJobRequestedEvent(ownerApp: 'learniq', target: 'leerplicht', direction: 'import');
@@ -264,6 +270,8 @@ class ExchangeJobServiceTest extends TestCase {
 	 * A job that was waiting for parent review stays queued and runnable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-job-that-was-waiting-for-parent-review-is-migrated
 	 */
 	public function testAJobThatWasWaitingForParentReviewIsMigratedQueued(): void {
 		$event = new ExchangeJobRequestedEvent(
@@ -285,6 +293,8 @@ class ExchangeJobServiceTest extends TestCase {
 	 * The migration runs twice: the first job is returned, nothing is written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-migration-runs-twice
 	 */
 	public function testTheMigrationRunsTwice(): void {
 		$this->rows['job'] = [$this->entity('job-first', ['ownerApp' => 'learniq', 'migratedFrom' => 'legacy-1'])];
@@ -352,4 +362,47 @@ class ExchangeJobServiceTest extends TestCase {
 		$this->assertSame('coordinator', $data['requestedBy']);
 
 	}//end testAResubmissionIsScopedToOneRecord()
+
+	/**
+	 * A class-roster import that asks for a daily recurrence is stored as a
+	 * job that keeps running, once every 86,400 seconds.
+	 *
+	 * @return void
+	 */
+	public function testADailyClassRosterImportIsARecurringJob(): void {
+		$event = new ExchangeJobRequestedEvent(
+			ownerApp: 'learniq',
+			target: 'class-roster',
+			direction: 'import',
+			ownerRef: 'school/1',
+			scope: ['source' => 'oneroster-school', 'recurrence' => 'daily']
+		);
+
+		$this->assertNotNull($this->service->handleRequest(event: $event));
+		$job = $this->saved[0]['object'];
+		$this->assertFalse($job['singleRun']);
+		$this->assertSame(86400, $job['interval']);
+		$this->assertTrue($job['isEnabled']);
+		$this->assertSame('queued', $job['exchangeStatus']);
+
+	}//end testADailyClassRosterImportIsARecurringJob()
+
+	/**
+	 * A recurrence on a target that does not offer one is refused and stores nothing.
+	 *
+	 * @return void
+	 */
+	public function testARecurrenceOnAnotherTargetIsRefused(): void {
+		$event = new ExchangeJobRequestedEvent(
+			ownerApp: 'learniq',
+			target: 'bron-rod',
+			direction: 'export',
+			scope: ['recurrence' => 'daily']
+		);
+
+		$this->assertNull($this->service->handleRequest(event: $event));
+		$this->assertSame('recurrence-unsupported', $event->getRefusal()['code']);
+		$this->assertSame([], $this->saved);
+
+	}//end testARecurrenceOnAnotherTargetIsRefused()
 }//end class

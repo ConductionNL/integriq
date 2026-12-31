@@ -82,7 +82,7 @@ class LtiNrpsServiceTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->toolKey = JWKFactory::createRSAKey(2048, ['kid' => 'tool-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
+		$this->toolKey = (new JWKFactory())->rsa(2048, ['kid' => 'tool-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
 
 	}//end setUp()
 
@@ -123,7 +123,7 @@ class LtiNrpsServiceTest extends TestCase {
 		$algorithmManager = new AlgorithmManager([new RS256()]);
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 		$serializer = new CompactSerializer();
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode($claims))
 			->addSignature($this->toolKey, ['alg' => 'RS256', 'typ' => 'JWT', 'kid' => 'tool-kid-1'])
 			->build();
@@ -186,6 +186,8 @@ class LtiNrpsServiceTest extends TestCase {
 	 * mock EventService is never called).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-roster-request-is-served-from-the-deployment-s-configured-register-schema
 	 */
 	public function testRosterServedFromConfiguredRegisterSchema(): void {
 		$fixtures = $this->makeFixtures(['rosterSource' => ['targetType' => 'register/schema', 'targetId' => '20/111']]);
@@ -223,6 +225,8 @@ class LtiNrpsServiceTest extends TestCase {
 	 * A request without the NRPS scope is rejected 403.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unauthorized-nrps-request-missing-wrong-scope-is-rejected
 	 */
 	public function testMissingScopeRejected(): void {
 		$fixtures = $this->makeFixtures(['rosterSource' => ['targetType' => 'register/schema', 'targetId' => '20/111']]);

@@ -26,15 +26,15 @@ use OCA\Integriq\Service\WatchedFolder\WatchedFolders;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\BackgroundJob\IJobList;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFolders
- * @uses   \OCA\Integriq\Service\WatchedFolder\WatchedFolder
- */
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolders::class)]
+#[UsesClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolder::class)]
 final class WatchedFoldersLookupTest extends TestCase {
 
 	/**
@@ -51,7 +51,7 @@ final class WatchedFoldersLookupTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objects = $this->createMock(originalClassName: ObjectService::class);
+		$this->objects = $this->createMock(ObjectService::class);
 	}//end setUp()
 
 	/**
@@ -162,9 +162,9 @@ final class WatchedFoldersLookupTest extends TestCase {
 	private function folders(): WatchedFolders {
 		return new WatchedFolders(
 			objects: $this->objects,
-			files: $this->createMock(originalClassName: NextcloudFolderFiles::class),
-			jobs: $this->createMock(originalClassName: IJobList::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			files: $this->createMock(NextcloudFolderFiles::class),
+			jobs: $this->createMock(IJobList::class),
+			logger: $this->createMock(LoggerInterface::class)
 		);
 	}//end folders()
 }//end class

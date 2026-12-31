@@ -26,14 +26,13 @@ use OCA\Integriq\Service\Registry\SubscriptionProviderInterface;
 use OCA\Integriq\Service\Registry\SubscriptionRegistryInterface;
 use OCA\Integriq\Service\Registry\SubscriptionRosterInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\RegistrySubscriptionPollJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\RegistrySubscriptionPollJob::class)]
 class RegistrySubscriptionPollJobRunTest extends TestCase {
 
 	/**

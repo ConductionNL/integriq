@@ -33,6 +33,7 @@ use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Twig\Loader\ArrayLoader;
 
@@ -97,11 +98,11 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	private function mappingService(): MappingService {
 		return OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: OrObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(CallService::class),
+			fileService: $this->createMock(FileService::class),
+			objectService: $this->createMock(ObjectService::class),
+			orObjectService: $this->createMock(OrObjectService::class),
+			synchronizationContractService: $this->createMock(SynchronizationContractService::class),
 		);
 	}//end mappingService()
 
@@ -111,11 +112,11 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 *
 	 * @param string $filename The fragment's basename.
 	 *
-	 * @dataProvider fragmentProvider
 	 *
 	 * @return void
 	 */
-	public function testTheExportIsReadAsJsonlAndTheJobShipsDisabled(string $filename): void {
+	#[DataProvider('fragmentProvider')]
+	public function testTheExportIsReadAsJsonlAndTheJobShipsDisabled(string $filename, mixed ...$providerRest): void {
 		$objects      = $this->objects(filename: $filename);
 		$sourceConfig = $objects['synchronization']['sourceConfig'];
 
@@ -136,10 +137,10 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 * @param string $country  The country the connector writes.
 	 * @param string $source   The source value the connector writes.
 	 *
-	 * @dataProvider fragmentProvider
 	 *
 	 * @return void
 	 */
+	#[DataProvider('fragmentProvider')]
 	public function testAFullReleaseMapsOntoTheTender(string $filename, string $country, string $source): void {
 		$release = [
 			'ocid'   => 'ocds-70d2nz-00063171',
@@ -178,11 +179,11 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 *
 	 * @param string $filename The fragment's basename.
 	 *
-	 * @dataProvider fragmentProvider
 	 *
 	 * @return void
 	 */
-	public function testASparseReleaseLeavesAbsentFieldsOut(string $filename): void {
+	#[DataProvider('fragmentProvider')]
+	public function testASparseReleaseLeavesAbsentFieldsOut(string $filename, mixed ...$providerRest): void {
 		$release = [
 			'ocid'   => 'ocds-70d2nz-000ee428',
 			'date'   => '2006-01-01T00:00:00.000Z',

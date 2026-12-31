@@ -1,15 +1,14 @@
 ---
-status: needs-api-investigation
+status: ready
 ---
 
-# GemeenteOplossingen (GO) RIS importer
+# GemeenteOplossingen (GO) RIS import
 
 ## Purpose
 
-Integriq SHALL eventually provide a GemeenteOplossingen (GO) RIS import bundle
-that writes meetings, agenda items, motions/decisions and votes into decidesk's
-OpenRegister objects, mirroring the iBabs/Notubiz bundle — but only after the GO
-RIS API has been investigated. This spec captures the investigation gate.
+Integriq SHALL import the meetings of GemeenteOplossingen (GO) councils into
+decidesk's OpenRegister objects, and the motions of councils that publish them, through one OpenBesluitvorming source, the successor of Open
+Raadsinformatie (ORI).
 
 **Cross-references**: `decidesk-ris-import-bundle`, `configurations/decidesk-ris-import/`.
 
@@ -17,28 +16,51 @@ RIS API has been investigated. This spec captures the investigation gate.
 
 ## ADDED Requirements
 
-### Requirement: GO RIS API SHALL be investigated before any connector is built
+### Requirement: GO councils SHALL be read through one OpenBesluitvorming source
 
-A GO Source, Mapping or Synchronization SHALL NOT be added to the bundle until the
-GO RIS API base URL, auth model, read endpoints, results envelope and payload field
-names are documented against a real GO instance.
+The bundle SHALL ship one keyless OpenBesluitvorming source whose only
+per-council setting is the council's source key, and synchronizations that read
+meetings and motions from its bulk export, keeping only upserts of their own
+entity type, and agenda items from one meeting.
 
-#### Scenario: No fabricated GO connector is committed
+#### Scenario: GO councils are read through one OpenBesluitvorming source
 
-- **GIVEN** the GO RIS API has not yet been investigated
-- **WHEN** the bundle `configurations/decidesk-ris-import/` is inspected
-- **THEN** it MUST contain no GO Source/Mapping/Synchronization files, and the investigation MUST be tracked as open tasks
+- **GIVEN** the bundle `configurations/decidesk-ris-import/`
+- **WHEN** an administrator imports its OpenBesluitvorming source and synchronizations
+- **THEN** the source points at `https://openbesluitvorming.nl`, needs no credentials, ships disabled and has an empty `source` key
+- **AND** the meeting and motion synchronizations read `/api/export/snapshot` as `jsonl` from the cursors `meeting:` and `motion:`, keeping only upserts of Meeting and Motion
+- @e2e exclude configuration bundle with no route or screen; verified in DecideskRisImportBundleTest
 
-### Requirement: GO importer SHALL target decidesk OR objects once built
+### Requirement: The mappings SHALL produce decidesk shapes from OpenBesluitvorming records
 
-When built, the GO bundle SHALL follow the iBabs/Notubiz pattern: a Source with
-empty credential placeholders, mappings to decidesk's Meeting/AgendaItem/Decision
-(`decisionType: motion`)/Vote shapes, and synchronizations with
-`targetType: register/schema` pointing at the decidesk register.
+Every OpenBesluitvorming mapping SHALL produce a decidesk Meeting, AgendaItem or
+Decision (`decisionType: motion`), and every synchronization SHALL use
+`targetType: register/schema` with a `decidesk/<schema>` target.
 
-#### Scenario: GO bundle mirrors the iBabs/Notubiz target shape
+#### Scenario: A GO meeting becomes a decidesk meeting
 
-- **GIVEN** the GO RIS API has been investigated and documented
-- **WHEN** the GO bundle is built
-- **THEN** its synchronizations MUST use `targetType: register/schema` with a `decidesk/<schema>` target and its mappings MUST produce decidesk Meeting/AgendaItem/Decision/Vote shapes
-- @e2e exclude deferred build, gated on API investigation — verified at build time by key-parity against the existing bundle
+- **GIVEN** a GO meeting record from the export, whose `payload.name` holds the convocation as HTML
+- **WHEN** the meeting mapping runs
+- **THEN** the Meeting's title is that text without tags, cut at 255 characters, its scheduled date and location come from `payload.start_date` and `payload.location`, and its external reference is the entity id
+- **AND** a meeting with status `cancelled` gets the lifecycle `cancelled`, any other the lifecycle `scheduled`
+- @e2e exclude configuration bundle with no route or screen; verified in DecideskRisImportBundleTest
+
+#### Scenario: A motion becomes a Decision
+
+- **GIVEN** a motion record with a normalised `result`
+- **WHEN** the motion mapping runs
+- **THEN** `aangenomen` becomes outcome `adopted` and `verworpen` outcome `rejected`, `ingetrokken` gives lifecycle `withdrawn`, `aangehouden` lifecycle `deliberating`, and anything else lifecycle `decided`
+- **AND** no Vote is written from OpenBesluitvorming: a vote row has no date and no motion, while decidesk's Vote requires `castAt` and belongs to a Decision. A synchronization's mapping sees only the row, so the vote import is built as a flow in integriq#5582
+- @e2e exclude configuration bundle with no route or screen; the motion mapping is rendered against recorded OpenBesluitvorming records in DecideskRisImportBundleTest
+
+### Requirement: The direct GO source SHALL stay a placeholder
+
+The bundle SHALL keep `go-ris-v1.json` disabled and SHALL NOT ship a mapping or
+synchronization that names GemeenteOplossingen or reads that source.
+
+#### Scenario: The direct GO source stays a placeholder
+
+- **GIVEN** the bundle `configurations/decidesk-ris-import/`
+- **WHEN** its mappings and synchronizations are inspected
+- **THEN** none is named after GO or reads the source `go-ris-v1`, and `go-ris-v1.json` is disabled with an empty location
+- @e2e exclude configuration bundle with no route or screen; verified in DecideskRisImportBundleTest

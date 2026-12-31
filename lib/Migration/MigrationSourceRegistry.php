@@ -53,11 +53,11 @@ class MigrationSourceRegistry {
 	 * @return bool True when this adapter took the id.
 	 */
 	public function register(MigrationSourceAdapterInterface $adapter): bool {
-		if (isset($this->adapters[$adapter->id()]) === true) {
+		if (isset($this->adapters[$adapter->sourceId()]) === true) {
 			return false;
 		}
 
-		$this->adapters[$adapter->id()] = $adapter;
+		$this->adapters[$adapter->sourceId()] = $adapter;
 
 		return true;
 	}//end register()

@@ -123,6 +123,8 @@ class LocalDeleteGuardTest extends TestCase {
 	 * required.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#scenario-an-override-with-an-empty-reason-is-refused
 	 */
 	public function testAnOverrideWithAnEmptyReasonIsRefused(): void {
 		try {

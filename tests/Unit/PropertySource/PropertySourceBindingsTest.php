@@ -33,16 +33,17 @@ use OCA\Integriq\PropertySource\Provider\BrkPropertySource;
 use OCA\Integriq\PropertySource\Provider\KvkPropertySource;
 use OCA\Integriq\PropertySource\Provider\WozPropertySource;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The property-source wiring: the three interface aliases and a registry of BAG, BRP and KVK, in that order.
- *
- * @covers \OCA\Integriq\PropertySource\PropertySourceBindings
- * @uses   \OCA\Integriq\PropertySource\PropertySourceRegistry
  */
+#[CoversClass(\OCA\Integriq\PropertySource\PropertySourceBindings::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\PropertySourceRegistry::class)]
 final class PropertySourceBindingsTest extends TestCase {
 
 	/**
@@ -90,15 +91,15 @@ final class PropertySourceBindingsTest extends TestCase {
 		$this->assertSame([PropertySourceRegistry::class], array_keys($factories));
 
 		$bag = $this->createMock(BagPropertySource::class);
-		$bag->method('id')->willReturn('bag');
+		$bag->method('sourceId')->willReturn('bag');
 		$brp = $this->createMock(BrpPropertySource::class);
-		$brp->method('id')->willReturn('brp');
+		$brp->method('sourceId')->willReturn('brp');
 		$kvk = $this->createMock(KvkPropertySource::class);
-		$kvk->method('id')->willReturn('kvk');
+		$kvk->method('sourceId')->willReturn('kvk');
 		$brk = $this->createMock(BrkPropertySource::class);
-		$brk->method('id')->willReturn('brk');
+		$brk->method('sourceId')->willReturn('brk');
 		$woz = $this->createMock(WozPropertySource::class);
-		$woz->method('id')->willReturn('woz');
+		$woz->method('sourceId')->willReturn('woz');
 		$logger    = $this->createMock(LoggerInterface::class);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnMap(

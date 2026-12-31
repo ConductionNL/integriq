@@ -76,7 +76,7 @@ class SessionLoginSourceCallTest extends TestCase {
 	 * @return SessionLoginSourceCall
 	 */
 	private function sender(): SessionLoginSourceCall {
-		$client = $this->createMock(originalClassName: Client::class);
+		$client = $this->createMock(Client::class);
 		$client->method('request')->willReturnCallback(
 			function (string $method, string $url, array $options = []): Response {
 				$this->sent[] = [$method, $url, $options];
@@ -89,7 +89,7 @@ class SessionLoginSourceCallTest extends TestCase {
 			}
 		);
 
-		$this->broker = $this->createMock(originalClassName: BrokeredCallServiceInterface::class);
+		$this->broker = $this->createMock(BrokeredCallServiceInterface::class);
 		$this->broker->method('hydrateInjectableCredentials')->willReturnCallback(
 			static function (array $sourceData): array {
 				$sourceData['configuration']['authentication']['login']['body']['accessToken'] = 'resolved-secret';
@@ -97,7 +97,7 @@ class SessionLoginSourceCallTest extends TestCase {
 			}
 		);
 
-		$recorder = $this->createMock(originalClassName: SessionCallRecorder::class);
+		$recorder = $this->createMock(SessionCallRecorder::class);
 		$recorder->method('record')->willReturnCallback(
 			function (ObjectEntity $source, array $exchange): void {
 				$this->recorded[] = [$source->getUuid(), $exchange];
@@ -303,7 +303,7 @@ class SessionLoginSourceCallTest extends TestCase {
 		$this->assertSame(expected: '5e55a0b1-0000-4000-8000-000000000001', actual: $uuid);
 		$this->assertSame(expected: ['method', 'path', 'statusCode', 'statusMessage', 'durationMs'], actual: array_keys($exchange));
 		$this->assertSame(expected: ['POST', '/v1/session', 200], actual: [$exchange['method'], $exchange['path'], $exchange['statusCode']]);
-		$this->assertGreaterThanOrEqual(expected: 0, actual: $exchange['durationMs']);
+		$this->assertGreaterThanOrEqual(minimum: 0, actual: $exchange['durationMs']);
 		$flat = json_encode($this->recorded);
 		$this->assertStringNotContainsString(needle: 'resolved-secret', haystack: $flat);
 		$this->assertStringNotContainsString(needle: 't1', haystack: $flat);
@@ -322,9 +322,9 @@ class SessionLoginSourceCallTest extends TestCase {
 		$this->assertSame(expected: 0, actual: $this->recorded[0][1]['statusCode']);
 		$this->assertStringContainsString(needle: 'ConnectException', haystack: $this->recorded[0][1]['statusMessage']);
 
-		$client = $this->createMock(originalClassName: Client::class);
+		$client = $this->createMock(Client::class);
 		$client->method('request')->willReturnOnConsecutiveCalls(new Response(200, [], '{"token":"t1"}'), new Response(200, [], '[]'));
-		$recorder = $this->createMock(originalClassName: SessionCallRecorder::class);
+		$recorder = $this->createMock(SessionCallRecorder::class);
 		$recorder->method('record')->willThrowException(new \RuntimeException('log store down'));
 
 		$sender   = new SessionLoginSourceCall(broker: $this->broker, client: $client, recorder: $recorder);
@@ -339,9 +339,9 @@ class SessionLoginSourceCallTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnresolvableCredentialSendsNothing(): void {
-		$client = $this->createMock(originalClassName: Client::class);
+		$client = $this->createMock(Client::class);
 		$client->expects($this->never())->method('request');
-		$broker = $this->createMock(originalClassName: BrokeredCallServiceInterface::class);
+		$broker = $this->createMock(BrokeredCallServiceInterface::class);
 		$broker->method('hydrateInjectableCredentials')->willThrowException(new BrokeredCallConfigurationException(message: 'no such credential'));
 
 		$response = (new SessionLoginSourceCall(broker: $broker, client: $client))->send(request: self::call(method: 'GET', path: '/v1/ledger'));

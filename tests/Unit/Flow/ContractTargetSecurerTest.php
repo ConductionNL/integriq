@@ -30,6 +30,7 @@ use OCA\Integriq\Flow\ContractTargetSecurer;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -211,10 +212,10 @@ class ContractTargetSecurerTest extends TestCase {
 	 *
 	 * @param string $claimedAt When the other run claimed it.
 	 *
-	 * @dataProvider staleClaimTimes
 	 *
 	 * @return void
 	 */
+	#[DataProvider('staleClaimTimes')]
 	public function testAStaleClaimIsUpdated(string $claimedAt): void {
 		$this->loseClaimTo(
 			[
@@ -235,6 +236,8 @@ class ContractTargetSecurerTest extends TestCase {
 	 * A dry run claims and saves no contract; it keeps the decision, and leaves out only an invalid one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-dry-run-claims-and-commits-no-contract
 	 */
 	public function testADryRunClaimsAndSavesNothing(): void {
 		$this->contracts->expects($this->never())->method('claim');

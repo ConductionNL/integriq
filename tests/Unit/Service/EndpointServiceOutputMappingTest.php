@@ -137,7 +137,7 @@ class EndpointServiceOutputMappingTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$consumerScope,
 			$schemaMapper,
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
@@ -191,6 +191,8 @@ class EndpointServiceOutputMappingTest extends TestCase {
 	 * consumer calls for one zaak, THEN the answer carries zaaknummer only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-consumer-gets-the-partners-shape-not-the-registers
 	 */
 	public function testOneZaakIsAnsweredInThePartnersShape(): void {
 		$this->assertSame(

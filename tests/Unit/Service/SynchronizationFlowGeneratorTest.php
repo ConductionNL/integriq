@@ -51,6 +51,7 @@ use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -410,7 +411,7 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 
 		return [
 			SourcePaginateNode::NODE_ID => new SourcePaginateNode(
-				synchronizationService: $sync,
+				syncService: $sync,
 				flowOwner: $flowOwner,
 				l10n: $this->l10n,
 				urlGenerator: $urls,
@@ -425,21 +426,21 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 				logger: $logger
 			),
 			ContractMatchNode::NODE_ID => new ContractMatchNode(
-				synchronizationContractService: $contracts,
+				contractStore: $contracts,
 				flowOwner: $flowOwner,
 				l10n: $this->l10n,
 				urlGenerator: $urls,
 				logger: $logger
 			),
 			ContractCommitNode::NODE_ID => new ContractCommitNode(
-				synchronizationContractService: $contracts,
+				contractStore: $contracts,
 				flowOwner: $flowOwner,
 				l10n: $this->l10n,
 				urlGenerator: $urls,
 				logger: $logger
 			),
 			ContractSweepNode::NODE_ID => new ContractSweepNode(
-				synchronizationService: $sync,
+				syncService: $sync,
 				flowOwner: $flowOwner,
 				l10n: $this->l10n,
 				urlGenerator: $urls,
@@ -471,6 +472,8 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 	 * The write step names the target register and schema, and every mapped field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-the-flow-steps-claim-the-contract-before-the-write
 	 */
 	public function testWriteStepEnumeratesTheMappingsOutputProperties(): void {
 		$flow = $this->generator->generateFrom(synchronization: $this->synchronization());
@@ -726,10 +729,10 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 	 * @param array $overrides The synchronization values under test.
 	 * @param string $fragment The sentence fragment the refusal must name.
 	 *
-	 * @dataProvider refusalProvider
 	 *
 	 * @return void
 	 */
+	#[DataProvider('refusalProvider')]
 	public function testUnsupportedFeaturesAreRefusedByName(array $overrides, string $fragment): void {
 		$synchronization = $this->synchronization(overrides: $overrides);
 
@@ -1112,6 +1115,8 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 	 * gate reads the same object under `json.source` and says `!== false`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-conditions-gate-the-map-step
 	 */
 	public function testConditionsBecomeADropGateOnTheFirstPerItemStep(): void {
 		$synchronization = $this->synchronization(

@@ -1,7 +1,7 @@
 {
     "app": "integriq",
     "cron": "*/15 * * * *",
-    "description": "Every 15 minutes: read the issues changed since each repository's cursor, one page at a time and one repository after the other, and hand each issue to `github-issue-inbound`. The read runs in slices of at most 10 pages or 600 seconds: the run pauses after a slice and the flow worker goes on with it in a new process, so a backfill of any size holds one page at a time. Each repository's cursor moves only when the whole run completes. The safety net under the webhook, and the first backfill.",
+    "description": "Every 15 minutes: read the issues changed since each repository's cursor, one page at a time and one repository after the other, and hand each issue to `github-issue-inbound`, which on the poll also files the issue's comments. The read runs in slices of at most `pollPagesPerSlice` pages or 600 seconds: the run pauses after a slice and the flow worker goes on with it in a new process, so a backfill of any size holds one page at a time. A repository whose read fails (an empty repository, issues switched off, no access: 404, 409, 410, 422) is logged and skipped with its cursor held, and the other repositories still sync. Each repository's cursor moves only when the whole run completes. The safety net under the webhook, and the first backfill.",
     "edges": [
         {
             "from": "trigger",
@@ -51,6 +51,12 @@
                 "compute": {
                     "repositoryList": {
                         "var": "json.settings.repositories"
+                    },
+                    "pagesPerSlice": {
+                        "var": [
+                            "json.settings.pollPagesPerSlice",
+                            5
+                        ]
                     }
                 }
             },
@@ -61,7 +67,8 @@
             "config": {
                 "as": "repositoryName",
                 "keep": [
-                    "settings"
+                    "settings",
+                    "pagesPerSlice"
                 ],
                 "path": "repositoryList"
             },
@@ -81,6 +88,7 @@
                         }
                     },
                     "id": "read",
+                    "onError": "continue",
                     "type": "openconnector.source-paginate"
                 },
                 "body": [
@@ -110,6 +118,15 @@
                     },
                     {
                         "config": {
+                            "compute": {
+                                "commentsBackfill": true
+                            }
+                        },
+                        "id": "backfill",
+                        "type": "openregister.set-fields"
+                    },
+                    {
+                        "config": {
                             "fanOut": true,
                             "flow": "github-issue-inbound",
                             "wait": true
@@ -121,7 +138,7 @@
                 ],
                 "paging": "cursor",
                 "collect": false,
-                "passesPerRun": 5,
+                "passesPerRun": "{{ pagesPerSlice }}",
                 "maxSecondsPerRun": 600,
                 "maxIterations": 100000,
                 "onLimit": "fail"

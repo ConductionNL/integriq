@@ -30,16 +30,16 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Adapters\Pdok\PdokGetRequest;
 use OCA\Integriq\Adapters\Pdok\PdokHttpGet;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The shared PDOK GET.
- *
- * @covers \OCA\Integriq\Adapters\Pdok\PdokHttpGet
- * @covers \OCA\Integriq\Adapters\Pdok\PdokGetRequest
  */
+#[CoversClass(\OCA\Integriq\Adapters\Pdok\PdokHttpGet::class)]
+#[CoversClass(\OCA\Integriq\Adapters\Pdok\PdokGetRequest::class)]
 class PdokHttpGetTest extends TestCase {
 
 	/**
@@ -58,7 +58,7 @@ class PdokHttpGetTest extends TestCase {
 	public function testTheRequestIsSentAsDescribedAndTheBodyReturned(): void {
 		$query = ['service' => 'WFS', 'request' => 'GetFeature', 'typeNames' => 'bag:pand'];
 
-		$http = $this->createMock(originalClassName: ClientInterface::class);
+		$http = $this->createMock(ClientInterface::class);
 		$http->expects($this->once())
 			->method('request')
 			->with(
@@ -68,7 +68,7 @@ class PdokHttpGetTest extends TestCase {
 			)
 			->willReturn(new Response(status: 200, body: '{"features":[]}'));
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('error');
 
 		$get = new PdokHttpGet(httpClient: $http, logger: $logger, baseUri: self::BASE, failureEvent: 'pdok-wfs.http.transport');
@@ -85,7 +85,7 @@ class PdokHttpGetTest extends TestCase {
 	 * @return void
 	 */
 	public function testABaseUriWithoutPlaceholderIsUsedAsIs(): void {
-		$http = $this->createMock(originalClassName: ClientInterface::class);
+		$http = $this->createMock(ClientInterface::class);
 		$http->expects($this->once())
 			->method('request')
 			->with('GET', 'https://example.test/wms', $this->anything())
@@ -93,7 +93,7 @@ class PdokHttpGetTest extends TestCase {
 
 		$get = new PdokHttpGet(
 			httpClient: $http,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			baseUri: 'https://example.test/wms',
 			failureEvent: 'pdok-wms.http.transport'
 		);
@@ -108,12 +108,12 @@ class PdokHttpGetTest extends TestCase {
 	 * @return void
 	 */
 	public function testATransportFailureIsLoggedAndYieldsAnEmptyBody(): void {
-		$http = $this->createMock(originalClassName: ClientInterface::class);
+		$http = $this->createMock(ClientInterface::class);
 		$http->method('request')->willThrowException(
 			new ConnectException(message: 'Connection refused', request: new Request(method: 'GET', uri: 'https://service.pdok.nl'))
 		);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('error')
 			->with(
@@ -140,12 +140,12 @@ class PdokHttpGetTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailureWithoutAProtocolRequestLogsNull(): void {
-		$http = $this->createMock(originalClassName: ClientInterface::class);
+		$http = $this->createMock(ClientInterface::class);
 		$http->method('request')->willThrowException(
 			new ConnectException(message: 'timeout', request: new Request(method: 'GET', uri: 'https://service.pdok.nl'))
 		);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('error')
 			->with(
@@ -164,10 +164,10 @@ class PdokHttpGetTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonTransportErrorIsNotAbsorbed(): void {
-		$http = $this->createMock(originalClassName: ClientInterface::class);
+		$http = $this->createMock(ClientInterface::class);
 		$http->method('request')->willThrowException(new RuntimeException(message: 'bug'));
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('error');
 
 		$get = new PdokHttpGet(httpClient: $http, logger: $logger, baseUri: self::BASE, failureEvent: 'pdok-wfs.http.transport');

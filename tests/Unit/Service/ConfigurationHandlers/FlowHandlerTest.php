@@ -24,13 +24,14 @@ use InvalidArgumentException;
 use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
 use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use OCP\IUser;
+use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\ConfigurationHandlers\FlowHandler
- */
+#[CoversClass(\OCA\Integriq\Service\ConfigurationHandlers\FlowHandler::class)]
 class FlowHandlerTest extends TestCase {
 
 	/**
@@ -109,7 +110,7 @@ class FlowHandlerTest extends TestCase {
 	 *
 	 * @return FlowHandler
 	 */
-	private function handler(?object $portability): FlowHandler {
+	private function handler(?object $portability, ?string $uid=null): FlowHandler {
 		$container = $this->createMock(ContainerInterface::class);
 		if ($portability === null) {
 			$container->method('get')->willThrowException(new RuntimeException('no openregister'));
@@ -117,7 +118,15 @@ class FlowHandlerTest extends TestCase {
 			$container->method('get')->with(FlowHandler::PORTABILITY_CLASS)->willReturn($portability);
 		}
 
-		return new FlowHandler(container: $container);
+		$session = null;
+		if ($uid !== null) {
+			$user = $this->createMock(IUser::class);
+			$user->method('getUID')->willReturn($uid);
+			$session = $this->createMock(IUserSession::class);
+			$session->method('getUser')->willReturn($user);
+		}
+
+		return new FlowHandler(container: $container, userSession: $session);
 	}//end handler()
 
 	/**
@@ -219,6 +228,52 @@ class FlowHandlerTest extends TestCase {
 		$this->assertSame('jira', $sent['configuration']);
 		$this->assertSame('create', $preview['issues-poll']['action']);
 	}//end testAnOlderExportTakesItsKeyAsSlugAndTheDocumentsConfiguration()
+
+	/**
+	 * An import sets an empty `runAs` on a trigger to the importing administrator and keeps a named one.
+	 *
+	 * @return void
+	 */
+	public function testAnImportFillsAnEmptyRunAsWithTheImportingAdministrator(): void {
+		$nodes = [
+			['id' => 't', 'type' => 'openregister.trigger-webhook', 'config' => ['runAs' => '']],
+			['id' => 'p', 'type' => 'openregister.trigger-schedule', 'config' => ['runAs' => 'svc-flows']],
+			['id' => 'n', 'type' => 'integriq.mapping', 'config' => []],
+		];
+
+		$sent = $this->handler(null, 'admin')->fillRunAs($nodes);
+
+		$this->assertSame(['admin', 'svc-flows'], [$sent[0]['config']['runAs'], $sent[1]['config']['runAs']]);
+		$this->assertArrayNotHasKey('runAs', $sent[2]['config']);
+	}//end testAnImportFillsAnEmptyRunAsWithTheImportingAdministrator()
+
+	/**
+	 * An import through the handler hands OpenRegister the importing administrator as `runAs`, so the flow can be published.
+	 *
+	 * @spec openspec/changes/flows-run-as-importing-admin/specs/configuration-export-import/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAnImportHandsTheFlowToOpenRegisterWithTheImporterAsRunAs(): void {
+		$portability = $this->portability([]);
+		$nodes       = [['id' => 't', 'type' => 'openregister.trigger-webhook', 'config' => ['runAs' => '']]];
+		$this->handler($portability, 'admin')->import(['hook' => ['name' => 'Hook', 'nodes' => $nodes]], []);
+
+		$this->assertSame('admin', $portability->calls[0][1]['flows'][0]['nodes'][0]['config']['runAs']);
+	}//end testAnImportHandsTheFlowToOpenRegisterWithTheImporterAsRunAs()
+
+	/**
+	 * Without a signed-in user the import leaves `runAs` empty rather than guessing one.
+	 *
+	 * @return void
+	 */
+	public function testAnImportWithoutAUserLeavesRunAsEmpty(): void {
+		$portability = $this->portability([]);
+		$nodes       = [['id' => 't', 'type' => 'openregister.trigger-webhook', 'config' => ['runAs' => '']]];
+		$this->handler($portability)->import(['hook' => ['name' => 'Hook', 'nodes' => $nodes]], []);
+
+		$this->assertSame('', $portability->calls[0][1]['flows'][0]['nodes'][0]['config']['runAs']);
+	}//end testAnImportWithoutAUserLeavesRunAsEmpty()
 
 	/**
 	 * Without OpenRegister nothing is exported or previewed, and an import that carries flows fails loudly.

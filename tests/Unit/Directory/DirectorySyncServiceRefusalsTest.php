@@ -33,6 +33,8 @@ use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,17 +43,16 @@ use RuntimeException;
 /**
  * A refused run, running every enabled connection, memberships that cannot be
  * written and a run record that cannot be stored.
- *
- * @covers \OCA\Integriq\Directory\DirectorySyncService
- * @uses   \OCA\Integriq\Directory\DirectorySource
- * @uses   \OCA\Integriq\Directory\DirectorySnapshot
- * @uses   \OCA\Integriq\Directory\DirectoryEntry
- * @uses   \OCA\Integriq\Directory\DirectorySyncRun
- * @uses   \OCA\Integriq\Directory\GroupMappingResolver
- * @uses   \OCA\Integriq\Directory\OpenWorkReporter
- * @uses   \OCA\Integriq\Exception\DirectorySyncRefusalException
- * @uses   \OCA\Integriq\Service\SynchronizationRunLog
  */
+#[CoversClass(\OCA\Integriq\Directory\DirectorySyncService::class)]
+#[UsesClass(\OCA\Integriq\Directory\DirectorySource::class)]
+#[UsesClass(\OCA\Integriq\Directory\DirectorySnapshot::class)]
+#[UsesClass(\OCA\Integriq\Directory\DirectoryEntry::class)]
+#[UsesClass(\OCA\Integriq\Directory\DirectorySyncRun::class)]
+#[UsesClass(\OCA\Integriq\Directory\GroupMappingResolver::class)]
+#[UsesClass(\OCA\Integriq\Directory\OpenWorkReporter::class)]
+#[UsesClass(\OCA\Integriq\Exception\DirectorySyncRefusalException::class)]
+#[UsesClass(\OCA\Integriq\Service\SynchronizationRunLog::class)]
 class DirectorySyncServiceRefusalsTest extends TestCase {
 
 	private IGroupManager&MockObject $groupManager;

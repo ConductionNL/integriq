@@ -186,6 +186,8 @@ class LtiPlatformLaunchTest extends TestCase {
 	 * A launch for another user than the signed-in one is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-another-users-hint-is-refused
 	 */
 	public function testLaunchForAnotherUserIsRefused(): void {
 		$event = $this->raise(userId: 'someone-else');
@@ -252,6 +254,7 @@ class LtiPlatformLaunchTest extends TestCase {
 	 * registered redirect URI.
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-tool-receives-an-id_token-it-accepts
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-tool-receives-an-id-token-it-accepts
 	 *
 	 * @return void
 	 */
@@ -314,6 +317,8 @@ class LtiPlatformLaunchTest extends TestCase {
 	 * An unregistered redirect URI is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unregistered-redirect-uri-is-refused
 	 */
 	public function testAuthorizeRefusesUnregisteredRedirectUri(): void {
 		$params = $this->toolRedirect();
@@ -377,6 +382,8 @@ class LtiPlatformLaunchTest extends TestCase {
 	 * one from the shipped fragment.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/course-marketplace-connectors/spec.md#scenario-the-launch-tells-the-providers-tool-which-course-to-open
 	 */
 	public function testAMarketplacePlacementTellsTheToolWhichCourseToOpen(): void {
 		$sync = $this->shippedSynchronization(slug: 'course-marketplace-go1-placement');

@@ -88,8 +88,8 @@ class OpenFormulierenControllerTest extends TestCase {
 			$this->logger,
 			new AttachingSubmitter(
 				submitter: $this->submitter,
-				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
-				userSession: $this->createMock(originalClassName: IUserSession::class)
+				attachments: new AttachmentHandover(jobList: $this->createMock(IJobList::class), logger: new NullLogger()),
+				userSession: $this->createMock(IUserSession::class)
 			)
 		);
 
@@ -136,11 +136,13 @@ class OpenFormulierenControllerTest extends TestCase {
 	 * with the case reference; nothing is staged for later.
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
 	 */
 	public function testInboundCreatesTheCaseAsTheConnectionAccountAndAnswers201(): void {
 		$identity = $this->signedSubmit();
 		$this->connection->expects($this->once())->method('runAs')
-			->with($identity->account, $this->isType('callable'))
+			->with($identity->account, $this->isCallable())
 			->willReturnCallback(static fn ($account, callable $operation): mixed => $operation());
 		$this->submitter->expects($this->once())
 			->method('submit')

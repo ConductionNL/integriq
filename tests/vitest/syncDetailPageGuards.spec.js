@@ -113,6 +113,17 @@ describe('SynchronizationDetailPage guards', () => {
 		expect(ctx.draft.sourceConfig).toEqual({ cursor: 'c1' })
 	})
 
+	// @spec openspec/specs/realtime-updates/spec.md#scenario-sync-edited-elsewhere-refreshes-a-clean-detail-page
+	it('refreshes the visible fields when a live update arrives on a clean page', () => {
+		const ctx = context({})
+		ctx.original = { id: 'sync-1', name: 'Nightly' }
+		ctx.draft = ctx.normalizeForDiff(ctx.original)
+		ctx.applyLiveObject({ id: 'sync-1', name: 'Remote' })
+		expect(ctx.original.name).toBe('Remote')
+		expect(ctx.draft.name).toBe('Remote')
+	})
+
+	// @spec openspec/specs/realtime-updates/spec.md#scenario-live-event-never-clobbers-a-dirty-draft
 	it('keeps unsaved edits and an ongoing save when a live update arrives', () => {
 		const ctx = context({})
 		ctx.original = { id: 'sync-1', name: 'Nightly' }

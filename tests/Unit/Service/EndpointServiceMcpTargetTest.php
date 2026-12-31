@@ -137,7 +137,7 @@ class EndpointServiceMcpTargetTest extends TestCase {
 	 */
 	public function testAnMcpEndpointReachesItsUpstreamPath(): void {
 		$response = $this->dispatch(targetType: 'mcp', ruleResult: [], endpointExtra: ['endpoint' => 'tools/documents', 'upstreamPath' => 'mcp']);
-		$response->callback($this->createMock(originalClassName: IOutput::class));
+		$response->callback($this->createMock(IOutput::class));
 
 		$this->assertSame(expected: [['relay', 'mcp', 'POST']], actual: $this->calls);
 	}//end testAnMcpEndpointReachesItsUpstreamPath()
@@ -146,6 +146,8 @@ class EndpointServiceMcpTargetTest extends TestCase {
 	 * An api endpoint still takes the buffered path.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-endpoint-enforcement-is-unchanged
 	 */
 	public function testAnApiEndpointIsUnchanged(): void {
 		$response = $this->dispatch(targetType: 'api', ruleResult: []);
@@ -229,7 +231,7 @@ class EndpointServiceMcpTargetTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->createMock(ConsumerScopeService::class),
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(FileService::class),

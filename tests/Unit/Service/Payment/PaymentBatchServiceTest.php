@@ -140,7 +140,7 @@ class PaymentBatchServiceTest extends TestCase {
 		$source        = new ObjectEntity();
 		$source->setObject(['slug' => 'bank-live', 'type' => 'payment', 'configuration' => ['provider' => 'bank']]);
 		$objectService->method('findAll')->willReturn(['results' => [$source], 'total' => 1]);
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		$service = new PaymentBatchService(

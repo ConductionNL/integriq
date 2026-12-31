@@ -6,18 +6,20 @@
         "blockingCases": [
             "jsonToArray"
         ],
-        "parentCase": "unsetIfValue=="
+        "parentCase": "unsetIfValue==",
+        "relatedCases": "unsetIfValue=="
     },
-    "description": "The parent, blocking and associated cases of an issue, limited to the cases that exist. Reads `issue`, `rel` and `existing` (the uuids an object-read found). A blocks link counts only on its inward side.",
+    "description": "The parent, blocking, associated and related cases of an issue, limited to the cases that exist. Reads `issue`, `rel`, `existing` (the uuids an object-read found) and `settings`. A blocks link counts only on its inward side. A link whose type `settings.linkRelations` names (Duplicate, Cloners) is a related case with that `aardRelatie` and the link's own words as `toelichting`, not an associated case; `relatedCases` is left as stored when the issue has no such link.",
     "mapping": {
-        "associatedCases": "{% set _found = [] %}{% for _l in (issue.fields.issuelinks ?? []) %}{% if _l is iterable %}{% set _o = _l.outwardIssue ?? _l.inwardIssue ?? null %}{% set _oid = _o.id ?? null %}{% if _oid is not null and _oid != '' %}{% set _u = uuidFor('jira:case:' ~ _oid, 'url') %}{% if _u != rel.caseUuid and _u in existing and ((_l.type.name ?? '') ~ '')|lower != 'blocks' %}{% set _found = _found|merge([_u]) %}{% endif %}{% endif %}{% endif %}{% endfor %}{% set _set = [] %}{% for _u in _found|sort %}{% if _u not in _set %}{% set _set = _set|merge([_u]) %}{% endif %}{% endfor %}{{ _set|json_encode }}",
+        "associatedCases": "{% set _found = [] %}{% for _l in (issue.fields.issuelinks ?? []) %}{% if _l is iterable %}{% set _o = _l.outwardIssue ?? _l.inwardIssue ?? null %}{% set _oid = _o.id ?? null %}{% if _oid is not null and _oid != '' %}{% set _u = uuidFor('jira:case:' ~ _oid, 'url') %}{% if _u != rel.caseUuid and _u in existing and ((_l.type.name ?? '') ~ '')|lower != 'blocks' and ((settings.linkRelations ?? {'cloners': 'vervolg', 'duplicate': 'onderwerp'})[((_l.type.name ?? '') ~ '')|trim|lower] ?? null) is null %}{% set _found = _found|merge([_u]) %}{% endif %}{% endif %}{% endif %}{% endfor %}{% set _set = [] %}{% for _u in _found|sort %}{% if _u not in _set %}{% set _set = _set|merge([_u]) %}{% endif %}{% endfor %}{{ _set|json_encode }}",
         "blockingCases": "{% set _found = [] %}{% for _l in (issue.fields.issuelinks ?? []) %}{% if _l is iterable %}{% set _o = _l.outwardIssue ?? _l.inwardIssue ?? null %}{% set _oid = _o.id ?? null %}{% if _oid is not null and _oid != '' %}{% set _u = uuidFor('jira:case:' ~ _oid, 'url') %}{% if _u != rel.caseUuid and _u in existing and ((_l.type.name ?? '') ~ '')|lower == 'blocks' and (_l.outwardIssue ?? null) is null %}{% set _found = _found|merge([_u]) %}{% endif %}{% endif %}{% endif %}{% endfor %}{% set _set = [] %}{% for _u in _found|sort %}{% if _u not in _set %}{% set _set = _set|merge([_u]) %}{% endif %}{% endfor %}{{ _set|json_encode }}",
-        "parentCase": "{% set _p = issue.fields.parent.id ?? null %}{% if _p is not null and _p != '' %}{% set _u = uuidFor('jira:case:' ~ _p, 'url') %}{% if _u != rel.caseUuid and _u in existing %}{{ _u }}{% endif %}{% endif %}"
+        "parentCase": "{% set _p = issue.fields.parent.id ?? null %}{% if _p is not null and _p != '' %}{% set _u = uuidFor('jira:case:' ~ _p, 'url') %}{% if _u != rel.caseUuid and _u in existing %}{{ _u }}{% endif %}{% endif %}",
+        "relatedCases": "{% set _rel = (settings.linkRelations ?? {'cloners': 'vervolg', 'duplicate': 'onderwerp'}) %}{% set _found = {} %}{% for _l in (issue.fields.issuelinks ?? []) %}{% if _l is iterable %}{% set _aard = _rel[((_l.type.name ?? '') ~ '')|trim|lower] ?? null %}{% set _o = _l.outwardIssue ?? _l.inwardIssue ?? null %}{% set _oid = _o.id ?? null %}{% if _aard is not null and _oid is not null and _oid != '' %}{% set _u = uuidFor('jira:case:' ~ _oid, 'url') %}{% if _u != rel.caseUuid and _u in existing and (_found[_u] ?? null) is null %}{% set _says = (_l.outwardIssue ?? null) is not null ? (_l.type.outward ?? '') : (_l.type.inward ?? '') %}{% set _found = _found|merge({(_u): {'caseId': _u, 'aardRelatie': _aard, 'toelichting': (_says ~ '')|trim}}) %}{% endif %}{% endif %}{% endif %}{% endfor %}{% if _found|length > 0 %}{% set _list = [] %}{% for _k in _found|keys|sort %}{% set _list = _list|merge([_found[_k]]) %}{% endfor %}{{ _list|json_encode(320) }}{% endif %}"
     },
     "name": "Jira links to case relations",
     "passThrough": false,
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-case-relations",
     "slug": "jira-case-relations",
     "unset": [],
-    "version": "1.1.0"
+    "version": "1.2.0"
 }

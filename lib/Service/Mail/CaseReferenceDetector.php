@@ -104,7 +104,7 @@ class CaseReferenceDetector implements CaseReferenceDetectorInterface {
 				continue;
 			}
 
-			$matched = @preg_match($pattern, $haystack, $matches);
+			$matched = preg_match($pattern, $haystack, $matches);
 			if ($matched !== 1) {
 				continue;
 			}
@@ -148,12 +148,37 @@ class CaseReferenceDetector implements CaseReferenceDetectorInterface {
 		}
 
 		$candidate = trim($pattern);
-		if (@preg_match($candidate, '') === false) {
+		if ($this->compiles(pattern: $candidate) === false) {
 			return null;
 		}
 
 		return $candidate;
 
 	}//end resolvePattern()
+
+	/**
+	 * Whether the pattern compiles, without letting PHP's compile warning escape.
+	 *
+	 * @param string $pattern The candidate pattern.
+	 *
+	 * @return bool True when preg accepts the pattern.
+	 */
+	private function compiles(string $pattern): bool {
+		$warned = false;
+		set_error_handler(
+			static function () use (&$warned): bool {
+				$warned = true;
+				return true;
+			}
+		);
+		try {
+			$result = preg_match($pattern, '');
+		} finally {
+			restore_error_handler();
+		}
+
+		return ($warned === false && $result !== false);
+
+	}//end compiles()
 
 }//end class

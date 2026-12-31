@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Auth;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -33,9 +34,8 @@ use PHPUnit\Framework\TestCase;
  *
  * Reading source rather than loading classes keeps the test free of the
  * Nextcloud classes the controllers extend.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ActionSeedCoverageTest extends TestCase {
 
 	private const LIB = __DIR__.'/../../../lib';

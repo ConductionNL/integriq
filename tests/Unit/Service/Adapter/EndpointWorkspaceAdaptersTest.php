@@ -21,19 +21,20 @@ use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCA\OpenRegister\Service\Credential\CredentialUpstreamException;
 use OCP\IAppConfig;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * What each vendor's answer becomes, which request goes through the broker,
  * and that nothing is called without a credential.
- *
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\AbstractWorkspaceAdapter
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\IntuneAdapter
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\JamfProAdapter
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\CitrixDaasAdapter
- * @uses   \OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider
  */
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\AbstractWorkspaceAdapter::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\IntuneAdapter::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\JamfProAdapter::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\CitrixDaasAdapter::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider::class)]
 final class EndpointWorkspaceAdaptersTest extends TestCase {
 
 	/**

@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "One Tempo worklog as humaniq time entries, written as plain objects. A booking over the daily maximum is split into parts with their own uuids. The entry links to the case of its Jira issue when that case exists. Leave is not booked as time; `tempo-leave` handles it.",
+    "description": "One Tempo worklog as humaniq time entries, written as plain objects. A booking over the daily maximum is split into parts with their own uuids. The entry links to the case of its Jira issue when that case exists, also on a later run when the case arrived after the entry. The entry belongs to the humaniq Employee of its author, and is owned by that employee's Nextcloud account: a worklog whose author is not in the user map (`author-known`) or has no Employee with that account (`employee-known`) is not booked, and those steps count it in the run. Leave is not booked as time; `tempo-leave` handles it. With `settings.planning.enabled` the entry books to the planninq project of its Jira project key (`project-read`); without, no planninq read is made.",
     "edges": [
         {
             "from": "trigger",
@@ -18,11 +18,6 @@
             "to": "work"
         },
         {
-            "from": "work",
-            "id": "work-contract",
-            "to": "contract"
-        },
-        {
             "from": "contract",
             "id": "contract-case-read",
             "to": "case-read"
@@ -33,8 +28,23 @@
             "to": "case-known"
         },
         {
-            "from": "case-known",
-            "id": "case-known-parts",
+            "from": "author-user",
+            "id": "author-user-author-known",
+            "to": "author-known"
+        },
+        {
+            "from": "author-known",
+            "id": "author-known-employee-read",
+            "to": "employee-read"
+        },
+        {
+            "from": "employee-read",
+            "id": "employee-read-employee-known",
+            "to": "employee-known"
+        },
+        {
+            "from": "employee-known",
+            "id": "employee-known-parts",
             "to": "parts"
         },
         {
@@ -51,6 +61,36 @@
             "from": "entry-write",
             "id": "entry-write-commit",
             "to": "commit"
+        },
+        {
+            "from": "plan-route",
+            "id": "plan-route-project-read",
+            "to": "project-read"
+        },
+        {
+            "from": "plan-route",
+            "id": "plan-route-project-join",
+            "to": "project-join"
+        },
+        {
+            "from": "project-read",
+            "id": "project-read-project-join",
+            "to": "project-join"
+        },
+        {
+            "from": "case-known",
+            "id": "case-known-author-user",
+            "to": "author-user"
+        },
+        {
+            "from": "work",
+            "id": "work-plan-route",
+            "to": "plan-route"
+        },
+        {
+            "from": "project-join",
+            "id": "project-join-contract",
+            "to": "contract"
         }
     ],
     "enabled": false,
@@ -104,6 +144,44 @@
         },
         {
             "config": {
+                "default": "project-join",
+                "rules": [
+                    {
+                        "condition": {
+                            "==": [
+                                {
+                                    "var": "json.settings.planning.enabled"
+                                },
+                                true
+                            ]
+                        },
+                        "output": "project-read"
+                    }
+                ]
+            },
+            "id": "plan-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "filters": {
+                    "key": "{{wfacts.projectLookup}}"
+                },
+                "limit": 1,
+                "output": "projectFound",
+                "register": "planninq",
+                "schema": "project"
+            },
+            "id": "project-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {},
+            "id": "project-join",
+            "type": "openregister.join"
+        },
+        {
+            "config": {
                 "idPosition": "worklog.tempoWorklogId",
                 "matchByOriginIdOnly": true,
                 "output": "contract",
@@ -145,6 +223,77 @@
         },
         {
             "config": {
+                "compute": {
+                    "authorUid": {
+                        "var": {
+                            "cat": [
+                                "json.settings.userMap.",
+                                {
+                                    "var": "json.worklog.author.accountId"
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "id": "author-user",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!!": [
+                        {
+                            "var": "json.authorUid"
+                        }
+                    ]
+                }
+            },
+            "id": "author-known",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "filters": {
+                    "nextcloudUserId": "{{authorUid}}"
+                },
+                "limit": 1,
+                "output": "employeeFound",
+                "register": "humaniq",
+                "schema": "employee"
+            },
+            "id": "employee-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.employeeFound.0"
+                                }
+                            ]
+                        },
+                        {
+                            "==": [
+                                {
+                                    "var": "json.employeeFound.0.nextcloudUserId"
+                                },
+                                {
+                                    "var": "json.authorUid"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "employee-known",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
                 "as": "part",
                 "keepRecord": true,
                 "path": "wfacts.parts"
@@ -178,6 +327,9 @@
                 ],
                 "operation": "upsert",
                 "output": "written",
+                "owner": [
+                    "{{authorUid}}"
+                ],
                 "payloadFrom": "entry",
                 "register": "humaniq",
                 "replace": true,

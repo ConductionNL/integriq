@@ -27,15 +27,15 @@ use OCA\Integriq\Service\OAuth\ProtectedResourceMetadata;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * The metadata document of a token-protected endpoint, or a 404.
- *
- * @covers \OCA\Integriq\Controller\WellKnownController
  */
+#[CoversClass(\OCA\Integriq\Controller\WellKnownController::class)]
 final class WellKnownControllerTest extends TestCase {
 
 	/**

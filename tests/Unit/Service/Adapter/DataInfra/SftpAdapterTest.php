@@ -15,12 +15,11 @@ use OCA\Integriq\Service\Adapter\DataInfra\SftpAdapter;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IAppConfig;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Integriq\Service\Adapter\DataInfra\SftpAdapter
- */
+#[CoversClass(\OCA\Integriq\Service\Adapter\DataInfra\SftpAdapter::class)]
 final class SftpAdapterTest extends TestCase {
 
 	public function testTheLabelIsTranslated(): void {

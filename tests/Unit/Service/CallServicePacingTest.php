@@ -37,6 +37,8 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -45,16 +47,15 @@ use Twig\Loader\ArrayLoader;
 
 /**
  * A CallService over a recording ObjectService, a Guzzle double and a pacer on a fake clock.
- *
- * @covers \OCA\Integriq\Service\CallService
- * @uses \OCA\Integriq\Service\Call\SourcePacer
- * @uses \OCA\Integriq\Service\Call\PacingDecision
- * @uses \OCA\Integriq\Service\Call\PacerClock
- * @uses \OCA\Integriq\Service\Call\CallRequest
- * @uses \OCA\Integriq\Service\Call\FinishedCall
- * @uses \OCA\Integriq\Outbound\Call\BodyCapturePolicy
- * @uses \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\SourcePacer::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\PacingDecision::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\PacerClock::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\CallRequest::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\FinishedCall::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Call\BodyCapturePolicy::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class CallServicePacingTest extends TestCase {
 
 	/**

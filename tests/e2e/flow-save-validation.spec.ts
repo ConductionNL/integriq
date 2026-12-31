@@ -5,15 +5,18 @@
  * Flow detail page: a flow with no name cannot be saved
  * (openspec/specs/flow-orchestration/spec.md, "a flow with no name cannot be saved").
  *
- * The page is the shared flow editor (CnFlowDetail over OpenRegister's native flow
- * store, app=openconnector). Each test seeds its own flows through the flow API and
- * removes them afterwards; nothing depends on demo data.
+ * The page is the shared flow page in the board look on the full canvas (board
+ * Integriq/IqFlow, app=openconnector): Save sits in the page header and the flow's
+ * name is edited in Flow settings, opened from the runs panel's Flow actions.
+ * Each test seeds its own flows through the flow API and removes them
+ * afterwards; nothing depends on demo data.
  */
 
 import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
+import { flowSaveButton, openFlowSettings } from './support/flowBoard.ts'
 import { makeApiClient } from './workflows/_fixture.ts'
 
 const FLOWS_API = '/index.php/apps/openregister/api/flows'
@@ -99,17 +102,12 @@ test.describe('Flow detail: Save needs a name', () => {
 			timeout: 30_000,
 		})
 
-		const save = page.getByTestId('flow-save-button')
+		const save = flowSaveButton(page)
 		await expect(save).toBeEnabled()
 
-		await page
-			.locator('aside')
-			.getByRole('button', { name: 'Actions', exact: true })
-			.click()
-		await page.getByRole('menuitem', { name: 'Edit flow' }).click()
-		const name = page
-			.getByRole('dialog', { name: 'Flow settings' })
-			.getByLabel('Name', { exact: true })
+		const name = (await openFlowSettings(page)).getByLabel('Name', {
+			exact: true,
+		})
 		await expect(name).toHaveValue(flowName)
 		await name.fill('')
 		await expect(save).toBeDisabled()

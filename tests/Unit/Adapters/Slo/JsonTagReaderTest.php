@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Adapters\Slo;
 use OCA\Integriq\Adapters\Slo\JsonTagReader;
 use OCA\Integriq\Adapters\Slo\SloCurriculumClientMock;
 use OCA\Integriq\Adapters\Slo\SloCurriculumException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,6 +32,8 @@ use PHPUnit\Framework\TestCase;
 class JsonTagReaderTest extends TestCase {
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-an-annotated-object-keeps-its-type-and-id
 	 */
 	public function testAnnotatedObjectKeepsTypeAndId(): void {
 		$decoded = (new JsonTagReader())->decode('<object class="Niveau" id="/uuid/abc">{"title":"po"}');
@@ -40,6 +43,8 @@ class JsonTagReaderTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-a-link-is-a-reference-not-a-string
 	 */
 	public function testLinkBecomesAReferenceThatResolves(): void {
 		$reader = new JsonTagReader();
@@ -108,12 +113,12 @@ class JsonTagReaderTest extends TestCase {
 	}//end malformedProvider()
 
 	/**
-	 * @dataProvider malformedProvider
 	 *
 	 * @param string $body A malformed body.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('malformedProvider')]
 	public function testMalformedInputThrows(string $body): void {
 		$this->expectException(SloCurriculumException::class);
 

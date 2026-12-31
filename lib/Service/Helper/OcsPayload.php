@@ -41,7 +41,7 @@ final class OcsPayload {
 	 *
 	 * @spec openspec/specs/tables-bridge/spec.md
 	 */
-	public static function asArray(mixed $value): array {
+	public function asArray(mixed $value): array {
 		if (is_array($value) === true) {
 			return $value;
 		}

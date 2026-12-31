@@ -15,7 +15,7 @@
       },
       {
         "key": "password",
-        "value": "{{admin_password}}",
+        "value": "{{admin_token}}",
         "type": "string"
       }
     ]
@@ -73,9 +73,85 @@
     {
       "key": "idpSpSigningPem",
       "value": ""
+    },
+    {
+      "key": "idpUserToken",
+      "value": ""
+    },
+    {
+      "key": "admin_token",
+      "value": ""
     }
   ],
   "item": [
+    {
+      "name": "app password for the admin",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"an app password is issued for the admin\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const pw = pm.response.json().ocs.data.apppassword;",
+              "    pm.expect(pw).to.be.a(\"string\").and.not.empty;",
+              "    pm.collectionVariables.set(\"admin_token\", pw);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "ocs",
+            "v2.php",
+            "core",
+            "getapppassword"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{admin_user}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{admin_password}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
     {
       "name": "0. Setup (via OpenRegister and the provisioning API)",
       "item": [
@@ -93,6 +169,21 @@
             "body": {
               "mode": "raw",
               "raw": "{\"userid\": \"{{idpUser}}\", \"password\": \"{{idpUserPassword}}\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
             }
           },
           "event": [
@@ -120,7 +211,78 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "app password for {{idpUser}}",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"an app password is issued for the test user\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const pw = pm.response.json().ocs.data.apppassword;",
+                  "    pm.expect(pw).to.be.a(\"string\").and.not.empty;",
+                  "    pm.collectionVariables.set(\"idpUserToken\", pw);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ocs",
+                "v2.php",
+                "core",
+                "getapppassword"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{idpUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{idpUserPassword}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         },
         {
           "name": "IB.1 an enabled OIDC registration (client_secret_basic, so no credential is read)",
@@ -479,7 +641,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{idpUserPassword}}",
+                  "value": "{{idpUserToken}}",
                   "type": "string"
                 }
               ]
@@ -517,7 +679,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{idpUserPassword}}",
+                  "value": "{{idpUserToken}}",
                   "type": "string"
                 }
               ]
@@ -563,7 +725,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{idpUserPassword}}",
+                  "value": "{{idpUserToken}}",
                   "type": "string"
                 }
               ]
@@ -600,7 +762,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{idpUserPassword}}",
+                  "value": "{{idpUserToken}}",
                   "type": "string"
                 }
               ]
@@ -647,7 +809,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{idpUserPassword}}",
+                  "value": "{{idpUserToken}}",
                   "type": "string"
                 }
               ]
@@ -2131,7 +2293,22 @@
           "request": {
             "method": "DELETE",
             "url": "{{base_url}}/ocs/v1.php/cloud/users/{{idpUser}}?format=json",
-            "header": []
+            "header": [],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            }
           },
           "event": [
             {
@@ -2143,7 +2320,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "IB.94 after delete the metadata answers 404",
@@ -2172,6 +2352,71 @@
           ]
         }
       ]
+    },
+    {
+      "name": "revoke the app password of the admin",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/ocs/v2.php/core/apppassword?format=json",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "ocs",
+            "v2.php",
+            "core",
+            "apppassword"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{admin_user}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
     }
   ]
 }

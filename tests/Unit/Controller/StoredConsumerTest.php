@@ -11,11 +11,10 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\StoredConsumer;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Controller\StoredConsumer
- */
+#[CoversClass(\OCA\Integriq\Controller\StoredConsumer::class)]
 final class StoredConsumerTest extends TestCase {
 
 	public function testNoConsumerIsEmpty(): void {
