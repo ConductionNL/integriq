@@ -1651,6 +1651,42 @@
 					]
 				},
 				{
+					"name": "S.60a run github-issues-poll after the label write (the case reads its issue's labels back as tags)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run?sync=true",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"sync\": true}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('accepted', () => pm.expect([200, 201, 202]).to.include(pm.response.code));"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "S.61 the case keeps the labels its issue now has (as tags)",
 					"request": {
 						"method": "GET",
