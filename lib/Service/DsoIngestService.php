@@ -49,6 +49,7 @@ use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Dso\DsoRequestTranslator;
 use OCA\Integriq\Service\Dso\LogDsoConnectorProvider;
 use OCA\Integriq\Service\Dso\OutboundFailureNotice;
+use OCA\Integriq\Service\Dso\StatusPushFailure;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Portal\PortalRequestIntakeInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
@@ -569,7 +570,9 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 
 		if ($status === 'failed') {
 			// Persistent failure: tell the handlers, with a Retry action that posts this message again.
-			$this->failureNotice?->failed(requestUuid: $requestUuid, type: $type, fields: $fields);
+			$this->failureNotice?->failed(
+				failure: new StatusPushFailure(requestId: $requestUuid, dsoStatus: $type, retryParams: array_merge($fields, ['type' => $type]))
+			);
 			throw new DsoProviderException(message: (string)$error);
 		}
 
@@ -588,8 +591,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 */
 	private function markPushOutcome(ObjectEntity $request, bool $failed): void {
 		$data = $request->getObject();
-		$previous = ($data['statusPushFailedAt'] ?? null);
-		if ($failed === false && ($previous === null || $previous === '')) {
+		if ($failed === false && empty($data['statusPushFailedAt']) === true) {
 			return;
 		}
 
@@ -598,11 +600,8 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 			$data['statusPushFailedAt'] = (new DateTime())->format('c');
 		}
 
-		$this->objectService->saveObject(
-			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK, uuid: $request->getUuid()),
-			_rbac: false
-		);
+		$options = RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK, uuid: $request->getUuid());
+		$this->objectService->saveObject(object: $data, options: $options, _rbac: false);
 	}//end markPushOutcome()
 
 	/**

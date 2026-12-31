@@ -31,6 +31,7 @@ use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Dso\DsoRequestTranslator;
 use OCA\Integriq\Service\Dso\LogDsoConnectorProvider;
 use OCA\Integriq\Service\Dso\OutboundFailureNotice;
+use OCA\Integriq\Service\Dso\StatusPushFailure;
 use OCA\Integriq\Service\DsoIngestService;
 use OCA\Integriq\Service\DSOParserService;
 use OCA\Integriq\Service\Security\RawSourceResolver;
@@ -960,7 +961,7 @@ class DsoIngestServiceTest extends TestCase {
 		$request = $service->ingest(parsedRequest: ['verzoekId' => 'dso-1', 'type' => 'aanvraag']);
 		$this->restProvider->method('send')->willThrowException(new DsoProviderException(message: 'transport down'));
 
-		$notice->expects($this->once())->method('failed')->with($request->getUuid(), 'status');
+		$notice->expects($this->once())->method('failed')->with(new StatusPushFailure($request->getUuid(), 'status', ['status' => 'x', 'type' => 'status']));
 
 		$this->expectException(DsoProviderException::class);
 		$service->postOutbound(requestUuid: $request->getUuid(), type: 'status', fields: ['status' => 'x']);

@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Dso\StatusPushFailure;
 use OCA\Integriq\Service\Dso\StatusPushFailureAlerts;
 use OCP\Http\Client\IClientService;
 use Psr\Log\LoggerInterface;
@@ -158,11 +159,8 @@ class DSOStatusService {
 		);
 
 		if ($run->recipients !== []) {
-			$this->failureAlerts->notify(
-				requestId: (string)$run->requestId(),
-				dsoStatus: (string)$run->dsoStatus(),
-				recipients: $run->recipients
-			);
+			$failure = new StatusPushFailure(requestId: (string)$run->requestId(), dsoStatus: (string)$run->dsoStatus());
+			$this->failureAlerts->notify(failure: $failure, recipients: $run->recipients);
 		}
 
 		return false;

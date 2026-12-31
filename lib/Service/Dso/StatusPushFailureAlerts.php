@@ -64,33 +64,17 @@ class StatusPushFailureAlerts {
 	/**
 	 * Notify each recipient; a recipient that cannot be notified is logged, not thrown.
 	 *
-	 * @param string       $requestId  The DSO verzoek identifier.
-	 * @param string       $dsoStatus  The DSO status that could not be pushed.
-	 * @param array<string> $recipients The user ids to tell.
-	 * @param array<string, mixed> $retryParams Extra query parameters of the Retry link (type and fields), so a retry resends the same message.
+	 * @param StatusPushFailure $failure    The failed message.
+	 * @param array<string>     $recipients The user ids to tell.
 	 *
 	 * @return int How many notifications went out.
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
 	 */
-	public function notify(string $requestId, string $dsoStatus, array $recipients, array $retryParams = []): int {
+	public function notify(StatusPushFailure $failure, array $recipients): int {
 		$sent = 0;
 		foreach (array_unique($recipients) as $userId) {
-			try {
-				$notification = $this->notificationFor(
-					userId: (string)$userId,
-					requestId: $requestId,
-					dsoStatus: $dsoStatus,
-					retryParams: $retryParams
-				);
-				$this->notificationManager->notify($notification);
-				$sent++;
-			} catch (Throwable $exception) {
-				$this->logger->warning(
-					'[StatusPushFailureAlerts] could not notify a recipient',
-					['verzoekId' => $requestId, 'exception' => $exception->getMessage()]
-				);
-			}
+			$sent += (int)$this->notifyOne(userId: (string)$userId, failure: $failure);
 		}
 
 		return $sent;
@@ -98,32 +82,62 @@ class StatusPushFailureAlerts {
 	}//end notify()
 
 	/**
-	 * The notification for one recipient, with a Retry action that posts the status again.
+	 * Send the notification to one recipient, logging a failure instead of throwing.
 	 *
-	 * @param string $userId    The recipient.
-	 * @param string $requestId The DSO verzoek identifier.
-	 * @param string $dsoStatus The DSO status that could not be pushed.
-	 * @param array<string, mixed> $retryParams Extra query parameters of the Retry link.
+	 * @param string            $userId  The recipient.
+	 * @param StatusPushFailure $failure The failed message.
+	 *
+	 * @return bool Whether the notification went out.
+	 */
+	private function notifyOne(string $userId, StatusPushFailure $failure): bool {
+		try {
+			$this->notificationManager->notify($this->notificationFor(userId: $userId, failure: $failure));
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'[StatusPushFailureAlerts] could not notify a recipient',
+				['verzoekId' => $failure->requestId, 'exception' => $exception->getMessage()]
+			);
+			return false;
+		}
+
+		return true;
+	}//end notifyOne()
+
+	/**
+	 * The notification for one recipient, with a Retry action that posts the message again.
+	 *
+	 * @param string            $userId  The recipient.
+	 * @param StatusPushFailure $failure The failed message.
 	 *
 	 * @return \OCP\Notification\INotification
 	 */
-	private function notificationFor(string $userId, string $requestId, string $dsoStatus, array $retryParams): \OCP\Notification\INotification {
+	private function notificationFor(string $userId, StatusPushFailure $failure): \OCP\Notification\INotification {
 		$notification = $this->notificationManager->createNotification();
-		$retry = $notification->createAction()
-			->setLabel('retry')
-			->setLink(
-				$this->urlGenerator->linkToRouteAbsolute('integriq.dSO.postOutbound', array_merge($retryParams, ['id' => $requestId])),
-				'POST'
-			);
-
 		$notification->setApp(AppIdentity::APP_ID)
 			->setUser($userId)
 			->setDateTime((new DateTime())->setTimestamp($this->timeFactory->getTime()))
-			->setObject('dso_status_push', $requestId)
-			->setSubject(self::SUBJECT, ['verzoekId' => $requestId, 'dsoStatus' => $dsoStatus])
-			->addAction($retry);
+			->setObject('dso_status_push', $failure->requestId)
+			->setSubject(self::SUBJECT, ['verzoekId' => $failure->requestId, 'dsoStatus' => $failure->dsoStatus])
+			->addAction($this->retryAction(notification: $notification, failure: $failure));
 
 		return $notification;
 
 	}//end notificationFor()
+
+	/**
+	 * The Retry action: a POST to the outbound route that carries the failed message.
+	 *
+	 * @param \OCP\Notification\INotification $notification The notification the action belongs to.
+	 * @param StatusPushFailure                 $failure      The failed message.
+	 *
+	 * @return \OCP\Notification\IAction
+	 */
+	private function retryAction(\OCP\Notification\INotification $notification, StatusPushFailure $failure): \OCP\Notification\IAction {
+		$link = $this->urlGenerator->linkToRouteAbsolute(
+			'integriq.dSO.postOutbound',
+			array_merge($failure->retryParams, ['id' => $failure->requestId])
+		);
+
+		return $notification->createAction()->setLabel('retry')->setLink($link, 'POST');
+	}//end retryAction()
 }//end class

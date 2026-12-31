@@ -86,13 +86,7 @@ class DsoStatusPushNotifier implements INotifier {
 		}
 
 		$l = $this->l10nFactory->get(AppIdentity::APP_ID, $languageCode);
-		$params = $notification->getSubjectParameters();
-		$notification->setParsedSubject(
-			$l->t(
-				'The status "%1$s" of DSO verzoek %2$s could not be sent to DSO-LV.',
-				[(string)($params['dsoStatus'] ?? ''), (string)($params['verzoekId'] ?? '')]
-			)
-		);
+		$notification->setParsedSubject($this->subjectOf(notification: $notification, l: $l));
 
 		foreach ($notification->getActions() as $action) {
 			$notification->addParsedAction($action->setParsedLabel($l->t('Retry')));
@@ -100,4 +94,21 @@ class DsoStatusPushNotifier implements INotifier {
 
 		return $notification;
 	}//end prepare()
+
+	/**
+	 * The parsed subject: which status of which verzoek could not be sent.
+	 *
+	 * @param INotification $notification The notification, with its subject parameters.
+	 * @param \OCP\IL10N    $l            The translator in the reader's language.
+	 *
+	 * @return string The subject.
+	 */
+	private function subjectOf(INotification $notification, \OCP\IL10N $l): string {
+		$params = $notification->getSubjectParameters();
+
+		return $l->t(
+			'The status "%1$s" of DSO verzoek %2$s could not be sent to DSO-LV.',
+			[(string)($params['dsoStatus'] ?? ''), (string)($params['verzoekId'] ?? '')]
+		);
+	}//end subjectOf()
 }//end class

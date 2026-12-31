@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Dso;
 
 use OCA\Integriq\Notification\DsoStatusPushNotifier;
+use OCA\Integriq\Service\Dso\StatusPushFailure;
 use OCA\Integriq\Service\Dso\StatusPushFailureAlerts;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IURLGenerator;
@@ -122,7 +123,7 @@ class StatusPushFailureAlertsTest extends TestCase {
 	 */
 	public function testEachRecipientIsToldOnceWithARetryAction(): void {
 		$sent = [];
-		$count = $this->alerts($sent)->notify('vz-1', 'afgerond', ['anna', 'bob', 'anna']);
+		$count = $this->alerts($sent)->notify(new StatusPushFailure('vz-1', 'afgerond'), ['anna', 'bob', 'anna']);
 
 		$this->assertSame(2, $count);
 		$this->assertSame(['anna', 'bob'], array_column($sent, 'user'));
@@ -141,7 +142,7 @@ class StatusPushFailureAlertsTest extends TestCase {
 	 */
 	public function testTheRetryLinkCarriesTheFailedMessage(): void {
 		$sent = [];
-		$this->alerts($sent)->notify('vz-1', 'besluit', ['anna'], ['type' => 'besluit', 'uitkomst' => 'verleend']);
+		$this->alerts($sent)->notify(new StatusPushFailure('vz-1', 'besluit', ['type' => 'besluit', 'uitkomst' => 'verleend']), ['anna']);
 
 		$this->assertSame('https://nc.test/integriq.dSO.postOutbound/vz-1?type=besluit&uitkomst=verleend', $sent[0]['link']);
 
@@ -154,7 +155,7 @@ class StatusPushFailureAlertsTest extends TestCase {
 	 */
 	public function testAFailingRecipientDoesNotStopTheRest(): void {
 		$sent = [];
-		$count = $this->alerts($sent, 'anna')->notify('vz-1', 'afgerond', ['anna', 'bob']);
+		$count = $this->alerts($sent, 'anna')->notify(new StatusPushFailure('vz-1', 'afgerond'), ['anna', 'bob']);
 
 		$this->assertSame(1, $count);
 		$this->assertArrayNotHasKey('delivered', $sent[0]);
@@ -170,7 +171,7 @@ class StatusPushFailureAlertsTest extends TestCase {
 	public function testNoRecipientsSendsNothing(): void {
 		$sent = [];
 
-		$this->assertSame(0, $this->alerts($sent)->notify('vz-1', 'afgerond', []));
+		$this->assertSame(0, $this->alerts($sent)->notify(new StatusPushFailure('vz-1', 'afgerond'), []));
 		$this->assertSame([], $sent);
 
 	}//end testNoRecipientsSendsNothing()

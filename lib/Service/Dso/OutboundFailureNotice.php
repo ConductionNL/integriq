@@ -50,35 +50,33 @@ class OutboundFailureNotice {
 	/**
 	 * Notify the handlers that a message to DSO-LV failed.
 	 *
-	 * @param string $requestUuid The `dso_verzoek` uuid, which the Retry action posts to.
-	 * @param string $type        The message kind that failed (`status` or `besluit`).
-	 * @param array<string, mixed> $fields The fields of the failed message, carried in the Retry link so the retry resends it whole.
+	 * @param StatusPushFailure $failure The failed message; its retry parameters carry the type and fields.
 	 *
 	 * @return int How many handlers were notified.
 	 *
-	 * @spec openspec/specs/dso-omgevingsloket/spec.md
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
 	 */
-	public function failed(string $requestUuid, string $type, array $fields = []): int {
-		$group = $this->groupManager->get(IntakeGroupsInterface::DSO_HANDLERS);
-		if ($group === null) {
-			return 0;
-		}
-
-		$recipients = array_map(
-			static fn ($user): string => $user->getUID(),
-			$group->getUsers()
-		);
-
+	public function failed(StatusPushFailure $failure): int {
+		$recipients = $this->handlers();
 		if ($recipients === []) {
 			return 0;
 		}
 
-		return $this->alerts->notify(
-			requestId: $requestUuid,
-			dsoStatus: $type,
-			recipients: $recipients,
-			retryParams: array_merge($fields, ['type' => $type])
-		);
+		return $this->alerts->notify(failure: $failure, recipients: $recipients);
 
 	}//end failed()
+
+	/**
+	 * The user ids of the DSO handlers group; empty without the group or members.
+	 *
+	 * @return array<string> The user ids.
+	 */
+	private function handlers(): array {
+		$group = $this->groupManager->get(IntakeGroupsInterface::DSO_HANDLERS);
+		if ($group === null) {
+			return [];
+		}
+
+		return array_map(static fn ($user): string => $user->getUID(), $group->getUsers());
+	}//end handlers()
 }//end class

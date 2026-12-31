@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Dso;
 
 use OCA\Integriq\Service\Dso\OutboundFailureNotice;
+use OCA\Integriq\Service\Dso\StatusPushFailure;
 use OCA\Integriq\Service\Dso\StatusPushFailureAlerts;
 use OCP\IGroup;
 use OCP\IGroupManager;
@@ -46,10 +47,10 @@ class OutboundFailureNoticeTest extends TestCase {
 		$groups->expects($this->once())->method('get')->with('dso-behandelaars')->willReturn($group);
 		$alerts = $this->createMock(StatusPushFailureAlerts::class);
 		$alerts->expects($this->once())->method('notify')
-			->with('uuid-1', 'status', ['alice', 'bob'], ['reason' => 'afgerond', 'type' => 'status'])
+			->with(new StatusPushFailure('uuid-1', 'status', ['reason' => 'afgerond', 'type' => 'status']), ['alice', 'bob'])
 			->willReturn(2);
 
-		$this->assertSame(2, (new OutboundFailureNotice($groups, $alerts))->failed(requestUuid: 'uuid-1', type: 'status', fields: ['reason' => 'afgerond']));
+		$this->assertSame(2, (new OutboundFailureNotice($groups, $alerts))->failed(new StatusPushFailure('uuid-1', 'status', ['reason' => 'afgerond', 'type' => 'status'])));
 	}//end testEveryHandlerIsNotified()
 
 	/**
@@ -63,12 +64,12 @@ class OutboundFailureNoticeTest extends TestCase {
 
 		$none = $this->createMock(IGroupManager::class);
 		$none->method('get')->willReturn(null);
-		$this->assertSame(0, (new OutboundFailureNotice($none, $alerts))->failed(requestUuid: 'u', type: 'status'));
+		$this->assertSame(0, (new OutboundFailureNotice($none, $alerts))->failed(new StatusPushFailure('u', 'status')));
 
 		$empty = $this->createMock(IGroup::class);
 		$empty->method('getUsers')->willReturn([]);
 		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('get')->willReturn($empty);
-		$this->assertSame(0, (new OutboundFailureNotice($groups, $alerts))->failed(requestUuid: 'u', type: 'besluit'));
+		$this->assertSame(0, (new OutboundFailureNotice($groups, $alerts))->failed(new StatusPushFailure('u', 'besluit')));
 	}//end testNobodyIsNotifiedWithoutHandlers()
 }//end class
