@@ -166,7 +166,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EudiCredentialOfferService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/EudiCredentialOfferService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EudiCredentialOfferService.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/EudiCredentialOfferService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EudiIssuerKeyService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EudiStatusListService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Event/CloudEventReceiver.php"/>
