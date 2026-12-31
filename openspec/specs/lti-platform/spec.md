@@ -46,6 +46,7 @@ registration at token-issuance or roster-read time.
 - **WHEN** it is validated
 - **THEN** it SHALL reference exactly one of `lti_platform` or `lti_tool`
   (never both, never neither)
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiRegistrationResolverServiceTest.php::testDeploymentWithBothReferencesIsRejected` and `::testDeploymentWithNeitherReferenceIsRejected` (phpunit); a deployment with both or neither reference is refused with an `LtiValidationException`, a single reference resolves; no browser surface
 
 #### Scenario: the single-reference constraint is re-asserted at dispatch-time deployment resolution
 
@@ -58,6 +59,7 @@ registration at token-issuance or roster-read time.
   rather than returning an ambiguous deployment
 - **AND** a well-formed deployment referencing exactly one registration SHALL
   resolve unchanged
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiRegistrationResolverServiceTest.php::testDeploymentWithBothReferencesIsRejected` (phpunit); the resolver throws `LtiValidationException` for a both-or-neither row and `::testDeploymentWithSingleReferenceResolves` returns the well-formed one unchanged; no browser surface
 
 ### Requirement: Own signing-key lifecycle with rotation and a per-registration JWKS publish endpoint (REQ-LTI-002)
 
@@ -260,6 +262,7 @@ the deep-linking flow.
   claims, nonce/state where applicable)
 - **AND** only on successful verification SHALL the parsed content items be
   returned to the initiating consuming app
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testVerifyDeepLinkingResponseReturnsContentItemsOnSuccess` (phpunit); a verified response yields exactly the signed content items, and `::testVerifyDeepLinkingResponseRejectsWrongMessageType` and `::testVerifyDeepLinkingResponseRejectsWrongVersion` refuse an unverified one; no browser surface
 
 ### Requirement: AGS service-token issuance and inbound score/line-item endpoints (Platform role), fanned out as a CloudEvent (REQ-LTI-007)
 
@@ -461,6 +464,7 @@ never reachable from the public protocol routes.
 - **WHEN** a subsequent login-initiation request arrives for it
 - **THEN** the response SHALL be HTTP 400, identical in shape to an
   unregistered issuer
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiKeyServiceTest.php::testSuspendTransitionsApprovedRegistrationToSuspended` (phpunit) for the transition, `tests/Unit/Service/Lti/LtiRegistrationResolverServiceTest.php::testSuspendedPlatformResolvesAsNotFound` for the gate, and `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testPendingPlatformLoginInitiationRejectedLikeUnregistered` for the HTTP 400 answer; backend behaviour with no browser surface
 
 ### Requirement: Identity linking — a validated launch's `sub` resolves to a Nextcloud user only under an explicit, per-Platform policy (REQ-LTI-012)
 
