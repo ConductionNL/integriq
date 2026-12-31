@@ -387,7 +387,7 @@ Integriq's start page MUST be a dashboard with a date range. It MUST show lead c
 - GIVEN an administrator on the dashboard
 - WHEN they set the date range to the last seven days
 - THEN the counts and the volume charts cover those seven days
-- @e2e exclude covered by tests/vitest/dashboardAndHealthPages.spec.js (vitest; the manifest ties the date range and every volume chart's from and to together; the rendered charts are not driven in a browser)
+- @e2e exclude covered in part by tests/vitest/dashboardAndHealthPages.spec.js (vitest; the manifest ties the date range and every volume chart's from and to together. Not covered: the lead counts, which carry no from or to in the manifest and so count every record, not the chosen seven days; the rendered charts are not driven in a browser)
 
 ### Requirement: One page shows operational health (REQ-SCB-011)
 
