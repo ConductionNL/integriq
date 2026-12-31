@@ -81,7 +81,7 @@ final class WatchedFolderSweepActionTest extends TestCase {
 		$this->assertSame(expected: 'WARNING', actual: $log['level']);
 		$this->assertStringContainsString(needle: 'sync-bad', haystack: $log['message']);
 		$this->assertSame(
-			expected: ['Watched-folder sweep queued 1 file(s)', 'Stopped, the target does not resolve: sync-bad'],
+			expected: ['Watched-folder sweep queued 1 file(s)', 'Stopped, target schema not found: sync-bad'],
 			actual: $log['stackTrace']
 		);
 	}//end testAStoppedSynchronizationIsAWarning()

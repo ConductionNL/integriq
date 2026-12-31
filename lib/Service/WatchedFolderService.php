@@ -25,6 +25,7 @@ namespace OCA\Integriq\Service;
 use OCA\Integriq\Service\WatchedFolder\WatchedFileMarker;
 use OCA\Integriq\Service\WatchedFolder\WatchedFileDelivery;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolder;
+use OCA\Integriq\Service\WatchedFolder\WatchedFolderTargetCheck;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolders;
 use OCP\Files\File;
 use Throwable;
@@ -63,12 +64,14 @@ class WatchedFolderService {
 	 * @param SynchronizationContractServiceInterface $contracts The once-per-file record.
 	 * @param WatchedFileDelivery                     $delivery  Writes the draft, or hands the file to an intake app.
 	 * @param WatchedFileMarker                       $marker    Moves or tags the file afterwards.
+	 * @param WatchedFolderTargetCheck|null           $targets   Whether a target register and schema exist; null checks only their shape.
 	 */
 	public function __construct(
 		private readonly WatchedFolders $folders,
 		private readonly SynchronizationContractServiceInterface $contracts,
 		private readonly WatchedFileDelivery $delivery,
 		private readonly WatchedFileMarker $marker,
+		private readonly ?WatchedFolderTargetCheck $targets=null,
 	) {
 	}//end __construct()
 
@@ -114,11 +117,12 @@ class WatchedFolderService {
 	 *                                                  stopped before listing their folder because their target does not resolve.
 	 *
 	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-opencatalogi-is-not-installed
 	 */
 	public function sweep(): array {
 		$result = ['queued' => 0, 'stopped' => []];
 		foreach ($this->folders->all() as $watched) {
-			if ($watched->intakeApp() === null && $watched->target() === null) {
+			if ($this->targetResolves(watched: $watched) === false) {
 				$result['stopped'][] = $watched->synchronizationId();
 				continue;
 			}
@@ -128,6 +132,32 @@ class WatchedFolderService {
 
 		return $result;
 	}//end sweep()
+
+	/**
+	 * Whether a watched folder has somewhere to deliver its files.
+	 *
+	 * An intake app always does. A mapping target does when it names a register
+	 * and a schema and, with a target check, both exist on this instance: a
+	 * well-formed `opencatalogi/publication` without opencatalogi does not.
+	 *
+	 * @param WatchedFolder $watched The watched folder.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-opencatalogi-is-not-installed
+	 */
+	private function targetResolves(WatchedFolder $watched): bool {
+		if ($watched->intakeApp() !== null) {
+			return true;
+		}
+
+		$target = $watched->target();
+		if ($target === null) {
+			return false;
+		}
+
+		return $this->targets === null || $this->targets->resolves(target: $target) === true;
+	}//end targetResolves()
 
 	/**
 	 * Queue the files of one watched folder that have no contract yet.

@@ -26,6 +26,7 @@ use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\Integriq\Service\WatchedFolder\WatchedFileMarker;
 use OCA\Integriq\Service\WatchedFolder\WatchedFileDelivery;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolder;
+use OCA\Integriq\Service\WatchedFolder\WatchedFolderTargetCheck;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolders;
 use OCA\Integriq\Service\WatchedFolderService;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -118,10 +119,11 @@ final class WatchedFolderSweepTest extends TestCase {
 	 * @param list<WatchedFolder>      $watched       The watched folders.
 	 * @param array<string, list<int>> $listed        The file ids in each folder.
 	 * @param list<int>                $alreadyQueued Files whose job is already queued.
+	 * @param WatchedFolderTargetCheck|null $targets The target check, or none.
 	 *
 	 * @return WatchedFolderService
 	 */
-	private function service(array $watched, array $listed, array $alreadyQueued): WatchedFolderService {
+	private function service(array $watched, array $listed, array $alreadyQueued, ?WatchedFolderTargetCheck $targets=null): WatchedFolderService {
 		$folders = $this->createMock(WatchedFolders::class);
 		$folders->method('all')->willReturn($watched);
 		$folders->method('listed')->willReturnCallback(
@@ -153,9 +155,32 @@ final class WatchedFolderSweepTest extends TestCase {
 			folders: $folders,
 			contracts: $contracts,
 			delivery: $this->createMock(WatchedFileDelivery::class),
-			marker: $this->createMock(WatchedFileMarker::class)
+			marker: $this->createMock(WatchedFileMarker::class),
+			targets: $targets
 		);
 	}//end service()
+
+	/**
+	 * A well-formed target whose schema does not exist here stops before its folder is listed;
+	 * the next synchronization still runs.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-opencatalogi-is-not-installed
+	 */
+	public function testATargetSchemaThatDoesNotExistStopsBeforeAnyFile(): void {
+		$targets = $this->createMock(WatchedFolderTargetCheck::class);
+		$targets->method('resolves')->willReturnCallback(
+			static fn (array $target): bool => $target !== ['register' => 'opencatalogi', 'schema' => 'publication']
+		);
+		$watched = [$this->watched(id: 'sync-woo', targetId: 'opencatalogi/publication'), $this->watched(id: 'sync-2', targetId: 'integriq/document')];
+
+		$result = $this->service(watched: $watched, listed: ['sync-woo' => [51, 52], 'sync-2' => [61]], alreadyQueued: [], targets: $targets)->sweep();
+
+		$this->assertSame(expected: ['queued' => 1, 'stopped' => ['sync-woo']], actual: $result);
+		$this->assertSame(expected: ['sync-2'], actual: $this->listings, message: 'the stopped synchronization was not listed');
+		$this->assertSame(expected: ['61@sync-2'], actual: $this->queued, message: 'no file of the stopped synchronization was queued');
+	}//end testATargetSchemaThatDoesNotExistStopsBeforeAnyFile()
 
 	/**
 	 * A contract the store returns as an entity counts as known, like an array one.
