@@ -350,6 +350,7 @@ OpenRegister `extend` syntax (`reduceExtendKeys`).
 - **WHEN** `rewriteExternalReferences` runs
 - **THEN** the URLs are rewritten to internal OpenRegister UUIDs before
   persistence.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceRewriteReferencesTest.php::testAPublicUrlOfThisInstanceIsPairedWithItsInternalId` (phpunit); backend behaviour with no browser surface. The rewrite pairs the url with the id its endpoint path ends in, and leaves urls of other hosts, plain values, lists and urls without an endpoint alone
 
 #### Scenario: extend parameter is normalised
 
