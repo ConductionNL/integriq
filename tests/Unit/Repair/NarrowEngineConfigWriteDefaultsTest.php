@@ -135,6 +135,8 @@ final class NarrowEngineConfigWriteDefaultsTest extends TestCase {
 	 * Untouched write rights become admin-only; read and every other row are kept.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-an-upgrade-narrows-the-untouched-open-default
 	 */
 	public function testUntouchedWriteRightsAreNarrowed(): void {
 		$this->givenMatrix(self::oldSeed() + ['object.api_product.update' => ['admin', 'authenticated'], 'job.run' => ['admin', 'ops']]);
@@ -160,6 +162,8 @@ final class NarrowEngineConfigWriteDefaultsTest extends TestCase {
 	 * A delegation an administrator made to a named group is never narrowed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-an-upgrade-narrows-the-untouched-open-default
 	 */
 	public function testADelegatedGroupIsKept(): void {
 		$this->givenMatrix(['object.mapping.update' => ['admin', 'integratie-beheer'], 'object.job.create' => ['authenticated', 'admin']]);
@@ -202,6 +206,8 @@ final class NarrowEngineConfigWriteDefaultsTest extends TestCase {
 	 * Every signed-in user granted again after the first run survives the next upgrade.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-an-upgrade-narrows-the-untouched-open-default
 	 */
 	public function testTheStepRunsOnce(): void {
 		$this->givenMatrix(self::oldSeed());
