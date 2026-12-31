@@ -347,7 +347,9 @@ The adapter MUST push zaak status updates back to DSO-LV so that the aanvrager c
 
 #### Scenario: Failed status push retried
 - **WHEN** a status push to DSO-LV fails and the adapter encounters an HTTP 5xx from DSO-LV
-- **THEN** the push is retried 3 times with exponential backoff, and on persistent failure a manual-retry task is created and the behandelaar is notified
+- **THEN** a status push through `pushStatusToDSO` is attempted 3 times in all, pausing 2 seconds and then 4 seconds between attempts, and when every attempt fails an error is logged with the verzoek id and the DSO status and the push reports failure
+- **AND** when an outbound status or besluit message fails, every member of the DSO handlers group gets a notification naming the verzoek and the message kind, with a Retry action that posts the same message again (no separate manual-retry task is stored)
+- **AND** the verzoek carries `statusPushFailedAt` until a later message is sent
 - @e2e exclude covered by tests/Unit/Service/DSOStatusServiceRetryTest.php::testAPersistentFailureIsTriedThreeTimesWithBackoffThenLogged (three 5xx answers give three posts, pauses of 2 and 4 seconds), tests/Unit/Service/DsoOutboundPostGoldenTest.php::testPersistentFailureNotifiesTheRecipients, tests/Unit/Service/FailedPush/StatusPushFailureAlertsTest.php, tests/Unit/Service/FailedPush/OutboundFailureNoticeTest.php and tests/Unit/Service/DsoIngestServiceTest.php::testPostOutboundStampsAndClearsTheFailureOnTheVerzoek (phpunit; a failed message notifies the DSO handlers once with a Retry link that posts the same message again, and the verzoek carries `statusPushFailedAt` until a later message is sent)
 
 #### Scenario: Rapid transitions queued in order
