@@ -69,6 +69,7 @@ The Berichtenbox binding MUST NOT sign letters or SOAP requests, because the Log
 - WHEN a subscription check runs
 - THEN the TLS client certificate is resolved through the mTLS transport
 - AND no certificate or key appears in the call arguments, the log or the source API response
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/BerichtenboxTransportClientsTest.php::testASendNamesACertificateReferenceNotAKey` (phpunit); a subscription check on a source with a `certificateRef` and encrypted material hands the stored authentication to the mTLS resolver, sends with the bundle it returns, and neither the certificate nor the key, plain or encrypted, is in the request options. `tests/Unit/Controller/BerichtenboxSettingsControllerTest.php::testAnUploadedCertificateIsStoredEncryptedAndNeverAnswered` keeps the plain certificate and key out of the stored source and the key and encrypted material out of the API response. The Berichtenbox clients never log the material.
 
 #### Scenario: An unavailable broker fails closed
 - GIVEN the mTLS transport cannot supply the certificate named by `certificateRef` (missing or unreadable material)

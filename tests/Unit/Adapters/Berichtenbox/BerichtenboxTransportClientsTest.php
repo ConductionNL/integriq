@@ -175,6 +175,75 @@ class BerichtenboxTransportClientsTest extends TestCase {
 	}//end testASoapFaultIsARefusalWithItsMessage()
 
 	/**
+	 * The source holds its certificate and key encrypted, as the settings
+	 * page stores them; the check hands that stored authentication to the
+	 * mTLS resolver, sends with the bundle it returns, and neither the
+	 * certificate, the key nor their encrypted form travels in the request.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-send-names-a-certificate-reference-not-a-key
+	 */
+	public function testASendNamesACertificateReferenceNotAKey(): void {
+		$authentication = [
+			'mode' => 'mtls',
+			'mtls' => [
+				'encryptedCertificate' => 'enc:pki-cert',
+				'encryptedPrivateKey'  => 'enc:pki-key',
+			],
+		];
+		$bundle = new MtlsCertificateBundle(
+			certificatePem: '-----BEGIN CERTIFICATE-----PKI-CERT',
+			privateKeyPem: '-----BEGIN PRIVATE KEY-----PKI-KEY'
+		);
+		$answer = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
+			. '<ValidateAbonnementenResponse xmlns="http://schemas.rdw.nl/GEB/BerichtenboxValidatieService/2009/01">'
+			. '<ValidateAbonnementenResult xmlns:a="http://schemas.rdw.nl/GEB/BerichtenboxValidatieService/Types/2009/01">'
+			. '<a:Abonnement><a:klant xmlns:b="http://schemas.rdw.nl/GEB/Shared/Types/2009/01">'
+			. '<b:Key>999993653</b:Key><b:Rol>Burger</b:Rol></a:klant><a:isBerichtSturen>true</a:isBerichtSturen></a:Abonnement>'
+			. '</ValidateAbonnementenResult></ValidateAbonnementenResponse></s:Body></s:Envelope>';
+
+		$resolver = $this->createMock(type: MtlsConfigResolver::class);
+		$resolver->expects($this->once())->method('resolve')->with($authentication)->willReturn($bundle);
+		$sent = [];
+		$transport = $this->createMock(type: MtlsTransportService::class);
+		$transport->expects($this->once())->method('request')->willReturnCallback(
+			function (Client $client, string $method, string $url, array $options, MtlsCertificateBundle $material) use ($answer, &$sent): Response {
+				$sent = [$options, $material];
+				return new Response(status: 200, headers: [], body: $answer);
+			}
+		);
+
+		$client = new BerichtenboxValidatieClient(
+			httpClient: new Client(),
+			mtlsConfigResolver: $resolver,
+			mtlsTransport: $transport,
+			egressGuard: $this->guard()
+		);
+		$answers = $client->check(
+			bsns: ['999993653'],
+			berichtType: 'BESLUIT',
+			config: [
+				'wusEndpoint'    => 'https://wus.example/BerichtenboxValidatieService',
+				'senderOin'      => '00000001234567890000',
+				'certificateRef' => 'sha256:ab12',
+				'authentication' => $authentication,
+			]
+		);
+
+		$this->assertSame(expected: ['999993653' => true], actual: $answers);
+		$this->assertSame(expected: $bundle, actual: $sent[1], message: 'The certificate is the one the mTLS resolver returned.');
+		$options = (string)json_encode(value: $sent[0]);
+		foreach (['PKI-CERT', 'PKI-KEY', 'BEGIN CERTIFICATE', 'PRIVATE KEY', 'enc:pki-cert', 'enc:pki-key'] as $material) {
+			$this->assertStringNotContainsString(
+				needle: $material,
+				haystack: $options,
+				message: 'No certificate or key, plain or encrypted, travels in the request options.'
+			);
+		}
+	}//end testASendNamesACertificateReferenceNotAKey()
+
+	/**
 	 * An unusable certificate fails closed before anything is sent.
 	 *
 	 * @return void
