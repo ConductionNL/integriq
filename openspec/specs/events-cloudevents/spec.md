@@ -758,7 +758,7 @@ that reached nobody, and a delivery that reached nobody looks exactly like one
 that arrived.
 
 #### Scenario: RabbitMQ routes the message to no queue
-@e2e exclude an external system contract (RabbitMQ 200 with routed false is a refusal) with no screen of its own; asserted by PHPUnit
+@e2e exclude an external system contract (RabbitMQ 200 with routed false is a refusal) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/BrokerTransportsTest.php::testRabbitMqRoutedFalseUnderA200IsARefusal` (phpunit)
 
 - **GIVEN** a `rabbitmq` transport and an exchange with no queue bound to the routing key
 - **WHEN** the publish returns HTTP 200 with `{"routed": false}`
@@ -766,7 +766,7 @@ that arrived.
 - **AND** the message SHALL NOT be recorded as delivered
 
 #### Scenario: The Kafka REST Proxy reports a per-record error under HTTP 200
-@e2e exclude an external system contract (Kafka REST Proxy 200 with a per-record error_code is a refusal) with no screen of its own; asserted by PHPUnit
+@e2e exclude an external system contract (Kafka REST Proxy 200 with a per-record error_code is a refusal) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/BrokerTransportsTest.php::testKafkaErrorCodeUnderA200IsARefusal` (phpunit)
 
 - **GIVEN** a `kafka-rest` transport
 - **WHEN** the produce returns HTTP 200 with `offsets[0].error_code = 1`
@@ -774,7 +774,7 @@ that arrived.
 - **AND** the message SHALL NOT be recorded as delivered
 
 #### Scenario: A routed publish is a delivery
-@e2e exclude an external system contract (RabbitMQ 200 with routed true is a send) with no screen of its own; asserted by PHPUnit
+@e2e exclude an external system contract (RabbitMQ 200 with routed true is a send) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/BrokerTransportsTest.php::testRabbitMqRoutedTrueIsAPublish` (phpunit)
 
 - **GIVEN** a `rabbitmq` transport and an exchange bound to a queue
 - **WHEN** the publish returns HTTP 200 with `{"routed": true}`
@@ -798,7 +798,7 @@ not a scalar SHALL NOT be written as a header, because a header carrying
 `Array` is a lie the receiver cannot detect.
 
 #### Scenario: Binary mode moves the attributes into headers
-@e2e exclude a pure rendering rule (binary content mode moves CloudEvent attributes into ce- headers) with no screen of its own; asserted by PHPUnit
+@e2e exclude a pure rendering rule (binary content mode moves CloudEvent attributes into ce- headers) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/CloudEventHttpBindingTest.php::testBinaryModeMovesTheAttributesIntoHeaders` (phpunit)
 
 - **GIVEN** a CloudEvent with `type = 'nl.conduction.zaak.created'` and a JSON `data` object
 - **WHEN** it is rendered in binary content mode
@@ -807,7 +807,7 @@ not a scalar SHALL NOT be written as a header, because a header carrying
 - **AND** `Content-Type` SHALL be the data's own content type, not `application/cloudevents+json`
 
 #### Scenario: Structured mode keeps the envelope in the body
-@e2e exclude a pure rendering rule (structured content mode keeps the envelope in the body with no ce- headers) with no screen of its own; asserted by PHPUnit
+@e2e exclude a pure rendering rule (structured content mode keeps the envelope in the body with no ce- headers) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/CloudEventHttpBindingTest.php::testStructuredModeKeepsTheEnvelopeInTheBody` (phpunit)
 
 - **GIVEN** the same event
 - **WHEN** it is rendered in structured content mode
@@ -816,7 +816,7 @@ not a scalar SHALL NOT be written as a header, because a header carrying
 - **AND** no `ce-` header SHALL be written
 
 #### Scenario: A non-scalar attribute is left out of the headers
-@e2e exclude a pure rendering rule (a non-scalar attribute is never written as a ce- header) with no screen of its own; asserted by PHPUnit
+@e2e exclude a pure rendering rule (a non-scalar attribute is never written as a ce- header) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/CloudEventHttpBindingTest.php::testANonScalarAttributeIsLeftOutOfTheHeaders` (phpunit)
 
 - **GIVEN** a CloudEvent carrying an extension attribute whose value is an array
 - **WHEN** it is rendered in binary content mode
@@ -834,7 +834,7 @@ wired, and it exists because a silent no-op and a working integration produce
 the same green.
 
 #### Scenario: The dormant transport never reports a send
-@e2e exclude a background dispatch (the dormant log transport always refuses with broker not configured) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background dispatch (the dormant log transport always refuses with broker not configured) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/BrokerTransportsTest.php::testTheDormantTransportNeverReportsASend` (phpunit)
 
 - **GIVEN** a subscription pointing at the `log` transport
 - **WHEN** a matching event is processed
