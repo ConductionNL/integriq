@@ -38,10 +38,26 @@ final class MappingContractRuntimeTest extends TestCase {
 	 * @return MappingContractRuntime
 	 */
 	private function runtime(array $contracts): MappingContractRuntime {
+		return $this->runtimeResolving(contracts: $contracts, synchronization: null);
+	}//end runtime()
+
+	/**
+	 * The runtime over these contracts, with the synchronization filter applied and a slug resolver.
+	 *
+	 * @param list<array<string, string>>   $contracts       The contracts.
+	 * @param (\Closure(string): string)|null $synchronization The slug resolver.
+	 * @param bool                          $bySync          Whether the store applies the synchronization filter.
+	 *
+	 * @return MappingContractRuntime
+	 */
+	private function runtimeResolving(array $contracts, ?\Closure $synchronization, bool $bySync=false): MappingContractRuntime {
 		$store = $this->createMock(SynchronizationContractServiceInterface::class);
 		$store->method('findAllObjects')->willReturnCallback(
 			function (array $filters = []) use ($contracts): array {
-				unset($filters['synchronizationId']);
+				if ($bySync === false) {
+					unset($filters['synchronizationId']);
+				}
+
 				$found = array_filter($contracts, static fn (array $c): bool => array_intersect_assoc($filters, $c) === $filters);
 				return array_map(
 					function (array $data): ObjectEntity {
@@ -54,8 +70,8 @@ final class MappingContractRuntimeTest extends TestCase {
 			}
 		);
 
-		return new MappingContractRuntime(contracts: $store);
-	}//end runtime()
+		return new MappingContractRuntime(contracts: $store, synchronization: $synchronization);
+	}//end runtimeResolving()
 
 	/**
 	 * Both directions give the counterpart; another synchronization and a blank id give ''.
@@ -81,4 +97,31 @@ final class MappingContractRuntimeTest extends TestCase {
 		$this->assertSame('', $runtime->contractExternalId(objectId: 'case-a', synchronizationId: ''));
 		$this->assertSame(['contractLinks', 'contractExternalId', 'contractObjectId'], MappingContractRuntime::FUNCTIONS);
 	}//end testBothDirections()
+
+	/**
+	 * A contract stores its synchronization by uuid; a template that names it by slug still finds it, and the slug is resolved once.
+	 *
+	 * @return void
+	 */
+	public function testSlugResolvesToTheStoredUuid(): void {
+		$calls = 0;
+		$runtime = $this->runtimeResolving(
+			contracts: [
+				['synchronizationId' => 'uuid-github', 'originId' => 'github:o/r#7', 'targetId' => 'case-7'],
+				['synchronizationId' => 'uuid-jira', 'originId' => 'github:o/r#8', 'targetId' => 'case-8'],
+			],
+			synchronization: function (string $reference) use (&$calls): string {
+				$calls++;
+				return ['github-issues' => 'uuid-github', 'jira-issues' => 'uuid-jira'][$reference] ?? '';
+			},
+			bySync: true
+		);
+
+		$this->assertSame('case-7', $runtime->contractObjectId(externalId: 'github:o/r#7', synchronizationId: 'github-issues'));
+		$this->assertSame('github:o/r#7', $runtime->contractExternalId(objectId: 'case-7', synchronizationId: 'github-issues'));
+		$this->assertSame('', $runtime->contractObjectId(externalId: 'github:o/r#8', synchronizationId: 'github-issues'));
+		$this->assertSame('case-7', $runtime->contractObjectId(externalId: 'github:o/r#7', synchronizationId: 'uuid-github'));
+		$this->assertSame('', $runtime->contractObjectId(externalId: 'github:o/r#7', synchronizationId: 'unknown'));
+		$this->assertSame(3, $calls);
+	}//end testSlugResolvesToTheStoredUuid()
 }//end class
