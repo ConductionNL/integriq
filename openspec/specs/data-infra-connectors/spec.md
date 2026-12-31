@@ -280,6 +280,7 @@ document/CMS, SaaS, and data-infra).
 - **THEN** it receives a working read/write/list adapter without importing any
   integriq PHP class directly, and without hardcoding S3 credentials —
   credentials resolve through the shared OR credential broker
+- @e2e exclude covered by `tests/Unit/Service/Adapter/S3AdapterSlotTest.php::testTheSlotSlugResolvesToABrokeredAdapter` (phpunit), with the read and list paths in `tests/Unit/Service/Adapter/S3AdapterTest.php`; boot hands `S3Adapter` (an `AbstractCategoryAdapterProvider`) to the integration registry, the slug `data-infra-s3` resolves to an OpenRegister `IntegrationProvider`, and a write through that contract goes to the credential broker under the credential id from app config, with no key in the call; backend behaviour with no browser surface
 
 #### Scenario: Adapter credential resolution never hardcodes secrets
 
