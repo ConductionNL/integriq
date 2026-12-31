@@ -282,6 +282,10 @@ class PdokConnectorTest extends TestCase {
 	 *
 	 * Regenerate with PDOK_FETCH_GOLDEN=1.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-apcu-miss-but-fresh-or-record-avoids-pdok-call
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-successful-cold-cache-upstream-call-generates-a-debug-log-entry
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-circuit-open-state-generates-an-error-log-entry
+	 *
 	 * @return void
 	 */
 	public function testEveryFetchPathMatchesTheGoldenFile(): void {

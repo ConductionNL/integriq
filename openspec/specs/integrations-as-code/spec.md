@@ -97,3 +97,4 @@ and exporting again from that instance MUST produce identical files.
 - GIVEN a configuration with two sources, three mappings and one synchronization, all with slugs
 - WHEN it is exported, imported into a clean instance and exported there
 - THEN the two directories are identical
+- @e2e exclude covered by `tests/Unit/Command/Integration/ConfigurationDirectoryRoundTripTest.php::testARoundTripThroughACleanInstanceGivesIdenticalDirectories` (phpunit); a configuration with two sources, three mappings and one synchronization is written to a directory, read and joined for the import, handed back by a doubled clean instance under fresh ids and timestamps, grouped in lists and in reverse order, and written again: both directories hold the same files, byte for byte. The instance's own import and export are doubled, so a field a real instance adds that is not in the codec's volatile list is not caught here

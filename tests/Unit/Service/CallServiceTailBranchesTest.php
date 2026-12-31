@@ -513,6 +513,8 @@ class CallServiceTailBranchesTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/source-management/spec.md#scenario-rate-limit-zero-blocks-the-call
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-rate-limited-source-short-circuits-with-a-synthetic-429-calllog
 	 */
 	public function testExhaustedRateLimitIsRefused(): void {
 		$client = $this->createMock(Client::class);

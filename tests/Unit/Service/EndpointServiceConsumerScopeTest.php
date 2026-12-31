@@ -313,4 +313,91 @@ class EndpointServiceConsumerScopeTest extends TestCase {
 			'The limiter MUST key on the resolved consumer regardless of auth type.'
 		);
 	}//end testApiKeyResolvedConsumerOverItsRateLimitIsThrottled()
+
+	/**
+	 * An authentication refusal from the before-rules is the answer, and the
+	 * rate limiter is never asked, so a caller without valid credentials gets
+	 * 401 rather than 429 and spends none of the consumer's budget.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-rate-limiting-never-precedes-authentication
+	 */
+	public function testAnAuthenticationRefusalIsAnsweredBeforeTheRateLimit(): void {
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-1');
+
+		$consumer = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'authorizationType' => 'apiKey',
+				'rateLimit' => ['requestsPerWindow' => 1, 'windowSeconds' => 60],
+			],
+			'consumer-uuid-1'
+		);
+		$this->authorizationService->method('getResolvedConsumer')->willReturn($consumer);
+		$this->consumerScopeService->method('isAllowed')->willReturn(true);
+
+		$this->rateLimitService->expects($this->never())->method('enforce');
+
+		$request = $this->createMock(IRequest::class);
+		$request->method('getId')->willReturn('request-1');
+
+		$method = new ReflectionMethod(EndpointService::class, 'answerBeforeTarget');
+		$method->setAccessible(true);
+
+		$response = $method->invoke(
+			$this->service,
+			$endpoint,
+			$request,
+			new JSONResponse(['error' => 'Invalid API key'], Http::STATUS_UNAUTHORIZED),
+			true
+		);
+
+		$this->assertNotNull($response);
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+	}//end testAnAuthenticationRefusalIsAnsweredBeforeTheRateLimit()
+
+	/**
+	 * Once the before-rules pass, the same call reaches the rate limiter, so the
+	 * test above proves the order rather than a limiter that never runs.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-rate-limiting-never-precedes-authentication
+	 */
+	public function testAPassedAuthenticationReachesTheRateLimit(): void {
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-1');
+		$consumer = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'authorizationType' => 'apiKey',
+				'rateLimit' => ['requestsPerWindow' => 1, 'windowSeconds' => 60],
+			],
+			'consumer-uuid-1'
+		);
+		$this->authorizationService->method('getResolvedConsumer')->willReturn($consumer);
+		$this->consumerScopeService->method('isAllowed')->willReturn(true);
+
+		$this->rateLimitService->expects($this->once())
+			->method('enforce')
+			->willReturn(
+				new RateLimitDecision(
+					allowed: false,
+					hasRateLimit: true,
+					limit: 1,
+					remaining: 0,
+					resetSeconds: 30,
+					retryAfter: 30,
+					reason: RateLimitDecision::REASON_RATE_LIMIT
+				)
+			);
+
+		$method = new ReflectionMethod(EndpointService::class, 'answerBeforeTarget');
+		$method->setAccessible(true);
+
+		$response = $method->invoke($this->service, $endpoint, $this->createMock(IRequest::class), [], true);
+
+		$this->assertNotNull($response);
+		$this->assertSame(Http::STATUS_TOO_MANY_REQUESTS, $response->getStatus());
+	}//end testAPassedAuthenticationReachesTheRateLimit()
 }//end class

@@ -312,6 +312,27 @@ namespace OCA\Integriq\Tests\Unit\Service {
 		}
 
 		/**
+		 * A keepiq secret expiring in 54 days shows its date, 54 days left, a warning and the link to keepiq.
+		 *
+		 * @return void
+		 *
+		 * @spec openspec/specs/connection-run-monitoring/spec.md#scenario-a-certificate-that-expires-soon-links-to-keepiq
+		 */
+		public function testAKeepiqSecretExpiringSoonWarnsAndLinksToKeepiq(): void {
+			CredentialExpiryRequestedEvent::$notAfter = '2026-11-30T12:00:00+00:00';
+			CredentialExpiryRequestedEvent::$renewUrl = 'https://keepiq.example/renew/k-1';
+
+			$block = $this->reader(inlineNotAfter: null)->certificate(data: $this->keepiqSource(organisation: 'org-1'), now: new DateTimeImmutable(self::NOW));
+
+			$this->assertSame(
+				['2026-11-30T12:00:00+00:00', 54, 'expiring', 'Expires soon', 'https://keepiq.example/renew/k-1'],
+				[$block['expiresAt'], $block['daysLeft'], $block['status'], $block['statusLabel'], $block['renewUrl']]
+			);
+			$this->assertSame('Replace the certificate before 30 November 2026, or calls to this connection stop working.', $block['notice']);
+			$this->assertArrayNotHasKey('certificate', $block, 'Certificate material is never shown.');
+		}
+
+		/**
 		 * An unparseable keepiq expiry reads as unknown; a non-string renew url is dropped.
 		 *
 		 * @return void

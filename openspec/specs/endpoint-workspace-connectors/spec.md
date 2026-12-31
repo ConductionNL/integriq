@@ -267,11 +267,14 @@ Integriq MUST ship adapters for Microsoft Intune, Jamf Pro and Citrix DaaS besid
 - WHEN the administrator opens the source's "Apparaten" tab
 - THEN the devices Intune reports are listed with their owner and last check-in
 - AND a device whose owner maps to a Nextcloud user shows that user
+- @e2e exclude covered by `tests/Unit/Controller/EndpointWorkspaceControllerTest.php::testAnIntuneSourceListsDevicesWithTheUserTheOwnerMapsTo` and `tests/vitest/workspaceEntriesManifest.spec.js` (phpunit and vitest: the entries endpoint lists each device with its owner, last check-in and the Nextcloud user the owner maps to; the Devices widget reads that endpoint for an Intune source); the widget itself is drawn by the library's record list
 
 #### Scenario: a Citrix session without a matching user says so
+- @e2e exclude covered by tests/Unit/Service/Adapter/EndpointWorkspace/WorkspaceUserMatcherTest.php::testASessionForAnUnknownOrSharedAccountMatchesNobody (phpunit), which asserts an unknown or shared account matches no user; the "No user found" label for `userFound = false` is declared in src/manifest.json and not asserted by a browser test here
 - GIVEN a Citrix DaaS source with one session for an unknown account
 - WHEN the administrator opens the source's "Sessies" tab
 - THEN that session shows "Geen gebruiker gevonden" rather than a guessed user
+- @e2e exclude covered by `tests/Unit/Controller/EndpointWorkspaceControllerTest.php::testACitrixSessionForAnUnknownAccountSaysNoUserMatched` and `tests/vitest/workspaceEntriesManifest.spec.js` (phpunit and vitest: a session for an unknown account answers `user` null and `userFound` false, the Sessions widget turns `userFound` false into the warning label "No user found", and the Dutch catalogue translates it to "Geen gebruiker gevonden"); the widget itself is drawn by the library's record list
 
 #### Scenario: a source without a credential lists nothing
 - GIVEN a Jamf Pro source without a brokered credential

@@ -40,13 +40,14 @@ reads.
 - **WHEN** a login is started and the stub answers with a signed assertion at level Substantieel
 - **THEN** the callback SHALL redirect to the consumer with a one-time code
 - **AND** the redeemed envelope SHALL carry `provider` `digid`, `trust` `substantial` and a pseudonym as `sub`
-- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testASamlRegistrationLogsAResidentInWithAPseudonymousEnvelope` (phpunit: a login through the organisation's ready `saml-sp` registration and a scripted identity provider answering at Substantieel redirects with a one-time code, and the redeemed envelope carries `provider` `digid`, `trust` `substantial` and a 64-hex pseudonym as `sub`, with no BSN); the scripted adapter stands in for the SAML stub, which needs its own container
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testASamlRegistrationLogsAResidentInWithAPseudonymousEnvelope` (phpunit: a login through the organisation's ready `saml-sp` registration and a scripted identity provider answering at Substantieel redirects with a one-time code, and the redeemed envelope carries `provider` `digid`, `trust` `substantial` and a 64-hex pseudonym as `sub`, with no BSN); the scripted adapter stands in for the SAML stub, which needs its own container Also covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testTheResidentComesBackSignedIn` (phpunit): a login started through a ready digid registration redeems an envelope with trust substantial and a 64-hex pseudonym as `sub`.
 
 #### Scenario: An OIDC registration logs an employee in through the stub identity provider
 
 - **GIVEN** a ready `oidc-rp` registration for eHerkenning, pointing at the OIDC stub issuer
 - **WHEN** a login is started and the stub returns an ID token with `acr` mapped to EH3 and a KvK number
 - **THEN** the redeemed envelope SHALL carry `subType` `kvk` and `trust` `substantial`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnEherkenningLoginCarriesItsBranch` (phpunit); an eHerkenning login at loa3 redeems an envelope with `subType` kvk and trust substantial; backend behaviour with no browser surface
 
 #### Scenario: A forged or unsigned response is refused
 
@@ -288,6 +289,7 @@ administrators and MUST NOT be a route in the app's router.
 - **WHEN** they choose "Add registration", pick organisation `gemeente-x`, provider DigiD, kind SAML, enter the metadata URL and pick the signing and salt credentials, and save
 - **THEN** the table SHALL show the registration with its metadata URL and a status
 - **AND** no field in the modal SHALL have shown a secret value
+- @e2e idp-broker-configuration::an-administrator-adds-a-saml-registration
 
 #### Scenario: Test reports a missing credential by role
 
@@ -295,12 +297,14 @@ administrators and MUST NOT be a route in the app's router.
 - **WHEN** the administrator runs "Test"
 - **THEN** the result SHALL list the metadata check as passed and the `salt` credential as failed
 - **AND** the status SHALL read `secret-missing`
+- @e2e idp-broker-configuration::test-reports-a-missing-credential-by-role
 
 #### Scenario: Without Keepiq the screen says why nothing can be ready
 
 - **GIVEN** Keepiq is disabled
 - **WHEN** the administrator opens the section
 - **THEN** a note SHALL say that identity provider keys live in Keepiq and that no registration can log anyone in until it is enabled
+- @e2e idp-broker-configuration::without-keepiq-the-screen-says-why-nothing-can-be-ready
 
 #### Scenario: A non-administrator cannot reach the section
 
