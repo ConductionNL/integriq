@@ -54,11 +54,11 @@ class MappingServiceEngineScenariosTest extends TestCase {
 	private function service(): MappingService {
 		return OpenRegisterMappingEngine::mappingService(
 			$this,
-			$this->createMock(originalClassName: CallService::class),
-			$this->createMock(originalClassName: FileService::class),
-			$this->createMock(originalClassName: ObjectService::class),
-			$this->createMock(originalClassName: OrObjectService::class),
-			$this->createMock(originalClassName: SynchronizationContractService::class),
+			$this->createMock(type: CallService::class),
+			$this->createMock(type: FileService::class),
+			$this->createMock(type: ObjectService::class),
+			$this->createMock(type: OrObjectService::class),
+			$this->createMock(type: SynchronizationContractService::class),
 		);
 	}//end service()
 
