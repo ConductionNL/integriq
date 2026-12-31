@@ -32,6 +32,7 @@ attribute not projected into the envelope.
 - WHEN integriq processes the callback and issues the subject envelope
 - THEN the envelope's `sub` is a pseudonym with `subType` = `bsn-pseudonym`
 - AND the raw BSN appears in no envelope claim, no log line, no OpenRegister object, and no error message
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testTheBsnReachesNoClaimLogLineOrErrorMessage` (phpunit: the envelope's `sub` is a 64-hex pseudonym with `subType` `bsn-pseudonym`, and the BSN is in no claim, no line the login logs at any level and no refusal message; `IdpLoginService` has no object store to write one to); backend behaviour with no browser surface
 
 ### Requirement: BSN pseudonymisation at the broker edge
 
