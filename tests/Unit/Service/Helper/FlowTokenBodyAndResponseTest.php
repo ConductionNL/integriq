@@ -147,6 +147,7 @@ class FlowTokenBodyAndResponseTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-json-body-shadows-query-string-params
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-irequest-body-is-normalised-to-the-array-shape
 	 */
 	public function testAJsonBodyIsMergedOverTheParameters(): void {
 		$token = $this->tokenFor(
