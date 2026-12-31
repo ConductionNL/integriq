@@ -21,12 +21,14 @@ creating or updating an `api_product` MUST NOT create, modify, or delete the
 - GIVEN three existing `Endpoint`s serving `/publications`, `/publications/{id}`, and `/publications/{id}/attachments`
 - WHEN an administrator creates an `api_product` with `productSlug: "woo-publications"`, `version: "2.0.0"`, and those three endpoint uuids in `endpoints`
 - THEN the `api_product` is persisted with all three endpoint uuids AND none of the three `Endpoint` objects are modified
+- @e2e tests/e2e/spec-coverage/api-product-gateway.spec.ts
 
 #### Scenario: a product version is independent of other versions of the same product
 
 - GIVEN two `api_product` rows sharing `productSlug: "woo-publications"` — one `version: "1.0.0"`, one `version: "2.0.0"`
 - WHEN the `1.0.0` row's `endpoints` array is edited
 - THEN the `2.0.0` row's `endpoints` array is unaffected
+- @e2e exclude each version is its own `api_product` object in OpenRegister, so editing one row's `endpoints` writes only that object; no integriq code joins versions, so there is nothing of integriq's own to test
 
 ### Requirement: API Products management UI (REQ-APG-002)
 
@@ -39,12 +41,14 @@ existing Endpoints belong to a product, and define/edit its named tiers.
 - GIVEN an authenticated admin visits the integriq app
 - WHEN they navigate to the API Products section via the sidebar nav or direct URL `/apps/integriq/products`
 - THEN the API Products index page renders inside the main content area with content visible
+- @e2e tests/e2e/spec-coverage/api-product-gateway.spec.ts
 
 #### Scenario: product detail page exposes an endpoint picker and tier editor
 
 - GIVEN at least one `api_product` and at least one `Endpoint` exist
 - WHEN the administrator opens the product's detail page
 - THEN they can add/remove Endpoints from the product's `endpoints` array and add/edit named tiers with a `rateLimit`/`quota`/`requiresApproval` configuration
+- @e2e tests/e2e/spec-coverage/api-product-gateway.spec.ts
 
 ### Requirement: Consumer subscribes to an API Product at a tier (REQ-APG-003)
 
@@ -156,18 +160,21 @@ format) reflecting the product's `sunsetDate`. An `api_product` with
 - GIVEN an `api_product` with `status: deprecated` and `sunsetDate: "2026-10-01T00:00:00+00:00"`, grouping an endpoint `/publications`
 - WHEN a request is served through `/publications`
 - THEN the response carries `Deprecation: true` and `Sunset: Thu, 01 Oct 2026 00:00:00 GMT`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testBuildDeprecationHeadersForDeprecatedProduct` (phpunit); response headers with no browser surface
 
 #### Scenario: an active product version's endpoint responses carry neither header
 
 - GIVEN an `api_product` with `status: active` grouping an endpoint `/publications`
 - WHEN a request is served through `/publications`
 - THEN the response carries neither `Deprecation` nor `Sunset`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testBuildDeprecationHeadersEmptyForActiveProduct` (phpunit); response headers with no browser surface
 
 #### Scenario: an endpoint shared by an active and a deprecated version reflects only the version it was dispatched through
 
 - GIVEN `productSlug: "woo-publications"` has a `deprecated` `1.0.0` row and an `active` `2.0.0` row, each grouping its own endpoint set
 - WHEN a request is served through the `1.0.0` row's endpoint
 - THEN Deprecation/Sunset headers are present, regardless of `2.0.0`'s status
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testResolveProductForEndpointFindsContainingProduct` and `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testBuildDeprecationHeadersForDeprecatedProduct` (phpunit); the headers come from the product row that contains the dispatched endpoint, not from another version of the slug
 
 ### Requirement: Gateway analytics per API Product (REQ-APG-007)
 
@@ -186,18 +193,21 @@ and surface them both on the API Products detail page
 - GIVEN a product with 100 recorded inbound `call_log` rows in the last hour, 5 with `statusCode >= 400`
 - WHEN `GET /api/products/{productId}/analytics` is called
 - THEN `requestCount` is 100 and `errorRate` is 0.05
+- @e2e exclude covered by `tests/Unit/Service/ProductUsageFiguresTest.php::testHundredRowsWithFiveErrorsGiveAnErrorRateOfFiveHundredths` (phpunit); the figures are computed server side
 
 #### Scenario: latency percentiles are computed from responseTime
 
 - GIVEN a product's recent inbound `call_log` rows with `responseTime` values ranging 10ms-500ms
 - WHEN the analytics endpoint (or the Prometheus scrape) computes percentiles
 - THEN `p50`/`p95`/`p99` reflect the 50th/95th/99th percentile of the recorded `responseTime` values
+- @e2e exclude covered by `tests/Unit/Service/ProductUsageFiguresTest.php::testTheTotalsCountErrorsAndTakeNearestRankPercentiles` (phpunit); the figures are computed server side
 
 #### Scenario: a product with no recorded traffic reports zero, not an error
 
 - GIVEN a newly created product with no inbound `call_log` rows yet
 - WHEN analytics are requested
 - THEN `requestCount` is 0, `errorRate` is 0, and latency percentiles are 0 — no error is raised
+- @e2e exclude covered by `tests/Unit/Service/ProductUsageFiguresTest.php::testNoRowsAreZero` (phpunit); the figures are computed server side
 
 ### Requirement: An API product can declare event channels (REQ-AAPI-001)
 
@@ -210,7 +220,7 @@ page MUST let an administrator add, edit and remove channels.
 - GIVEN an administrator on the detail page of the product `woo-publications` version 2.0.0
 - WHEN they add a channel `publications` carrying `nl.woo.publication.created` and save
 - THEN the product's channels section lists `publications` with its type
-- e2e: tests/e2e/events-async-api-products.spec.ts
+- @e2e tests/e2e/events-async-api-products.spec.ts
 
 ### Requirement: A consumer reaches a channel under the product's policies (REQ-AAPI-002)
 
@@ -301,16 +311,19 @@ by administrators only.
 - WHEN an administrator opens the product's usage
 - THEN the consumer list shows both consumers with their own request count and error rate
 - AND the product total equals the sum of the consumer entries
+- @e2e tests/e2e/api-product-usage.spec.ts
 
 #### Scenario: an administrator sees which endpoint is slow
 - GIVEN an API product with three endpoints, of which one answers in two seconds and two answer within a hundred milliseconds
 - WHEN an administrator opens the product's usage
 - THEN the endpoint list shows the slow endpoint with its own p95 response time
+- @e2e tests/e2e/api-product-usage.spec.ts
 
 #### Scenario: a subscriber cannot read another subscriber's figures
 - GIVEN a user who is not an administrator
 - WHEN they ask for a product's analytics
 - THEN the request is refused and no consumer entry is returned
+- @e2e tests/e2e/api-product-usage.spec.ts
 
 ### Requirement: A developer finds the published API products (REQ-DEVP-001)
 
@@ -320,7 +333,7 @@ Integriq MUST offer a portal page to members of the configured developer group. 
 - GIVEN a developer in the group `integriq-developers`
 - WHEN they open the developer portal
 - THEN they see the public product "Zaken API" with its tiers and documentation, and no private product
-- e2e: `tests/e2e/developer-portal.spec.ts`
+- @e2e tests/e2e/developer-portal.spec.ts
 
 ### Requirement: A developer requests access for their own application (REQ-DEVP-002)
 
@@ -330,12 +343,13 @@ Integriq MUST let a developer create an application, which is a consumer they ow
 - GIVEN a developer with an application
 - WHEN they request access to "Zaken API" on the basic tier
 - THEN a subscription is pending approval, and the product's approver group sees the request
-- e2e: `tests/e2e/developer-portal.spec.ts`
+- @e2e tests/e2e/developer-portal.spec.ts
 
 #### Scenario: another developer's application is out of reach
 - GIVEN developer A and developer B's application
 - WHEN A requests access using B's application id
 - THEN the answer is 404 and no subscription is written
+- @e2e tests/e2e/developer-portal.spec.ts
 
 ### Requirement: A developer manages the keys of their own application (REQ-DEVP-003)
 
@@ -345,7 +359,7 @@ Integriq MUST let a developer generate, list and revoke the keys of an applicati
 - GIVEN a developer whose key leaked
 - WHEN they generate a new key in the portal, switch their system to it and revoke the old one
 - THEN calls with the new key pass and calls with the old key get 401
-- e2e: `tests/e2e/developer-portal.spec.ts`
+- @e2e tests/e2e/developer-portal.spec.ts
 
 ### Requirement: Subscribers are told when a product they use changes (REQ-DEVP-004)
 
@@ -355,7 +369,7 @@ When an administrator deprecates a product, sets or moves its sunset date, publi
 - GIVEN "Besluiten API" with an active subscription owned by a developer
 - WHEN an administrator marks it deprecated with sunset date 2027-01-01
 - THEN the developer gets a notification naming the product and the date, and the product page lists the notice as sent
-- e2e: `tests/e2e/product-change-notice.spec.ts`
+- @e2e tests/e2e/product-change-notice.spec.ts
 
 ### Requirement: A subscription can end on a date (REQ-DEVP-005)
 
