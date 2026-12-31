@@ -43,19 +43,19 @@ class DSOStatusServicePushPayloadTest extends TestCase {
 	 */
 	private function push(string $caseStatus): array {
 		$sent = [];
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(type: IResponse::class);
 		$response->method('getStatusCode')->willReturn(201);
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('post')->willReturnCallback(
 			function (string $uri, array $options) use (&$sent, $response): IResponse {
 				$sent[] = ['uri' => $uri, 'options' => $options];
 				return $response;
 			}
 		);
-		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService = $this->createMock(type: IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$service = new DSOStatusService(logger: $this->createMock(originalClassName: LoggerInterface::class), clientService: $clientService);
+		$service = new DSOStatusService(logger: $this->createMock(type: LoggerInterface::class), clientService: $clientService);
 		$pushed = $service->pushStatusToDSO(requestId: 'dso-77', caseStatus: $caseStatus, dsoApiUrl: 'https://dso.example/api');
 
 		$this->assertCount(expectedCount: 1, haystack: $sent, message: 'an accepted push is posted once');
