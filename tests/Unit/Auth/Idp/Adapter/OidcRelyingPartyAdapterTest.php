@@ -202,7 +202,7 @@ class OidcRelyingPartyAdapterTest extends TestCase {
 
 		$jws = (new CompactSerializer())->unserialize($form['client_assertion']);
 		$this->assertTrue(
-			(new JWSVerifier(new AlgorithmManager([new RS256()])))->verifyWithKey($jws, JWKFactory::createFromKey($clientKey)->toPublic(), 0)
+			(new JWSVerifier(new AlgorithmManager([new RS256()])))->verifyWithKey($jws, (new JWKFactory())->fromKey($clientKey)->toPublic(), 0)
 		);
 		$claims = json_decode((string)$jws->getPayload(), true);
 		$this->assertSame([self::CLIENT, self::CLIENT, OidcStubIssuer::TOKEN, self::NOW + 60], [$claims['iss'], $claims['sub'], $claims['aud'], $claims['exp']]);
@@ -220,7 +220,7 @@ class OidcRelyingPartyAdapterTest extends TestCase {
 		$jws = (new CompactSerializer())->unserialize($this->issuer->tokenRequests[0]['form']['client_assertion']);
 		$this->assertSame('ES256', $jws->getSignature(0)->getProtectedHeader()['alg']);
 		$this->assertTrue(
-			(new JWSVerifier(new AlgorithmManager([new ES256()])))->verifyWithKey($jws, JWKFactory::createFromKey($clientKey)->toPublic(), 0)
+			(new JWSVerifier(new AlgorithmManager([new ES256()])))->verifyWithKey($jws, (new JWKFactory())->fromKey($clientKey)->toPublic(), 0)
 		);
 	}
 

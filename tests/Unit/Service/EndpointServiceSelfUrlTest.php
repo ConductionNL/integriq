@@ -61,13 +61,17 @@ class EndpointServiceSelfUrlTest extends TestCase {
 		$stored = new ObjectEntity();
 		$stored->setRegister('7');
 		$stored->setSchema('8');
-		$mapper = $this->getMockBuilder(\stdClass::class)->addMethods(['find'])->getMock();
-		$mapper->method('find')->willReturnCallback(
-			function () use ($stored) {
-				$this->objectLoads++;
-				return $stored;
+		$mapper = new class (function () use ($stored) {
+			$this->objectLoads++;
+			return $stored;
+		}) {
+			public function __construct(private \Closure $load) {
 			}
-		);
+
+			public function find(mixed ...$arguments): mixed {
+				return ($this->load)();
+			}
+		};
 		$openRegisters = $this->createMock(ORObjectService::class);
 		$openRegisters->method('getMapper')->willReturn($mapper);
 		$objectService = $this->createMock(ObjectService::class);

@@ -92,7 +92,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 	 * @return SynchronizationService
 	 */
 	private function service(): SynchronizationService {
-		$or = $this->createMock(originalClassName: ORObjectService::class);
+		$or = $this->createMock(ORObjectService::class);
 		$or->method('find')->willReturnCallback(
 			function ($id) {
 				$entity = new ObjectEntity();
@@ -129,7 +129,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 			}
 		);
 
-		$calls = $this->createMock(originalClassName: CallService::class);
+		$calls = $this->createMock(CallService::class);
 		$calls->method('applyConfigDot')->willReturnArgument(0);
 		$calls->method('call')->willReturnCallback(
 			function () {
@@ -139,7 +139,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 			}
 		);
 
-		$client = $this->createMock(originalClassName: RemoteFileClient::class);
+		$client = $this->createMock(RemoteFileClient::class);
 		$client->method('deliver')->willReturnCallback(
 			function (array $source, string $path, $stream): void {
 				if ($this->deliveryFailure !== null) {
@@ -149,7 +149,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 				$this->delivered[] = ['path' => $path, 'text' => (string)stream_get_contents($stream), 'host' => (string)($source['location'] ?? '')];
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($client): ?RemoteFileClient {
 				if ($id === RemoteFileClient::class) {
@@ -160,21 +160,21 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
-		$sourceMapping = $this->createMock(originalClassName: ObjectService::class);
+		$sourceMapping = $this->createMock(ObjectService::class);
 		$sourceMapping->method('getOpenRegisters')->willReturn($or);
 
 		return new SynchronizationService(
 			callService: $calls,
-			mappingService: $this->createMock(originalClassName: MappingService::class),
+			mappingService: $this->createMock(MappingService::class),
 			containerInterface: $container,
 			orObjectService: $or,
 			objectService: $sourceMapping,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			synchronizationLogService: $this->createMock(originalClassName: SynchronizationLogService::class),
+			logger: $this->createMock(LoggerInterface::class),
+			synchronizationLogService: $this->createMock(SynchronizationLogService::class),
 			appConfig: $appConfig,
-			approvalGate: $this->createMock(originalClassName: SynchronizationApprovalGate::class),
+			approvalGate: $this->createMock(SynchronizationApprovalGate::class),
 		);
 	}//end service()
 
@@ -213,6 +213,8 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 	 * An `sftp` target delivers the file and writes verzonden, the path and the time back onto the handoff, silently.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-handoff-becomes-a-file-in-the-bureaus-drop
 	 */
 	public function testAnSftpTargetDeliversTheFileAndWritesTheOutcomeBack(): void {
 		$file = $this->mappedFile();
@@ -305,6 +307,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 	 * An API push's write-back can stamp the time with `{{ now }}`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-write-back-can-stamp-the-time-req-hrx-006
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-the-delivery-time-is-recorded
 	 *
 	 * @return void
 	 */
@@ -335,6 +338,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 	 * A push's embedRelated adds the mutations and the administration to the object before it is mapped.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-handoff-carries-its-mutations
 	 *
 	 * @return void
 	 */
@@ -366,6 +370,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 	 * After a pull run, the handoff its payslips name is moved, and the run records how many were moved.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-two-payslips-move-their-handoff-once
 	 *
 	 * @return void
 	 */

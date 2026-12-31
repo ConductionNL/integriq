@@ -74,6 +74,13 @@ class DocumentFetchRequestedListenerTest extends TestCase {
 		];
 	}//end threadAnswer()
 
+	/**
+	 * Proves the scenarios named below.
+	 *
+	 * @spec openspec/specs/document-cms-connectors/spec.md#scenario-an-oversized-context-is-refused
+	 *
+	 * @return void
+	 */
 	public function testAContextAboveTheMaximumIsRefused(): void {
 		$this->adapter->expects(self::never())->method('fetchThread');
 		$this->adapter->expects(self::never())->method('fetch');

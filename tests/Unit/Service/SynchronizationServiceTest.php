@@ -1279,6 +1279,8 @@ class SynchronizationServiceTest extends TestCase {
 	 * without throwing, leaving exactly three records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-markdown-awesome-list-source-is-parsed-into-one-record-per-list-item
 	 */
 	public function testMarkdownSourceParsesAwesomeListItemsIntoRecords(): void {
 		$this->stubSource(
@@ -1897,6 +1899,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-target-write-dispatches-to-the-tables-adapter-instead-of-throwing
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-unrecognised-type-not-nextcloud-table-still-throws
 	 */
 	public function testUpdateTargetUnrecognisedTypeStillThrows(): void {
 		$this->stubSynchronizationAndSource(
@@ -2387,6 +2390,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-a-single-object-s-multiple-files-shall-be-fetched-concurrently
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-n-files-for-one-object-are-fetched-concurrently
 	 */
 	public function testMultipleFilesForOneObjectAreFetchedConcurrently(): void {
 		$this->arrangeAsyncFetchTransport();
@@ -2442,6 +2446,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-concurrency-shall-be-capped-and-configurable
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-in-flight-fetches-never-exceed-the-configured-cap
 	 */
 	public function testInFlightFetchesNeverExceedTheConfiguredCap(): void {
 		$this->arrangeAsyncFetchTransport();
@@ -2555,6 +2560,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-saves-shall-be-pipelined-behind-the-fetch-window-and-remain-serialized
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-a-resolved-fetch-is-saved-via-the-then-pipeline
 	 */
 	public function testResolvedFetchIsSavedBeforeTheLastSiblingIsDispatched(): void {
 		$this->arrangeAsyncFetchTransport();
@@ -2684,6 +2690,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-saves-shall-be-pipelined-behind-the-fetch-window-and-remain-serialized
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-saves-are-not-run-concurrently
 	 */
 	public function testSavesAreNeverRunConcurrently(): void {
 		$saveDepth = 0;
@@ -2714,6 +2721,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-one-file-s-failure-shall-not-abort-the-others-or-the-object
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-a-failed-fetch-does-not-stop-the-others
 	 */
 	public function testOneFailedFetchDoesNotStopTheOthers(): void {
 		$this->arrangeAsyncFetchTransport(rejectIndexes: [1]);
@@ -2741,6 +2749,7 @@ HTML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-one-file-s-failure-shall-not-abort-the-others-or-the-object
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-a-failed-save-does-not-stop-the-others
 	 */
 	public function testOneFailedSaveDoesNotStopTheOthers(): void {
 		$attempts = 0;

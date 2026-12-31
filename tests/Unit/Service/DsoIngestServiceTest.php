@@ -290,6 +290,8 @@ class DsoIngestServiceTest extends TestCase {
 
 	/**
 	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-successful-ingest-reaches-mapped
+	 *
+	 * @spec openspec/specs/dso-connector-adapter/spec.md#scenario-successful-ingest-reaches-mapped
 	 */
 	public function testIngestReachesMappedForValidVerzoek(): void {
 		$service = $this->buildService();
@@ -451,6 +453,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-one-to-one-activiteit-mapping-creates-zaak
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-activiteiten-array-tagged-with-zaaktypen
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-one-to-one-activiteit-mapping-creates-zaak
 	 */
 	public function testIngestMapsAnActiviteitOnItsImowId(): void {
 		$this->addMappingRow('row-bouwen', $this->demoRow('dso-activity-mapping-demo-bouwen'));
@@ -491,6 +495,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * is read as that activityId.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-fallback-identifier-matches
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-fallback-identifier-matches
 	 */
 	public function testIngestFallsBackOnTheActivityId(): void {
 		$this->addMappingRow(
@@ -531,6 +537,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * when the parent activity has a row too.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-onderliggende-activiteit-wins
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-onderliggende-activiteit-wins
 	 */
 	public function testTheUnderlyingActiviteitWins(): void {
 		$this->addMappingRow('row-milieu', $this->demoRow('dso-activity-mapping-demo-milieu'));
@@ -629,6 +637,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * departments, and a case type two activities share is listed once.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-one-to-many-mapping-creates-multiple-deelzaken
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-one-to-many-mapping-creates-multiple-deelzaken
 	 */
 	public function testOneActivityMapsToSeveralCaseTypes(): void {
 		$this->addMappingRow('row-milieu', $this->demoRow('dso-activity-mapping-demo-milieu'));
@@ -662,6 +672,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * bouwen although both rows say deelzaken.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-samenloop-rule-combines-a-pair
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-samenloop-rule-combines-a-pair
 	 */
 	public function testASamenloopRuleCombinesAPair(): void {
 		$this->addMappingRow('row-bouwen', $this->demoRow('dso-activity-mapping-demo-bouwen'));
@@ -724,6 +736,12 @@ class DsoIngestServiceTest extends TestCase {
 	 * the gecombineerd strategy with both activities in the one verzoek.
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-samenloop-handling-req-dso-011
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-deelzaken-strategy-creates-hoofdzaak-plus-deelzaken
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-gecombineerd-strategy-creates-one-combined-zaak
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-deelzaken-routed-to-configured-afdelingen
 	 */
 	public function testRowsThatAgreeDecideTheStrategyAndKeepEachDepartment(): void {
 		$row = static fn (string $id, string $strategy): array => [
@@ -769,6 +787,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * table is read once per verzoek.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-modified-mapping-applied-to-next-verzoek
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-modified-mapping-applied-to-next-verzoek
 	 */
 	public function testAChangedRowAppliesToTheNextVerzoek(): void {
 		$this->addMappingRow('row-bouwen', $this->demoRow('dso-activity-mapping-demo-bouwen'));
@@ -839,6 +859,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * affect a second, valid verzoek ingested after it.
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
+	 *
+	 * @spec openspec/specs/dso-connector-adapter/spec.md#scenario-a-translation-failure-isolates-to-one-verzoek
 	 */
 	public function testTranslationFailureIsolatesToOneVerzoek(): void {
 		$service = $this->buildService();

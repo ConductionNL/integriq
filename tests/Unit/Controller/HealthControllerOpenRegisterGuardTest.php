@@ -40,6 +40,8 @@ class HealthControllerOpenRegisterGuardTest extends TestCase {
 	 * When OpenRegister is disabled, /api/health returns 503 naming the
 	 * missing dependency (never a bare 500) and never touches the delegate.
 	 *
+	 * @spec openspec/specs/app-distribution-metadata/spec.md#scenario-health-reports-the-missing-dependency-instead-of-500
+	 *
 	 * @return void
 	 */
 	public function testHealthReports503WhenOpenRegisterAbsent(): void {
@@ -66,6 +68,8 @@ class HealthControllerOpenRegisterGuardTest extends TestCase {
 	/**
 	 * When OpenRegister is enabled, the controller delegates to the engine and
 	 * returns its healthy payload unchanged.
+	 *
+	 * @spec openspec/specs/app-distribution-metadata/spec.md#scenario-openregister-enabled-leaves-behaviour-unchanged
 	 *
 	 * @return void
 	 */

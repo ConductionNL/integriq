@@ -1,0 +1,16 @@
+{
+  "change": "gateway-trace-save-after-response",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5842,
+  "feature_branch": "feature/5842/trace-save-after-response",
+  "created": "2026-12-30",
+  "tasks": [
+    {"id": 1, "title": "Decide where the save moves to and write it in the spec delta", "status": "done"},
+    {"id": 2, "title": "Move the trace save out of the request path for gateway calls", "status": "done"},
+    {"id": 3, "title": "Keep the approval-resume upsert by traceId", "status": "done"},
+    {"id": 4, "title": "Tests for the scenarios", "status": "done"},
+    {"id": 5, "title": "Measure before and after on the sandbox stack", "status": "done"}
+  ]
+}

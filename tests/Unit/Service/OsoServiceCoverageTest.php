@@ -206,6 +206,9 @@ class OsoServiceCoverageTest extends TestCase {
 	 * An unparseable inbound dossier is logged and dropped: nothing persisted, no event.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-malformed-inbound-dossier-is-logged-and-never-dispatched
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-verified-import-request-always-acknowledges-receipt
 	 */
 	public function testReceiveImportDropsUnparseableDossier(): void {
 		$this->logger->expects($this->once())

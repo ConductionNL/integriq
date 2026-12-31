@@ -62,11 +62,11 @@ final class OutboundContentGuardTest extends TestCase {
 	 * @return OutboundContentGuard
 	 */
 	private function guard(array $denylist=[], string $secret='test-secret'): OutboundContentGuard {
-		$source = $this->createMock(originalClassName: DenylistSource::class);
+		$source = $this->createMock(DenylistSource::class);
 		$source->method('entries')->willReturn($denylist);
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(IConfig::class);
 		$config->method('getSystemValueString')->willReturn($secret);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context): void {
 			$this->logged[] = [$message, $context];
 		});
@@ -123,6 +123,8 @@ final class OutboundContentGuardTest extends TestCase {
 	 * Scenario "A clean text passes": ordinary prose, plain URLs, hashes and branch names stay.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-content-guard/spec.md#scenario-a-clean-text-passes
 	 */
 	public function testAnOrdinaryTextPasses(): void {
 		foreach ([
@@ -144,6 +146,8 @@ final class OutboundContentGuardTest extends TestCase {
 	 * A password assignment redacts only its value; placeholders stay.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-content-guard/spec.md#scenario-a-password-in-an-issue-body-is-redacted
 	 */
 	public function testPasswordAssignments(): void {
 		$this->assertSame(expected: 'wachtwoord: [REDACTED:password] en dan inloggen', actual: $this->redacted(text: 'wachtwoord: Zomer'.'2024!x en dan inloggen'));
@@ -172,8 +176,8 @@ final class OutboundContentGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testEntropy(): void {
-		$this->assertLessThan(expected: 1, actual: SecretDetector::entropy(value: 'aaaaaaaa'));
-		$this->assertGreaterThan(expected: 4.5, actual: SecretDetector::entropy(value: self::token(length: 64)));
+		$this->assertLessThan(maximum: 1, actual: SecretDetector::entropy(value: 'aaaaaaaa'));
+		$this->assertGreaterThan(minimum: 4.5, actual: SecretDetector::entropy(value: self::token(length: 64)));
 		$this->assertSame(expected: 0.0, actual: SecretDetector::entropy(value: ''));
 	}//end testEntropy()
 
@@ -181,6 +185,8 @@ final class OutboundContentGuardTest extends TestCase {
 	 * Scenario "A BSN blocks the publish": 11-proef numbers are found, look-alikes are not.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-content-guard/spec.md#scenario-a-bsn-blocks-the-publish
 	 */
 	public function testBsn(): void {
 		$this->assertTrue(condition: PersonalDataDetector::elfproef(digits: self::BSN));
@@ -193,6 +199,10 @@ final class OutboundContentGuardTest extends TestCase {
 		foreach (['zaak 202455907', 'tel 111222333', 'CON-111222333', 'v1.111222333.2', 'abc111222333', 'https://example.org/111222333', '999999999', '1112223334'] as $text) {
 			$this->assertSame(expected: $text, actual: $this->redacted(text: $text), message: $text);
 		}
+
+		$verdict = $this->guard()->check(text: 'zaak 202455907 en BSN: '.self::BSN);
+		$this->assertTrue(condition: $verdict->blocked());
+		$this->assertSame(expected: ['bsn' => 1], actual: $verdict->countsByType());
 	}//end testBsn()
 
 	/**
@@ -270,6 +280,8 @@ final class OutboundContentGuardTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
+	 *
+	 * @spec openspec/specs/outbound-content-guard/spec.md#scenario-a-denylisted-client-name-is-redacted
 	 */
 	public function testDenylistedNames(): void {
 		$denylist = [['name' => 'Piet Voorbeeld', 'type' => 'person_name'], ['name' => 'Gemeente Testdorp', 'type' => 'client_name'], ['name' => 'Acme', 'type' => 'client_name'], ['name' => 'X', 'type' => 'client_name']];
@@ -283,6 +295,8 @@ final class OutboundContentGuardTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
+	 *
+	 * @spec openspec/specs/outbound-content-guard/spec.md#scenario-a-hit-is-redacted-and-only-its-type-and-fingerprint-are-logged
 	 */
 	public function testTheLogCarriesNoValue(): void {
 		$password = 'Geheim'.'123!';

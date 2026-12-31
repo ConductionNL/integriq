@@ -169,10 +169,9 @@ class LtiRegistrationResolverService {
 	 * @spec openspec/specs/lti-platform/spec.md#requirement-launch-id-token-validation-and-dispatch-to-the-consuming-app-tool-role-req-lti-005
 	 */
 	public function findDeployment(string $registrationType, string $registrationUuid, string $deploymentIdClaim): ?ObjectEntity {
+		$relationField = 'ltiToolId';
 		if ($registrationType === 'lti_platform') {
 			$relationField = 'ltiPlatformId';
-		} else {
-			$relationField = 'ltiToolId';
 		}
 
 		$matches = $this->orObjectService->findAll(

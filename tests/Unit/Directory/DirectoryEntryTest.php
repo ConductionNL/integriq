@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Directory;
 
+use OCA\Integriq\Directory\AccountState;
 use OCA\Integriq\Directory\DirectoryEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -121,7 +122,7 @@ class DirectoryEntryTest extends TestCase {
 		$entry = new DirectoryEntry(
 			userId: 'anja',
 			directoryGroups: ['OU=Toezicht'],
-			active: false,
+			state: AccountState::Disabled,
 			attributes: ['mail' => 'a@example.org'],
 			displayName: 'Anja'
 		);

@@ -430,6 +430,8 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
+	 * @spec openspec/specs/source-management/spec.md#scenario-bearer-auth-header-is-applied
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-forced-replay-resolves-live-credentials-never-the-redacted-snapshot
 	 */
 	public function testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -481,6 +483,8 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#scenario-the-call-steps-snapshot-matches-the-call_logs-redacted-requestresponse-byte-for-byte
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-the-call-step-s-snapshot-matches-the-call-log-s-redacted-request-response-byte-for-byte
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-endpoint-call-mints-one-traceid-shared-by-every-downstream-step
 	 */
 	public function testTheTracedCallStepMatchesTheRedactedCallLog(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -658,6 +662,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-secret-echoed-in-the-response-body-is-scrubbed-before-persistence
 	 */
 	public function testGuzzlePathScrubsSecretEchoedInResponseBody(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1271,6 +1276,8 @@ class CallServiceTest extends TestCase {
 	 * (method + body) is asserted, not a real upstream reply.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-source-level-method-override-promotes-a-default-get-call-to-post
 	 */
 	public function testSourceLevelListMethodPromotesDefaultGetCallToPostWithBody(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1348,6 +1355,8 @@ class CallServiceTest extends TestCase {
 	 * brokered/Guzzle call per page with an incrementing `pagination.page`).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-body-based-pagination-substitutes-the-page-value-across-successive-pages
 	 */
 	public function testBodyBasedPaginationSubstitutesPageAcrossThreePages(): void {
 		$dispatched = [];
@@ -1411,6 +1420,8 @@ class CallServiceTest extends TestCase {
 	 * N}`) instead of silently dropping the pagination directive.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-body-based-pagination-without-a-static-body-template-still-sets-the-page-key
 	 */
 	public function testBodyBasedPaginationWithoutStaticBodyTemplateStillSetsPageKey(): void {
 		$dispatched = [];
@@ -1556,6 +1567,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-adapter/spec.md#requirement-pkioverheid-mtls-authentication-req-stuf-011
+	 * @spec openspec/specs/stuf-adapter/spec.md#scenario-escaped-newlines-in-pem-converted-correctly
 	 */
 	public function testGetCertificateConvertsEscapedNewlines(): void {
 		// Arrange: literal backslash-n sequences, as stored in a JSON field.
@@ -1644,6 +1656,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-certificate-materialisation-and-cleanup-req-002
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-an-inline-cert-blob-is-materialised-to-an-unpredictable-0600-permissioned-file
 	 */
 	public function testGetCertificateWritesFilesWithMode0600(): void {
 		// Arrange
@@ -1673,6 +1686,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-certificate-materialisation-and-cleanup-req-002
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-removefiles-deletes-every-materialised-path-without-warnings-on-partial-cleanup
 	 */
 	public function testRemoveFilesNoWarningOnPartialCleanup(): void {
 		// Arrange
@@ -1784,6 +1798,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-default-policy-preserves-single-attempt-behavior
 	 */
 	public function testDefaultRetryPolicyDispatchesExactlyOnceAgainstFailingUpstream(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1809,6 +1824,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-exponential-backoff-retries-a-503-up-to-maxattempts
 	 */
 	public function testRetryPolicyRetriesUpToMaxAttemptsAndPersistsOnlyFinalCallLog(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1852,6 +1868,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-non-retryable-status-code-returns-immediately
 	 */
 	public function testNonRetryableStatusCodeDispatchesOnlyOnce(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1884,6 +1901,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-synchronization-level-override-widens-the-retryable-set
 	 */
 	public function testCallerSuppliedRetryPolicyOverridesSourcePolicy(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1930,6 +1948,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-five-consecutive-failures-open-the-breaker
 	 */
 	public function testFiveConsecutiveFailuresOpenTheBreakerWithDefaultThreshold(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1979,6 +1998,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-an-open-breaker-short-circuits-without-dispatching
 	 */
 	public function testOpenBreakerWithinCooldownShortCircuitsWithoutDispatching(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -2011,6 +2031,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-successful-half-open-probe-closes-the-breaker
 	 */
 	public function testSuccessfulHalfOpenProbeClosesTheBreaker(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -2042,6 +2063,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-failed-half-open-probe-reopens-the-breaker-immediately
 	 */
 	public function testFailedHalfOpenProbeReopensTheBreakerImmediately(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -2906,11 +2928,11 @@ class CallServiceTest extends TestCase {
 	#[\PHPUnit\Framework\Attributes\DataProvider('networkFailureProvider')]
 	public function testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503(\Throwable $failure): void {
 		foreach (['sync', 'async'] as $mode) {
-			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+			$brokered = $this->createMock(BrokeredCallService::class);
 			$brokered->method('hasCredentialRef')->willReturn(false);
 			$service = $this->buildBrokeredCallService(brokered: $brokered);
 
-			$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+			$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 			$mockClient->method('request')->willThrowException($failure);
 			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
 			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
@@ -2986,11 +3008,11 @@ class CallServiceTest extends TestCase {
 		};
 
 		foreach (['sync', 'async'] as $mode) {
-			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+			$brokered = $this->createMock(BrokeredCallService::class);
 			$brokered->method('hasCredentialRef')->willReturn(false);
 			$service = $this->buildBrokeredCallService(brokered: $brokered);
 
-			$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+			$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 			$mockClient->method('request')->willThrowException($failure);
 			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
 			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
@@ -3064,12 +3086,12 @@ class CallServiceTest extends TestCase {
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('transferOutcomeProvider')]
 	public function testASyncCallRemovesTheCertificateFilesItWroteWhateverTheOutcome(?\Throwable $failure, int $status): void {
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 		$service = $this->buildBrokeredCallService(brokered: $brokered);
 
 		$written = [];
-		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 		$mockClient->method('request')->willReturnCallback(
 			function (string $method, string $url, array $options) use (&$written, $failure) {
 				$written = [$options['cert'], $options['ssl_key']];
@@ -3373,6 +3395,8 @@ class CallServiceTest extends TestCase {
 	 * An expired rate-limit window is cleared on the source and written back; a live one is left alone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-rate-limit-window-rolls-over-before-dispatch
 	 */
 	public function testAnExpiredRateLimitWindowIsResetAndSaved(): void {
 		$this->objectService->expects($this->once())->method('saveObject')
@@ -3425,13 +3449,13 @@ class CallServiceTest extends TestCase {
 	 * @spec openspec/specs/synchronization-files/spec.md#scenario-concurrent-fetch-reuses-callservice-behaviour
 	 */
 	public function testAnAsynchronousFetchKeepsAuthCertificateCleanupAndCallLogging(): void {
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 		$service = $this->buildBrokeredCallService(brokered: $brokered);
 
 		$options = null;
 		$certFiles = [];
-		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 		$mockClient->expects($this->never())->method('request');
 		$mockClient->expects($this->once())->method('requestAsync')->willReturnCallback(
 			function (string $method, string $url, array $requestOptions) use (&$options, &$certFiles) {
@@ -3487,11 +3511,11 @@ class CallServiceTest extends TestCase {
 	 * @spec openspec/specs/synchronization-files/spec.md#scenario-concurrent-fetch-reuses-callservice-behaviour
 	 */
 	public function testAnAsynchronousFetchFromARateLimitedSourceIsRefusedWithoutDispatch(): void {
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 		$service = $this->buildBrokeredCallService(brokered: $brokered);
 
-		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 		$mockClient->expects($this->never())->method('request');
 		$mockClient->expects($this->never())->method('requestAsync');
 		$clientProperty = new \ReflectionProperty(CallService::class, 'client');

@@ -125,16 +125,16 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	 * @return ObjectenOpenRegisterAccess
 	 */
 	private function access(array $services, IUser $alice, IUserSession $session): ObjectenOpenRegisterAccess {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id) => $services[$id] ?? null);
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (string $uid): ?IUser => [ 'alice' => $alice ][$uid] ?? null);
 
 		return new ObjectenOpenRegisterAccess(
 			container: $container,
 			userManager: $users,
 			userSession: $session,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 	}//end access()
 
@@ -147,7 +147,7 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	 */
 	private function session(?IUser $prior): IUserSession {
 		$current = $prior;
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturnCallback(function () use (&$current): ?IUser {
 			return $current;
 		});
@@ -164,8 +164,8 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePageAndTheTotalAreReadAsThePrincipalInTheNamedScope(): void {
-		$alice = $this->createMock(originalClassName: IUser::class);
-		$prior = $this->createMock(originalClassName: IUser::class);
+		$alice = $this->createMock(IUser::class);
+		$prior = $this->createMock(IUser::class);
 		$session = $this->session(prior: $prior);
 		$service = $this->service(session: $session);
 		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
@@ -189,7 +189,7 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheFullReadIsMadeAsThePrincipal(): void {
-		$alice = $this->createMock(originalClassName: IUser::class);
+		$alice = $this->createMock(IUser::class);
 		$session = $this->session(prior: null);
 		$service = $this->service(session: $session);
 		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
@@ -210,7 +210,7 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnOrderedPageAsksOpenRegisterForTheSort(): void {
-		$alice = $this->createMock(originalClassName: IUser::class);
+		$alice = $this->createMock(IUser::class);
 		$session = $this->session(prior: null);
 		$service = $this->service(session: $session);
 		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
@@ -231,7 +231,7 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPrincipalThatIsNoUserReadsNothing(): void {
-		$alice = $this->createMock(originalClassName: IUser::class);
+		$alice = $this->createMock(IUser::class);
 		$session = $this->session(prior: null);
 		$service = $this->service(session: $session);
 		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
@@ -250,8 +250,8 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 	 * @return void
 	 */
 	public function testOneObjectIsReadByItsIdAsThePrincipal(): void {
-		$alice = $this->createMock(originalClassName: IUser::class);
-		$prior = $this->createMock(originalClassName: IUser::class);
+		$alice = $this->createMock(IUser::class);
+		$prior = $this->createMock(IUser::class);
 		$session = $this->session(prior: $prior);
 		$service = $this->service(session: $session);
 		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);

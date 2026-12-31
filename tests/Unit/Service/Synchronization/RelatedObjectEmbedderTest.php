@@ -55,7 +55,7 @@ final class RelatedObjectEmbedderTest extends TestCase {
 	 * @return RelatedObjectEmbedder
 	 */
 	private function embedder(array $rows): RelatedObjectEmbedder {
-		$objects = $this->createMock(originalClassName: OrObjectService::class);
+		$objects = $this->createMock(OrObjectService::class);
 		$objects->method('findAll')->willReturnCallback(
 			function (array $config = [], bool $_rbac = true, bool $_multitenancy = true) use ($rows): array {
 				$this->queries[] = $config + ['_rbac' => $_rbac, '_multitenancy' => $_multitenancy];
@@ -87,6 +87,8 @@ final class RelatedObjectEmbedderTest extends TestCase {
 	 * The mutations pointing at the handoff become a list, the administration one object.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-handoff-carries-its-mutations
 	 */
 	public function testTheRelatedObjectsAreEmbedded(): void {
 		$embedded = $this->embedder(
@@ -111,6 +113,8 @@ final class RelatedObjectEmbedderTest extends TestCase {
 	 * A filter that reads nothing embeds nothing and never asks for the whole schema.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-filter-reads-nothing
 	 */
 	public function testAFilterThatReadsNothingNeverWidensTheQuery(): void {
 		$embedded = $this->embedder(rows: ['PayrollHandoffMutation' => [['handoffId' => 'handoff-1']]])->embed(
@@ -216,7 +220,7 @@ final class RelatedObjectEmbedderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAResultsValueThatIsNoListReadsAsNothing(): void {
-		$objects = $this->createMock(originalClassName: OrObjectService::class);
+		$objects = $this->createMock(OrObjectService::class);
 		$objects->expects($this->exactly(2))->method('findAll')->willReturn(['results' => 'not a list']);
 
 		$embedded = (new RelatedObjectEmbedder(objectService: $objects))->embed(declaration: self::DECLARATION, object: self::HANDOFF);

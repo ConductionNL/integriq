@@ -585,7 +585,6 @@ OC.L10N.register(
         "More tabs": "Meer tabbladen",
         "Due soon": "Bijna te laat",
         "Administration": "Beheer",
-        "Details": "Details",
         "Actor": "Actor",
         "All types": "Alle typen",
         "All actors": "Alle actoren",
@@ -626,7 +625,6 @@ OC.L10N.register(
         "Naming pattern": "Naamgevingspatroon",
         "Nested object": "Genest object",
         "Nested schema": "Genest schema",
-        "Next": "Volgende",
         "No audit trail entries": "Geen auditlogboekitems",
         "No communication apps available": "Geen communicatieapps beschikbaar",
         "No conditional rules for {action}": "Geen voorwaardelijke regels voor {action}",
@@ -718,7 +716,6 @@ OC.L10N.register(
         "{from}–{to} of {total}": "{from}–{to} van {total}",
         "Parent schemas:": "Bovenliggende schema's:",
         "Pattern (regex)": "Patroon (regex)",
-        "Previous": "Vorige",
         "Progress stages": "Voortgangsfasen",
         "Properties": "Eigenschappen",
         "Properties have been modified. Changes will only take effect after the schema is saved.": "Eigenschappen zijn gewijzigd. Wijzigingen worden pas van kracht nadat het schema is opgeslagen.",
@@ -9824,7 +9821,12 @@ OC.L10N.register(
         "Looking for the GitHub App source…": "De GitHub App-bron wordt gezocht…",
         "The GitHub App is installed and connected.": "De GitHub App is geïnstalleerd en gekoppeld.",
         "Import the github-app configuration package first: the GitHub App is registered from its source.": "Importeer eerst het configuratiepakket github-app: de GitHub App wordt vanuit die bron geregistreerd.",
-        "GitHub App": "GitHub App"
+        "GitHub App": "GitHub App",
+        "Only administrators can see the opt-outs.": "Alleen beheerders kunnen de opt-outs zien.",
+        "Details": "Details",
+        "{from} to {to} of {total}": "{from} tot {to} van {total}",
+        "Previous": "Vorige",
+        "Next": "Volgende"
     },
     "nplurals=2; plural=(n != 1);"
 )

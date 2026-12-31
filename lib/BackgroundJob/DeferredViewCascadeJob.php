@@ -26,11 +26,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Service\Deferral\DeferredListenerContext;
-use OCA\OpenRegister\Service\OrganisationService;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\IUserManager;
-use OCP\IUserSession;
-use Psr\Log\LoggerInterface;
 
 /**
  * Deletes the `extendview` objects that belonged to a deleted `view`.
@@ -67,22 +63,18 @@ class DeferredViewCascadeJob extends ActorForwardedJob {
 	/**
 	 * Constructor.
 	 *
-	 * @param ITimeFactory $time The time factory.
-	 * @param IUserSession $userSession Session used to re-establish the acting user.
-	 * @param IUserManager $userManager Resolver for the captured user id.
-	 * @param OrganisationService $organisation Active-organisation resolver (drift logging).
-	 * @param LoggerInterface $logger The logger.
+	 * @param ITimeFactory                  $time          The time factory.
+	 * @param ActorForwardedJobServices     $actor         The session, user manager, organisation resolver and logger the work runs with.
 	 * @param SourceMappingServiceInterface $objectService Service providing access to the OR object layer.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#requirement-work-deferred-off-a-request-runs-on-the-cron-worker-with-its-dispatch-time-context-req-007
 	 */
 	public function __construct(
 		ITimeFactory $time,
-		IUserSession $userSession,
-		IUserManager $userManager,
-		OrganisationService $organisation,
-		LoggerInterface $logger,
+		ActorForwardedJobServices $actor,
 		private readonly SourceMappingServiceInterface $objectService,
 	) {
-		parent::__construct(time: $time, userSession: $userSession, userManager: $userManager, organisation: $organisation, logger: $logger);
+		parent::__construct(...$actor->parentArguments(time: $time));
 	}//end __construct()
 
 	/**

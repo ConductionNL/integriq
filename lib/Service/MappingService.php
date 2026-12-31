@@ -379,10 +379,9 @@ class MappingService implements MappingServiceInterface {
 
 		return array_map(
 			function ($object): OrMapping {
+				$objectData = (array)$object;
 				if ($object instanceof ObjectEntity) {
 					$objectData = $object->getObject();
-				} else {
-					$objectData = (array)$object;
 				}
 
 				return (new OrMapping())->hydrate($objectData);

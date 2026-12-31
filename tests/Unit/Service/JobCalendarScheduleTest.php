@@ -96,6 +96,8 @@ class JobCalendarScheduleTest extends TestCase {
 	 * The last working day of October 2026 is Friday the 30th: the 31st is a Saturday.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-the-last-working-day-of-the-month
 	 */
 	public function testLastWorkingDayOfTheMonth(): void {
 		$next = $this->calendar->nextRunAfter(
@@ -110,6 +112,8 @@ class JobCalendarScheduleTest extends TestCase {
 	 * A skipped Friday moves the run to the next working day, Monday.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-a-skipped-date-is-skipped
 	 */
 	public function testASkippedDateIsSkipped(): void {
 		$next = $this->calendar->nextRunAfter(

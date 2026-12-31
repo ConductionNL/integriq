@@ -26,6 +26,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Outbound\Identity;
 
+use OCA\Integriq\Service\Helper\QuietCall;
+
 /**
  * Reads TXT records through the host's resolver.
  */
@@ -43,7 +45,7 @@ class SystemDnsResolver implements DnsResolverInterface {
 			return [];
 		}
 
-		$records = @dns_get_record($host, DNS_TXT);
+		$records = (new QuietCall())->run(static fn (): array|false => dns_get_record($host, DNS_TXT));
 		if (is_array($records) === false) {
 			return [];
 		}

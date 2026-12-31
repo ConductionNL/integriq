@@ -1,0 +1,21 @@
+{
+  "change": "obv-past-meetings-closed",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5606,
+  "feature_branch": "feature/5606/obv-past-meetings-closed",
+  "created": "2026-12-31",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Map a past end or start date onto `closed` in `Mapping-OpenBesluitvorming Meeting to Meeting`.",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "1.2 Test and spec.",
+      "status": "done"
+    }
+  ]
+}

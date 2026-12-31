@@ -99,6 +99,7 @@ MUST NOT contain channel-specific code.
 - GIVEN a registered channel adapter for a messaging service
 - WHEN a message arrives
 - THEN it is normalised into the inbound shape and handed on, and no consuming app changed
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testANewChannelArrivesAsAnAdapter` (phpunit); an adapter the app has never seen is registered, its payload is normalised into an InboundMessage, and a rule routes it to a case type, with no other class involved
 
 #### Scenario: describe says what a channel can do
 - GIVEN a channel that cannot send a reply

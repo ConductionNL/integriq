@@ -186,8 +186,8 @@ class EudiIssuerKeyServiceTest extends TestCase {
 
 		$jws      = (new CompactSerializer())->unserialize($jwt);
 		$verifier = new JWSVerifier(new AlgorithmManager([new ES256()]));
-		$archived = JWKFactory::createFromKey($service->resolvePublicKeyByFingerprint('org-1', $first['kid']));
-		$active   = JWKFactory::createFromKey($second['publicKeyPem']);
+		$archived = (new JWKFactory())->fromKey($service->resolvePublicKeyByFingerprint('org-1', $first['kid']));
+		$active   = (new JWKFactory())->fromKey($second['publicKeyPem']);
 
 		$this->assertTrue($verifier->verifyWithKey($jws, $archived, 0));
 		$this->assertFalse($verifier->verifyWithKey($jws, $active, 0));
@@ -244,6 +244,8 @@ class EudiIssuerKeyServiceTest extends TestCase {
 	 * or a hard failure.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-no-organisation-context-falls-back-to-a-single-default-key-not-a-silent-skip
 	 */
 	public function testNullOrganisationFallsBackToDefaultScope(): void {
 		$service = $this->makeService();

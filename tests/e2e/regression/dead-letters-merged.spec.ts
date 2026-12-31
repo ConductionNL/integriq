@@ -52,7 +52,9 @@ test.describe('ADR-080 — merged Dead letters operations surface', () => {
 		// ⚠️ Path-mode router (createWebHistory, src/main.js) — a `#` here
 		// would be WRONG: it would serve the SPA shell and land on the
 		// Dashboard, since the router never reads location.hash.
-		await gotoAppRoute(page, DEAD_LETTERS_ROUTE)
+		// Without `?queue=`, the page opens the sync queue when only that one
+		// holds entries (dead-letter-replay spec), so name the events queue.
+		await gotoAppRoute(page, `${DEAD_LETTERS_ROUTE}?queue=events`)
 		await expectRouteMatched(page, DEAD_LETTERS_ROUTE)
 
 		await expect(
@@ -75,8 +77,14 @@ test.describe('ADR-080 — merged Dead letters operations surface', () => {
 	test('switching queue swaps the mounted surface and reflects it in the URL', async ({
 		page,
 	}) => {
-		await gotoAppRoute(page, DEAD_LETTERS_ROUTE)
+		// Start on the events queue, so the click below is a real switch.
+		await gotoAppRoute(page, `${DEAD_LETTERS_ROUTE}?queue=events`)
 		await expectRouteMatched(page, DEAD_LETTERS_ROUTE)
+		await expect(
+			page.locator('[data-testid="dead-letters-events"]'),
+		).toBeVisible({
+			timeout: 15_000,
+		})
 
 		await page.locator('[data-testid="dead-letters-queue-sync"]').click()
 
@@ -92,7 +100,7 @@ test.describe('ADR-080 — merged Dead letters operations surface', () => {
 		await expect(
 			page.locator('[data-testid="dead-letters-queue-sync"]'),
 		).toHaveAttribute('aria-selected', 'true')
-		expect(page.url()).toContain('queue=sync')
+		await expect(page).toHaveURL(/queue=sync/)
 	})
 
 	test('the two legacy routes each land on the queue their bookmark meant', async ({

@@ -57,7 +57,7 @@ class RuleHandler implements ConfigurationHandlerInterface {
 	/**
 	 * Export a rule entity to its serialised configuration form.
 	 *
-	 * @param Entity $entity The rule entity to export.
+	 * @param Entity|ObjectEntity $entity The rule entity to export.
 	 * @param array<string,array{idToSlug:array<string,string>,slugToId:array<string,string>}> $mappings The global mappings for ID/slug conversion.
 	 * @param array<int, mixed> $mappingIds Collected mapping ids (out param). The
 	 *                                      values come straight out of the caller-supplied $config, so they are
@@ -67,7 +67,7 @@ class RuleHandler implements ConfigurationHandlerInterface {
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
 	 */
-	public function export(Entity $entity, array $mappings, array &$mappingIds = []): array {
+	public function export(Entity|ObjectEntity $entity, array $mappings, array &$mappingIds = []): array {
 		$ruleArray = $this->entityFields(entity: $entity);
 
 		unset($ruleArray['id'], $ruleArray['uuid']);

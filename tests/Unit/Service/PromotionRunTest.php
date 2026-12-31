@@ -29,10 +29,10 @@ class PromotionRunTest extends TestCase {
 
 	public function testARunStartsNowFromLocalWithNothingRebound(): void {
 		$before = new DateTime();
-		$run = new PromotionRun(configurationId: 'cfg-1', targetEnvironmentSlug: 'production');
+		$run = new PromotionRun(configurationId: 'cfg-1', targetSlug: 'production');
 		$after = new DateTime();
 		$this->assertSame('cfg-1', $run->configurationId);
-		$this->assertSame('production', $run->targetEnvironmentSlug);
+		$this->assertSame('production', $run->targetSlug);
 		$this->assertSame('local', $run->fromEnvironmentSlug);
 		$this->assertSame([], $run->credentialBindings);
 		$this->assertSame(0, $run->rebindCount);

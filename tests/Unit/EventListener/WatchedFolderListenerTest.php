@@ -39,6 +39,8 @@ final class WatchedFolderListenerTest extends TestCase {
 	 * A file in a watched folder queues one job per synchronization that watches it, and reads nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-the-upload-request-does-no-ingest-work
 	 */
 	public function testTheListenerOnlyQueues(): void {
 		$file    = $this->file(id: 42, folderId: 7);
@@ -79,10 +81,10 @@ final class WatchedFolderListenerTest extends TestCase {
 
 		$listener->handle(new NodeCreatedEvent($this->file(id: 43, folderId: 8)));
 
-		$folder = $this->createMock(originalClassName: Folder::class);
+		$folder = $this->createMock(Folder::class);
 		$listener->handle(new NodeCreatedEvent($folder));
 
-		$orphan = $this->createMock(originalClassName: File::class);
+		$orphan = $this->createMock(File::class);
 		$orphan->method('getParent')->willThrowException(new NotFoundException('gone'));
 		$listener->handle(new NodeCreatedEvent($orphan));
 	}//end testAFileOutsideAWatchedFolderIsIgnored()
@@ -93,7 +95,7 @@ final class WatchedFolderListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnrelatedEventIsIgnored(): void {
-		$folders = $this->createMock(originalClassName: WatchedFolderMap::class);
+		$folders = $this->createMock(WatchedFolderMap::class);
 		$folders->expects($this->never())->method('watching');
 		$folders->expects($this->never())->method('queue');
 
@@ -109,9 +111,9 @@ final class WatchedFolderListenerTest extends TestCase {
 	 * @return File&MockObject
 	 */
 	private function file(int $id, int $folderId): File {
-		$parent = $this->createMock(originalClassName: Folder::class);
+		$parent = $this->createMock(Folder::class);
 		$parent->method('getId')->willReturn($folderId);
-		$file = $this->createMock(originalClassName: File::class);
+		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn($id);
 		$file->method('getParent')->willReturn($parent);
 
@@ -126,7 +128,7 @@ final class WatchedFolderListenerTest extends TestCase {
 	 * @return WatchedFolderMap&MockObject
 	 */
 	private function folders(array $watching): WatchedFolderMap {
-		$folders = $this->createMock(originalClassName: WatchedFolderMap::class);
+		$folders = $this->createMock(WatchedFolderMap::class);
 		$folders->method('watching')->willReturnCallback(static fn (int $folderId): array => ($watching[$folderId] ?? []));
 
 		return $folders;
