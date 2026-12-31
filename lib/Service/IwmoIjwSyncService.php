@@ -99,6 +99,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 	 * @param IL10N $l The localization service.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
+	 * @param list<IwmoIjwProviderInterface> $providers Further transports, each selected by its provider id.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -109,6 +110,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
 		private readonly RawSourceResolver $rawSourceResolver,
+		private readonly array $providers=[],
 	) {
 
 	}//end __construct()
@@ -459,6 +461,13 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 		$provider = ($configuration['provider'] ?? 'log');
 		if ($provider === 'rest') {
 			return $this->restProvider;
+		}
+
+		// A new transport is added by registering it, without a change here; an unknown id falls back to log.
+		foreach ($this->providers as $candidate) {
+			if ($candidate->getProviderId() === $provider) {
+				return $candidate;
+			}
 		}
 
 		return $this->logProvider;
