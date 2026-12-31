@@ -456,11 +456,11 @@ class DSOParserServiceTest extends TestCase {
 			]
 		);
 
-		$this->assertSame('999993653', $request['aanvrager']['bsn']);
-		$this->assertSame('A. Jansen', $request['aanvrager']['naam']);
-		$this->assertSame($address, $request['aanvrager']['adres']);
-		$this->assertSame($contact, $request['aanvrager']['contactgegevens']);
-		$this->assertNull($request['aanvrager']['kvkNummer']);
+		$this->assertSame(expected: '999993653', actual: $request['aanvrager']['bsn']);
+		$this->assertSame(expected: 'A. Jansen', actual: $request['aanvrager']['naam']);
+		$this->assertSame(expected: $address, actual: $request['aanvrager']['adres']);
+		$this->assertSame(expected: $contact, actual: $request['aanvrager']['contactgegevens']);
+		$this->assertNull(actual: $request['aanvrager']['kvkNummer']);
 
 	}//end testThePersonAanvragerBlockKeepsEveryDeclaredField()
 
@@ -478,10 +478,10 @@ class DSOParserServiceTest extends TestCase {
 			]
 		);
 
-		$this->assertSame('Bouw BV', $request['aanvrager']['bedrijfsnaam']);
-		$this->assertSame('12345678', $request['aanvrager']['kvkNummer']);
-		$this->assertSame('000012345678', $request['aanvrager']['vestigingsnummer']);
-		$this->assertNull($request['aanvrager']['bsn']);
+		$this->assertSame(expected: 'Bouw BV', actual: $request['aanvrager']['bedrijfsnaam']);
+		$this->assertSame(expected: '12345678', actual: $request['aanvrager']['kvkNummer']);
+		$this->assertSame(expected: '000012345678', actual: $request['aanvrager']['vestigingsnummer']);
+		$this->assertNull(actual: $request['aanvrager']['bsn']);
 
 	}//end testABedrijfAanvragerKeepsTheKvkFieldsAndNoBsn()
 
@@ -496,8 +496,8 @@ class DSOParserServiceTest extends TestCase {
 		$with = $this->parser->parseRequest(['bouwkosten' => '125000.50']);
 		$without = $this->parser->parseRequest([]);
 
-		$this->assertSame(125000.5, $with['bouwkosten']);
-		$this->assertNull($without['bouwkosten']);
+		$this->assertSame(expected: 125000.5, actual: $with['bouwkosten']);
+		$this->assertNull(actual: $without['bouwkosten']);
 
 	}//end testBouwkostenBecomeANumberAndStayEmptyWhenAbsent()
 
@@ -514,8 +514,8 @@ class DSOParserServiceTest extends TestCase {
 		$with = $this->parser->parseRequest(['projectbeschrijving' => $text]);
 		$without = $this->parser->parseRequest([]);
 
-		$this->assertSame($text, $with['projectbeschrijving']);
-		$this->assertArrayNotHasKey('projectbeschrijving', $without);
+		$this->assertSame(expected: $text, actual: $with['projectbeschrijving']);
+		$this->assertArrayNotHasKey(key: 'projectbeschrijving', array: $without);
 
 	}//end testTheProjectbeschrijvingIsKeptVerbatim()
 
