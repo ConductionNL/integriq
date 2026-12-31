@@ -144,16 +144,33 @@ class MappingContractRuntime implements RuntimeExtensionInterface {
 		}
 
 		foreach ($this->synchronizationIds(reference: trim($lookup['synchronizationId'])) as $synchronizationId) {
-			foreach ($sides as $held => $read) {
-				$value = $this->readBack(filters: [$held => $id, 'synchronizationId' => $synchronizationId], read: $read);
-				if ($value !== '') {
-					return $value;
-				}
+			$value = $this->firstSide(lookup: ['id' => $id, 'synchronizationId' => $synchronizationId], sides: $sides);
+			if ($value !== '') {
+				return $value;
 			}
 		}
 
 		return '';
 	}//end counterpart()
+
+	/**
+	 * The first non-empty value on the other side of a contract of one synchronization, trying each side in turn.
+	 *
+	 * @param array{id: string, synchronizationId: string} $lookup The id to look up and the synchronization id a contract stores.
+	 * @param array<string, string>                        $sides  The field holding the id, mapped to the field read back.
+	 *
+	 * @return string The value, '' when none.
+	 */
+	private function firstSide(array $lookup, array $sides): string {
+		foreach ($sides as $held => $read) {
+			$value = $this->readBack(filters: [$held => $lookup['id'], 'synchronizationId' => $lookup['synchronizationId']], read: $read);
+			if ($value !== '') {
+				return $value;
+			}
+		}
+
+		return '';
+	}//end firstSide()
 
 	/**
 	 * The ids a contract may store for the synchronization a template names: the reference itself, then its uuid.

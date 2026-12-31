@@ -53,7 +53,7 @@ final class MappingContractRuntimeTest extends TestCase {
 	private function runtimeResolving(array $contracts, ?\Closure $synchronization, bool $bySync=false): MappingContractRuntime {
 		$store = $this->createMock(SynchronizationContractServiceInterface::class);
 		$store->method('findAllObjects')->willReturnCallback(
-			function (array $filters = []) use ($contracts): array {
+			function (array $filters = []) use ($contracts, $bySync): array {
 				if ($bySync === false) {
 					unset($filters['synchronizationId']);
 				}
