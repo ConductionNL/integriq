@@ -64,6 +64,6 @@ final class NotificationRegistrar {
 		// DSO intake (dso-intake-through-an-integriq-connection): admin alerts when DSO-LV pushes are refused.
 		$context->registerNotifierService(\OCA\Integriq\Notification\DsoConnectionNotifier::class);
 		// DSO status push: the failed push of a case status, with a Retry action.
-		$context->registerNotifierService(\OCA\Integriq\Notification\DsoStatusPushNotifier::class);
+		$context->registerNotifierService(\OCA\Integriq\Notification\StatusPushNotifier::class);
 	}//end registerNotifiers()
 }

@@ -51,7 +51,7 @@ class DSOStatusServiceTest extends TestCase {
 		$this->service = new DSOStatusService(
 			logger: $logger,
 			clientService: $clientService,
-			failureAlerts: $this->createMock(\OCA\Integriq\Service\Dso\StatusPushFailureAlerts::class)
+			failureAlerts: $this->createMock(\OCA\Integriq\Service\FailedPush\StatusPushFailureAlerts::class)
 		);
 
 	}//end setUp()

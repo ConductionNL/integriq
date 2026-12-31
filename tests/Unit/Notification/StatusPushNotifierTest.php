@@ -23,8 +23,8 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Notification;
 
 use InvalidArgumentException;
-use OCA\Integriq\Notification\DsoStatusPushNotifier;
-use OCA\Integriq\Service\Dso\StatusPushFailureAlerts;
+use OCA\Integriq\Notification\StatusPushNotifier;
+use OCA\Integriq\Service\FailedPush\StatusPushFailureAlerts;
 use OCP\IL10N;
 use OCP\L10N\IFactory;
 use OCP\Notification\IAction;
@@ -32,16 +32,16 @@ use OCP\Notification\INotification;
 use PHPUnit\Framework\TestCase;
 
 /**
- * DsoStatusPushNotifier::prepare() and its identity.
+ * StatusPushNotifier::prepare() and its identity.
  */
-class DsoStatusPushNotifierTest extends TestCase {
+class StatusPushNotifierTest extends TestCase {
 
 	/**
 	 * The notifier under test, with a translator that fills in the placeholders.
 	 *
-	 * @return DsoStatusPushNotifier
+	 * @return StatusPushNotifier
 	 */
-	private function notifier(): DsoStatusPushNotifier {
+	private function notifier(): StatusPushNotifier {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters)
@@ -49,7 +49,7 @@ class DsoStatusPushNotifierTest extends TestCase {
 		$factory = $this->createMock(IFactory::class);
 		$factory->method('get')->willReturn($l10n);
 
-		return new DsoStatusPushNotifier(l10nFactory: $factory);
+		return new StatusPushNotifier(l10nFactory: $factory);
 
 	}//end notifier()
 

@@ -21,7 +21,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
-use OCA\Integriq\Service\Dso\StatusPushFailureAlerts;
+use OCA\Integriq\Service\FailedPush\StatusPushFailureAlerts;
 use OCA\Integriq\Service\DSOSamenwerkingService;
 use OCA\Integriq\Service\DSOStatusService;
 use OCP\Http\Client\IClient;
@@ -203,7 +203,7 @@ class DsoOutboundPostGoldenTest extends TestCase {
 	 */
 	public function testPersistentFailureNotifiesTheRecipients(): void {
 		$alerts = $this->createMock(StatusPushFailureAlerts::class);
-		$alerts->expects($this->once())->method('notify')->with(new \OCA\Integriq\Service\Dso\StatusPushFailure('vz-4', 'afgerond'), ['behandelaar']);
+		$alerts->expects($this->once())->method('notify')->with(new \OCA\Integriq\Service\FailedPush\StatusPushFailure('vz-4', 'afgerond'), ['behandelaar']);
 		$service = new DSOStatusService(logger: $this->logger(), clientService: $this->clientService([500, 503, 500]), failureAlerts: $alerts);
 
 		$this->assertFalse($service->pushStatusToDSO('vz-4', 'afgerond', 'https://dso.test', null, ['behandelaar']));

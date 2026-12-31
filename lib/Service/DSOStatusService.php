@@ -25,8 +25,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use OCA\Integriq\Service\Dso\StatusPushFailure;
-use OCA\Integriq\Service\Dso\StatusPushFailureAlerts;
+use OCA\Integriq\Service\FailedPush\StatusPushFailure;
+use OCA\Integriq\Service\FailedPush\StatusPushFailureAlerts;
 use OCP\Http\Client\IClientService;
 use Psr\Log\LoggerInterface;
 

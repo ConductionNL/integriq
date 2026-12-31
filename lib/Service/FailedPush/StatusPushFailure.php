@@ -22,7 +22,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Dso;
+namespace OCA\Integriq\Service\FailedPush;
 
 /**
  * A failed outbound message.

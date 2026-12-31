@@ -20,11 +20,11 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\Service\Dso;
+namespace OCA\Integriq\Tests\Unit\Service\FailedPush;
 
-use OCA\Integriq\Notification\DsoStatusPushNotifier;
-use OCA\Integriq\Service\Dso\StatusPushFailure;
-use OCA\Integriq\Service\Dso\StatusPushFailureAlerts;
+use OCA\Integriq\Notification\StatusPushNotifier;
+use OCA\Integriq\Service\FailedPush\StatusPushFailure;
+use OCA\Integriq\Service\FailedPush\StatusPushFailureAlerts;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
@@ -197,13 +197,13 @@ class StatusPushFailureAlertsTest extends TestCase {
 		$notification->expects($this->once())->method('setParsedSubject')->with('The status "afgerond" of DSO verzoek vz-9 could not be sent to DSO-LV.');
 		$notification->expects($this->once())->method('addParsedAction')->with($action);
 
-		(new DsoStatusPushNotifier($factory))->prepare($notification, 'en');
+		(new StatusPushNotifier($factory))->prepare($notification, 'en');
 
 		$other = $this->createMock(INotification::class);
 		$other->method('getApp')->willReturn('integriq');
 		$other->method('getSubject')->willReturn('something_else');
 		$this->expectException(\InvalidArgumentException::class);
-		(new DsoStatusPushNotifier($factory))->prepare($other, 'en');
+		(new StatusPushNotifier($factory))->prepare($other, 'en');
 
 	}//end testNotifierRendersSubjectAndRetryLabel()
 }//end class

@@ -66,6 +66,6 @@ class NotificationRegistrarTest extends TestCase {
 
 		(new NotificationRegistrar())->register($context);
 
-		$this->assertSame([ApprovalNotifier::class, DsoConnectionNotifier::class, \OCA\Integriq\Notification\DsoStatusPushNotifier::class], $registered);
+		$this->assertSame([ApprovalNotifier::class, DsoConnectionNotifier::class, \OCA\Integriq\Notification\StatusPushNotifier::class], $registered);
 	}//end testRegistersAllNotifiersInOrder()
 }//end class

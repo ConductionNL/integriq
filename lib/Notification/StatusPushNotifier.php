@@ -24,7 +24,7 @@ namespace OCA\Integriq\Notification;
 
 use InvalidArgumentException;
 use OCA\Integriq\Kernel\AppIdentity;
-use OCA\Integriq\Service\Dso\StatusPushFailureAlerts;
+use OCA\Integriq\Service\FailedPush\StatusPushFailureAlerts;
 use OCP\L10N\IFactory;
 use OCP\Notification\INotification;
 use OCP\Notification\INotifier;
@@ -34,7 +34,7 @@ use OCP\Notification\INotifier;
  *
  * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
  */
-class DsoStatusPushNotifier implements INotifier {
+class StatusPushNotifier implements INotifier {
 
 	/**
 	 * Constructor.

@@ -20,7 +20,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Dso;
+namespace OCA\Integriq\Service\FailedPush;
 
 use DateTime;
 use OCA\Integriq\Kernel\AppIdentity;
@@ -38,7 +38,7 @@ use Throwable;
 class StatusPushFailureAlerts {
 
 	/**
-	 * Subject of the notification, read by DsoStatusPushNotifier.
+	 * Subject of the notification, read by StatusPushNotifier.
 	 *
 	 * @var string
 	 */

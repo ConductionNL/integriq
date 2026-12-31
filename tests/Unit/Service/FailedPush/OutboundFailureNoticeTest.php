@@ -17,18 +17,18 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\Service\Dso;
+namespace OCA\Integriq\Tests\Unit\Service\FailedPush;
 
-use OCA\Integriq\Service\Dso\OutboundFailureNotice;
-use OCA\Integriq\Service\Dso\StatusPushFailure;
-use OCA\Integriq\Service\Dso\StatusPushFailureAlerts;
+use OCA\Integriq\Service\FailedPush\OutboundFailureNotice;
+use OCA\Integriq\Service\FailedPush\StatusPushFailure;
+use OCA\Integriq\Service\FailedPush\StatusPushFailureAlerts;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Integriq\Service\Dso\OutboundFailureNotice
+ * @covers \OCA\Integriq\Service\FailedPush\OutboundFailureNotice
  */
 class OutboundFailureNoticeTest extends TestCase {
 	/**

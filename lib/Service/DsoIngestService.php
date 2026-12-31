@@ -48,8 +48,8 @@ use OCA\Integriq\Service\Dso\DsoConnectorProviderInterface;
 use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Dso\DsoRequestTranslator;
 use OCA\Integriq\Service\Dso\LogDsoConnectorProvider;
-use OCA\Integriq\Service\Dso\OutboundFailureNotice;
-use OCA\Integriq\Service\Dso\StatusPushFailure;
+use OCA\Integriq\Service\FailedPush\OutboundFailureNotice;
+use OCA\Integriq\Service\FailedPush\StatusPushFailure;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Portal\PortalRequestIntakeInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
@@ -554,30 +554,40 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 			provider: $provider,
 			message: ['configuration' => $configuration, 'requestId' => $requestId, 'type' => $type, 'payload' => $payload]
 		);
-		$ref = $sent['ref'];
 		$error = $sent['error'];
-		$status = 'sent';
-		if ($error !== null) {
-			$status = 'failed';
-		}
+		$status = [false => 'sent', true => 'failed'][($error !== null)];
 
 		$this->saveMessage(
-			message: ['ref' => $ref, 'type' => $type, 'status' => $status, 'payload' => $payload, 'error' => $error],
+			message: ['ref' => $sent['ref'], 'type' => $type, 'status' => $status, 'payload' => $payload, 'error' => $error],
 			requestUuid: $requestUuid
 		);
 
-		$this->markPushOutcome(request: $request, failed: ($status === 'failed'));
-
-		if ($status === 'failed') {
-			// Persistent failure: tell the handlers, with a Retry action that posts this message again.
-			$this->failureNotice?->failed(
-				failure: new StatusPushFailure(requestId: $requestUuid, dsoStatus: $type, retryParams: array_merge($fields, ['type' => $type]))
-			);
+		if ($error !== null) {
+			$retry = array_merge($fields, ['type' => $type]);
+			$failure = new StatusPushFailure(requestId: $requestUuid, dsoStatus: $type, retryParams: $retry);
+			$this->reportFailure(request: $request, failure: $failure);
 			throw new DsoProviderException(message: (string)$error);
 		}
 
-		return ['ref' => $ref, 'type' => $type, 'status' => $status];
+		$this->markPushOutcome(request: $request, failed: false);
+
+		return ['ref' => $sent['ref'], 'type' => $type, 'status' => $status];
 	}//end postOutbound()
+
+	/**
+	 * Stamp the verzoek as failed and tell the handlers, with a Retry action that posts the message again.
+	 *
+	 * @param ObjectEntity      $request The verzoek the message concerns.
+	 * @param StatusPushFailure $failure The failed message.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
+	 */
+	private function reportFailure(ObjectEntity $request, StatusPushFailure $failure): void {
+		$this->markPushOutcome(request: $request, failed: true);
+		$this->failureNotice?->failed(failure: $failure);
+	}//end reportFailure()
 
 	/**
 	 * Record on the verzoek when its last outbound message failed, and clear it again once one is sent.
