@@ -219,6 +219,7 @@ dispatch (rate-limit window has rolled over).
 - **WHEN** `sourceRateLimit(...)` runs
 - **THEN** the source's `rateLimitReset` field SHALL be set to `1700000000`
 - **AND** OR `saveObject` SHALL be called for the source
+- @e2e exclude covered by `tests/Unit/Service/CallServiceRateLimitEntityTest.php::testTheUpstreamResetIsMirroredAndASourceWithoutLimitsGetsNoSyntheticHeaders` (phpunit); the reset is copied onto the source and the source is saved once
 
 #### Scenario: rate-limit window rolls over before dispatch
 @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testAnExpiredRateLimitWindowIsResetAndSaved` (phpunit); a timing rule (expired rateLimitReset clears rate-limit fields before dispatch) not observable in a page
@@ -236,6 +237,7 @@ dispatch (rate-limit window has rolled over).
 - **WHEN** `sourceRateLimit(...)` returns
 - **THEN** the response header array SHALL contain `X-RateLimit-Window: 3600` AND
   `X-RateLimit-Used: 1`
+- @e2e exclude covered by `tests/Unit/Service/CallServiceRateLimitEntityTest.php::testAWindowOnlySourceAnswersWithSyntheticHeaders` (phpunit); the headers carry the window and one used call
 
 #### Notes
 
