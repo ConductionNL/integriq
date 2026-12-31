@@ -248,6 +248,44 @@ class ScimProvisioningServiceTest extends TestCase {
 	}//end testAnUnknownAccountIsCreatedWithoutSurfacingAPassword()
 
 	/**
+	 * A synchronised user is a Nextcloud account: the generated password goes to the account manager and nowhere else,
+	 * and neither the upsert nor a later read carries a credential field.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-no-second-account-store
+	 */
+	public function testASynchronisedUserIsANextcloudAccountWithNoCredentialKept(): void {
+		$created = $this->createMock(IUser::class);
+		$created->method('getUID')->willReturn('eva');
+		$created->method('isEnabled')->willReturn(true);
+
+		$exists = false;
+		$this->userManager->method('get')->willReturnCallback(static function () use (&$exists, $created) {
+			return ($exists === true ? $created : null);
+		});
+		$this->userManager->expects($this->once())->method('createUser')->with('eva', 'a-throwaway-password')->willReturnCallback(
+			static function () use (&$exists, $created) {
+				$exists = true;
+				return $created;
+			}
+		);
+		$this->groupManager->method('getUserGroups')->willReturn([]);
+		$this->groupManager->method('isInGroup')->willReturn(false);
+
+		$service  = $this->service();
+		$upserted = $service->upsertUser(resource: ['userName' => 'eva', 'password' => 'from-the-directory'], consumerLabel: 'consumer-1');
+		$read     = $service->getUser(userId: 'eva');
+
+		foreach ([$upserted, $read] as $record) {
+			$this->assertSame('eva', $record['userName']);
+			$this->assertSame([], preg_grep('/password|secret|credential|hash/i', array_keys($record)), 'The user record names no credential field.');
+			$this->assertStringNotContainsString('a-throwaway-password', (string)json_encode($record));
+			$this->assertStringNotContainsString('from-the-directory', (string)json_encode($record));
+		}
+	}//end testASynchronisedUserIsANextcloudAccountWithNoCredentialKept()
+
+	/**
 	 * The admin group is refused for every caller, before anything is read,
 	 * and the refusal is logged naming the consumer and the group.
 	 *

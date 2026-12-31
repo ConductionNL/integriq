@@ -32,6 +32,8 @@ class CapabilitiesTest extends TestCase {
 	 * The block names the facade, its contract version and that it is on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-capability-present
 	 */
 	public function testAdvertisesTheDashboardHttpDatasource(): void {
 		$this->assertSame(

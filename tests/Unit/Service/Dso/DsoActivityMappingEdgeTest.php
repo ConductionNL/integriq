@@ -61,6 +61,34 @@ class DsoActivityMappingEdgeTest extends TestCase {
 	}//end testIsMappedReadsTheActiveRowsWithoutAnIndex()
 
 	/**
+	 * A verzoek with two mapped activiteiten and one unmapped keeps the two
+	 * mapped ones with their case types, flags the third as unmapped, and
+	 * flags the verzoek for triage.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-mixed-mapped-and-unmapped-activiteiten
+	 */
+	public function testAMixedVerzoekKeepsItsMappedActivitiesAndFlagsTheUnmappedOne(): void {
+		$table = $this->createMock(DsoActivityTable::class);
+		$table->method('activeRows')->willReturn(
+			[
+				['id' => 'row-1', 'activityId' => 'kap', 'caseTypes' => [['reference' => 'ct-kap']]],
+				['id' => 'row-2', 'activityId' => 'sloop', 'caseTypes' => [['reference' => 'ct-sloop']]],
+			]
+		);
+
+		$fields = (new DsoActivityMapper($table))->mapRequest(
+			activiteiten: [['activityId' => 'kap'], ['activityId' => 'sloop'], ['activityId' => 'onbekend']]
+		);
+
+		$this->assertSame([true, true, false], array_column($fields['mappedActivities'], 'mapped'));
+		$this->assertSame(['ct-kap', 'ct-sloop'], $fields['mappedCaseTypes']);
+		$this->assertTrue($fields['activityUnmapped']);
+		$this->assertArrayNotHasKey('caseTypes', $fields['mappedActivities'][2]);
+	}//end testAMixedVerzoekKeepsItsMappedActivitiesAndFlagsTheUnmappedOne()
+
+	/**
 	 * A prepared index is used as given, and the table is not read.
 	 *
 	 * @return void

@@ -280,30 +280,34 @@ class AuthenticationService implements AuthenticationServiceInterface {
 
 		if ($configuration['authentication'] === 'basic_auth') {
 			// Guzzle reads the auth option positionally: [username, password].
-			$callConfig['auth'] = [
-				(string)$configuration['client_id'],
-				(string)$configuration['client_secret'],
-			];
+			$callConfig['auth'] = [(string)$configuration['client_id'], (string)$configuration['client_secret']];
 		}
 
+		return $this->withClientAssertion(callConfig: $callConfig, configuration: $configuration);
+	}//end createClientCredentialConfig()
+
+	/**
+	 * The call config with a signed client assertion when the configuration asks for a JWT bearer assertion.
+	 *
+	 * @param array<string,mixed> $callConfig    The call config built so far.
+	 * @param array<string,mixed> $configuration Configuration array for authentication.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function withClientAssertion(array $callConfig, array $configuration): array {
 		// @todo: check for off-cases, i.e. camelCase (not according to OAuth standards).
 		$jwtBearer = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
-		if (isset($configuration['client_assertion_type']) === true
-			&& $configuration['client_assertion_type'] === $jwtBearer
-		) {
-			$callConfig['form_params']['client_assertion_type'] = $configuration['client_assertion_type'];
-			$callConfig['form_params']['client_assertion'] = $this->fetchJWTToken(
-				configuration: [
-					'algorithm' => 'PS256',
-					'secret' => $configuration['private_key'],
-					'x5t' => $configuration['x5t'],
-					'payload' => $configuration['payload'],
-				]
-			);
+		if (($configuration['client_assertion_type'] ?? null) !== $jwtBearer) {
+			return $callConfig;
 		}
 
+		$callConfig['form_params']['client_assertion_type'] = $configuration['client_assertion_type'];
+		$assertion = ['algorithm' => 'PS256', 'secret' => $configuration['private_key']];
+		$assertion += ['x5t' => $configuration['x5t'], 'payload' => $configuration['payload']];
+		$callConfig['form_params']['client_assertion'] = $this->fetchJWTToken(configuration: $assertion);
+
 		return $callConfig;
-	}//end createClientCredentialConfig()
+	}//end withClientAssertion()
 
 	/**
 	 * The grant form every OAuth call starts from, once the required parameters are present.

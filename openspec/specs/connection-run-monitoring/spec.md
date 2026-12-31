@@ -19,7 +19,7 @@ source at the moment the run started, and `triggeredBy` of `cron`, `manual` or
 - GIVEN a synchronization reading source `KVK`
 - WHEN the scheduler starts it
 - THEN the run record holds the `KVK` source id and `triggeredBy` `cron`
-- @e2e exclude a background run; covered by PHPUnit on SynchronizationRunProgressService
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRunProgressServiceTest.php::testAScheduledPullRecordsItsSourceAndCron` (phpunit); a background run with no browser surface
 
 ### Requirement: A source shows its pulls per day (REQ-CRUN-002)
 
@@ -65,13 +65,13 @@ NOT open a second one.
 - GIVEN a source with a failed-calls threshold of 10 in 60 minutes
 - WHEN eleven calls to it fail within the hour
 - THEN one open `connection_alert` exists for that source and rule with count 11
-- @e2e exclude a background job; covered by PHPUnit on ConnectionThresholdJob
+- @e2e exclude covered by `tests/Unit/Service/ConnectionAlertServiceTest.php::testElevenFailedCallsOpenOneAlert` (phpunit); the threshold job counts the failed calls through this service; the job itself is only its five-minute schedule
 
 #### Scenario: an alert does not repeat while open
 - GIVEN an open alert for that source and rule
 - WHEN the job runs again and the count is still above the threshold
 - THEN no second alert is opened
-- @e2e exclude a background job; covered by PHPUnit on ConnectionThresholdJob
+- @e2e exclude covered by `tests/Unit/Service/ConnectionAlertServiceTest.php::testAnOpenAlertDoesNotRepeat` (phpunit); the threshold job counts the failed calls through this service; the job itself is only its five-minute schedule
 
 ### Requirement: An opened alert notifies the group an administrator named (REQ-CRUN-005)
 
@@ -117,6 +117,7 @@ When a source's mTLS certificate is a keepiq reference, the source page and the 
 - **WHEN** an administrator opens the connection monitor
 - **THEN** the page SHALL show the expiry date, 54 days left and a warning
 - **AND** a link SHALL open that secret in keepiq
+- @e2e exclude covered by `tests/Unit/Service/ConnectionCertificateReaderTest.php::testAKeepiqSecretExpiringSoonWarnsAndLinksToKeepiq` (phpunit: the certificate block of a keepiq secret expiring in 54 days carries the expiry date, 54 days left, the `expiring` status with its warning notice and the renew link, and no certificate material); the monitor page draws that block with the library's widgets
 
 #### Scenario: Without an answer from keepiq the expiry is unknown
 

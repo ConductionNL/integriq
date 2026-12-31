@@ -280,8 +280,10 @@ document/CMS, SaaS, and data-infra).
 - **THEN** it receives a working read/write/list adapter without importing any
   integriq PHP class directly, and without hardcoding S3 credentials —
   credentials resolve through the shared OR credential broker
+- @e2e exclude covered by `tests/Unit/Service/Adapter/S3AdapterSlotTest.php::testTheSlotSlugResolvesToABrokeredAdapter` (phpunit), with the read and list paths in `tests/Unit/Service/Adapter/S3AdapterTest.php`; boot hands `S3Adapter` (an `AbstractCategoryAdapterProvider`) to the integration registry, the slug `data-infra-s3` resolves to an OpenRegister `IntegrationProvider`, and a write through that contract goes to the credential broker under the credential id from app config, with no key in the call; backend behaviour with no browser surface
 
 #### Scenario: Adapter credential resolution never hardcodes secrets
+@e2e exclude covered by tests/Unit/Service/Adapter/AbstractCategoryAdapterProviderTest.php::testBrokeredRequestDelegatesToBrokerWithResolvedCredential (phpunit), which asserts the adapter hands the broker only the configured credential id and the call, and testAuthRequirementsDescribeCredentialBroker; backend behaviour with no browser surface. Not asserted: that no adapter reads a secret from a config file, which holds only because the base class offers no such read
 
 - **GIVEN** any adapter extending `AbstractCategoryAdapterProvider`
 - **WHEN** the adapter needs a credential (API key, access key, OAuth token)
@@ -289,6 +291,7 @@ document/CMS, SaaS, and data-infra).
 - **THEN** it MUST resolve that credential through the OR credential-broker
   contract, and MUST NOT read the credential from a hardcoded value, a
   plaintext config file, or an app-config key outside the broker's vault
+- @e2e exclude covered by `tests/Unit/Service/Adapter/AdapterCredentialResolutionTest.php` (phpunit over every class that extends `AbstractCategoryAdapterProvider`, found by scanning `lib/Service/Adapter`: each takes OpenRegister's credential broker through its constructor, and none declares a constant or property named like a secret with a value); `AbstractCategoryAdapterProviderTest` covers the app-config key holding only the credential's id and the brokered request; a static check cannot prove that no future code path reads a secret from app config
 
 ### Requirement: A watched folder hands a file to a named intake through a typed event (REQ-SFTP-005)
 

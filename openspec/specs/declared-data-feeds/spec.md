@@ -13,7 +13,7 @@ Integriq MUST read `lib/Settings/feeds.json` from every enabled app on install, 
 - GIVEN shillinq ships `feeds.json` with `ledger-lines`, `accounts`, `periods` and `relations`
 - WHEN integriq syncs declarations
 - THEN four feed endpoints and the API product `shillinq data feeds` exist, and the Feeds page lists them
-- e2e: `tests/e2e/feeds-page.spec.ts`
+- @e2e exclude covered by `tests/Unit/Service/FeedDeclarationServiceTest.php::testFourDatasetsBecomeFourEndpointsAndOneProduct` and `::testShillinqsDatasetShapedFileBecomesFourScopedFeeds` (phpunit: a sync of shillinq's declaration creates the four GET feed endpoints with their fields, filter, scope and page size, and one draft API product `shillinq data feeds` holding them) and `tests/e2e/declared-data-feeds.spec.ts` ("Data feeds in the menu lists the declared feed with its address, fields and page size", playwright against a stack, which this check does not run)
 
 #### Scenario: a generated feed product starts as draft
 - GIVEN shillinq declares feeds and no `shillinq data feeds` product exists yet

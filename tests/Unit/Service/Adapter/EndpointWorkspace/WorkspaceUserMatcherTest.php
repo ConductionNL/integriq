@@ -60,4 +60,24 @@ final class WorkspaceUserMatcherTest extends TestCase {
 			)
 		);
 	}//end testAValueEmptiedByTheTransformsMatchesNobody()
+
+	/**
+	 * A session for an account no user matches, or that several users share, is
+	 * matched to nobody: the matcher never guesses a user.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-workspace-connectors/spec.md#scenario-a-citrix-session-without-a-matching-user-says-so
+	 */
+	public function testASessionForAnUnknownOrSharedAccountMatchesNobody(): void {
+		$first = $this->createMock(IUser::class);
+		$second = $this->createMock(IUser::class);
+		$users = $this->createMock(IUserManager::class);
+		$users->method('get')->with('stranger')->willReturn(null);
+		$users->method('getByEmail')->with('shared@gemeente.nl')->willReturn([$first, $second]);
+		$matcher = new WorkspaceUserMatcher(userManager: $users);
+
+		$this->assertNull($matcher->match(entry: ['remoteUser' => 'stranger'], mapping: ['remoteUserAttribute' => 'username']));
+		$this->assertNull($matcher->match(entry: ['email' => 'shared@gemeente.nl'], mapping: ['remoteUserAttribute' => 'email']));
+	}//end testASessionForAnUnknownOrSharedAccountMatchesNobody()
 }//end class

@@ -154,6 +154,8 @@ class DashboardDatasourceServiceTest extends TestCase {
 	/**
 	 * Successful resolve: the JSONPath-lite expression resolves against the
 	 * decoded response and stale is false.
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-successful-resolve
 	 */
 	public function testSuccessfulResolveReturnsValue(): void {
 		$source = $this->buildSource();
@@ -169,6 +171,8 @@ class DashboardDatasourceServiceTest extends TestCase {
 
 	/**
 	 * Value expression finds nothing: returns null, not an error, stale false.
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-value-expression-finds-nothing
 	 */
 	public function testMissingPathReturnsNullWithoutError(): void {
 		$source = $this->buildSource();
@@ -185,6 +189,8 @@ class DashboardDatasourceServiceTest extends TestCase {
 	 * A caller-supplied url/host in params is stripped before the call
 	 * engine is invoked — the source's own location is the only egress
 	 * target.
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-caller-cannot-inject-a-url
 	 */
 	public function testCallerSuppliedUrlIsIgnored(): void {
 		$source = $this->buildSource();
@@ -224,6 +230,8 @@ class DashboardDatasourceServiceTest extends TestCase {
 	/**
 	 * The resolved response never contains the source URL, headers, or any
 	 * credential — only value/fetchedAt/stale.
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-credentials-never-returned
 	 */
 	public function testResponseExcludesUrlHeadersAndCredentials(): void {
 		$source = $this->buildSource();
@@ -242,6 +250,8 @@ class DashboardDatasourceServiceTest extends TestCase {
 	/**
 	 * A second resolve within the TTL window is served from cache — the
 	 * call engine is invoked exactly once.
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-cache-hit-within-ttl
 	 */
 	public function testCacheHitWithinTtlSkipsUpstreamFetch(): void {
 		$source = $this->buildSource();
@@ -262,6 +272,8 @@ class DashboardDatasourceServiceTest extends TestCase {
 	/**
 	 * Stale-on-error: a previously cached value is served with stale:true
 	 * when the upstream refresh returns a non-2xx status.
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-stale-on-error
 	 */
 	public function testStaleOnErrorServesLastKnownValue(): void {
 		$source = $this->buildSource();
@@ -298,6 +310,8 @@ class DashboardDatasourceServiceTest extends TestCase {
 	/**
 	 * A source the current user may not read propagates NotAuthorizedException
 	 * (the controller maps this to 403) — no upstream fetch is ever attempted.
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-unauthorized-source
 	 */
 	public function testUnauthorizedSourcePropagatesNotAuthorizedAndNeverCallsUpstream(): void {
 		$this->orObjectService->method('find')->willThrowException(new NotAuthorizedException('nope'));
@@ -321,6 +335,8 @@ class DashboardDatasourceServiceTest extends TestCase {
 	/**
 	 * Per-source rate limit: once the window budget is exhausted, further
 	 * calls are served from cache/stale and never reach the call engine.
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-per-source-rate-limit
 	 */
 	public function testRateLimitExceededServesStaleWithoutUpstreamCall(): void {
 		$source = $this->buildSource();
@@ -347,6 +363,8 @@ class DashboardDatasourceServiceTest extends TestCase {
 	 * object) — only `CallService::call()` is invoked, always with a GET
 	 * method and `read: true`, and `ObjectService::saveObject()`/
 	 * `deleteObject()` are never called.
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-read-only-guarantee
 	 */
 	public function testResolveIsReadOnlyAndNeverMutatesTheSource(): void {
 		$source = $this->buildSource();

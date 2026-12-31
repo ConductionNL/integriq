@@ -412,6 +412,8 @@ class EndoflifeDateLiveSyncTest extends TestCase {
 	 *
 	 * @return void
 	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-the-live-smoke-test-passes-against-the-real-api-when-network-is-available
+	 *
 	 * @throws GuzzleException
 	 */
 	public function testLiveSyncAgainstRealPhpEndpointIsCreatedAndIdempotent(): void {

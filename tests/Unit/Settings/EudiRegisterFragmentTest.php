@@ -97,6 +97,7 @@ class EudiRegisterFragmentTest extends TestCase {
 	 * orphan schema.
 	 *
 	 * @return void
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-the-register-fragment-does-not-modify-the-coverage-gated-descriptor-file
 	 */
 	public function testMergingFragmentAttachesSchemasToTheRegistersList(): void {
 		$fragment = json_decode((string)file_get_contents(self::FRAGMENT_PATH), true);
@@ -140,6 +141,7 @@ class EudiRegisterFragmentTest extends TestCase {
 	 * file and never this fragment).
 	 *
 	 * @return void
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-the-register-fragment-does-not-modify-the-coverage-gated-descriptor-file
 	 */
 	public function testFragmentDoesNotModifyTheDescriptorFile(): void {
 		$descriptorPath = __DIR__ . '/../../../lib/Settings/integriq_register.json';

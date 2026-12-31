@@ -99,8 +99,10 @@ their own message log, already keyed on the correlation id.
 - **GIVEN** a message whose event data carries `delivery.correlationId` `c-1`
 - **WHEN** its `requested-source` action posts to the source
 - **THEN** the call log record of that call MUST carry `traceId` `c-1`
+- @e2e exclude covered in part by `tests/Unit/Service/Event/ActionDeliveryTest.php::testDeliveryCorrelationIdBecomesTheCallLogTraceId` and `tests/Unit/Service/EventServiceRequestedSourceActionTest.php::testPostsTheBodyToTheSourceItNames` (phpunit): the call the action hands to the call engine carries `logFields` with `traceId` `c-1`; `tests/Unit/Service/CallServiceRelayTest.php::testTheCallerFieldsAreWrittenOnTheCallLog` shows the engine writes a caller's log fields on the record, for the relay path only; backend behaviour with no browser surface
 
 #### Scenario: Ordinary traffic keeps the engine's trace id
 
 - **WHEN** a message without a `data.delivery` provenance block is dispatched
 - **THEN** the call configuration MUST carry no caller `traceId`
+- @e2e exclude covered by `tests/Unit/Service/Event/ActionDeliveryTest.php::testOrdinaryTrafficCarriesNoTraceId` (phpunit): a message without a delivery block gets a call configuration with no `logFields`, so no caller `traceId`; backend behaviour with no browser surface
