@@ -1013,6 +1013,8 @@ class EventServiceTest extends TestCase {
 	 * REQ-DLR-003: replaying a delivered message is rejected with a state error.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-replaying-a-delivered-message-is-rejected
 	 */
 	public function testReplayMessageRejectsDeliveredState(): void {
 		$delivered = ObjectServiceMockBuilder::objectEntity(

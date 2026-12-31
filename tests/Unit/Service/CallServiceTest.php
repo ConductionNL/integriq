@@ -355,6 +355,8 @@ class CallServiceTest extends TestCase {
 	 * an upstream status exists, proving no embedded-secret fallback ran.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-broker-absent-soft-fails-with-a-config-error-no-fallback
 	 */
 	public function testBrokeredSoftFailWithoutBrokerNeverFallsBack(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -383,6 +385,8 @@ class CallServiceTest extends TestCase {
 	 * the value is scrubbed — identical to the Guzzle-path redaction tests.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-the-brokered-dispatch-path-redacts-identically-to-the-legacy-guzzle-path
 	 */
 	public function testBrokeredCallLogRedactsSecretsLikeGuzzlePath(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -432,6 +436,8 @@ class CallServiceTest extends TestCase {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
 	 * @spec openspec/specs/source-management/spec.md#scenario-bearer-auth-header-is-applied
 	 * @spec openspec/specs/execution-trace/spec.md#scenario-forced-replay-resolves-live-credentials-never-the-redacted-snapshot
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-calllog-written-after-an-authenticated-call-contains-no-plaintext-authorization-header
 	 */
 	public function testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -757,6 +763,8 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-secret-bearing-query-string-parameter-is-redacted-from-the-persisted-url
 	 */
 	public function testGuzzlePathRedactsSecretQueryParameterFromPersistedUrl(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -1112,6 +1120,8 @@ class CallServiceTest extends TestCase {
 	 * exercises exactly that engine seam for three pages.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-each-synchronization-page-is-one-brokered-request
 	 */
 	public function testBrokeredPaginationOneRequestPerPageWithRateLimitTracking(): void {
 		$dispatched = [];
@@ -1322,6 +1332,8 @@ class CallServiceTest extends TestCase {
 	 * compatibility for every existing non-POST source).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-source-without-a-method-override-keeps-dispatching-its-default-method
 	 */
 	public function testSourceWithoutListMethodOverrideStillDispatchesGet(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);

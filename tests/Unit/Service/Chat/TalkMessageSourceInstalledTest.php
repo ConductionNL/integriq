@@ -290,6 +290,100 @@ class TalkMessageSourceInstalledTest extends TestCase {
 		self::assertStringContainsString('De tekening is binnen.', $answer['content']);
 	}//end testAHitIsFetchedWithItsThreadAsTranscript()
 
+	/**
+	 * An officer's search finds the Talk message, and fetching the hit gives the conversation's participants and the messages around it.
+	 *
+	 * @spec openspec/specs/document-cms-connectors/spec.md#scenario-an-officer-finds-a-talk-discussion-about-a-project
+	 *
+	 * @return void
+	 */
+	public function testAnOfficerFindsATalkDiscussionAboutAProject(): void {
+		$this->users->method('get')->with('pjansen')->willReturn($this->createMock(IUser::class));
+		$entry = new SearchResultEntry('', 'Project Stationsplein', 'offerte Stationsplein ontvangen', '/call/abc123');
+		foreach (['conversation' => 'abc123', 'messageId' => '42', 'timestamp' => '1740992400'] as $key => $value) {
+			$entry->addAttribute($key, $value);
+		}
+
+		$this->searchProvider(SearchResult::complete('Messages', [$entry]));
+
+		$source = $this->source();
+		$found = $source->search(self::search('Stationsplein'));
+
+		self::assertCount(1, $found['hits']);
+		$hit = $found['hits'][0];
+		self::assertSame('nextcloud-talk', $hit['platform']);
+		self::assertSame('Project Stationsplein', $hit['title']);
+		self::assertSame('2025-03-03T09:00:00+00:00', $hit['modifiedAt']);
+
+		$this->manager(self::room());
+		$this->talk[TalkMessageSource::PARTICIPANTS_CLASS] = new class {
+			public function getParticipantsForRoom(object $room): array {
+				$people = [];
+				foreach (['pjansen' => 'P. Jansen', 'rdevries' => 'R. de Vries'] as $actorId => $name) {
+					$people[] = new class ($actorId, $name) {
+						public function __construct(private string $actorId, private string $name) {
+						}
+
+						public function getAttendee(): object {
+							return $this;
+						}
+
+						public function getActorType(): string {
+							return 'users';
+						}
+
+						public function getActorId(): string {
+							return $this->actorId;
+						}
+
+						public function getDisplayName(): string {
+							return $this->name;
+						}
+					};
+				}
+
+				return $people;
+			}
+		};
+		$this->comments->method('get')->with('42')->willReturn($this->chatComment(42, 'rdevries', 'offerte Stationsplein ontvangen'));
+		$this->comments->method('getCommentsWithVerbForObjectSinceComment')->willReturnCallback(
+			fn (string $type, string $objectId, array $verbs, int $since, string $direction): array => $direction === 'desc'
+				? [$this->chatComment(41, 'pjansen', 'Is de offerte binnen?')]
+				: [$this->chatComment(43, 'pjansen', 'Mooi, dank')]
+		);
+
+		$answer = $source->fetch($hit['remoteId'], 'pjansen', 1);
+
+		self::assertSame(['id' => 'abc123', 'name' => 'Project Stationsplein', 'kind' => 'group'], $answer['thread']['conversation']);
+		self::assertSame([['id' => 'pjansen', 'label' => 'P. Jansen'], ['id' => 'rdevries', 'label' => 'R. de Vries']], $answer['thread']['participants']);
+		self::assertSame(['41', '42', '43'], array_column($answer['thread']['messages'], 'id'));
+		self::assertSame([false, true, false], array_column($answer['thread']['messages'], 'isHit'));
+	}//end testAnOfficerFindsATalkDiscussionAboutAProject()
+
+	/**
+	 * A chat message of room 7, written a minute apart by message id.
+	 *
+	 * @param int    $id      The message id.
+	 * @param string $actorId Who wrote it.
+	 * @param string $text    The message.
+	 *
+	 * @return IComment
+	 */
+	private function chatComment(int $id, string $actorId, string $text): IComment {
+		$comment = $this->createStub(IComment::class);
+		$comment->method('getId')->willReturn((string)$id);
+		$comment->method('getObjectType')->willReturn('chat');
+		$comment->method('getObjectId')->willReturn('7');
+		$comment->method('getVerb')->willReturn('comment');
+		$comment->method('getActorType')->willReturn('users');
+		$comment->method('getActorId')->willReturn($actorId);
+		$comment->method('getMessage')->willReturn($text);
+		$comment->method('getCreationDateTime')->willReturn(new DateTime('2025-03-03T09:' . sprintf('%02d', ($id - 30)) . ':00+00:00'));
+		$comment->method('getExpireDate')->willReturn(null);
+
+		return $comment;
+	}//end chatComment()
+
 	public function testAHandleThatIsNotAMessageIsNotFetched(): void {
 		$this->manager(self::room());
 		$this->comments->expects(self::never())->method(self::anything());
