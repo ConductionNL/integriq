@@ -35,6 +35,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -42,11 +43,11 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests the requested-source dispatch.
  *
- * @covers \OCA\Integriq\Service\Event\RequestedSourceRoute
- * @covers \OCA\Integriq\Service\EventService
  *
  * @spec openspec/specs/source-requested-event/spec.md
  */
+#[CoversClass(\OCA\Integriq\Service\Event\RequestedSourceRoute::class)]
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
 class EventServiceRequestedSourceActionTest extends TestCase {
 
 	/**
@@ -82,7 +83,7 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 		parent::setUp();
 
 		$this->objectService = ObjectServiceMockBuilder::make($this);
-		$this->callService = $this->createMock(originalClassName: CallService::class);
+		$this->callService = $this->createMock(CallService::class);
 		$this->capturedMessage = [];
 		$this->capturedCall = null;
 	}//end setUp()
@@ -110,6 +111,8 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 	 * A Source another app owns is never called: a configuration error, no retry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md#scenario-a-source-owned-by-another-app-is-not-called
 	 */
 	public function testRefusesASourceTheRequestingAppDoesNotOwn(): void {
 		$event = $this->wire(owner: 'pipelinq', statusCode: 204);
@@ -217,17 +220,17 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 	 * @return EventService
 	 */
 	private function service(): EventService {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 
 		return new EventService(
 			objectService: $this->objectService,
-			clientService: $this->createMock(originalClassName: IClientService::class),
+			clientService: $this->createMock(IClientService::class),
 			logger: $logger,
 			signatureService: new WebhookSignatureService(logger: $logger),
-			synchronizationService: $this->createMock(originalClassName: SynchronizationService::class),
-			jobService: $this->createMock(originalClassName: JobService::class),
+			synchronizationService: $this->createMock(SynchronizationService::class),
+			jobService: $this->createMock(JobService::class),
 			callService: $this->callService,
-			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			engineFlowRunner: $this->createMock(EngineFlowRunnerInterface::class),
 		);
 	}//end service()
 

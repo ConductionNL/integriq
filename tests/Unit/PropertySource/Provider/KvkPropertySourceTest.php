@@ -23,6 +23,8 @@ namespace OCA\Integriq\Tests\Unit\PropertySource\Provider;
 use OCA\Integriq\PropertySource\Exception\SourceUnreachableException;
 use OCA\Integriq\PropertySource\Provider\KvkPropertySource;
 use OCA\Integriq\PropertySource\RegistrySourceGateway;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,11 +32,10 @@ use PHPUnit\Framework\TestCase;
  * for a suggestion and by kvkNummer for a record.
  *
  * @spec openspec/specs/registry-field-source/spec.md#requirement-bag-brp-and-kvk-bind-to-sources-that-already-exist-req-rfs-006
- *
- * @covers \OCA\Integriq\PropertySource\Provider\KvkPropertySource
- * @uses   \OCA\Integriq\PropertySource\Exception\SourceUnreachableException
- * @uses   \OCA\Integriq\PropertySource\Exception\PropertySourceException
  */
+#[CoversClass(\OCA\Integriq\PropertySource\Provider\KvkPropertySource::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\Exception\SourceUnreachableException::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\Exception\PropertySourceException::class)]
 class KvkPropertySourceTest extends TestCase {
 	/**
 	 * A gateway double restricted to the method the real class has.
@@ -75,7 +76,7 @@ class KvkPropertySourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheIdIsKvk(): void {
-		$this->assertSame('kvk', (new KvkPropertySource($this->gateway()))->id());
+		$this->assertSame('kvk', (new KvkPropertySource($this->gateway()))->sourceId());
 	}//end testTheIdIsKvk()
 
 	/**

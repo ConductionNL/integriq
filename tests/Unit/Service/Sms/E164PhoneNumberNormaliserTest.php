@@ -11,14 +11,15 @@ namespace OCA\Integriq\Tests\Unit\Service\Sms;
 
 use OCA\Integriq\Service\Sms\E164PhoneNumberNormaliser;
 use OCA\Integriq\Service\Sms\PhoneNumberValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The normaliser answers exactly what PhoneNumberValidator::toE164() answers with its default calling code.
- *
- * @covers \OCA\Integriq\Service\Sms\E164PhoneNumberNormaliser
- * @uses   \OCA\Integriq\Service\Sms\PhoneNumberValidator
  */
+#[CoversClass(\OCA\Integriq\Service\Sms\E164PhoneNumberNormaliser::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\PhoneNumberValidator::class)]
 class E164PhoneNumberNormaliserTest extends TestCase {
 	/**
 	 * Every shape gives the same result as the static validator.

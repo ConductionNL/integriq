@@ -24,13 +24,12 @@ use OCA\Integriq\PropertySource\RegistrySourceGateway;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\ConnectionStore;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\PropertySource\RegistrySourceGateway
- * @covers \OCA\Integriq\PropertySource\RegistryRead
- */
+#[CoversClass(\OCA\Integriq\PropertySource\RegistrySourceGateway::class)]
+#[CoversClass(\OCA\Integriq\PropertySource\RegistryRead::class)]
 class RegistrySourceGatewayTest extends TestCase {
 
 	/**
@@ -118,15 +117,15 @@ class RegistrySourceGatewayTest extends TestCase {
 	private function mockGateway(array $configuration): RegistrySourceGateway {
 		$source = new ObjectEntity();
 		$source->setObject(['configuration' => $configuration]);
-		$store = $this->createMock(originalClassName: ConnectionStore::class);
+		$store = $this->createMock(ConnectionStore::class);
 		$store->method('findSourceBySlug')->willReturn($source);
-		$calls = $this->createMock(originalClassName: CallService::class);
+		$calls = $this->createMock(CallService::class);
 		$calls->expects($this->never())->method('call');
 
 		return new RegistrySourceGateway(
 			connectionStore: $store,
 			callService: $calls,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 	}//end mockGateway()
 

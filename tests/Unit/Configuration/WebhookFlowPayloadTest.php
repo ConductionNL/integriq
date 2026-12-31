@@ -275,7 +275,7 @@ final class WebhookFlowPayloadTest extends TestCase {
 	}//end testGitHubEventsAreRoutedOnTheHeader()
 
 	/**
-	 * A GitHub comment becomes one note keyed by the comment id, with its text and a link back.
+	 * A GitHub comment becomes one note keyed by the comment id, with its text; the link back travels beside the text.
 	 *
 	 * @return void
 	 */
@@ -287,6 +287,48 @@ final class WebhookFlowPayloadTest extends TestCase {
 		$this->assertTrue($note['hasText']);
 		$this->assertFalse($note['own']);
 		$this->assertStringContainsString('An example comment', $note['message']);
-		$this->assertStringContainsString('issuecomment-700001', $note['message']);
+		$this->assertStringNotContainsString('issuecomment-700001', $note['message']);
+		$this->assertStringContainsString('issuecomment-700001', $note['url']);
 	}//end testAGitHubCommentMapsToOneNote()
+
+	/**
+	 * The comment's own item survives the inbound sub-flow, so the case is read back and the note can be filed on it.
+	 *
+	 * The waited sub-flow hands back no item for a delivery without a poll batch, which left the note step
+	 * with nothing to run on (integriq#5385).
+	 *
+	 * @return void
+	 */
+	public function testACommentReadsItsCaseBackAfterTheInboundSubFlow(): void {
+		$flow = 'github-issues/flows/github-webhook.json';
+		$this->assertTrue(self::config(flow: $flow, node: 'comment-inbound')['keepItems']);
+
+		$edges = [];
+		foreach (self::json(self::CONFIGURATIONS . '/' . $flow)['edges'] as $edge) {
+			$edges[$edge['from']][] = $edge['to'];
+		}
+
+		$path = ['comment-inbound', 'comment-facts', 'case-linked', 'case-stored', 'case-uuid', 'has-case', 'note'];
+		for ($step = 1; $step < count($path); $step++) {
+			$this->assertSame([$path[$step]], ($edges[$path[$step - 1]] ?? []), $path[$step - 1] . ' leads to ' . $path[$step]);
+		}
+
+		$item  = self::json(self::FIXTURES . '/github-issue-comment.json');
+		$item += ['repositoryName' => $item['repository']['full_name'], 'settings' => ['adapter' => 'github']];
+		$facts = $this->engine->executeMapping(
+			['mapping' => ['reference' => self::json(self::CONFIGURATIONS . '/github-issues/mappings/github-issue-facts.json')['mapping']['reference']]],
+			$item
+		);
+		$this->assertSame('github:example-org/example-repo#12', $facts['reference']);
+
+		$stored = self::config(flow: $flow, node: 'case-stored');
+		$this->assertSame('github:example-org/example-repo#12', self::render(template: $stored['filters']['externalReference'], item: ['facts' => $facts]));
+		$this->assertSame('caseStored', $stored['output']);
+		$this->assertSame('caseLinked', self::config(flow: $flow, node: 'case-linked')['output']);
+
+		$compute = self::config(flow: $flow, node: 'case-uuid')['compute']['caseUuid'];
+		$this->assertSame('linked-uuid', JsonLogic::apply($compute, ['json' => ['caseLinked' => [['uuid' => 'linked-uuid']], 'caseStored' => [['uuid' => 'stored-uuid']]]]));
+		$this->assertSame('stored-uuid', JsonLogic::apply($compute, ['json' => ['caseLinked' => [], 'caseStored' => [['uuid' => 'stored-uuid']]]]));
+		$this->assertSame('', JsonLogic::apply($compute, ['json' => ['caseLinked' => [], 'caseStored' => []]]));
+	}//end testACommentReadsItsCaseBackAfterTheInboundSubFlow()
 }//end class

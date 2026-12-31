@@ -21,16 +21,16 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Security;
 
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Secrets that sit under a sensitive key, in header maps and lists, and
  * inside URLs are masked; everything else is left byte for byte.
- *
- * @covers \OCA\Integriq\Service\Security\SensitiveFieldRegistry
- * @covers \OCA\Integriq\Service\Security\StructuredSecretRedactor
- * @covers \OCA\Integriq\Service\Security\SensitiveValueMasker
  */
+#[CoversClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
+#[CoversClass(\OCA\Integriq\Service\Security\StructuredSecretRedactor::class)]
+#[CoversClass(\OCA\Integriq\Service\Security\SensitiveValueMasker::class)]
 class SensitiveFieldRegistryStructureTest extends TestCase {
 
 	private const MASK = SensitiveFieldRegistry::PLACEHOLDER;

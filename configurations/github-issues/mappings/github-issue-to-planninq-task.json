@@ -1,0 +1,22 @@
+{
+    "cast": {
+        "dueDate": "unsetIfValue==",
+        "release": "nullStringToNull",
+        "zaakUuid": "unsetIfValue=="
+    },
+    "description": "A GitHub issue as the planninq task that plans its case. Reads `issue`, `plan` (from `github-issue-plan-facts`), `planned` (from `github-issue-plan-objects`), `written` (the case) and `settings`. `zaakUuid` is the case, `project` the planninq project of the repository, `release` the release of the milestone (cleared when the issue has none), `dueDate` the milestone's due date. The status follows `settings.planning.taskStatus`: `open` for an open issue, `not_planned` for one closed as not planned, `closed` for any other closed issue. No GitHub reference lands on the task: it lives on the `github-planning-tasks` contract.",
+    "mapping": {
+        "dueDate": "{% set _d = issue.milestone.due_on ?? null %}{% if _d is not null and _d is not iterable and (_d ~ '') matches '/^[0-9]{4}-[0-9]{2}-[0-9]{2}/' %}{{ (_d ~ '')|slice(0, 10) }}{% endif %}",
+        "project": "{{ planned.projectUuid }}",
+        "release": "{{ plan.noRelease ? 'null' : plan.releaseUuid }}",
+        "status": "{% set _ts = settings.planning.taskStatus ?? {} %}{% set _reason = ((issue.state_reason ?? '') is iterable) ? '' : ((issue.state_reason ?? '') ~ '')|lower %}{% if ((issue.state ?? 'open') ~ '') != 'closed' %}{{ _ts.open ?? 'open' }}{% elseif _reason == 'not_planned' %}{{ _ts.not_planned ?? 'cancelled' }}{% else %}{{ _ts.closed ?? 'done' }}{% endif %}",
+        "title": "{{ (issue.title ?? '') != '' ? issue.title : plan.key }}",
+        "zaakUuid": "{{ written.uuid ?? '' }}"
+    },
+    "name": "GitHub issue to planninq task",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-issue-to-planninq-task",
+    "slug": "github-issue-to-planninq-task",
+    "unset": [],
+    "version": "1.0.0"
+}

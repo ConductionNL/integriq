@@ -28,6 +28,8 @@ use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -37,11 +39,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Pushes contact moments with and without a case, parties and a call, and
  * records every provider call, write and outcome against a golden file.
  * Regenerate it on the code it must describe with KISS_PUSH_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\KissSyncService
- * @uses   \OCA\Integriq\Service\Security\RawSourceResolver
- * @uses   \OCA\Integriq\Service\Kiss\CallEventLog
  */
+#[CoversClass(\OCA\Integriq\Service\KissSyncService::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\RawSourceResolver::class)]
+#[UsesClass(\OCA\Integriq\Service\Kiss\CallEventLog::class)]
 class KissSyncServicePushGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/kiss/push-customer-contact.json';

@@ -109,6 +109,8 @@ class MappingsControllerTest extends TestCase {
 	 * A result that fails the schema reports the formatted Opis errors.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-test-endpoint-validates-against-a-schema-when-requested
 	 */
 	public function testAnInvalidResultReportsTheSchemaErrors(): void {
 		$result = (new Validator())->validate((object)['fullName' => 'Ada'], '{"type":"object","required":["birthDate"]}');
@@ -130,10 +132,9 @@ class MappingsControllerTest extends TestCase {
 			}
 		};
 
-		$openRegisters = $this->getMockBuilder(ObjectService::class)
+		$openRegisters = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(ObjectService::class, ['getCurrentSchemaEntity', 'getValidateHandler']))
 			->disableOriginalConstructor()
-			->onlyMethods(['setSchema'])
-			->addMethods(['getCurrentSchemaEntity', 'getValidateHandler'])
+			->onlyMethods(['setSchema', 'getCurrentSchemaEntity', 'getValidateHandler'])
 			->getMock();
 		$openRegisters->method('setSchema')->willReturnSelf();
 		$openRegisters->method('getCurrentSchemaEntity')->willReturn(new \stdClass());
@@ -205,6 +206,8 @@ class MappingsControllerTest extends TestCase {
 	 * Without OpenRegister nothing can be saved: 412.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-persist-requires-openregister-and-an-object-field
 	 */
 	public function testSaveObjectWithoutOpenRegisterIs412(): void {
 		$response = $this->controller(['object' => ['title' => 'x']], null)->saveObject();
@@ -217,6 +220,8 @@ class MappingsControllerTest extends TestCase {
 	 * A request without an object is a 400 and saves nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-persist-requires-openregister-and-an-object-field
 	 */
 	public function testSaveObjectWithoutAnObjectIs400(): void {
 		$openRegisters = $this->createMock(ObjectService::class);

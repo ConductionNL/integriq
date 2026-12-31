@@ -68,7 +68,7 @@ final class GatewayDescriptor implements GatewayDescriptorInterface {
 	 * @param string $claimEvidence What the claim rests on.
 	 * @param string|null $jurisdiction Where the endpoint sits, null when undeclared.
 	 * @param array<int,string> $wmebvMet Wmebv obligations this route meets itself.
-	 * @param array<int,array{obligation:string,consumerDuty:string}> $wmebvHandedToConsumer Obligations handed on, each naming the duty.
+	 * @param array<int,array{obligation:string,consumerDuty:string}> $wmebvHandedOn Obligations handed on to the consumer, each naming the duty.
 	 * @param string $transport The transport a call over this gateway uses.
 	 */
 	public function __construct(
@@ -79,7 +79,7 @@ final class GatewayDescriptor implements GatewayDescriptorInterface {
 		private readonly string $claimEvidence,
 		private readonly ?string $jurisdiction = null,
 		private readonly array $wmebvMet = [],
-		private readonly array $wmebvHandedToConsumer = [],
+		private readonly array $wmebvHandedOn = [],
 		private readonly string $transport = 'https',
 	) {
 	}//end __construct()
@@ -264,7 +264,7 @@ final class GatewayDescriptor implements GatewayDescriptorInterface {
 	 * @return array<int,array{obligation:string,consumerDuty:string}> Obligations and the duty each carries.
 	 */
 	public function getWmebvHandedToConsumer(): array {
-		return $this->wmebvHandedToConsumer;
+		return $this->wmebvHandedOn;
 	}//end getWmebvHandedToConsumer()
 
 	/**
@@ -296,7 +296,7 @@ final class GatewayDescriptor implements GatewayDescriptorInterface {
 			'transport' => $this->transport,
 			'wmebv' => [
 				'met' => $this->wmebvMet,
-				'handedToConsumer' => $this->wmebvHandedToConsumer,
+				'handedToConsumer' => $this->wmebvHandedOn,
 			],
 		];
 	}//end toArray()

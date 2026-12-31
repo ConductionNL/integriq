@@ -17,13 +17,13 @@ use OCA\Integriq\Auth\Idp\Adapter\OidcRelyingPartyAdapterFactory;
 use OCA\Integriq\Auth\Idp\Adapter\SamlServiceProviderAdapter;
 use OCA\Integriq\Auth\Idp\Adapter\SamlServiceProviderAdapterFactory;
 use OCA\Integriq\Auth\Idp\IdpRegistration;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for IdpKindAdapterFactories.
- *
- * @covers \OCA\Integriq\Auth\Idp\Adapter\IdpKindAdapterFactories
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\Adapter\IdpKindAdapterFactories::class)]
 final class IdpKindAdapterFactoriesTest extends TestCase {
 
 	/**

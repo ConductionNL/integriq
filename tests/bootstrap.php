@@ -156,7 +156,7 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader && is_dir(__DIR__ . '/
 // an INTERFACE, so the guard has to ask both questions; a
 // `require_once` of an already-declared type is a fatal, not a no-op.
 $contractsDir = __DIR__ . '/../vendor/conduction/hydra-gates/hydra-gates/contracts';
-foreach (['RegisterSlugResolution', 'RegisterSlugResolverInterface', 'ObjectEntityInterface'] as $contract) {
+foreach (['RegisterSlugResolution', 'RegisterSlugResolverInterface', 'ObjectEntityInterface', 'RegisterSchemaSlugs'] as $contract) {
 	$fqcn = 'OCA\\OpenRegister\\Contract\\' . $contract;
 	if (class_exists($fqcn) === true || interface_exists($fqcn) === true) {
 		continue;
@@ -500,6 +500,10 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 		// in its abstract method signature.
 		if (class_exists('OCA\\OpenRegister\\Service\\Deferral\\DeferredListenerContext') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Deferral/DeferredListenerContext.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\BackgroundJob\\Support\\ActorForwardingServices') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/BackgroundJob/Support/ActorForwardingServices.php';
 		}
 
 		if (class_exists('OCA\\OpenRegister\\BackgroundJob\\ActorForwardedJob') === false) {

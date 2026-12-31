@@ -134,7 +134,9 @@ test.describe('sender identity', () => {
 			waitUntil: 'domcontentloaded',
 		})
 		if (body.results.length === 0) {
-			await expect(page.getByTestId('opt-outs-empty')).toBeVisible({
+			await expect(
+				page.getByRole('main').getByText('No items found'),
+			).toBeVisible({
 				timeout: 20_000,
 			})
 		} else {

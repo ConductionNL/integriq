@@ -108,7 +108,7 @@ final class OidcStubIssuer {
 	 * @return JWK
 	 */
 	public static function rsaKey(string $kid): JWK {
-		return JWKFactory::createFromKey(key: self::rsaPem(), additional_values: ['kid' => $kid, 'use' => 'sig']);
+		return (new JWKFactory())->fromKey(key: self::rsaPem(), additionalValues: ['kid' => $kid, 'use' => 'sig']);
 
 	}//end rsaKey()
 
@@ -186,7 +186,7 @@ final class OidcStubIssuer {
 			$algorithm = 'ES256';
 		}
 
-		$jws = (new JWSBuilder(new AlgorithmManager([new RS256(), new ES256()])))->create()
+		$jws = (new JWSBuilder(new AlgorithmManager([new RS256(), new ES256()])))
 			->withPayload(json_encode($claims))
 			->addSignature($key, ['alg' => $algorithm, 'kid' => $key->get('kid')])
 			->build();

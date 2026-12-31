@@ -12,15 +12,15 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 use OCA\Integriq\Repair\ReadAcrossPublicationRegimeRows;
 use OCA\Integriq\Service\Publication\PublicationRegimeReadAcross;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
  * The repair step runs the read-across and reports it (REQ-WOOM-007).
- *
- * @covers \OCA\Integriq\Repair\ReadAcrossPublicationRegimeRows
  */
+#[CoversClass(\OCA\Integriq\Repair\ReadAcrossPublicationRegimeRows::class)]
 class ReadAcrossPublicationRegimeRowsTest extends TestCase {
 
 	/**
@@ -29,12 +29,12 @@ class ReadAcrossPublicationRegimeRowsTest extends TestCase {
 	 * @return void
 	 */
 	public function testARunReportsItsCounts(): void {
-		$readAcross = $this->createMock(originalClassName: PublicationRegimeReadAcross::class);
+		$readAcross = $this->createMock(PublicationRegimeReadAcross::class);
 		$readAcross->expects($this->once())->method('run')->willReturn(['read' => 3, 'written' => 2, 'present' => 1, 'failed' => 0]);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($readAcross);
 
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())->method('info')->with($this->stringContains(string: '3 read, 2 written, 1 already present, 0 refused'));
 		$output->expects($this->never())->method('warning');
 
@@ -50,10 +50,10 @@ class ReadAcrossPublicationRegimeRowsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnavailableReadAcrossWarns(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willThrowException(new RuntimeException('OpenRegister missing'));
 
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())->method('warning')->with($this->stringContains(string: 'OpenRegister missing'));
 		$output->expects($this->never())->method('info');
 

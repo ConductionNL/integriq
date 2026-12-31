@@ -42,6 +42,7 @@ class NextcloudCalendarEventListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/nextcloud-event-triggers/spec.md#requirement-calendar-events-must-be-normalized-to-cloudevents-with-an-oca-stability-caveat-req-002
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-calendar-event-creation-is-captured
 	 */
 	public function testCalendarObjectCreatedEventProducesMatchingCloudEvent(): void {
 		$eventService = $this->createMock(EventService::class);
@@ -85,7 +86,7 @@ class NextcloudCalendarEventListenerTest extends TestCase {
 				'END:VCALENDAR',
 			]
 		);
-		$eventService = $this->createMock(originalClassName: EventService::class);
+		$eventService = $this->createMock(EventService::class);
 		$eventService->method('hasActiveSubscriptions')->willReturn(true);
 		$eventService->expects($this->once())
 			->method('handleNextcloudEvent')
@@ -99,7 +100,7 @@ class NextcloudCalendarEventListenerTest extends TestCase {
 				})
 			);
 
-		$listener = new NextcloudCalendarEventListener(eventService: $eventService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$listener = new NextcloudCalendarEventListener(eventService: $eventService, logger: $this->createMock(LoggerInterface::class));
 		$listener->handle(new CalendarObjectCreatedEvent(5, [], [], ['uri' => 'event-1.ics', 'etag' => '"abc"', 'calendardata' => $ics]));
 	}//end testCalendarDataAddsSummaryStartAndEnd()
 

@@ -35,6 +35,8 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -48,12 +50,11 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Every test uses a source whose investigation window is OPEN and whose
  * configuration carries a number in the request body, so a record that keeps
  * a body anywhere fails the string search.
- *
- * @covers \OCA\Integriq\Service\CallService
- * @uses \OCA\Integriq\Outbound\Call\BodyCapturePolicy
- * @uses \OCA\Integriq\Service\Helper\ExecutionTraceContext
- * @uses \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Call\BodyCapturePolicy::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ExecutionTraceContext::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class CallServiceWithheldBodiesTest extends TestCase {
 	/**
 	 * The fixed moment every test calls at.
@@ -222,6 +223,8 @@ class CallServiceWithheldBodiesTest extends TestCase {
 	 * Inside an open investigation window the record still holds no body.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-call-inside-an-investigation-window-is-recorded-without-bodies
 	 */
 	public function testAnAnsweredCallIsARecordWithoutBodiesEvenInsideAWindow(): void {
 		$service = $this->service(new Response(200, ['X-Echo' => self::ASKED], '{"personen":[{"burgerservicenummer":"' . self::ANSWERED . '"}]}'));
@@ -248,6 +251,8 @@ class CallServiceWithheldBodiesTest extends TestCase {
 	 * A failure keeps no replay request: that would be the request body by another name.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-failed-call-keeps-no-replay-request
 	 */
 	public function testAFailedCallKeepsNoReplayRequest(): void {
 		$service = $this->service(new Response(500, [], 'geen persoon voor ' . self::ASKED));
@@ -265,6 +270,8 @@ class CallServiceWithheldBodiesTest extends TestCase {
 	 * The switch wins over `logBody`: it cannot be undone by another option on the same call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-another-option-cannot-put-the-bodies-back
 	 */
 	public function testTheSwitchWinsOverLogBody(): void {
 		$service = $this->service(new Response(200, [], '{"burgerservicenummer":"' . self::ANSWERED . '"}'));
@@ -311,6 +318,8 @@ class CallServiceWithheldBodiesTest extends TestCase {
 	 * A call without a user in the session, such as a background job, records no user.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-call-without-a-user
 	 */
 	public function testACallWithoutAUserRecordsNoUser(): void {
 		$service = $this->service(new Response(200, [], '{}'), null);

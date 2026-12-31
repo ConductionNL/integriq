@@ -23,6 +23,7 @@ attempting any HTTP call to a Forms endpoint.
 - **WHEN** the synchronization editor requests the list of available source
   types
 - **THEN** `nextcloud-form` is not present in the returned list
+- @e2e exclude covered by `tests/Unit/Controller/FormsBridgeControllerTest.php::testStatusReportsDisabledWhenTheFormsAppIsAbsent` (phpunit); the status the editor reads reports `enabled: false` with the Forms app absent, and the editor offers the source type only on `enabled: true`
 
 #### Scenario: run against nextcloud-form fails cleanly when Forms is disabled
 
@@ -91,6 +92,7 @@ submissions into Forms is out of scope for this capability).
 - **GIVEN** the synchronization editor's target-type selector
 - **WHEN** it renders, regardless of whether the Forms app is enabled
 - **THEN** `nextcloud-form` is not offered as a target-type option
+- @e2e exclude covered by `tests/vitest/syncKindOptionsFormsKind.spec.js` (vitest); the target selector's options never contain `nextcloud-form`, with Forms enabled or not
 
 ### Requirement: Answer-by-question resolution and type coercion (REQ-003)
 

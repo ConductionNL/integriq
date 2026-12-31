@@ -172,7 +172,7 @@
   - `JiraTempoSyncJob`, `JiraReconcileJob`, `IssueTrackerPollJob`, `IssueWriteBackJob`
   - `Service/JiraTempoSync/**`, `Service/IssueTrackerSync/**`, `Service/GitHubApp/**`
   - the Jira, Tempo and IssueTracker controllers and routes
-  - `SessionlessCredentials` and its tests
+  - [x] `SessionlessCredentials` and its tests (integriq#5634): `WebhookConnection` asks OpenRegister's `CredentialBrokerHmacInterface` itself, and `BrokeredCallService` and `GitHubAppCredentialReader` resolve through `CredentialBrokerInjectionInterface` as the credential's owner. Verify: PHPUnit `GitHubAppSessionlessTest`, `BrokeredCallServiceTest`.
   - the `ServiceBindings` entries
 
   - [x] GitHub issue sync: `Service/IssueTrackerSync/**`, `IssueTrackerPollJob`, `IssueWriteBackJob`, the three IssueTracker controllers, their routes, the `IssueCaseStore` binding, the unused `issueSyncForm.js`/`issueSyncSections.js` and the `integriq-issue-tracker-sync` Newman collection are deleted. Both parity tests compare against frozen outputs (`tests/fixtures/parity/`). Replacement: the `configurations/github-issues` package and its flows.

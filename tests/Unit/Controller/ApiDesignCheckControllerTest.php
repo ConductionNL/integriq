@@ -22,7 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use InvalidArgumentException;
 use OCA\Integriq\Controller\ApiDesignCheckController;
-use OCA\Integriq\Service\ApiDesign\ApiDesignFindingStore;
+use OCA\Integriq\Service\ApiDesign\ApiDesignFindingWaiverInterface;
 use OCA\Integriq\Service\ApiDesign\ApiProductDesignCheck;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -53,9 +53,9 @@ class ApiDesignCheckControllerTest extends TestCase {
 	/**
 	 * Store mock.
 	 *
-	 * @var ApiDesignFindingStore&MockObject
+	 * @var ApiDesignFindingWaiverInterface&MockObject
 	 */
-	private ApiDesignFindingStore&MockObject $store;
+	private ApiDesignFindingWaiverInterface&MockObject $store;
 
 	/**
 	 * The controller under test.
@@ -71,7 +71,7 @@ class ApiDesignCheckControllerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		$this->check = $this->createMock(ApiProductDesignCheck::class);
-		$this->store = $this->createMock(ApiDesignFindingStore::class);
+		$this->store = $this->createMock(ApiDesignFindingWaiverInterface::class);
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('admin');
 		$session = $this->createMock(IUserSession::class);

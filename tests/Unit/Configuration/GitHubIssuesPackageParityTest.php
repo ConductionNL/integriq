@@ -128,7 +128,13 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end deliveries()
 
 	/**
-	 * The case fields of an issue equal IssueCaseMapper's.
+	 * The case fields of an issue equal what IssueCaseMapper gave, except where the package deliberately writes more.
+	 *
+	 * The package writes the labels as tags and the first mapped assignee as `assignee`, so the
+	 * `labels` and `toegewezen` properties of the hand-written class are no longer written, and it
+	 * adds the dates and the result of the issue. The package writes no `externalReference`: it
+	 * finds the case through the issue's contract, while the hand-written class still finds its
+	 * cases by that field.
 	 *
 	 * @param string                    $name   The delivery fixture.
 	 * @param array<string, mixed>|null $stored The stored case, or null.
@@ -144,7 +150,13 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		$item['facts'] = $this->engine->executeMapping(self::mapping('github-issue-facts'), $item);
 		$new           = $this->engine->executeMapping(self::mapping('github-issue-to-case'), $item);
 
-		$this->assertEquals($old['fields'], $new);
+		$expected               = $old['fields'];
+		unset($expected['externalReference']);
+		$expected['properties'] = array_values(array_filter($expected['properties'], static fn (array $e): bool => in_array($e['name'], ['labels', 'toegewezen'], true) === false));
+		$added                  = ['assignee', 'tags', 'startDate', 'endDate', 'plannedEndDate', 'result'];
+		$this->assertEquals($expected, array_diff_key($new, array_flip($added)));
+		$this->assertSame($old['tags'], $new['tags']);
+		$this->assertSame($old['assignee'], $new['assignee']);
 		$this->assertSame($old['unmapped'], $item['facts']['unmapped']);
 		$this->assertTrue($item['facts']['inScope']);
 	}//end testCaseFields()
@@ -168,7 +180,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end testScopeAndPullRequests()
 
 	/**
-	 * A comment becomes the note message the inbound sync files, and the bot's own comment is recognised.
+	 * A comment becomes the note the inbound sync files, its text without the link back, and the bot's own comment is recognised.
 	 *
 	 * @return void
 	 */
@@ -179,10 +191,12 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		$note = $this->engine->executeMapping(self::mapping('github-comment-to-note'), $payload + ['settings' => $this->settings()]);
 
 		$this->assertSame($expected['message'], $note['message']);
+		$this->assertSame($expected['url'], $note['url']);
 		$this->assertSame($expected['author'], $note['author'] ?? null);
 		$this->assertFalse($note['own']);
 
-		$payload['sender']['login'] = 'Integriq-Bot[bot]';
+		$payload['sender']['login']          = 'Integriq-Bot[bot]';
+		$payload['comment']['user']['login'] = 'Integriq-Bot[bot]';
 		$own = $this->engine->executeMapping(self::mapping('github-comment-to-note'), $payload + ['settings' => $this->settings()]);
 		$this->assertTrue($own['own']);
 	}//end testCommentNote()
@@ -222,7 +236,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		);
 
 		$this->assertSame($old, $new['patch']);
-		$this->assertSame(['repository' => 'example-org/example-repo', 'number' => 42], $new['target']);
+		$this->assertSame(['repository' => 'example-org/example-repo', 'number' => 42, 'reference' => 'github:example-org/example-repo#42'], $new['target']);
 	}//end testIssuePatch()
 
 	/**
@@ -272,7 +286,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end publishable()
 
 	/**
-	 * A publish candidate equals what PublishCaseMapper and CasePublisher read from the case.
+	 * A publish candidate equals what PublishCaseMapper and CasePublisher read from the case; its labels are the case's tags without the publication tags.
 	 *
 	 * @param array<string, mixed>        $case  The stored case.
 	 * @param list<array<string, string>> $notes The public notes.
@@ -296,7 +310,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end testPublishCandidate()
 
 	/**
-	 * The case fields a publish outcome writes equal PublishCaseMapper's.
+	 * The case fields a publish outcome writes equal PublishCaseMapper's, but for the `externalReference` the package leaves to the contract.
 	 *
 	 * @return void
 	 */

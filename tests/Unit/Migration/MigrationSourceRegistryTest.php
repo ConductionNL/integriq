@@ -43,7 +43,7 @@ class MigrationSourceRegistryTest extends TestCase {
 	 */
 	private function adapter(string $id, array $counted = ['count' => 3, 'complete' => true]): MigrationSourceAdapterInterface {
 		$adapter = $this->createMock(MigrationSourceAdapterInterface::class);
-		$adapter->method('id')->willReturn($id);
+		$adapter->method('sourceId')->willReturn($id);
 		$adapter->method('describe')->willReturn(
 			[
 				'id' => $id,
@@ -101,6 +101,8 @@ class MigrationSourceRegistryTest extends TestCase {
 	 * A second incumbent is a registration. The engine is not touched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-a-second-incumbent-needs-no-engine-change
 	 */
 	public function testASecondAdapterIsJustAnotherRegistration(): void {
 		$registry = new MigrationSourceRegistry([$this->adapter('redmine')]);
@@ -108,13 +110,16 @@ class MigrationSourceRegistryTest extends TestCase {
 		$this->assertFalse($registry->register($this->adapter('otobo')), 'the first registration under an id wins');
 
 		$this->assertSame(['redmine', 'otobo'], $registry->ids());
-		$this->assertSame('otobo', $registry->get('otobo')->id());
+		$this->assertSame('otobo', $registry->get('otobo')->sourceId());
 	}//end testASecondAdapterIsJustAnotherRegistration()
 
 	/**
 	 * The preview reports a count and a sample per kind, and writes nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-a-rehearsal-reads-the-real-system-and-writes-nothing
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-an-administrator-sees-the-size-before-committing
 	 */
 	public function testThePreviewReportsCountsAndSamplesAndWritesNothing(): void {
 		$reader = new MigrationPreviewReader(new MigrationSourceRegistry([$this->adapter('redmine')]));
@@ -134,6 +139,8 @@ class MigrationSourceRegistryTest extends TestCase {
 	 * rather than presented as the size of the source.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-a-truncated-read-says-truncated-not-small
 	 */
 	public function testATruncatedReadSaysTruncatedNotSmall(): void {
 		$reader = new MigrationPreviewReader(
@@ -167,7 +174,7 @@ class MigrationSourceRegistryTest extends TestCase {
 	 */
 	public function testAFailingReadIsReportedIncompleteAndEmpty(): void {
 		$adapter = $this->createMock(MigrationSourceAdapterInterface::class);
-		$adapter->method('id')->willReturn('redmine');
+		$adapter->method('sourceId')->willReturn('redmine');
 		$adapter->method('describe')->willReturn(
 			[
 				'id' => 'redmine',

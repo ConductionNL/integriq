@@ -12,11 +12,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Util;
 
 use OCA\Integriq\Util\SafeXmlParser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Util\SafeXmlParser
- */
+#[CoversClass(\OCA\Integriq\Util\SafeXmlParser::class)]
 class SafeXmlParserTest extends TestCase {
 
 	/**

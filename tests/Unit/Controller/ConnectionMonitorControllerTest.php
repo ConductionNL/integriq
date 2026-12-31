@@ -26,14 +26,14 @@ use OCA\Integriq\Service\ConnectionMonitorServiceInterface;
 use OCP\AppFramework\Http;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The monitor report for one named source, and the two refusals.
- *
- * @covers \OCA\Integriq\Controller\ConnectionMonitorController
  */
+#[CoversClass(\OCA\Integriq\Controller\ConnectionMonitorController::class)]
 class ConnectionMonitorControllerTest extends TestCase {
 
 	/**

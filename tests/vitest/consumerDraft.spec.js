@@ -117,6 +117,7 @@ describe('buildRateLimit / buildQuota', () => {
 		expect(buildQuota(10000, 'day')).toEqual({ limit: 10000, period: 'day' })
 	})
 
+	// @spec openspec/specs/consumer-management/spec.md#scenario-a-half-filled-rate-limit-persists-as-unlimited
 	it('yields null when either half is missing', () => {
 		// A limiter needs both numbers to mean anything, so a half-filled pair is
 		// unlimited rather than a block the backend has to guess at.
@@ -160,6 +161,7 @@ describe('consumerDraftFromItem', () => {
 		).toBe('none')
 	})
 
+	// @spec openspec/specs/consumer-management/spec.md#scenario-the-type-select-preserves-an-off-list-value
 	it('keeps an off-list authorizationType verbatim', () => {
 		// Saving an unrelated field must never silently rewrite a stored value
 		// the picker does not happen to offer.
@@ -191,6 +193,7 @@ describe('consumerDraftFromItem', () => {
 })
 
 describe('buildConsumerPayload — allowlist omission (REQ-CON-SCOPE-001)', () => {
+	// @spec openspec/specs/consumer-management/spec.md#scenario-a-consumer-created-without-an-allowlist-is-unrestricted
 	it('OMITS an empty allowlist rather than sending []', () => {
 		// The defect this whole modal exists to prevent. `[]` would make
 		// isAllowed() 403 every inbound request; an omitted key is nulled on PUT,
@@ -209,6 +212,7 @@ describe('buildConsumerPayload — allowlist omission (REQ-CON-SCOPE-001)', () =
 		expect('domains' in payload).toBe(false)
 	})
 
+	// @spec openspec/specs/consumer-management/spec.md#scenario-allowlist-entries-persist-as-an-array-not-a-joined-string
 	it('sends a populated allowlist as a real array', () => {
 		const payload = buildConsumerPayload(
 			null,
@@ -219,6 +223,7 @@ describe('buildConsumerPayload — allowlist omission (REQ-CON-SCOPE-001)', () =
 		expect(payload.ips).toEqual(['10.0.0.0/8'])
 	})
 
+	// @spec openspec/specs/consumer-management/spec.md#scenario-removing-the-last-allowlist-entry-stops-restricting-rather-than-denying-all
 	it('clears a previously stored allowlist when the last entry is removed', () => {
 		// `null`, not `[]` — otherwise "I removed the domains" would silently
 		// mean "reject everyone" instead of "stop restricting". Not omitted
@@ -355,6 +360,7 @@ describe('carriesCredential', () => {
 })
 
 describe('buildConsumerPayload — limits and identity', () => {
+	// @spec openspec/specs/consumer-management/spec.md#scenario-clearing-a-configured-limiter-removes-it
 	it('nulls both limit blocks when unset, so a PUT clears a previous limiter', () => {
 		const payload = buildConsumerPayload({ id: 7 }, namedDraft(), undefined)
 		expect(payload.rateLimit).toBeNull()

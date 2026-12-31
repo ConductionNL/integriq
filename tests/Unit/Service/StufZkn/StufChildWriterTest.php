@@ -26,11 +26,10 @@ use DOMDocument;
 use DOMElement;
 use OCA\Integriq\Service\StufZkn\StufChildWriter;
 use OCA\Integriq\Service\StufZkn\StufZknNamespaces;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufChildWriter
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufChildWriter::class)]
 class StufChildWriterTest extends TestCase {
 
 	private DOMElement $parent;

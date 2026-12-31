@@ -76,14 +76,14 @@ final class GitHubStoryStatusFromLabelTest extends TestCase {
 	}//end settings()
 
 	/**
-	 * A case carrying these labels.
+	 * A case carrying these labels as its tags.
 	 *
-	 * @param array $labels The labels property.
+	 * @param array $labels The labels.
 	 *
 	 * @return array The case.
 	 */
 	private static function case(array $labels): array {
-		return ['properties' => [['name' => 'labels', 'value' => json_encode($labels)]]];
+		return ['tags' => $labels, 'properties' => []];
 	}//end case()
 
 	/**
@@ -135,8 +135,10 @@ final class GitHubStoryStatusFromLabelTest extends TestCase {
 		$flow  = self::packageFile('flows/github-issue-inbound.json');
 		$nodes = array_column($flow['nodes'], null, 'id');
 		$next  = array_column($flow['edges'], 'to', 'from');
+		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
 
-		$this->assertSame('story-status', $next['commit']);
+		$this->assertContains('written-case>initiator-type', $edges);
+		$this->assertSame('story-status', $next['result-write']);
 		$this->assertSame('github-story-status', $nodes['story-status']['config']['mapping']);
 		$this->assertSame('status-changed', $next['story-status']);
 		$this->assertSame(['!!' => [['var' => 'json.storyStatus.statusName']]], $nodes['status-changed']['config']['condition']);

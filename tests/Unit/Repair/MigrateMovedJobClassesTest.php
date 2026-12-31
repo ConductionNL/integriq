@@ -32,6 +32,7 @@ use OCA\Integriq\Service\Job\FlowAction;
 use OCA\Integriq\Service\Job\PingAction;
 use OCA\Integriq\Service\Job\SynchronizationAction;
 use OCA\Integriq\Service\Synchronization\FetchFilesJob;
+use OCA\Integriq\Service\SystemWrite;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\DB\QueryBuilder\IExpressionBuilder;
@@ -47,6 +48,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use Throwable;
+use OCA\OpenRegister\Kernel\Contracts\SystemOperationContextInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
@@ -203,6 +205,37 @@ class MigrateMovedJobClassesTest extends TestCase {
 
 		$this->assertSame(['name' => 'Nightly', 'jobClass' => $newName, 'arguments' => ['x' => 1]], $rows['job-1']);
 	}//end testRewritesTheOldNameOnAJobObject()
+
+	/**
+	 * The pass runs in the system scope of the SystemWrite the step is given,
+	 * the one the container builds with OpenRegister's scope contract. A step
+	 * that dropped it got a SystemWrite without a container, which refuses on
+	 * an OpenRegister that only offers the contract, so `occ maintenance:repair`
+	 * reported an error and exited 1.
+	 *
+	 * @return void
+	 */
+	public function testThePassRunsInTheGivenSystemScope(): void {
+		$rows = ['job-1' => ['jobClass' => 'OCA\\Integriq\\Action\\PingAction']];
+		$updates = [];
+		$scope = $this->createMock(SystemOperationContextInterface::class);
+		$scope->expects($this->once())->method('run')->willReturnCallback(static fn (callable $operation) => $operation());
+		$scopeContainer = $this->createMock(ContainerInterface::class);
+		$scopeContainer->method('get')->with(SystemWrite::CONTRACT)->willReturn($scope);
+
+		$store = $this->makeStore($rows);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->with(OrObjectService::class)->willReturn($store);
+		$step = new MigrateMovedJobClasses(
+			$container,
+			new NullLogger(),
+			$this->makeConnection($updates),
+			new SystemWrite(container: $scopeContainer)
+		);
+		$step->run($this->createMock(IOutput::class));
+
+		$this->assertSame(['jobClass' => PingAction::class], $rows['job-1']);
+	}//end testThePassRunsInTheGivenSystemScope()
 
 	/**
 	 * A second run over what the first run wrote changes nothing.

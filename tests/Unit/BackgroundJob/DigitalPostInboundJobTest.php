@@ -27,13 +27,12 @@ use OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry;
 use OCA\Integriq\Service\Mail\IntakeDocumentDispatcherInterface;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\DigitalPostInboundJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\DigitalPostInboundJob::class)]
 class DigitalPostInboundJobTest extends TestCase {
 
 	/**

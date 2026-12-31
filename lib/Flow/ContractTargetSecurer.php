@@ -29,7 +29,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Flow;
 
 use DateTime;
-use OCA\Integriq\Service\SynchronizationContractService;
+use OCA\Integriq\Service\ContractUuid;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Service\Flow\FlowRunMode;
 use OCP\IL10N;
@@ -277,7 +277,7 @@ class ContractTargetSecurer {
 	 */
 	private function newContract(string $originId, string $reference): array {
 		return [
-			'uuid' => SynchronizationContractService::deriveContractUuid(synchronizationId: $reference, originId: $originId),
+			'uuid' => ContractUuid::derive(synchronizationId: $reference, originId: $originId),
 			'synchronizationId' => $reference,
 			'originId' => $originId,
 			'targetId' => (string)Uuid::v4(),

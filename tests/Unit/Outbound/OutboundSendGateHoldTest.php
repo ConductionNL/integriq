@@ -26,6 +26,7 @@ use OCA\Integriq\Outbound\Identity\OptOutRegistry;
 use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\Integriq\Outbound\OutboundSendGate;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,9 +34,8 @@ use RuntimeException;
 
 /**
  * Tests for recordRefusal() putting the refused message on hold.
- *
- * @covers \OCA\Integriq\Outbound\OutboundSendGate
  */
+#[CoversClass(\OCA\Integriq\Outbound\OutboundSendGate::class)]
 class OutboundSendGateHoldTest extends TestCase {
 
 	/**

@@ -30,14 +30,14 @@ use OCA\Integriq\Auth\Idp\SubjectEnvelope;
 use OCA\Integriq\Auth\Idp\SubjectEnvelopeService;
 use OCA\Integriq\Exception\IdpAssertionException;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Auth\Idp\SubjectEnvelopeService
- * @uses   \OCA\Integriq\Auth\Idp\SubjectEnvelope
- * @uses   \OCA\Integriq\Auth\Idp\EnvelopeReplayGuard
- * @uses   \OCA\Integriq\Auth\Idp\AtomicCache
- */
+#[CoversClass(\OCA\Integriq\Auth\Idp\SubjectEnvelopeService::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\SubjectEnvelope::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\EnvelopeReplayGuard::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\AtomicCache::class)]
 class SubjectEnvelopeServiceEdgesTest extends TestCase {
 
 	private const KEY = '0123456789abcdef0123456789abcdef';
@@ -50,7 +50,7 @@ class SubjectEnvelopeServiceEdgesTest extends TestCase {
 	 * @return SubjectEnvelopeService
 	 */
 	private function service(): SubjectEnvelopeService {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn(new FakeMemcache());
 
@@ -93,7 +93,7 @@ class SubjectEnvelopeServiceEdgesTest extends TestCase {
 	 */
 	private static function signed(string $payload): string {
 		$key = new JWK(values: ['kty' => 'oct', 'k' => rtrim(string: strtr(base64_encode(string: self::KEY), '+/', '-_'), characters: '=')]);
-		$jws = (new JWSBuilder(signatureAlgorithmManager: new AlgorithmManager(algorithms: [new HS256()])))->create()
+		$jws = (new JWSBuilder(signatureAlgorithmManager: new AlgorithmManager(algorithms: [new HS256()])))
 			->withPayload(payload: $payload)
 			->addSignature(signatureKey: $key, protectedHeader: ['alg' => 'HS256', 'typ' => 'JWT'])
 			->build();

@@ -35,17 +35,17 @@ use OCA\Integriq\Service\Lti\LtiNrpsServiceInterface;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\RedirectResponse;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Controller\LtiController
- * @uses   \OCA\Integriq\Controller\BearerToken
- * @uses   \OCA\Integriq\Exception\LtiValidationException
- * @uses   \OCA\Integriq\Exception\AuthenticationException
- */
+#[CoversClass(\OCA\Integriq\Controller\LtiController::class)]
+#[UsesClass(\OCA\Integriq\Controller\BearerToken::class)]
+#[UsesClass(\OCA\Integriq\Exception\LtiValidationException::class)]
+#[UsesClass(\OCA\Integriq\Exception\AuthenticationException::class)]
 class LtiControllerKeysAndTokenTest extends TestCase {
 
 	/**

@@ -17,13 +17,12 @@ use OCA\Integriq\Service\WatchedFolder\WatchedFileIngestJob;
 use OCA\Integriq\Service\WatchedFolderService;
 use OCA\OpenRegister\Service\SystemOperationContext;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFileIngestJob
- */
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFileIngestJob::class)]
 class WatchedFileIngestJobSystemContextTest extends TestCase {
 
 	/**
@@ -46,7 +45,7 @@ class WatchedFileIngestJobSystemContextTest extends TestCase {
 	 */
 	public function testTheIngestRunsAsTheSystem(): void {
 		$seen = [];
-		$service = $this->createMock(originalClassName: WatchedFolderService::class);
+		$service = $this->createMock(WatchedFolderService::class);
 		$service->expects($this->once())->method('ingest')
 			->with('sync-1', 42)
 			->willReturnCallback(static function () use (&$seen): string {
@@ -56,9 +55,9 @@ class WatchedFileIngestJobSystemContextTest extends TestCase {
 
 		self::runJob(
 			job: new WatchedFileIngestJob(
-				time: $this->createMock(originalClassName: ITimeFactory::class),
+				time: $this->createMock(ITimeFactory::class),
 				service: $service,
-				logger: $this->createMock(originalClassName: LoggerInterface::class)
+				logger: $this->createMock(LoggerInterface::class)
 			),
 			argument: ['fileId' => 42, 'synchronizationId' => 'sync-1']
 		);
@@ -73,14 +72,14 @@ class WatchedFileIngestJobSystemContextTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnIncompleteJobIngestsNothing(): void {
-		$service = $this->createMock(originalClassName: WatchedFolderService::class);
+		$service = $this->createMock(WatchedFolderService::class);
 		$service->expects($this->never())->method('ingest');
 
 		self::runJob(
 			job: new WatchedFileIngestJob(
-				time: $this->createMock(originalClassName: ITimeFactory::class),
+				time: $this->createMock(ITimeFactory::class),
 				service: $service,
-				logger: $this->createMock(originalClassName: LoggerInterface::class)
+				logger: $this->createMock(LoggerInterface::class)
 			),
 			argument: ['fileId' => 42]
 		);
@@ -92,15 +91,15 @@ class WatchedFileIngestJobSystemContextTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingIngestIsLogged(): void {
-		$service = $this->createMock(originalClassName: WatchedFolderService::class);
+		$service = $this->createMock(WatchedFolderService::class);
 		$service->method('ingest')->willThrowException(new \RuntimeException('disk full'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')
 			->with('integriq: watched file 42 could not be ingested: disk full');
 
 		self::runJob(
 			job: new WatchedFileIngestJob(
-				time: $this->createMock(originalClassName: ITimeFactory::class),
+				time: $this->createMock(ITimeFactory::class),
 				service: $service,
 				logger: $logger
 			),

@@ -33,6 +33,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -40,9 +41,8 @@ use RuntimeException;
 
 /**
  * Unit tests for the endpoint routing cache.
- *
- * @covers \OCA\Integriq\Service\EndpointCacheService
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointCacheService::class)]
 class EndpointCacheServiceTest extends TestCase {
 
 	/**
@@ -105,6 +105,13 @@ class EndpointCacheServiceTest extends TestCase {
 		$this->assertSame(['uuid' => 'zaken', 'name' => 'zaken', 'endpoint' => 'api/zaken/{{id}}', 'method' => 'GET'], $this->stored['integriq_endpoints_cache'][0]);
 	}//end testAnEmptyCacheIsFilledFromOpenRegisterAndTheRouteResolved()
 
+	/**
+	 * A cached row resolves a route without asking OpenRegister and becomes an entity.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-populated-cache-resolves-without-an-or-query
+	 *
+	 * @return void
+	 */
 	public function testACachedRowResolvesWithoutAskingOpenRegisterAndBecomesAnEntity(): void {
 		$this->stored['integriq_endpoints_cache'] = [
 			['@self' => ['id' => 'x'], 'name' => 'cached', 'endpoint' => 'api/klanten', 'method' => 'GET'],
@@ -148,6 +155,13 @@ class EndpointCacheServiceTest extends TestCase {
 		$this->assertNull(actual: $b->getOrganisation(), message: 'A missing organisation stays missing.');
 	}//end testACachedEndpointKeepsItsUuidAndOrganisation()
 
+	/**
+	 * A path with no match refreshes the cache once, retries once and then gives up.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-cache-miss-refreshes-once-and-retries-once
+	 *
+	 * @return void
+	 */
 	public function testNoMatchRefreshesOnceAndThenGivesUp(): void {
 		$this->stored['integriq_endpoints_cache'] = [['name' => 'stale', 'endpoint' => 'api/oud', 'method' => 'GET']];
 		$this->objects->expects($this->once())->method('findAll')->willReturn([$this->endpoint('nieuw', 'api/nieuw', 'GET')]);
@@ -157,6 +171,13 @@ class EndpointCacheServiceTest extends TestCase {
 		$this->assertSame('nieuw', $service->findByPathRegex(path: 'api/nieuw', method: 'GET')->getObject()['name']);
 	}//end testNoMatchRefreshesOnceAndThenGivesUp()
 
+	/**
+	 * A path matching more than one cached endpoint is refused, naming the endpoints.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-multiple-cached-matches-throw-ambiguous-routing
+	 *
+	 * @return void
+	 */
 	public function testAnAmbiguousRouteIsRefusedNamingTheEndpoints(): void {
 		$this->stored['integriq_endpoints_cache'] = [
 			['name' => 'een', 'endpointRegex' => '#^api/x$#', 'method' => 'GET'],
@@ -170,6 +191,13 @@ class EndpointCacheServiceTest extends TestCase {
 		$this->service()->findByPathRegex(path: 'api/x', method: 'GET');
 	}//end testAnAmbiguousRouteIsRefusedNamingTheEndpoints()
 
+	/**
+	 * A failing distributed cache logs a warning and falls back to a direct OpenRegister query.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-distributed-cache-error-falls-back-to-direct-query
+	 *
+	 * @return void
+	 */
 	public function testABrokenCacheFallsBackToOpenRegister(): void {
 		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('createDistributed')->willThrowException(new RuntimeException('redis gone'));
@@ -193,6 +221,13 @@ class EndpointCacheServiceTest extends TestCase {
 		$this->service(logger: $logger)->refreshCache();
 	}//end testAFailedRefreshIsLoggedAndRethrown()
 
+	/**
+	 * Clearing drops the in-memory and the distributed cache.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-clearcache-drops-both-cache-layers
+	 *
+	 * @return void
+	 */
 	public function testClearingEmptiesBothCachesAndTheStatsSaySo(): void {
 		$this->objects->method('findAll')->willReturn(['results' => [$this->endpoint('a', 'api/a', 'GET'), 'not-an-endpoint']]);
 		$service = $this->service(ttl: '60');

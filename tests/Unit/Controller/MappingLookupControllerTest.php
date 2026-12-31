@@ -29,13 +29,13 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Controller\MappingLookupController
- * @uses   \OCA\Integriq\Service\LookupAllowlist
- */
+#[CoversClass(\OCA\Integriq\Controller\MappingLookupController::class)]
+#[UsesClass(\OCA\Integriq\Service\LookupAllowlist::class)]
 class MappingLookupControllerTest extends TestCase {
 
 	/**
@@ -122,6 +122,8 @@ class MappingLookupControllerTest extends TestCase {
 	 * A non-administrator gets 403 and the list is unchanged; signed out is 401.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-a-non-administrator-cannot-change-the-allowlist
 	 */
 	public function testANonAdministratorCannotChangeTheList(): void {
 		self::assertSame(403, $this->controller(uid: 'medewerker', admin: false, params: ['schema' => 'codelijsten/gemeenten'])->add()->getStatus());

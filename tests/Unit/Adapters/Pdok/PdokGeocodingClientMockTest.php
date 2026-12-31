@@ -19,14 +19,14 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Adapters\Pdok;
 
 use OCA\Integriq\Adapters\Pdok\PdokGeocodingClientMock;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Find and reverse answer the one canned address whatever they are asked, so
  * a dormant install always has a result to render.
- *
- * @covers \OCA\Integriq\Adapters\Pdok\PdokGeocodingClientMock
  */
+#[CoversClass(\OCA\Integriq\Adapters\Pdok\PdokGeocodingClientMock::class)]
 class PdokGeocodingClientMockTest extends TestCase {
 
 	/**

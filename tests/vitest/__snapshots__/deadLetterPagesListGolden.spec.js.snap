@@ -9,6 +9,8 @@ exports[`EventDeliveriesPage > lists a failure as recorded 1`] = `
       "/index.php/apps/integriq/api/events/dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "failed,abandoned",
         },
       },
@@ -17,6 +19,8 @@ exports[`EventDeliveriesPage > lists a failure as recorded 1`] = `
       "/index.php/apps/integriq/api/events/dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "discarded",
           "subscriptionId": "f1",
         },
@@ -47,6 +51,8 @@ exports[`EventDeliveriesPage > lists no results as recorded 1`] = `
       "/index.php/apps/integriq/api/events/dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "failed,abandoned",
         },
       },
@@ -55,6 +61,8 @@ exports[`EventDeliveriesPage > lists no results as recorded 1`] = `
       "/index.php/apps/integriq/api/events/dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "discarded",
           "subscriptionId": "f1",
         },
@@ -76,6 +84,8 @@ exports[`EventDeliveriesPage > lists rows as recorded 1`] = `
       "/index.php/apps/integriq/api/events/dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "failed,abandoned",
         },
       },
@@ -84,6 +94,8 @@ exports[`EventDeliveriesPage > lists rows as recorded 1`] = `
       "/index.php/apps/integriq/api/events/dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "discarded",
           "subscriptionId": "f1",
         },
@@ -137,6 +149,8 @@ exports[`SyncDeadLetterPage > lists a failure as recorded 1`] = `
       "/index.php/apps/integriq/api/sync-dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "failed",
         },
       },
@@ -145,6 +159,8 @@ exports[`SyncDeadLetterPage > lists a failure as recorded 1`] = `
       "/index.php/apps/integriq/api/sync-dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "discarded",
           "synchronizationId": "f1",
         },
@@ -175,6 +191,8 @@ exports[`SyncDeadLetterPage > lists no results as recorded 1`] = `
       "/index.php/apps/integriq/api/sync-dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "failed",
         },
       },
@@ -183,6 +201,8 @@ exports[`SyncDeadLetterPage > lists no results as recorded 1`] = `
       "/index.php/apps/integriq/api/sync-dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "discarded",
           "synchronizationId": "f1",
         },
@@ -204,6 +224,8 @@ exports[`SyncDeadLetterPage > lists rows as recorded 1`] = `
       "/index.php/apps/integriq/api/sync-dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "failed",
         },
       },
@@ -212,6 +234,8 @@ exports[`SyncDeadLetterPage > lists rows as recorded 1`] = `
       "/index.php/apps/integriq/api/sync-dead-letter",
       {
         "params": {
+          "limit": 50,
+          "offset": 0,
           "status": "discarded",
           "synchronizationId": "f1",
         },

@@ -30,6 +30,8 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -38,12 +40,11 @@ require_once __DIR__ . '/../Service/Publication/PublicationBindingWorld.php';
 
 /**
  * One body, one active identifier (REQ-WOOM-005).
- *
- * @covers \OCA\Integriq\EventListener\IdentifierBindingGuardListener
- * @covers \OCA\Integriq\Service\Publication\SavedObjectSchema
- * @uses   \OCA\Integriq\Service\Publication\PublicationBindingTable
- * @uses   \OCA\Integriq\Service\Publication\EngineObjectReader
  */
+#[CoversClass(\OCA\Integriq\EventListener\IdentifierBindingGuardListener::class)]
+#[CoversClass(\OCA\Integriq\Service\Publication\SavedObjectSchema::class)]
+#[UsesClass(\OCA\Integriq\Service\Publication\PublicationBindingTable::class)]
+#[UsesClass(\OCA\Integriq\Service\Publication\EngineObjectReader::class)]
 class IdentifierBindingGuardListenerTest extends TestCase {
 	use PublicationBindingWorld;
 
@@ -56,8 +57,8 @@ class IdentifierBindingGuardListenerTest extends TestCase {
 	 * @return IdentifierBindingGuardListener
 	 */
 	private function guard(string $schemaSlug = 'organisation_identifier_binding', bool $resolvable = true): IdentifierBindingGuardListener {
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
 		if ($resolvable === false) {
 			$registerMapper->method('find')->willThrowException(new RuntimeException('gone'));
 		} else {
@@ -65,7 +66,7 @@ class IdentifierBindingGuardListenerTest extends TestCase {
 			$schemaMapper->method('find')->willReturn($this->slugged(slug: $schemaSlug));
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters)
 		);

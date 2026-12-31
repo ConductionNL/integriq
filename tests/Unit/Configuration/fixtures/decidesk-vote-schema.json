@@ -1,0 +1,43 @@
+{
+    "description": "decidesk's Vote schema as lib/Settings/decidesk_register.json of ConductionNL/decidiq declares it (required properties and the value enum), recorded for the vote import test.",
+    "required": [
+        "value",
+        "castAt"
+    ],
+    "properties": {
+        "value": {
+            "type": "string",
+            "enum": [
+                "for",
+                "against",
+                "abstain"
+            ]
+        },
+        "weight": {
+            "type": "number"
+        },
+        "isProxy": {
+            "type": "boolean"
+        },
+        "castAt": {
+            "type": "string",
+            "format": "date-time"
+        },
+        "castAs": {
+            "type": "string",
+            "enum": [
+                "in-person",
+                "remote",
+                "unknown"
+            ]
+        },
+        "votingRound": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "participant": {
+            "type": "string",
+            "format": "uuid"
+        }
+    }
+}

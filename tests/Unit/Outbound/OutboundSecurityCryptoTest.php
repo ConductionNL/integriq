@@ -28,15 +28,16 @@ use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\ICertificateManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Sign, encrypt, verify and recipient-key lookup.
  *
- * @covers \OCA\Integriq\Outbound\Identity\OutboundSecurityService
  *
  * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\OutboundSecurityService::class)]
 class OutboundSecurityCryptoTest extends TestCase {
 
 	private const MESSAGE = "Content-Type: text/plain\r\n\r\nUw aanvraag is ontvangen.\r\n";
@@ -83,7 +84,7 @@ class OutboundSecurityCryptoTest extends TestCase {
 		// The sender's own certificate is the trusted CA, so its signatures verify (integriq#2107).
 		$bundle = (string)tempnam(sys_get_temp_dir(), 'ca-bundle-');
 		file_put_contents($bundle, self::$material['sender'][0]);
-		$certificates = $this->createMock(originalClassName: ICertificateManager::class);
+		$certificates = $this->createMock(ICertificateManager::class);
 		$certificates->method('getAbsoluteBundlePath')->willReturn($bundle);
 
 		return new OutboundSecurityService(objectService: $objects, identities: $identities, certificateManager: $certificates);
@@ -122,6 +123,8 @@ class OutboundSecurityCryptoTest extends TestCase {
 	 * Without a recipient key the message is signed only, and the signature verifies.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-signing-still-obtains-the-key-after-the-field-is-write-only
 	 */
 	public function testASignedMessageVerifiesAgainstTheSenderCertificate(): void {
 		$service = $this->service(signingKey: self::$material['sender'][1]);
@@ -184,6 +187,8 @@ class OutboundSecurityCryptoTest extends TestCase {
 	 * A stored recipient key that is not a certificate leaves the message signed only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-message-to-a-recipient-with-no-key-is-signed-and-not-encrypted
 	 */
 	public function testAnUnusableRecipientKeyLeavesTheMessageSigned(): void {
 		$result = $this->protect(

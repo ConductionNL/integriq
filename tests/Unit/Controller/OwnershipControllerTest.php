@@ -26,6 +26,7 @@ use OCA\Integriq\Service\Ownership\OwnershipState;
 use OCA\Integriq\Service\Ownership\RecordOwnershipService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCA\Integriq\Service\Ownership\OwnedObjectStore;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
@@ -85,7 +86,7 @@ class OwnershipControllerTest extends TestCase {
 			$this->createMock(IRequest::class),
 			$ownership,
 			new LocalDeleteGuard(),
-			($objectService ?? $this->createMock(OrObjectService::class)),
+			new OwnedObjectStore(objectService: ($objectService ?? $this->createMock(OrObjectService::class))),
 			$session
 		);
 	}//end controller()
@@ -145,6 +146,13 @@ class OwnershipControllerTest extends TestCase {
 		$this->assertNull($data['originId']);
 	}//end testAnObjectTheCallerCannotReadAnswersLocalRatherThanItsOwnership()
 
+	/**
+	 * One read answers the mode, the source, the origin identifier and the absence state.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#scenario-dossiq-renders-a-party-as-the-registrys
+	 */
 	public function testOneReadAnswersOwnership(): void {
 		$data = $this->controller($this->owned(), $this->readable())->show('obj-1')->getData();
 

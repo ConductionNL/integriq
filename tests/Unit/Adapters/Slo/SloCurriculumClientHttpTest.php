@@ -73,6 +73,8 @@ class SloCurriculumClientHttpTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-the-live-client-sends-the-accept-header-through-the-seeded-source
 	 */
 	public function testSendsTheAcceptHeaderThroughTheSeededSource(): void {
 		$source = $this->seedSource();
@@ -94,6 +96,8 @@ class SloCurriculumClientHttpTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-an-error-status-is-not-a-result
 	 */
 	public function testAnErrorStatusIsNotAResult(): void {
 		$this->seedSource();

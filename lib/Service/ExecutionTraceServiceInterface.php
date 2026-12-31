@@ -131,6 +131,7 @@ interface ExecutionTraceServiceInterface {
 	 * @return ObjectEntity The new, linked execution_trace.
 	 *
 	 * @throws DoesNotExistException When no such trace exists (controller maps to 404).
+	 * @throws \OCA\Integriq\Exception\ReplayRefusedException When a job trace is replayed without `force` (controller maps to 409).
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-dry-run-replay-performs-no-writes-req-005
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-forced-replay-reuses-the-original-entry-points-real-dispatch-path-req-006

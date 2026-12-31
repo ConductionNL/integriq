@@ -26,13 +26,12 @@ namespace OCA\Integriq\Tests\Unit\Command;
 use OCA\Integriq\Command\SynchronizationToFlow;
 use OCA\Integriq\Exception\SynchronizationNotMigratableException;
 use OCA\Integriq\Service\SynchronizationFlowGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
-/**
- * @covers \OCA\Integriq\Command\SynchronizationToFlow
- */
+#[CoversClass(\OCA\Integriq\Command\SynchronizationToFlow::class)]
 class SynchronizationToFlowTest extends TestCase {
 
 	/**

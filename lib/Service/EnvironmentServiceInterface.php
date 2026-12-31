@@ -24,6 +24,7 @@ namespace OCA\Integriq\Service;
 
 use InvalidArgumentException;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Exception\ValidationException;
 
 /**
  * Public operations of {@see EnvironmentService} that other components call.
@@ -47,6 +48,7 @@ interface EnvironmentServiceInterface {
 	 * @return ObjectEntity The created environment object.
 	 *
 	 * @throws InvalidArgumentException When `sourceRef` is missing or does not resolve.
+	 * @throws ValidationException When OpenRegister's schema refuses the payload, for example an unknown role.
 	 *
 	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-creating-an-environment-requires-an-existing-source-reference
 	 */

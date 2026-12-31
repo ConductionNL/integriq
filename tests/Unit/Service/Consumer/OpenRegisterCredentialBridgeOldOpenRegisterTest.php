@@ -34,6 +34,8 @@ class OpenRegisterCredentialBridgeOldOpenRegisterTest extends TestCase {
 	/**
 	 * Every entry point is refused with a clear message; nothing falls back.
 	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-an-openregister-from-before-4361
+	 *
 	 * @return void
 	 */
 	public function testEveryCheckIsRefusedOnAnOpenRegisterWithoutThePublicEntryPoints(): void {

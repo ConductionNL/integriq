@@ -24,14 +24,15 @@ namespace OCA\Integriq\Tests\Unit\Event;
 
 use OCA\Integriq\Event\StufCaseMutationEvent;
 use OCA\Integriq\Event\StufProviderQueryEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Only the owning app answers, only once, and an unknown kind is a plain refusal.
- *
- * @covers \OCA\Integriq\Event\StufProviderQueryEvent
- * @uses   \OCA\Integriq\Event\StufCaseMutationEvent
  */
+#[CoversClass(\OCA\Integriq\Event\StufProviderQueryEvent::class)]
+#[UsesClass(\OCA\Integriq\Event\StufCaseMutationEvent::class)]
 final class StufProviderQueryRefusalTest extends TestCase {
 
 	/**

@@ -96,6 +96,8 @@ class CaseTranslatorTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-round-trip-translation-is-lossless-for-structurally-identical-resources
 	 */
 	public function testRoundTripIsLossless(): void {
 		$payload = $this->conformantPayload();

@@ -28,12 +28,14 @@ use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\Integriq\Twig\MappingFunctionRegistrationListener;
+use OCA\Integriq\Twig\MappingContractRuntime;
 use OCA\Integriq\Twig\MappingListRuntime;
 use OCA\Integriq\Twig\MappingRuntime;
 use OCA\Integriq\Twig\MappingTransformRuntime;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\RegisterMappingFunctionsEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -41,9 +43,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\TwigFunction;
 
-/**
- * @covers \OCA\Integriq\Twig\MappingFunctionRegistrationListener
- */
+#[CoversClass(\OCA\Integriq\Twig\MappingFunctionRegistrationListener::class)]
 class MappingFunctionRegistrationListenerTest extends TestCase {
 
 	/**
@@ -90,7 +90,7 @@ class MappingFunctionRegistrationListenerTest extends TestCase {
 		$this->listener()->handle(event: $event);
 
 		$this->assertSame(
-			expected: [...MappingTransformRuntime::FUNCTIONS, ...MappingFunctionRegistrationListener::RUNTIME_FUNCTIONS, 'lookupAll'],
+			expected: [...MappingTransformRuntime::FUNCTIONS, ...MappingFunctionRegistrationListener::RUNTIME_FUNCTIONS, 'lookupAll', ...MappingContractRuntime::FUNCTIONS],
 			actual: $event->getAllowedNames()
 		);
 		foreach ($event->getFunctions() as $function) {
@@ -100,6 +100,8 @@ class MappingFunctionRegistrationListenerTest extends TestCase {
 		}
 
 		$targets = array_map(static fn (TwigFunction $function): string => get_class($function->getCallable()[0]), $event->getFunctions());
+		$contracts = array_splice($targets, -count(MappingContractRuntime::FUNCTIONS));
+		$this->assertSame(expected: [MappingContractRuntime::class], actual: array_values(array_unique($contracts)));
 		$this->assertSame(expected: MappingListRuntime::class, actual: array_pop($targets));
 		$pure = array_splice($targets, 0, count(MappingTransformRuntime::FUNCTIONS));
 		$this->assertSame(expected: [MappingTransformRuntime::class], actual: array_values(array_unique($pure)));
@@ -154,7 +156,7 @@ class MappingFunctionRegistrationListenerTest extends TestCase {
 			callService: $this->createMock(CallServiceInterface::class),
 			fileService: $this->createMock(FileService::class),
 			objectService: $this->createMock(ObjectService::class),
-			synchronizationContractService: $this->createMock(SynchronizationContractServiceInterface::class),
+			contractService: $this->createMock(SynchronizationContractServiceInterface::class),
 		);
 
 		return $runtime->uuidFor(name: $name);

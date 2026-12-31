@@ -26,6 +26,7 @@ use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionSettings;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseSourceException;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseStatement;
 use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
+use OCA\Integriq\Service\Adapter\DataInfra\DatabaseSourceInterface;
 use OCA\Integriq\Service\BrokeredCallConfigurationException;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
@@ -205,6 +206,18 @@ class DatabaseAdapterTest extends TestCase {
 	}
 
 	/**
+	 * The adapter is what other components receive as a database source, for sources of type `database`.
+	 *
+	 * @return void
+	 */
+	public function testTheAdapterServesDatabaseSources(): void {
+		$this->build();
+
+		$this->assertInstanceOf(expected: DatabaseSourceInterface::class, actual: $this->adapter);
+		$this->assertSame(expected: 'database', actual: DatabaseAdapter::SOURCE_TYPE);
+	}//end testTheAdapterServesDatabaseSources()
+
+	/**
 	 * The first page is read with the password from the broker and the source's settings.
 	 *
 	 * @return void
@@ -273,6 +286,8 @@ class DatabaseAdapterTest extends TestCase {
 	 * A statement name the source does not declare is refused before any connection opens.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-free-sql-from-a-caller-is-refused
 	 */
 	public function testAnUndeclaredStatementIsRefusedBeforeAConnectionOpens(): void {
 		$this->build();

@@ -29,13 +29,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use OCA\Integriq\Outbound\Call\BodyCapturePolicyInterface;
-use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Outbound\Call\BodyCaptureSourceStore;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
@@ -43,7 +40,6 @@ use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserSession;
-use Throwable;
 
 /**
  * Opens and closes a source's investigation window.
@@ -66,7 +62,7 @@ class BodyCaptureController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param IUserSession $userSession Names the principal.
 	 * @param IGroupManager $groupManager Answers whether the principal is an administrator.
-	 * @param OrObjectService $objectService Reads and saves the source.
+	 * @param BodyCaptureSourceStore $sources Reads and saves the source.
 	 * @param BodyCapturePolicyInterface $policy The window maximum and the clock.
 	 * @param IL10N $l Translations.
 	 */
@@ -75,7 +71,7 @@ class BodyCaptureController extends Controller {
 		IRequest $request,
 		private readonly IUserSession $userSession,
 		private readonly IGroupManager $groupManager,
-		private readonly OrObjectService $objectService,
+		private readonly BodyCaptureSourceStore $sources,
 		private readonly BodyCapturePolicyInterface $policy,
 		private readonly IL10N $l,
 	) {
@@ -116,7 +112,7 @@ class BodyCaptureController extends Controller {
 			);
 		}
 
-		$source = $this->findSource(id: $id);
+		$source = $this->sources->find(id: $id);
 		if ($source === null) {
 			return new JSONResponse(['error' => $this->l->t('Not Found')], Http::STATUS_NOT_FOUND);
 		}
@@ -147,7 +143,7 @@ class BodyCaptureController extends Controller {
 			return $admin;
 		}
 
-		$source = $this->findSource(id: $id);
+		$source = $this->sources->find(id: $id);
 		if ($source === null) {
 			return new JSONResponse(['error' => $this->l->t('Not Found')], Http::STATUS_NOT_FOUND);
 		}
@@ -214,28 +210,6 @@ class BodyCaptureController extends Controller {
 	}//end hours()
 
 	/**
-	 * Read the source.
-	 *
-	 * @param string $id The source uuid.
-	 *
-	 * @return ObjectEntity|null The source, or null when there is none.
-	 */
-	private function findSource(string $id): ?ObjectEntity {
-		try {
-			$source = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'source'), _rbac: false);
-		} catch (DoesNotExistException) {
-			return null;
-		}
-
-		if (($source instanceof ObjectEntity) === false) {
-			return null;
-		}
-
-		return $source;
-
-	}//end findSource()
-
-	/**
 	 * Save the source through OpenRegister's audited path and answer the window.
 	 *
 	 * Not silent: the audit trail entry is how opening and closing are
@@ -247,13 +221,8 @@ class BodyCaptureController extends Controller {
 	 * @return JSONResponse The window.
 	 */
 	private function save(ObjectEntity $source, array $data): JSONResponse {
-		try {
-			$saved = $this->objectService->saveObject(
-				object: $data,
-				options: RegisterSave::options(register: 'integriq', schema: 'source', uuid: $source->getUuid()),
-				_rbac: false
-			);
-		} catch (Throwable) {
+		$uuid = $this->sources->save(source: $source, data: $data);
+		if ($uuid === null) {
 			return new JSONResponse(
 				['error' => $this->l->t('The source could not be saved. Nothing changed.')],
 				Http::STATUS_INTERNAL_SERVER_ERROR
@@ -262,7 +231,7 @@ class BodyCaptureController extends Controller {
 
 		return new JSONResponse(
 			[
-				'uuid' => $saved->getUuid(),
+				'uuid' => $uuid,
 				'bodyCaptureUntil' => $data['bodyCaptureUntil'],
 				'bodyCaptureReason' => ($data['bodyCaptureReason'] ?? ''),
 				'bodyCaptureBy' => $data['bodyCaptureBy'],

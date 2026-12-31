@@ -16,7 +16,7 @@ be decoration and every leaf on a data-bearing schema is an exposure question.
 ## Requirements
 ### Requirement: The leaf surface is declared in the register and the manifest, and is exactly four leaves on two schemas (REQ-OCL-001)
 
-Integriq's integration-leaf surface SHALL consist solely of `configuration.linkedTypes` declarations in the register plus manifest integration widgets in `src/manifest.json`, and SHALL be exactly: `source` → `["files", "deck", "talk"]` with three widgets on SourceDetail (`src-files` "Supplier documents", `src-deck` "Incident follow-ups", `src-talk` "Incident war-room"); `synchronization` → `["calendar"]` with no manifest widget (surfaced via the shared object sidebar, because SynchronizationDetail is a `type: "custom"` page the manifest cannot reach). No other schema SHALL carry `linkedTypes`, Integriq SHALL NOT implement an `IntegrationProvider`, and every declared id MUST survive OpenRegister's import-time validation (`Schema::validateLinkedTypesValue()` rejects ids absent from the provider registry, failing the import loudly).
+Integriq's integration-leaf surface SHALL consist solely of `configuration.linkedTypes` declarations in the register plus manifest integration widgets in `src/manifest.json`, and SHALL be exactly: `source` → `["files", "deck", "talk"]` with three widgets on SourceDetail (`src-files` "Supplier documents", `src-deck` "Incident follow-ups", `src-talk` "Incident war-room"); `synchronization` → `["calendar"]` with no manifest widget (surfaced via the shared object sidebar, because SynchronizationDetail is a `type: "custom"` page the manifest cannot reach). No other schema SHALL carry `linkedTypes`, Integriq SHALL NOT implement an `IntegrationProvider`, and every declared id MUST be one of the ids OpenRegister's provider registry knows. OpenRegister does not fail the import on an unknown id: since its per-key configuration isolation (OpenRegister #419) `Schema::setConfiguration()` keeps the known ids, drops the unknown one and records `linkedTypes` for the import warning. Integriq's own unit suite is therefore what stops an invalid id from shipping: it pins the exact leaf lists, so any other id fails it.
 
 The declaration SHALL be written as `configuration.linkedTypes` and SHALL carry a schema `version` newer than the stored one. Both are load-bearing and both fail silently: `Schema::hydrate()` folds only `x-openregister-*` and `x-schema-org` into `configuration`, so a top-level `linkedTypes` is dispatched to a setter that does not exist and swallowed by hydrate's own catch; and `ImportHandler::schemaContentDiffers()` compares only `properties`, `required`, `authorization` and `x-openregister-*` annotations, so a configuration-only change is invisible to it and the stored schema is left untouched.
 
@@ -31,9 +31,11 @@ The declaration SHALL be written as `configuration.linkedTypes` and SHALL carry 
 
 #### Scenario: an invalid leaf id cannot ship
 
-- GIVEN a `linkedTypes` value naming a provider that does not exist
-- WHEN the register is imported
-- THEN the import fails with the list of valid ids rather than silently dropping the leaf
+- GIVEN a `linkedTypes` value in the register or a `register.d/` fragment naming an id outside the declared surface
+- WHEN the unit suite runs
+- THEN it fails, naming the schema whose leaves differ and showing the unknown id
+- AND OpenRegister, were the id imported, would keep the known ids and drop only the unknown one with an import warning rather than fail the import
+- @e2e exclude covered by `tests/Unit/Settings/LeafDeclarationTest.php::testTheRegisterDeclaresFilesDeckTalkOnSourceAndCalendarOnSynchronization` and `tests/Unit/Settings/LeafDeclarationTest.php::testNoOtherSchemaCarriesALeaf` (phpunit); register content check with no browser surface. The OpenRegister half is OpenRegister's `SchemaLinkedTypesTest::testUnknownLinkedTypeLeavesTheKnownOnes`
 
 ### Requirement: Leaves are pure link surfaces and never read or write source properties (REQ-OCL-002)
 

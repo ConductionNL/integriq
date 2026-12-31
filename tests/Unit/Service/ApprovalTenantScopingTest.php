@@ -35,6 +35,7 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Notification\IManager as INotificationManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -44,11 +45,11 @@ use Psr\Log\LoggerInterface;
  * the lookup answers 404 and the request is neither shown nor decided. A
  * system read (the flow node, the engine's gate) still reaches it.
  *
- * @covers \OCA\Integriq\Service\ApprovalService
- * @covers \OCA\Integriq\Controller\ApprovalsController
  *
  * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
  */
+#[CoversClass(\OCA\Integriq\Service\ApprovalService::class)]
+#[CoversClass(\OCA\Integriq\Controller\ApprovalsController::class)]
 class ApprovalTenantScopingTest extends TestCase {
 
 	/**
@@ -79,12 +80,12 @@ class ApprovalTenantScopingTest extends TestCase {
 			'uuid-b'
 		);
 
-		$this->objects = $this->createMock(originalClassName: ORObjectService::class);
+		$this->objects = $this->createMock(ORObjectService::class);
 		$this->objects->method('find')->willReturnCallback(ForeignOrganisation::find(object: $foreign));
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$this->session = $this->createMock(originalClassName: IUserSession::class);
+		$this->session = $this->createMock(IUserSession::class);
 		$this->session->method('getUser')->willReturn($user);
 	}//end setUp()
 
@@ -97,10 +98,10 @@ class ApprovalTenantScopingTest extends TestCase {
 		return new ApprovalService(
 			objectService: $this->objects,
 			userSession: $this->session,
-			groupManager: $this->createMock(originalClassName: IGroupManager::class),
-			notificationManager: $this->createMock(originalClassName: INotificationManager::class),
-			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			groupManager: $this->createMock(IGroupManager::class),
+			notificationManager: $this->createMock(INotificationManager::class),
+			urlGenerator: $this->createMock(IURLGenerator::class),
+			logger: $this->createMock(LoggerInterface::class),
 		);
 	}//end service()
 
@@ -133,18 +134,18 @@ class ApprovalTenantScopingTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheControllerRefusesARequestOfAnotherOrganisation(): void {
-		$decisions = $this->createMock(originalClassName: ApprovalDecisionServiceInterface::class);
+		$decisions = $this->createMock(ApprovalDecisionServiceInterface::class);
 		$decisions->expects($this->never())->method($this->anything());
 
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 
 		$controller = new ApprovalsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			approvalService: $this->service(),
 			decisionService: $decisions,
-			actionAuth: $this->createMock(originalClassName: ActionAuthServiceInterface::class),
+			actionAuth: $this->createMock(ActionAuthServiceInterface::class),
 			userSession: $this->session,
 			l: $l,
 		);

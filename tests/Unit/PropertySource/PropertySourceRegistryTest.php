@@ -41,7 +41,7 @@ class PropertySourceRegistryTest extends TestCase {
 	 */
 	private function provider(string $id, string $label = 'x'): PropertySourceProviderInterface {
 		$provider = $this->createMock(PropertySourceProviderInterface::class);
-		$provider->method('id')->willReturn($id);
+		$provider->method('sourceId')->willReturn($id);
 		$provider->method('describe')->willReturn(
 			[
 				'id' => $id,
@@ -59,6 +59,8 @@ class PropertySourceRegistryTest extends TestCase {
 	 * A declared provider answers a resolve.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-declared-provider-answers-a-resolve
 	 */
 	public function testDeclaredProviderIsReturnedById(): void {
 		$bag = $this->provider('bag');

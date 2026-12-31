@@ -87,10 +87,10 @@ class DatabaseAdapterLiveTest extends TestCase {
 	 * @return DatabaseAdapter
 	 */
 	private function adapter(string $password): DatabaseAdapter {
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
-		$credentials = $this->createMock(originalClassName: BrokeredCallService::class);
+		$credentials = $this->createMock(BrokeredCallService::class);
 		$credentials->method('hydrateInjectableCredentials')->willReturnCallback(
 			static function (array $source) use ($password): array {
 				$source['configuration']['authentication']['password'] = $password;
@@ -100,9 +100,9 @@ class DatabaseAdapterLiveTest extends TestCase {
 		);
 
 		return new DatabaseAdapter(
-			credentialBroker: $this->createMock(originalClassName: CredentialBrokerService::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			credentialBroker: $this->createMock(CredentialBrokerService::class),
+			appConfig: $this->createMock(IAppConfig::class),
+			logger: $this->createMock(LoggerInterface::class),
 			l10n: $l10n,
 			connections: new DbalDatabaseConnectionFactory(),
 			credentials: $credentials
@@ -310,7 +310,7 @@ class DatabaseAdapterLiveTest extends TestCase {
 			$this->assertNotSame(expected: '', actual: $e->getMessage());
 		}
 
-		$this->assertLessThan(expected: 4.5, actual: (microtime(true) - $started), message: 'a 2 s timeout ends a 5 s statement');
+		$this->assertLessThan(maximum: 4.5, actual: (microtime(true) - $started), message: 'a 2 s timeout ends a 5 s statement');
 	}//end testTheTimeoutCancelsASlowStatement()
 
 	/**

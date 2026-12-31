@@ -135,7 +135,7 @@ class DSOSignatureVerifierServiceTest extends TestCase {
 		$webhookSigner = new WebhookSignatureService($logger);
 
 		$this->service = new DSOSignatureVerifierService(
-			webhookSignatureService: $webhookSigner,
+			webhookSigner: $webhookSigner,
 			logger: $logger,
 		);
 
@@ -145,6 +145,8 @@ class DSOSignatureVerifierServiceTest extends TestCase {
 	 * Missing header always fails closed, regardless of mode.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-missing-signature-header-rejected
 	 */
 	public function testMissingSignatureHeaderRejected(): void {
 		$this->config['mode'] = DSOSignatureVerifierService::MODE_HMAC;

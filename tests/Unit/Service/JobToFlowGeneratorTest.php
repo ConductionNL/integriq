@@ -365,7 +365,7 @@ class JobToFlowGeneratorTest extends TestCase {
 		$config = $this->node(flow: $flow, id: 'run')['config'];
 
 		$node = new SynchronizationRunNode(
-			synchronizationService: $this->createMock(SynchronizationService::class),
+			syncService: $this->createMock(SynchronizationService::class),
 			flowOwner: new FlowOwner(
 				userManager: $this->createMock(IUserManager::class),
 				userSession: $this->createMock(IUserSession::class),
@@ -429,13 +429,13 @@ class JobToFlowGeneratorTest extends TestCase {
 		$firstType = $firstParameter?->getType();
 		if ($firstType instanceof \ReflectionNamedType && $firstType->getName() === $presentationClass) {
 			$trigger = new $scheduleNode(
-				new $presentationClass($this->l10n, $this->createMock(originalClassName: IURLGenerator::class)),
+				new $presentationClass($this->l10n, $this->createMock(IURLGenerator::class)),
 				$nodeUserManager
 			);
 		} else {
 			$trigger = new $scheduleNode(
 				$this->l10n,
-				$this->createMock(originalClassName: IURLGenerator::class),
+				$this->createMock(IURLGenerator::class),
 				$nodeUserManager
 			);
 		}

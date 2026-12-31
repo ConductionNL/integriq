@@ -92,6 +92,7 @@ class SourceMockModeSeedTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/source-management/spec.md#scenario-smswhatsapp-sources-return-a-canned-send-success-in-mock-mode
+	 * @spec openspec/specs/source-management/spec.md#scenario-sms-whatsapp-sources-return-a-canned-send-success-in-mock-mode
 	 */
 	public function testMessagingSourcesShipACannedSendSuccessInMockMode(): void {
 		$slugs = ['cmcom-sms', 'messagebird-sms', 'twilio-sms', 'whatsapp-cloud-api', 'whatsapp-bsp'];

@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Command\Integration;
 
-use OCA\Integriq\Repair\InitializeRegister;
+use OCA\Integriq\Repair\InitializeRegisterInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -41,10 +41,10 @@ class RegisterImport extends Command {
 	/**
 	 * Constructor.
 	 *
-	 * @param InitializeRegister $initializeRegister The repair step the upgrade runs.
+	 * @param InitializeRegisterInterface $initializeRegister The repair step the upgrade runs.
 	 */
 	public function __construct(
-		private readonly InitializeRegister $initializeRegister,
+		private readonly InitializeRegisterInterface $initializeRegister,
 	) {
 		parent::__construct();
 	}//end __construct()

@@ -370,6 +370,24 @@ class EndpointServiceRequestEdgesTest extends TestCase {
 	}//end testARefusalWithANonArrayBodyBecomesAProblemDocument()
 
 	/**
+	 * A refusal that carries no data at all still becomes a problem document with the status.
+	 *
+	 * A bare Response has no getData(); reading it used to end in a fatal error.
+	 *
+	 * @return void
+	 */
+	public function testARefusalWithoutDataBecomesAProblemDocument(): void {
+		$bare = new Response();
+		$bare->setStatus(503);
+
+		$response = $this->call($this->service(), 'transformError', [$bare, $this->request()]);
+
+		$this->assertInstanceOf(ProblemResponse::class, $response);
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('req-1', $response->getData()['instance']);
+	}//end testARefusalWithoutDataBecomesAProblemDocument()
+
+	/**
 	 * A 2xx answer passes transformError unchanged.
 	 *
 	 * @return void

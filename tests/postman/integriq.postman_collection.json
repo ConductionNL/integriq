@@ -9,7 +9,7 @@
     "type": "basic",
     "basic": [
       { "key": "username", "value": "{{admin_user}}", "type": "string" },
-      { "key": "password", "value": "{{admin_password}}", "type": "string" }
+      { "key": "password", "value": "{{admin_token}}", "type": "string" }
     ]
   },
   "event": [
@@ -43,9 +43,79 @@
     { "key": "baseUrl", "value": "http://localhost:8080" },
     { "key": "ocBase", "value": "{{base_url}}/index.php/apps/integriq/api" },
     { "key": "orBase", "value": "{{base_url}}/index.php/apps/openregister/api/objects/integriq" },
-    { "key": "nonApproverPassword", "value": "Newman-Non-Approver-2026!" }
+    { "key": "nonApproverPassword", "value": "Newman-Non-Approver-2026!" },
+    { "key": "nonApproverToken", "value": "" },
+    { "key": "admin_token", "value": "" }
   ],
   "item": [
+    {
+      "name": "app password for the admin",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"an app password is issued for the admin\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const pw = pm.response.json().ocs.data.apppassword;",
+              "    pm.expect(pw).to.be.a(\"string\").and.not.empty;",
+              "    pm.collectionVariables.set(\"admin_token\", pw);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "ocs",
+            "v2.php",
+            "core",
+            "getapppassword"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{admin_user}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{admin_password}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
     {
       "name": "00 — Health & Metrics",
       "item": [
@@ -2144,8 +2214,16 @@
         },
         {
           "name": "POST OCS user — non-approver fixture",
+          "protocolProfileBehavior": { "disableCookies": true },
           "request": {
             "method": "POST",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{admin_user}}", "type": "string" },
+                { "key": "password", "value": "{{admin_password}}", "type": "string" }
+              ]
+            },
             "url": {
               "raw": "{{base_url}}/ocs/v1.php/cloud/users",
               "host": [
@@ -2191,6 +2269,74 @@
           ]
         },
         {
+          "name": "app password for the non-approver",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ocs",
+                "v2.php",
+                "core",
+                "getapppassword"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "newman-nonapprover",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{nonApproverPassword}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('an app password is issued for the non-approver', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const pw = pm.response.json().ocs.data.apppassword;",
+                  "    pm.expect(pw).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('nonApproverToken', pw);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "POST /approvals/{id}/approve — non-member is 403",
           "protocolProfileBehavior": {
             "disableCookies": true
@@ -2228,7 +2374,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{nonApproverPassword}}",
+                  "value": "{{nonApproverToken}}",
                   "type": "string"
                 }
               ]
@@ -2537,8 +2683,16 @@
         },
         {
           "name": "DELETE OCS user — non-approver fixture",
+          "protocolProfileBehavior": { "disableCookies": true },
           "request": {
             "method": "DELETE",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{admin_user}}", "type": "string" },
+                { "key": "password", "value": "{{admin_password}}", "type": "string" }
+              ]
+            },
             "url": {
               "raw": "{{base_url}}/ocs/v1.php/cloud/users/newman-nonapprover",
               "host": [
@@ -5511,7 +5665,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -5571,7 +5725,7 @@
                 },
                 {
                   "key": "password",
-                  "value": "{{admin_password}}",
+                  "value": "{{admin_token}}",
                   "type": "string"
                 }
               ]
@@ -5967,6 +6121,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "// The tier counts requests in a 60 s window aligned to the clock: start its budget early in a window so the next two requests spend the same one.",
+                  "const intoWindow = Date.now() % 60000;",
+                  "if (intoWindow > 45000) { setTimeout(() => {}, 60000 - intoWindow + 250); }",
                   "const b64url = (wa) => CryptoJS.enc.Base64.stringify(wa).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
                   "const enc = (o) => b64url(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));",
                   "const now = Math.floor(Date.now() / 1000);",
@@ -6809,6 +6966,71 @@
           ] }}]
         }
       ]
+    },
+    {
+      "name": "revoke the app password of the admin",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"answers 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "OCS-APIRequest",
+            "value": "true"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/ocs/v2.php/core/apppassword?format=json",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "ocs",
+            "v2.php",
+            "core",
+            "apppassword"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{admin_user}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
     }
   ]
 }

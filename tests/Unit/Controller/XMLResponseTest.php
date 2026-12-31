@@ -75,6 +75,8 @@ class XMLResponseTest extends TestCase {
 	 * THEN the result is `['value' => ['foo' => 'bar']]`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-getdata-wraps-the-stored-payload
 	 */
 	public function testGetDataWrapsTheStoredPayload(): void {
 		$response = new XMLResponse(['foo' => 'bar'], encoder: new ArrayToXml());
@@ -104,6 +106,8 @@ class XMLResponseTest extends TestCase {
 	 * THEN the return value is the same XMLResponse instance.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-setrendercallback-returns-self-for-chaining
 	 */
 	public function testSetRenderCallbackReturnsSelfForChaining(): void {
 		$response = new XMLResponse(['a' => 1], encoder: new ArrayToXml());
@@ -147,6 +151,8 @@ class XMLResponseTest extends TestCase {
 	 * THEN the output XML begins `<envelope>` and contains `<body>hello</body>`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-root-convention-drives-the-document-element-name
 	 */
 	public function testRootConventionDrivesTheDocumentElementName(): void {
 		$xml = (new XMLResponse(['@root' => 'envelope', 'body' => 'hello'], encoder: new ArrayToXml()))->render();
@@ -162,6 +168,8 @@ class XMLResponseTest extends TestCase {
 	 * Scenario: no @root falls back to <response><value>...</value></response>.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-no-root-falls-back-to-responsevaluevalueresponse
 	 */
 	public function testNoRootFallsBackToResponseValueWrapper(): void {
 		$xml = (new XMLResponse(['foo' => 'bar'], encoder: new ArrayToXml()))->render();
@@ -181,6 +189,8 @@ class XMLResponseTest extends TestCase {
 	 * THEN the output document element is `<used>` not `<ignored>`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-explicit-roottag-overrides-root
 	 */
 	public function testExplicitRootTagOverridesRootKey(): void {
 		$xml = (new XMLResponse(encoder: new ArrayToXml()))->arrayToXml(['@root' => 'ignored', 'a' => 1], 'used');
@@ -201,6 +211,8 @@ class XMLResponseTest extends TestCase {
 	 * response would differ from the one that went in.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-cr-normalisation-rewrites-13-to-xd
 	 */
 	public function testCarriageReturnIsNormalisedToTheHexEntity(): void {
 		$xml = (new XMLResponse(encoder: new ArrayToXml()))->arrayToXml(['note' => "line1\r\nline2"]);
@@ -220,6 +232,8 @@ class XMLResponseTest extends TestCase {
 	 * THEN the output is `<thing id="1" href="/foo"><name>bar</name></thing>`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-attributes-become-element-attributes
 	 */
 	public function testAttributesBecomeElementAttributes(): void {
 		$xml = (new XMLResponse(encoder: new ArrayToXml()))->arrayToXml(
@@ -255,6 +269,8 @@ class XMLResponseTest extends TestCase {
 	 * `<item><n>1</n></item><item><n>2</n></item><item><n>3</n></item>`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-indexed-array-of-arrays-fans-out-sibling-elements
 	 */
 	public function testIndexedArrayOfArraysFansOutSiblingElements(): void {
 		$xml = (new XMLResponse(encoder: new ArrayToXml()))->arrayToXml(
@@ -278,6 +294,8 @@ class XMLResponseTest extends TestCase {
 	 * rewrite the document would be unparseable by any consumer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-numeric-key-is-rewritten-to-itemn
 	 */
 	public function testNumericKeyIsRewrittenToItemN(): void {
 		$xml = (new XMLResponse(encoder: new ArrayToXml()))->arrayToXml(['0' => 'first', '1' => 'second'], 'list');
@@ -299,6 +317,8 @@ class XMLResponseTest extends TestCase {
 	 * THEN the output contains `<outer><inner>value</inner></outer>`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-array-data-recurses
 	 */
 	public function testArrayDataRecurses(): void {
 		$xml = (new XMLResponse(encoder: new ArrayToXml()))->arrayToXml(['outer' => ['inner' => 'value']], 'doc');
@@ -313,6 +333,8 @@ class XMLResponseTest extends TestCase {
 	 * THEN the appended text is `[Object of class stdClass]`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-object-without-__tostring-becomes-placeholder
 	 */
 	public function testObjectWithoutToStringBecomesPlaceholder(): void {
 		$xml = (new XMLResponse(encoder: new ArrayToXml()))->arrayToXml(['thing' => new \stdClass()], 'doc');
@@ -356,6 +378,8 @@ class XMLResponseTest extends TestCase {
 	 * that, and it must hold precisely BECAUSE the object is stringable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-iquerybuilder-is-always-replaced-with-placeholder
 	 */
 	public function testQueryBuilderIsReplacedWithAPlaceholderAndNeverLeaksSql(): void {
 		// THE DOUBLE MUST BE STRINGABLE OR THIS TEST PASSES FOR THE WRONG
@@ -374,13 +398,7 @@ class XMLResponseTest extends TestCase {
 		// inside, so the double is built whichever way that environment allows
 		// rather than assuming one of them.
 		$sql = 'SELECT secret_column FROM oc_secrets';
-		if (method_exists(IQueryBuilder::class, '__toString') === true) {
-			$builder = $this->createMock(IQueryBuilder::class);
-		} else {
-			$builder = $this->getMockBuilder(IQueryBuilder::class)
-				->addMethods(['__toString'])
-				->getMockForAbstractClass();
-		}
+		$builder = $this->createMock(\OCA\Integriq\Tests\Helpers\MockableWith::type(IQueryBuilder::class, ['__toString']));
 
 		$builder->method('__toString')->willReturn($sql);
 
@@ -418,6 +436,8 @@ class XMLResponseTest extends TestCase {
 	 * property visible rather than incidental.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/xml-response/spec.md#scenario-double-entity-decode-unwraps-escaped-html
 	 */
 	public function testDoubleEntityDecodeUnwrapsEscapedHtml(): void {
 		$xml = (new XMLResponse(encoder: new ArrayToXml()))->arrayToXml(

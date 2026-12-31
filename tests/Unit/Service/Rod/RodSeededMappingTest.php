@@ -33,12 +33,11 @@ use OCA\Integriq\Service\Rod\RodEnvelopeTranslator;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Twig\Loader\ArrayLoader;
 
-/**
- * @coversNothing
- */
+#[CoversNothing]
 final class RodSeededMappingTest extends TestCase {
 
 	/**

@@ -67,6 +67,8 @@ class ResponseDecoderTest extends TestCase {
 	 * A real v0.4 file parses.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-raw-publiccode-yml-becomes-an-object
 	 */
 	public function testParsesARealV04File(): void {
 		$parsed = $this->decoder->decode(body: $this->fixture(name: 'publiccode-v0.4-conductionnl-opencatalogi.yml'), mode: 'yaml');
@@ -114,6 +116,8 @@ class ResponseDecoderTest extends TestCase {
 	 * Tags that build PHP objects, constants or enums are refused, not dropped.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-php-object-tag-is-refused
 	 */
 	public function testPhpTagsAreRefused(): void {
 		$refused = 0;
@@ -133,6 +137,8 @@ class ResponseDecoderTest extends TestCase {
 	 * A contents API answer decodes to the file, whitespace in the base64 and all.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-contents-api-answer-becomes-an-object
 	 */
 	public function testBase64YamlReadsTheContentsEnvelope(): void {
 		$parsed = $this->decoder->decode(body: $this->fixture(name: 'github-contents-v0.4-opencatalogi.json'), mode: 'base64+yaml');

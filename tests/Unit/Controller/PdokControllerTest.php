@@ -42,6 +42,8 @@ class PdokControllerTest extends TestCase {
 	/**
 	 * Missing `q` on suggest returns 400 with the documented error envelope.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-missing-required-parameter-returns-400
+	 *
 	 * @return void
 	 */
 	public function testSuggestMissingQueryReturns400(): void {
@@ -176,6 +178,8 @@ class PdokControllerTest extends TestCase {
 	}//end testFreeForwardsQueryAndPagingToTheConnector()
 
 	/**
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-unauthenticated-request-is-rejected-by-requirelogin
+	 *
 	 * The endpoint is `#[NoAdminRequired]`; an anonymous caller gets 401 and
 	 * the connector is never reached.
 	 *
@@ -258,9 +262,9 @@ class PdokControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testReverseWithNoMatchReturns404(): void {
-		$connector = $this->createMock(originalClassName: PdokConnector::class);
+		$connector = $this->createMock(PdokConnector::class);
 		$connector->method('reverse')->willReturn(value: ['docs' => [], 'numFound' => 0]);
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn(value: 'testadmin');
 
 		$response = $this->buildController(connector: $connector, authenticatedUser: $user, isAdmin: true)->reverseAction(lat: 52.37, lng: 4.89);
@@ -277,9 +281,9 @@ class PdokControllerTest extends TestCase {
 	 * @return \OCP\AppFramework\Http\JSONResponse
 	 */
 	private function lookupWith(array $payload): \OCP\AppFramework\Http\JSONResponse {
-		$connector = $this->createMock(originalClassName: PdokConnector::class);
+		$connector = $this->createMock(PdokConnector::class);
 		$connector->method('lookup')->willReturn(value: $payload);
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn(value: 'testadmin');
 
 		return $this->buildController(connector: $connector, authenticatedUser: $user, isAdmin: true)->lookupAction(id: 'adr-1');
