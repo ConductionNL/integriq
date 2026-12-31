@@ -138,4 +138,45 @@ class CallServiceRateLimitEntityTest extends TestCase {
 
 		$this->assertArrayNotHasKey('rateLimitRemaining', $source->getObject());
 	}
+
+	/**
+	 * A source that only has a window still answers with the synthetic
+	 * X-RateLimit headers: the window as configured and one used call.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-synthetic-headers-are-injected-when-only-a-window-is-configured
+	 */
+	public function testAWindowOnlySourceAnswersWithSyntheticHeaders(): void {
+		$source = new ObjectEntity();
+		$source->setUuid('source-uuid');
+		$sourceData = ['rateLimitWindow' => 3600, 'rateLimitLimit' => null];
+		$source->setObject($sourceData);
+
+		$headers = $this->sourceRateLimit->invoke($this->service, $source, $sourceData, []);
+
+		$this->assertSame(['3600'], $headers['X-RateLimit-Window']);
+		$this->assertSame(['1'], $headers['X-RateLimit-Used']);
+		$this->assertArrayHasKey('X-RateLimit-Reset', $headers);
+	}
+
+	/**
+	 * The reset the upstream names is copied onto the source and the source is
+	 * saved; a source without any limit settings gets no synthetic headers back.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-upstream-x-ratelimit-reset-is-mirrored-to-the-source
+	 */
+	public function testTheUpstreamResetIsMirroredAndASourceWithoutLimitsGetsNoSyntheticHeaders(): void {
+		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->expects($this->once())->method('saveObject');
+		$service = (new ReflectionClass(CallService::class))->newInstanceWithoutConstructor();
+		(new ReflectionProperty(CallService::class, 'objectService'))->setValue($service, $objectService);
+
+		$source = new ObjectEntity();
+		$source->setUuid('source-uuid');
+		$source->setObject(['name' => 'x']);
+		$headers = $this->sourceRateLimit->invoke($service, $source, ['name' => 'x'], ['X-RateLimit-Reset' => '1700000000']);
+
+		$this->assertSame(1700000000, $source->getObject()['rateLimitReset']);
+		$this->assertArrayNotHasKey('X-RateLimit-Window', $headers);
+		$this->assertArrayNotHasKey('X-RateLimit-Used', $headers);
+	}
 }
