@@ -10,7 +10,7 @@
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import TraceTimelineWidget from '@/views/ExecutionTrace/TraceTimelineWidget.vue'
+import TraceTimelineWidget from '@/components/ExecutionTrace/TraceTimelineWidget.vue'
 
 const steps = [
 	{

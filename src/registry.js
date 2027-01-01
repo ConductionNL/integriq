@@ -240,9 +240,9 @@ const EventDeliveriesPage = lazyComponent(
 	() => import('./views/EventDelivery/EventDeliveriesPage.vue'),
 	'EventDeliveriesPage',
 )
-const TraceDetailPage = lazyComponent(
-	() => import('./views/ExecutionTrace/TraceDetailPage.vue'),
-	'TraceDetailPage',
+const TraceSteps = lazyComponent(
+	() => import('./components/ExecutionTrace/TraceSteps.vue'),
+	'TraceSteps',
 )
 const NotificatiesAbonnementenPage = lazyComponent(
 	() => import('./views/NotificatiesAbonnement/NotificatiesAbonnementenPage.vue'),
@@ -599,13 +599,10 @@ export default {
 	// notificaties-api-subscriber REQ-008.
 	NotificatiesAbonnementenPage,
 
-	// Execution trace detail (custom page): step-timeline + dry-run/forced
-	// Replay over one execution_trace, backed by the
-	// ExecutionTracesController REST surface. The list itself uses the
-	// generic `type: logs` CnLogsPage (Traces manifest page) — mirrors the
-	// SourceLogs/EndpointLogs/CloudEventLogs precedent — so only the detail
-	// view needs a bespoke component. See execution-trace-observability.
-	TraceDetailPage,
+	// Execution trace detail: the step timeline body widget of the TraceDetail
+	// detail page (a manifest page over the shared page type). Replay is that
+	// page's header actions, so no bespoke page component is left.
+	TraceSteps,
 }
 
 // V2 component registry (ADR-036). Under @conduction/nextcloud-vue@2, CnAppRoot
@@ -616,9 +613,9 @@ export default {
 // alone left CnAppRoot with zero resolvable pages and the shell rendered blank.
 //
 // Every entry below corresponds 1:1 to a manifest `type:"custom"` page's
-// `component` key (11 pages: ApiProductDetail, NotificatiesAbonnementen,
+// `component` key (10 pages: ApiProductDetail, NotificatiesAbonnementen,
 // MappingDetail, RuleDetail, SynchronizationDetail, EventDeliveries, Approvals,
-// SyncDeadLetters, FlowDetail, ApprovalDetail, TraceDetail). The `page` kind
+// SyncDeadLetters, FlowDetail, ApprovalDetail). The `page` kind
 // requires no metadata beyond `component`.
 //
 // The remaining registry-resolved surfaces — row-action HANDLERS (functions),
@@ -646,5 +643,4 @@ export const registry = {
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
 	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
 	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
-	TraceDetailPage: { kind: 'page', component: TraceDetailPage },
 }

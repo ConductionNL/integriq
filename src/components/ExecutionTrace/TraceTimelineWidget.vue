@@ -4,7 +4,7 @@
 <!--
   TraceTimelineWidget — renders one execution_trace's ordered `steps` array
   (type/duration/status per step), each expandable to reveal its redacted
-  input/output. Pure presentational sub-component used by TraceDetailPage;
+  input/output. Pure presentational sub-component used by the TraceSteps widget of the TraceDetail page;
   not a manifest-registered page/widget slot itself.
 
   @spec openspec/specs/execution-trace/spec.md#requirement-traces-ui--typed-list-and-detail-timeline-req-007
@@ -99,7 +99,7 @@ export default {
 		formatJson(value) {
 			try {
 				return JSON.stringify(value ?? {}, null, 2)
-			} catch (err) {
+			} catch {
 				return String(value)
 			}
 		},

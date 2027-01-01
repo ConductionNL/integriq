@@ -226,12 +226,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'ApprovalDetail', route: '/approvals/:id', type: 'detail' },
 	{ id: 'Reports', route: '/reports', type: 'reports' },
 	{ id: 'Traces', route: '/traces', type: 'logs' },
-	{
-		id: 'TraceDetail',
-		route: '/traces/:id',
-		type: 'custom',
-		component: 'TraceDetailPage',
-	},
+	{ id: 'TraceDetail', route: '/traces/:id', type: 'detail' },
 	// The one report that aggregates, rather than carding an existing log page.
 	{
 		id: 'OperationalHealth',
