@@ -1,0 +1,11 @@
+{
+  "change": "outside-clients-to-integriq",
+  "tracking_issue": 10456,
+  "tracking_repo": "ConductionNL/dossiq",
+  "feature_branch": "feature/10456/outside-clients-to-integriq",
+  "tasks": [
+    {"id": 1, "title": "WOZ search by postcode and house number"},
+    {"id": 2, "title": "PDOK Locatieserver source"},
+    {"id": 3, "title": "Appointment providers behind one seam"}
+  ]
+}
