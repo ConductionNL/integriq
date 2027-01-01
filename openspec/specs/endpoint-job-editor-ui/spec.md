@@ -88,6 +88,7 @@ descriptor can address.
 - WHEN the user opens the form to create a job
 - THEN interval and log retention prefill to 3600 and error retention to 86400
 - AND opening an existing job shows that job's stored values instead
+- @e2e exclude the prefills came from `pages[Jobs].config.fieldOverrides`, and the Jobs page was retired by #4431 (7 Dec 2026): no page mounts the job form any more, so the create form cannot be opened; #6231 amends this spec
 
 #### Scenario: JSON argument round-trips
 
