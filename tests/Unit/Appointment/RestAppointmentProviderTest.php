@@ -102,7 +102,7 @@ final class RestAppointmentProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testFetchSendsTheQueryAndHeaders(): void {
-		$answer = $this->provider('[{"time":"09:00"}]')->fetch(self::TARGET, '/timeslots', ['date' => '2026-01-02']);
+		$answer = $this->provider('[{"time":"09:00"}]')->fetch(self::TARGET + ['path' => '/timeslots', 'query' => ['date' => '2026-01-02']]);
 
 		$this->assertSame([['time' => '09:00']], $answer);
 		$this->assertSame(
@@ -117,7 +117,7 @@ final class RestAppointmentProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testFetchWithoutAQuerySendsOnlyHeaders(): void {
-		$this->provider('{"times":[]}')->fetch(self::TARGET, '/branches/1/times');
+		$this->provider('{"times":[]}')->fetch(self::TARGET + ['path' => '/branches/1/times']);
 
 		$this->assertSame([['get', 'https://api/branches/1/times', ['headers' => ['Authorization' => 'Bearer k']]]], $this->calls);
 	}//end testFetchWithoutAQuerySendsOnlyHeaders()
@@ -128,9 +128,9 @@ final class RestAppointmentProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testFetchFailureAndNonJsonAnswerEmpty(): void {
-		$this->assertSame([], $this->provider(null)->fetch(self::TARGET, '/timeslots'));
+		$this->assertSame([], $this->provider(null)->fetch(self::TARGET + ['path' => '/timeslots']));
 		$this->assertSame(['JCC API error: down'], $this->errors);
-		$this->assertSame([], $this->provider('not json')->fetch(self::TARGET, '/timeslots'));
+		$this->assertSame([], $this->provider('not json')->fetch(self::TARGET + ['path' => '/timeslots']));
 	}//end testFetchFailureAndNonJsonAnswerEmpty()
 
 	/**

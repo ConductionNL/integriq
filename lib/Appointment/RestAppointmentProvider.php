@@ -45,19 +45,25 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 	}//end __construct()
 
 	/**
-	 * @inheritDoc
+	 * Read a JSON document from the backend.
+	 *
+	 * @param array<string, mixed> $request The backend (apiUrl, headers, vendor), the path and the query.
+	 *
+	 * @return mixed The decoded body, or [] when there is none.
 	 *
 	 * @spec openspec/changes/outside-clients-to-integriq/specs/outside-clients-to-integriq/spec.md
 	 */
 	#[Override]
-	public function fetch(array $target, string $path, array $query = []): mixed {
+	public function fetch(array $request): mixed {
+		$target = $request;
 		try {
 			$options = ['headers' => ($target['headers'] ?? [])];
+			$query   = ($request['query'] ?? []);
 			if ($query !== []) {
 				$options = ['query' => $query, 'headers' => ($target['headers'] ?? [])];
 			}
 
-			$response = $this->clientService->newClient()->get($target['apiUrl'] . $path, $options);
+			$response = $this->clientService->newClient()->get($target['apiUrl'] . $request['path'], $options);
 
 			return (json_decode($response->getBody(), true) ?? []);
 		} catch (Throwable $e) {
@@ -68,7 +74,12 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 	}//end fetch()
 
 	/**
-	 * @inheritDoc
+	 * Book an appointment.
+	 *
+	 * @param array<string, mixed> $target The backend.
+	 * @param array<string, mixed> $data   The appointment data.
+	 *
+	 * @return array<string, mixed> The backend's answer, or an error payload.
 	 *
 	 * @spec openspec/changes/outside-clients-to-integriq/specs/outside-clients-to-integriq/spec.md
 	 */
@@ -89,7 +100,12 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 	}//end book()
 
 	/**
-	 * @inheritDoc
+	 * Cancel an appointment.
+	 *
+	 * @param array<string, mixed> $target     The backend.
+	 * @param string               $externalId The backend's appointment id.
+	 *
+	 * @return bool True when the backend accepted the cancellation.
 	 *
 	 * @spec openspec/changes/outside-clients-to-integriq/specs/outside-clients-to-integriq/spec.md
 	 */
@@ -119,6 +135,10 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 	private function vendor(array $target): string {
 		$vendor = ($target['vendor'] ?? '');
 
-		return (is_string($vendor) === true && $vendor !== '') ? $vendor : 'REST';
+		if (is_string($vendor) === true && $vendor !== '') {
+			return $vendor;
+		}
+
+		return 'REST';
 	}//end vendor()
 }//end class

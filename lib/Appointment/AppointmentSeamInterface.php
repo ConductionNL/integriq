@@ -34,15 +34,13 @@ interface AppointmentSeamInterface {
 	/**
 	 * Read a JSON document from the backend.
 	 *
-	 * @param array{apiUrl: string, headers?: array<string, string>, vendor?: string} $target The backend.
-	 * @param string                                                                  $path   The path below the base address, with a leading slash.
-	 * @param array<string, string>                                                   $query  The query parameters.
+	 * @param array{apiUrl: string, path: string, query?: array<string, string>, headers?: array<string, string>, vendor?: string} $request The backend (apiUrl, headers, vendor), the path below the base address with a leading slash, and the query parameters.
 	 *
 	 * @return mixed The decoded body, or [] when the body is not JSON or the call failed.
 	 *
 	 * @spec openspec/changes/outside-clients-to-integriq/specs/outside-clients-to-integriq/spec.md
 	 */
-	public function fetch(array $target, string $path, array $query = []): mixed;
+	public function fetch(array $request): mixed;
 
 	/**
 	 * Book an appointment.
