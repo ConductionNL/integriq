@@ -1,0 +1,32 @@
+{
+  "$comment": "ADR-037 register fragment (pdok-locatieserver-through-integriq). Seeds the `pdok-locatieserver` source that dossiq's address search reads through integriq's CallService, so dossiq holds no connection code for it. The Locatieserver is public and needs no key. The base URL is owned by this source: dossiq sends only the endpoint suffix (suggest, free, lookup, reverse) and the query string.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "pdok-locatieserver"
+        },
+        "name": "PDOK Locatieserver",
+        "description": "The PDOK Locatieserver v3_1 address and location search of the Dutch Kadaster. Read by dossiq for address suggestions, free-text geocoding, lookup by id and reverse geocoding.",
+        "type": "api",
+        "location": "https://api.pdok.nl/bzk/locatieserver/search/v3_1",
+        "auth": "none",
+        "documentation": "https://github.com/PDOK/locatieserver/wiki/API-Locatieserver",
+        "pace": {
+          "maxCalls": 100,
+          "perSeconds": 60
+        },
+        "configuration": {
+          "headers": {
+            "Accept": "application/json"
+          }
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "1.0.0"
+      }
+    ]
+  }
+}

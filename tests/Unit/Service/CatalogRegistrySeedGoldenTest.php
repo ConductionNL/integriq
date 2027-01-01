@@ -67,7 +67,7 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 		$entries = $this->service(logger: $logger)->collect();
 
 		$this->assertSame(
-			expected: '686c6cba834eaa95133b8e2d26fb6f764af396a8f31c2359d1f1983b253a4ee7',
+			expected: 'd0cf5ad6235e039358c5fbfb712e12bdb3fac70957cd2dbe25784e1368395a1d',
 			actual: hash('sha256', json_encode($entries, JSON_THROW_ON_ERROR))
 		);
 
@@ -170,7 +170,7 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 
 		$this->assertNull($payloads['no-such-seed']);
 		$this->assertSame(
-			expected: '3fb895e74ad907626dbb930d268f2546c87f1a2a8d1c45333967bac4d4da98d2',
+			expected: '66babab4d85fb90f38f33d17bc2ee08f7be0cf1f260ed6ecbd04121a4a117e1b',
 			actual: hash('sha256', json_encode($payloads, JSON_THROW_ON_ERROR))
 		);
 
