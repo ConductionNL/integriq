@@ -160,6 +160,19 @@ function button(wrapper, text, within = '') {
  * @param {number} index list position (0 endpoints, 1 subscriptions)
  * @return {string[]} the item texts
  */
+/**
+ * The text of each row of the subscriptions list, drawn by ApiProductSubscriptionsWidget.
+ *
+ * @param {import('@vue/test-utils').VueWrapper} wrapper The mounted page.
+ * @return {string[]}
+ */
+function subscriptionItems(wrapper) {
+	return wrapper
+		.find('ul.apiProductSubscriptions__list')
+		.findAll('li')
+		.map((li) => li.text().replace(/\s+/g, ' ').trim())
+}
+
 function listItems(wrapper, index) {
 	return wrapper
 		.findAll('ul.apiProductDetail__list')
@@ -482,14 +495,14 @@ describe('ApiProductDetail analytics', () => {
 			false,
 		)
 		expect(wrapper.find('h2').text()).toBe('Zaken API')
-		expect(listItems(wrapper, 1)).toHaveLength(2)
+		expect(subscriptionItems(wrapper)).toHaveLength(2)
 	})
 })
 
 describe('ApiProductDetail subscriptions', () => {
 	it('offers approve and reject on pending subscriptions only', async () => {
 		const { wrapper } = await mountPage()
-		const items = wrapper.findAll('ul.apiProductDetail__list')[1].findAll('li')
+		const items = wrapper.find('ul.apiProductSubscriptions__list').findAll('li')
 		expect(items[0].findAll('button').map((b) => b.text())).toEqual([
 			'Approve',
 			'Reject',
@@ -510,12 +523,16 @@ describe('ApiProductDetail subscriptions', () => {
 		expect(http.get).toHaveBeenCalledWith(SUBS_URL, {
 			params: { product: 'p1', _limit: 100 },
 		})
-		expect(wrapper.vm.busy).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'ApiProductSubscriptionsWidget' }).vm.busy,
+		).toBe(false)
 	})
 
 	it('rejects through the gate with a fixed comment, by uuid when there is no id', async () => {
 		const { wrapper } = await mountPage()
-		await wrapper.vm.rejectSubscription({ uuid: 'u9' })
+		await wrapper
+			.findComponent({ name: 'ApiProductSubscriptionsWidget' })
+			.vm.rejectSubscription({ uuid: 'u9' })
 		expect(http.post).toHaveBeenCalledWith(
 			'/index.php/apps/integriq/api/products/subscriptions/u9/reject',
 			{ comment: 'Rejected from API Products UI' },
@@ -529,22 +546,32 @@ describe('ApiProductDetail subscriptions', () => {
 		http.post.mockRejectedValue({
 			response: { data: { error: 'Not an approver' } },
 		})
-		await wrapper.vm.approveSubscription({ id: 's1' })
-		await wrapper.vm.rejectSubscription({ id: 's1' })
+		await wrapper
+			.findComponent({ name: 'ApiProductSubscriptionsWidget' })
+			.vm.approveSubscription({ id: 's1' })
+		await wrapper
+			.findComponent({ name: 'ApiProductSubscriptionsWidget' })
+			.vm.rejectSubscription({ id: 's1' })
 		expect(toast.showError.mock.calls).toEqual([
 			['Approve failed: Not an approver'],
 			['Reject failed: Not an approver'],
 		])
 		expect(toast.showSuccess).not.toHaveBeenCalled()
 		expect(http.get).not.toHaveBeenCalled()
-		expect(wrapper.vm.busy).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'ApiProductSubscriptionsWidget' }).vm.busy,
+		).toBe(false)
 	})
 
 	it('reports gate failures without a detail', async () => {
 		const { wrapper } = await mountPage()
 		http.post.mockRejectedValue({})
-		await wrapper.vm.approveSubscription({ id: 's1' })
-		await wrapper.vm.rejectSubscription({ id: 's1' })
+		await wrapper
+			.findComponent({ name: 'ApiProductSubscriptionsWidget' })
+			.vm.approveSubscription({ id: 's1' })
+		await wrapper
+			.findComponent({ name: 'ApiProductSubscriptionsWidget' })
+			.vm.rejectSubscription({ id: 's1' })
 		expect(toast.showError.mock.calls).toEqual([
 			['Approve failed'],
 			['Reject failed'],
@@ -560,7 +587,7 @@ describe('ApiProductDetail subscriptions', () => {
 				[SUBS_URL]: subs,
 			})
 			const { wrapper } = await mountPage()
-			expect(listItems(wrapper, 1)).toEqual(['No subscriptions yet.'])
+			expect(subscriptionItems(wrapper)).toEqual(['No subscriptions yet.'])
 		}
 	})
 })
