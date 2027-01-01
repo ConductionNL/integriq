@@ -4,7 +4,7 @@
 /**
  * The channel list of an API product version, as the detail page edits it.
  *
- * Kept apart from ApiProductDetail.vue so the rules can be tested without
+ * Kept apart from ApiProductChannelsWidget.vue so the rules can be tested without
  * mounting the page: a channel has a slug in the schema's pattern, a title and
  * at least one CloudEvent type, and its slug is unique within the version
  * (events-async-api-products, REQ-AAPI-001). The server refuses a repeated slug
@@ -12,6 +12,9 @@
  *
  * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
  */
+
+import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/
 
@@ -129,4 +132,39 @@ export function draftOf(channel) {
 		types: (Array.isArray(channel?.types) ? channel.types : []).join('\n'),
 		description: channel?.description || '',
 	}
+}
+
+/**
+ * The message a refused channel change shows under the form.
+ *
+ * @param {('slug'|'title'|'types'|'duplicate')} error The refusal `withChannel` returned.
+ * @return {string}
+ * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
+ */
+export function channelRefusal(error) {
+	return {
+		slug: t(
+			'integriq',
+			'A slug is lower-case letters, digits and dashes, starting with a letter or digit.',
+		),
+		title: t('integriq', 'Give the channel a title.'),
+		types: t('integriq', 'Name at least one CloudEvent type.'),
+		duplicate: t(
+			'integriq',
+			'This product version already has a channel with this slug.',
+		),
+	}[error]
+}
+
+/**
+ * The URL of the AsyncAPI document of a product's channels.
+ *
+ * @param {object|null} product The product.
+ * @return {string}
+ * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-the-product-publishes-an-asyncapi-document-of-its-channels-req-aapi-004
+ */
+export function asyncApiUrlOf(product) {
+	return generateUrl(
+		`/apps/integriq/api/products/${encodeURIComponent(product?.productSlug || '')}/asyncapi.json`,
+	)
 }
