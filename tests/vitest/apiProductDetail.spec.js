@@ -180,13 +180,6 @@ function button(wrapper, text, within = '') {
 }
 
 /**
- * The texts of the list items of one section.
- *
- * @param {object} wrapper the page
- * @param {number} index list position (0 endpoints, 1 subscriptions)
- * @return {string[]} the item texts
- */
-/**
  * The text of each row of the subscriptions list, drawn by ApiProductSubscriptionsWidget.
  *
  * @param {import('@vue/test-utils').VueWrapper} wrapper The mounted page.
