@@ -41,33 +41,21 @@
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
+import productSection from '../../mixins/productSection.js'
+import {
+	decideSubscription,
+	failureSuffix,
+	listSubscriptions,
+} from './productSubscriptions.js'
 
 export default {
 	name: 'ApiProductSubscriptionsWidget',
 
 	components: { NcButton },
 
-	inject: {
-		cnSectionContext: {
-			from: 'cnSectionContext',
-			default: () => ({ value: { objectId: null, object: null } }),
-		},
-	},
-
-	props: {
-		/**
-		 * The API product's id. When empty, the id comes from the detail page's section context.
-		 */
-		productId: {
-			type: String,
-			default: '',
-		},
-	},
+	mixins: [productSection],
 
 	data() {
 		return {
@@ -76,31 +64,16 @@ export default {
 		}
 	},
 
-	computed: {
-		/**
-		 * The product id from the prop, else from the section context.
-		 *
-		 * @return {string}
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004
-		 */
-		resolvedId() {
-			if (this.productId) return String(this.productId)
-			const ctx = this.cnSectionContext
-			const value = ctx && ctx.value !== undefined ? ctx.value : ctx
-			const product = (value && value.object) || {}
-			return String(
-				(value && value.objectId)
-					|| product['@self']?.id
-					|| product.uuid
-					|| product.id
-					|| '',
-			)
-		},
-	},
-
 	watch: {
 		resolvedId: {
 			immediate: true,
+			/**
+			 * Load for the product once its id is known, and again when it changes.
+			 *
+			 * @param {string} id The resolved product id.
+			 * @return {void}
+			 * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004
+			 */
 			handler(id) {
 				if (id) this.loadSubscriptions()
 			},
@@ -108,8 +81,6 @@ export default {
 	},
 
 	methods: {
-		t,
-
 		/**
 		 * Load this product's subscriptions; a failure leaves the list empty.
 		 *
@@ -117,24 +88,7 @@ export default {
 		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004
 		 */
 		async loadSubscriptions() {
-			try {
-				const res = await axios.get(
-					generateUrl(
-						'/apps/openregister/api/objects/integriq/api_product_subscription',
-					),
-					// `product` is a property filter; `_limit` is a control
-					// parameter and needs the underscore.
-					{ params: { product: this.resolvedId, _limit: 100 } },
-				)
-				const data = res.data
-				this.subscriptions = Array.isArray(data?.results)
-					? data.results
-					: Array.isArray(data)
-						? data
-						: []
-			} catch {
-				this.subscriptions = []
-			}
+			this.subscriptions = await listSubscriptions(this.resolvedId)
 		},
 
 		/**
@@ -144,24 +98,12 @@ export default {
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004
 		 */
-		async approveSubscription(sub) {
-			this.busy = true
-			try {
-				await axios.post(
-					generateUrl(
-						`/apps/integriq/api/products/subscriptions/${sub.id || sub.uuid}/approve`,
-					),
-				)
-				showSuccess(t('integriq', 'Subscription approved'))
-				await this.loadSubscriptions()
-			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				showError(
-					t('integriq', 'Approve failed') + (detail ? `: ${detail}` : ''),
-				)
-			} finally {
-				this.busy = false
-			}
+		approveSubscription(sub) {
+			return this.decide(sub, {
+				verb: 'approve',
+				done: this.t('integriq', 'Subscription approved'),
+				failed: this.t('integriq', 'Approve failed'),
+			})
 		},
 
 		/**
@@ -171,22 +113,31 @@ export default {
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004
 		 */
-		async rejectSubscription(sub) {
+		rejectSubscription(sub) {
+			return this.decide(sub, {
+				verb: 'reject',
+				comment: this.t('integriq', 'Rejected from API Products UI'),
+				done: this.t('integriq', 'Subscription rejected'),
+				failed: this.t('integriq', 'Reject failed'),
+			})
+		},
+
+		/**
+		 * Run one decision, toast its outcome and reload the list when it worked.
+		 *
+		 * @param {object} sub The subscription row.
+		 * @param {{verb: string, comment: (string|undefined), done: string, failed: string}} action The decision and its messages.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004
+		 */
+		async decide(sub, action) {
 			this.busy = true
 			try {
-				await axios.post(
-					generateUrl(
-						`/apps/integriq/api/products/subscriptions/${sub.id || sub.uuid}/reject`,
-					),
-					{ comment: t('integriq', 'Rejected from API Products UI') },
-				)
-				showSuccess(t('integriq', 'Subscription rejected'))
+				await decideSubscription(sub, action)
+				showSuccess(action.done)
 				await this.loadSubscriptions()
 			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				showError(
-					t('integriq', 'Reject failed') + (detail ? `: ${detail}` : ''),
-				)
+				showError(action.failed + failureSuffix(err))
 			} finally {
 				this.busy = false
 			}

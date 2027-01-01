@@ -119,13 +119,31 @@
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
-import { showError, showSuccess } from '@nextcloud/dialogs'
+import { showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
+import productRecord from '../../mixins/productRecord.js'
+import productSection from '../../mixins/productSection.js'
 
 let uidCounter = 0
+
+/**
+ * The stored shape of a tier from the form: empty limits and group are left out.
+ *
+ * @param {{requestsPerWindow: (number|null), windowSeconds: (number|null), requiresApproval: boolean, approverGroup: string}} form The tier form.
+ * @return {{rateLimit: object, requiresApproval: boolean, approverGroup: (string|undefined)}}
+ * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
+ */
+function tierFromForm(form) {
+	return {
+		rateLimit: {
+			requestsPerWindow: form.requestsPerWindow || undefined,
+			windowSeconds: form.windowSeconds || undefined,
+		},
+		requiresApproval: !!form.requiresApproval,
+		approverGroup: form.approverGroup || undefined,
+	}
+}
 
 /**
  * An empty tier form.
@@ -147,53 +165,16 @@ export default {
 
 	components: { NcButton },
 
-	inject: {
-		cnSectionContext: {
-			from: 'cnSectionContext',
-			default: () => ({ value: { objectId: null, object: null } }),
-		},
-	},
-
-	props: {
-		/**
-		 * The API product's id. When empty, the id comes from the detail page's section context.
-		 */
-		productId: {
-			type: String,
-			default: '',
-		},
-	},
+	mixins: [productSection, productRecord],
 
 	data() {
 		return {
 			uid: ++uidCounter,
-			product: null,
-			saving: false,
 			newTier: emptyTier(),
 		}
 	},
 
 	computed: {
-		/**
-		 * The product id from the prop, else from the section context.
-		 *
-		 * @return {string}
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
-		 */
-		resolvedId() {
-			if (this.productId) return String(this.productId)
-			const ctx = this.cnSectionContext
-			const value = ctx && ctx.value !== undefined ? ctx.value : ctx
-			const product = (value && value.object) || {}
-			return String(
-				(value && value.objectId)
-					|| product['@self']?.id
-					|| product.uuid
-					|| product.id
-					|| '',
-			)
-		},
-
 		/**
 		 * The product's tiers by name; anything that is not an object reads as none.
 		 *
@@ -207,66 +188,7 @@ export default {
 		},
 	},
 
-	watch: {
-		resolvedId: {
-			immediate: true,
-			handler(id) {
-				if (id) this.loadProduct()
-			},
-		},
-	},
-
 	methods: {
-		t,
-
-		/**
-		 * Load the product, for its tiers.
-		 *
-		 * @return {Promise<void>}
-		 */
-		async loadProduct() {
-			try {
-				const res = await axios.get(
-					generateUrl(
-						`/apps/openregister/api/objects/integriq/api_product/${encodeURIComponent(this.resolvedId)}`,
-					),
-				)
-				this.product = res.data
-			} catch {
-				this.product = null
-			}
-		},
-
-		/**
-		 * PATCH the product's tiers and reload it; a failure shows a toast.
-		 *
-		 * @param {object} tiers The new tiers object.
-		 * @return {Promise<boolean>} Whether the save succeeded.
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-product-groups-endpoints-into-a-named-versioned-bundle-req-apg-001
-		 */
-		async saveTiers(tiers) {
-			this.saving = true
-			try {
-				await axios.patch(
-					generateUrl(
-						`/apps/openregister/api/objects/integriq/api_product/${encodeURIComponent(this.resolvedId)}`,
-					),
-					{ tiers },
-				)
-				await this.loadProduct()
-				return true
-			} catch (err) {
-				const detail = err?.response?.data?.message || err?.message || ''
-				showError(
-					t('integriq', 'Failed to update API product')
-						+ (detail ? `: ${detail}` : ''),
-				)
-				return false
-			} finally {
-				this.saving = false
-			}
-		},
-
 		/**
 		 * Add the tier in the form; the form clears only when the save succeeds.
 		 *
@@ -275,17 +197,11 @@ export default {
 		 */
 		async addTier() {
 			if (!this.newTier.name) return
-			const tiers = { ...this.productTiers }
-			tiers[this.newTier.name] = {
-				rateLimit: {
-					requestsPerWindow: this.newTier.requestsPerWindow || undefined,
-					windowSeconds: this.newTier.windowSeconds || undefined,
-				},
-
-				requiresApproval: !!this.newTier.requiresApproval,
-				approverGroup: this.newTier.approverGroup || undefined,
+			const tiers = {
+				...this.productTiers,
+				[this.newTier.name]: tierFromForm(this.newTier),
 			}
-			if (await this.saveTiers(tiers)) {
+			if (await this.saveProductField('tiers', tiers)) {
 				this.newTier = emptyTier()
 				showSuccess(t('integriq', 'Tier added'))
 			}
@@ -301,7 +217,7 @@ export default {
 		async removeTier(name) {
 			const tiers = { ...this.productTiers }
 			delete tiers[name]
-			await this.saveTiers(tiers)
+			await this.saveProductField('tiers', tiers)
 		},
 	},
 }
