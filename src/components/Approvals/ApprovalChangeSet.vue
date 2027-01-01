@@ -10,7 +10,7 @@
   @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 -->
 <template>
-	<section class="changeSet" data-testid="change-set">
+	<section v-if="changeSet" class="changeSet" data-testid="change-set">
 		<h3>{{ t('integriq', 'What an approve would write') }}</h3>
 		<p class="changeSet__counts" data-testid="change-set-counts">
 			{{ t('integriq', '{count} to create', { count: counts.created }) }},
@@ -113,7 +113,7 @@ export default {
 		/** The change set stored on the approval_request (ChangeSetBuilder::build()). */
 		changeSet: {
 			type: Object,
-			required: true,
+			default: null,
 		},
 	},
 

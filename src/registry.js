@@ -208,13 +208,9 @@ const ApiProductDetail = lazyComponent(
 	() => import('./views/ApiProducts/ApiProductDetail.vue'),
 	'ApiProductDetail',
 )
-const ApprovalDetail = lazyComponent(
-	() => import('./views/Approvals/ApprovalDetail.vue'),
-	'ApprovalDetail',
-)
-const ApprovalsIndex = lazyComponent(
-	() => import('./views/Approvals/ApprovalsIndex.vue'),
-	'ApprovalsIndex',
+const ApprovalChangeSet = lazyComponent(
+	() => import('./components/Approvals/ApprovalChangeSet.vue'),
+	'ApprovalChangeSet',
 )
 const DeveloperPortalPage = lazyComponent(
 	() => import('./views/DeveloperPortal/DeveloperPortalPage.vue'),
@@ -519,8 +515,7 @@ export default {
 	// surface backed by the two-layer-authorized /api/approvals endpoints
 	// with per-row navigation and approve/reject verbs. Not expressible as a
 	// generic CnIndexPage. See hitl-approval-rule-action.
-	ApprovalsIndex,
-	ApprovalDetail,
+	ApprovalChangeSet,
 
 	// Developer portal (custom page): public API products and the developer's
 	// own applications, read from the developer-group-checked /api/portal
@@ -616,11 +611,9 @@ export const registry = {
 		component: SynchronizationDetailPage,
 	},
 	EventDeliveriesPage: { kind: 'page', component: EventDeliveriesPage },
-	ApprovalsIndex: { kind: 'page', component: ApprovalsIndex },
 	DeveloperPortalPage: { kind: 'page', component: DeveloperPortalPage },
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
 	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
 	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
-	ApprovalDetail: { kind: 'page', component: ApprovalDetail },
 	TraceDetailPage: { kind: 'page', component: TraceDetailPage },
 }
