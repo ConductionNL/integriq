@@ -297,4 +297,27 @@ class AdapterConfigurationScreensTest extends TestCase {
 			$this->assertNotSame(expected: $string, actual: $dutch[$string], message: $string);
 		}
 	}//end testEveryLtiStringIsTranslated()
+
+	/**
+	 * The schemas the launch flow or the machine writes get no configuration page, in the base manifest or any fragment.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/adapter-configuration/spec.md#scenario-no-administrator-authored-schema-is-invisible-to-the-product
+	 */
+	public function testTheLaunchWrittenAndMachineWrittenSchemasHaveNoConfigurationPage(): void {
+		$files = array_merge([self::ROOT . '/src/manifest.json'], (glob(self::ROOT . '/src/manifest.d/*.json') ?: []));
+		$schemas = [];
+		foreach ($files as $file) {
+			$manifest = json_decode((string)file_get_contents($file), true);
+			foreach (($manifest['pages'] ?? []) as $page) {
+				$schemas[] = ($page['config']['schema'] ?? '');
+			}
+		}
+
+		$this->assertContains(needle: 'lti_platform', haystack: $schemas);
+		foreach (['lti_deployment', 'lti_identity_link', 'eudi_issuance_session', 'eudi_credential_offer'] as $absent) {
+			$this->assertNotContains(needle: $absent, haystack: $schemas, message: $absent . ' is absent by decision');
+		}
+	}//end testTheLaunchWrittenAndMachineWrittenSchemasHaveNoConfigurationPage()
 }//end class

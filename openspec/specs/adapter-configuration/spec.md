@@ -20,6 +20,7 @@ Every column declared on such a page MUST name a property the schema declares. A
 - WHEN each administrator-authored schema above is searched for across `src/`
 - THEN each is named by at least one manifest page or component
 - AND `lti_deployment`, `lti_identity_link`, `eudi_issuance_session` and `eudi_credential_offer` are absent by decision, each with a `_note` or spec line saying so
+- @e2e exclude covered in part by tests/Unit/Settings/AdapterConfigurationScreensTest.php::testTheLaunchWrittenAndMachineWrittenSchemasHaveNoConfigurationPage and ::testEachConfigurationHasAnAdminIndexPage (phpunit): the six administrator-authored schemas each have an index page and the four decided-absent schemas have none in the base manifest or any fragment; with a page added for lti_deployment it fails. Not covered: that the schemas are searched across src/ for components, only the manifest pages are read
 
 #### Scenario: a write-only secret is accepted and never shown
 

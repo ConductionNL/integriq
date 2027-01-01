@@ -76,6 +76,7 @@ class EudiStatusListRefreshJobTest extends TestCase {
 	 * REQ-EUDI-008b: running the job invokes refreshNearExpiry.
 	 *
 	 * @return void
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-near-expiry-status-list-is-refreshed-before-it-lapses
 	 */
 	public function testRunInvokesRefreshNearExpiry(): void {
 		$this->statusListService->expects($this->once())
