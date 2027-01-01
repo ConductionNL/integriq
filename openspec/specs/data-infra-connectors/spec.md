@@ -290,6 +290,7 @@ document/CMS, SaaS, and data-infra).
 - **THEN** it MUST resolve that credential through the OR credential-broker
   contract, and MUST NOT read the credential from a hardcoded value, a
   plaintext config file, or an app-config key outside the broker's vault
+- @e2e exclude covered by `tests/Unit/Service/Adapter/AdapterCredentialResolutionTest.php` (phpunit over every class that extends `AbstractCategoryAdapterProvider`, found by scanning `lib/Service/Adapter`: each takes OpenRegister's credential broker through its constructor, and none declares a constant or property named like a secret with a value); `AbstractCategoryAdapterProviderTest` covers the app-config key holding only the credential's id and the brokered request; a static check cannot prove that no future code path reads a secret from app config
 
 ### Requirement: A watched folder hands a file to a named intake through a typed event (REQ-SFTP-005)
 
