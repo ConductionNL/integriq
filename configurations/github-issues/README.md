@@ -45,6 +45,8 @@ The flows import disabled, so an import never starts a timer or takes a webhook.
 
 ### Settings an organisation fills in
 
+Conduction's values (label to Bug, Wens, Vraag or Taak, and the property definitions of each) are in `examples/conduction-issues/github-issues-settings.json`: `bug`, `enhancement`, `question` and `story` route to their case type and any other issue lands on Issue through `defaultCaseType`. `IssueKindsAsCaseTypesTest` runs them through the mappings. The ids come from dossiq's `conduction-issues` package.
+
 | Key | What to put there |
 |---|---|
 | `repositories` | The repositories in scope, as `owner/name`, in lower case. |
