@@ -291,6 +291,43 @@ final class EventsControllerSubscriptionActionsTest extends TestCase {
 	}//end testDeadLetterShowIncludesTheSubscription()
 
 	/**
+	 * The detail of an abandoned message lists every attempt in order, with its status code
+	 * or error, next to the payload and the subscription's sink.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-the-detail-view-explains-why-a-message-died
+	 */
+	public function testDeadLetterShowExplainsWhyAMessageDied(): void {
+		$attempts = [];
+		foreach ([1, 2, 3, 4] as $number) {
+			$attempts[] = ['timestamp' => "2026-12-30T10:0{$number}:00+00:00", 'statusCode' => 503, 'error' => 'Service Unavailable'];
+		}
+
+		$attempts[] = ['timestamp' => '2026-12-30T10:05:00+00:00', 'statusCode' => null, 'error' => 'cURL error 28: timeout'];
+
+		$this->objects->method('find')->willReturnCallback(function (...$args) use ($attempts) {
+			$args = LegacyObjectArgs::positional(method: 'find', args: $args);
+			if ($args[0] === 'msg-1') {
+				return ObjectServiceMockBuilder::objectEntity(
+					$this,
+					['status' => 'abandoned', 'subscription' => 'sub-1', 'attempts' => $attempts, 'payload' => ['type' => 'order.created']],
+					'msg-1'
+				);
+			}
+
+			return ObjectServiceMockBuilder::objectEntity($this, ['sink' => 'https://sink.example/hook', 'protocol' => 'http', 'status' => 'active'], 'sub-1');
+		});
+
+		$data = $this->controller()->deadLetterShow('msg-1')->getData();
+
+		$this->assertSame($attempts, $data['message']['attempts']);
+		$this->assertCount(5, $data['message']['attempts']);
+		$this->assertSame(['type' => 'order.created'], $data['message']['payload']);
+		$this->assertSame('https://sink.example/hook', $data['subscription']['sink']);
+	}//end testDeadLetterShowExplainsWhyAMessageDied()
+
+	/**
 	 * A message without a known subscription is a webhook with none shown.
 	 *
 	 * @return void
