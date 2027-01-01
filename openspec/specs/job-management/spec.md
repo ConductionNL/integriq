@@ -26,12 +26,14 @@ browse, create, edit, enable/disable, and manually trigger background jobs.
 - GIVEN an authenticated admin visits the integriq app
 - WHEN they navigate to the Jobs section via the sidebar nav or direct URL `/apps/integriq/jobs`
 - THEN the Jobs index page renders inside the main content area with content visible
+- @e2e exclude the page this scenario describes was retired by #4431 (7 Dec 2026, flow-native synchronization 3.4): `src/manifest.json` has no Jobs page, only `JobLogs` at `/jobs/logs`, so there is nothing to open; #6231 amends this spec
 
 #### Scenario: add job button opens the creation modal
 
 - GIVEN the Jobs index page is loaded
 - WHEN the user clicks the "Add Item" button
 - THEN a modal or dialog opens containing the job creation form
+- @e2e exclude the page this scenario describes was retired by #4431 (7 Dec 2026, flow-native synchronization 3.4): `src/manifest.json` has no Jobs page, only `JobLogs` at `/jobs/logs`, so there is nothing to open; #6231 amends this spec
 
 #### Scenario: job logs sub-page mounts
 
