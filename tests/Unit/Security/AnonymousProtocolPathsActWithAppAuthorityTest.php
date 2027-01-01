@@ -53,7 +53,7 @@ final class AnonymousProtocolPathsActWithAppAuthorityTest extends TestCase {
 	public static function anonymousPaths(): array {
 		return [
 			'ZGW callback finds its abonnement' => [NotificatiesSubscriberService::class, 'findAbonnement', 'find'],
-			'public endpoint finds its product' => [EndpointService::class, 'resolveProductForEndpoint', 'findAll'],
+			'public endpoint finds its product' => [EndpointService::class, 'findProducts', 'findAll'],
 			'public endpoint rewrites references' => [EndpointService::class, 'rewriteExternalReferences', 'findAll'],
 			'public endpoint finds the GET endpoint' => [EndpointService::class, 'findGetEndpointFor', 'findAll'],
 			'wallet resolves an offer' => [EudiCredentialOfferService::class, 'resolveOfferForWallet', self::APP_AUTHORITY_SAVE],

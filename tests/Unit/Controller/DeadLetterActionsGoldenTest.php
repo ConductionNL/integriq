@@ -191,6 +191,8 @@ final class DeadLetterActionsGoldenTest extends TestCase {
 	 * @param string       $property The service property.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-bulk-replay-reports-mixed-outcomes
 	 */
 	#[DataProvider('controllers')]
 	public function testBulkReportsEachOutcome(string $class, string $service, string $property, mixed ...$providerRest): void {

@@ -166,6 +166,8 @@ XML;
 	 * The dynamic dataset of a query result is read down to its QueryExecResult, NewDataSet named DocumentElement.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-diffgram-payload-with-queryexecresult-returns-the-parsed-child
 	 */
 	public function testTheDynamicDatasetIsReadDownToItsQueryExecResult(): void {
 		$result = $this->parseDynamicXsd(
@@ -180,6 +182,8 @@ XML;
 	 * A dataset without a DocumentElement, or XML that does not parse, reads as null.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-payload-without-a-documentelement-returns-null
 	 */
 	public function testADatasetWithoutADocumentElementOrUnparsableXmlIsNull(): void {
 		$this->assertNull($this->parseDynamicXsd('<Other><x>1</x></Other>'));

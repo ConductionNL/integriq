@@ -2163,13 +2163,16 @@ class EndpointService implements EndpointServiceInterface {
 
 	/**
 	 * Resolve the `api_product` (if any) whose `endpoints` array contains
-	 * the given endpoint's uuid. Bounded to the same 500-row `findAll()`
-	 * cap used elsewhere for small, admin-curated collections
-	 * (`ApprovalService::sweepExpired()`/`listFor()`); array-membership
-	 * filtering happens in PHP after the fetch — there is no native
-	 * array-contains filter operator on `ORObjectService::findAll()`
-	 * (the same pattern `ConfigurationService::findByConfiguration()`
-	 * already uses for an analogous array-of-ids lookup).
+	 * the given endpoint's uuid.
+	 *
+	 * The query filters on the `endpoints` list, so only the products that
+	 * list the endpoint are read. A backend that refuses the array filter
+	 * (OpenRegister on SQLite until openregister#21475 is merged) falls back to reading
+	 * up to 500 products, the cap used elsewhere for small admin-curated
+	 * collections. Either way the membership is checked again in PHP, so a
+	 * backend that ignores the filter still answers correctly. The answer is
+	 * kept per endpoint for the current request (`productByEndpoint`, cleared
+	 * by resetCallState()).
 	 *
 	 * When an endpoint's uuid is (unusually) referenced by more than one
 	 * `api_product` row, the first match is used — normal usage keeps each
@@ -2192,35 +2195,46 @@ class EndpointService implements EndpointServiceInterface {
 			return $this->productByEndpoint[$endpointUuid];
 		}
 
+		$filters = ['register' => 'integriq', 'schema' => 'api_product'];
 		try {
-			$matches = $this->orObjectService->findAll(
-				config: [
-					'filters' => [
-						'register' => 'integriq',
-						'schema' => 'api_product',
-					],
-					'limit' => 500,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->warning('integriq: failed to resolve api_product for endpoint: ' . $e->getMessage());
-			return null;
+			$matches = $this->findProducts(filters: $filters + ['endpoints' => $endpointUuid]);
+		} catch (\Throwable) {
+			// Any failure of the filtered query, a refused array filter or not, gets one full read before it is logged.
+			try {
+				$matches = $this->findProducts(filters: $filters);
+			} catch (\Throwable $e) {
+				$this->logger->warning('integriq: failed to resolve api_product for endpoint: ' . $e->getMessage());
+				return null;
+			}
 		}
 
-		$this->productByEndpoint[$endpointUuid] = $this->productListing(matches: $matches, endpointUuid: $endpointUuid);
-
-		return $this->productByEndpoint[$endpointUuid];
+		$product = $this->productListing(matches: $matches, endpointUuid: $endpointUuid);
+		$this->productByEndpoint[$endpointUuid] = $product;
+		return $product;
 	}//end resolveProductForEndpoint()
 
 	/**
-	 * The first api_product in a findAll() answer whose `endpoints` lists the uuid.
+	 * Read api_product rows with the given filters, without RBAC or multitenancy.
 	 *
-	 * @param mixed  $matches      The findAll() answer.
+	 * @param array<string, mixed> $filters The findAll filters.
+	 *
+	 * @return mixed What findAll answers.
+	 */
+	private function findProducts(array $filters): mixed {
+		return $this->orObjectService->findAll(
+			config: ['filters' => $filters, 'limit' => 500],
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end findProducts()
+
+	/**
+	 * The first product in a findAll answer whose `endpoints` list holds the uuid.
+	 *
+	 * @param mixed  $matches      What findAll answered.
 	 * @param string $endpointUuid The endpoint's uuid.
 	 *
-	 * @return ObjectEntity|null The product, or null when none lists it.
+	 * @return ObjectEntity|null The product, or null when none lists the endpoint.
 	 */
 	private function productListing(mixed $matches, string $endpointUuid): ?ObjectEntity {
 		$results = ($matches['results'] ?? $matches);
