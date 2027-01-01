@@ -106,7 +106,7 @@ final class RestAppointmentProviderTest extends TestCase {
 
 		$this->assertSame([['time' => '09:00']], $answer);
 		$this->assertSame(
-			[['get', 'https://api/timeslots', ['query' => ['date' => '2026-01-02'], 'headers' => ['Authorization' => 'Bearer k']]]],
+			[['get', 'https://api/timeslots', ['headers' => ['Authorization' => 'Bearer k'], 'query' => ['date' => '2026-01-02']]]],
 			$this->calls
 		);
 	}//end testFetchSendsTheQueryAndHeaders()

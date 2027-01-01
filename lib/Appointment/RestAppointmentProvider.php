@@ -55,23 +55,17 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 	 */
 	#[Override]
 	public function fetch(array $request): mixed {
-		$target = $request;
 		try {
-			$options = ['headers' => ($target['headers'] ?? [])];
-			$query   = ($request['query'] ?? []);
-			if ($query !== []) {
-				$options = ['query' => $query, 'headers' => ($target['headers'] ?? [])];
+			$options = ['headers' => ($request['headers'] ?? [])];
+			if (($request['query'] ?? []) !== []) {
+				$options['query'] = $request['query'];
 			}
 
-			$response = $this->clientService->newClient()->get($target['apiUrl'] . $request['path'], $options);
-			$decoded  = json_decode($response->getBody(), true);
-			if (is_array($decoded) === false) {
-				return [];
-			}
+			$response = $this->clientService->newClient()->get($request['apiUrl'] . $request['path'], $options);
 
-			return $decoded;
+			return $this->decoded(body: $response->getBody());
 		} catch (Throwable $e) {
-			$this->logger->error($this->vendor(target: $target) . ' API error: ' . get_class($e));
+			$this->logger->error($this->vendor(target: $request) . ' API error: ' . get_class($e));
 
 			return [];
 		}
@@ -128,6 +122,22 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 			return false;
 		}
 	}//end cancel()
+
+	/**
+	 * A JSON body as a list or map; anything else is an empty answer.
+	 *
+	 * @param string $body The response body.
+	 *
+	 * @return array<mixed>
+	 */
+	private function decoded(string $body): array {
+		$decoded = json_decode($body, true);
+		if (is_array($decoded) === true) {
+			return $decoded;
+		}
+
+		return [];
+	}//end decoded()
 
 	/**
 	 * The vendor name the log lines start with.
