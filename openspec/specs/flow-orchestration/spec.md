@@ -528,6 +528,7 @@ an error.
 - **WHEN** the detail page renders its last-run state
 - **THEN** it is presented as awaiting action, not as an error
   unit tests
+- @e2e exclude covered by `tests/vitest/runTargets.spec.js` (vitest, "reports suspended as a wait, not a failure": a `suspended` or `awaiting_consent` run is a warning that the flow waits on an approval step, never an error banner; the run banner is the only place a flow's last run state is shown)
 
 ### Requirement: The step row authors the same conditions the engine evaluates (REQ-013)
 
