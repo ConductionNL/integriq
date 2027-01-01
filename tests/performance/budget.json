@@ -7,6 +7,8 @@
 		{ "name": "Flows", "path": "/index.php/apps/integriq/flows" }
 	],
 	"exceptions": [
+		{"request": "GET /index.php/apps/integriq/api/endpoint/j3-newman", "budgetMs": 130, "expires": "2027-03-01", "reason": "Newman gateway call (j3 collection). Measured 308 ms on the 2 Jan 2027 release run (v0.5.0-beta.23), one reading (a gateway call is logged and paced, so it is not sent twice): the GitHub runner's speed."},
+		{"request": "POST /index.php/apps/integriq/api/oauth/token", "budgetMs": 150, "expires": "2027-03-01", "reason": "Newman OAuth token requests, refused (401) and issued (200). Measured 419 ms (401) and 308 ms (200) on the 2 Jan 2027 release run (v0.5.0-beta.23), one reading each (a token request is not sent twice): the GitHub runner's speed."},
 		{"request": "GET /index.php/apps/integriq/api/endpoint/newman-oauth", "budgetMs": 180, "expires": "2027-03-01", "reason": "Newman gateway call with an OAuth client-credentials source. Measured 498 ms on the 1 Jan 2027 release run (v0.5.0-beta.21), one reading (a gateway call is logged and paced, so it is not sent twice): the GitHub runner's speed."},
 		{"request": "GET /index.php/apps/integriq/api/endpoint/per-user-newman-*", "budgetMs": 170, "expires": "2027-03-01", "reason": "Newman gateway call on a per-user OAuth endpoint. Measured 446 ms on the 1 Jan 2027 release run (v0.5.0-beta.21), one reading (a gateway call is not sent twice): the GitHub runner's speed."},
 		{"request": "POST /index.php/apps/integriq/api/oauth/issuer-key", "budgetMs": 130, "expires": "2027-03-01", "reason": "Newman setup: integriq generates an issuer signing key. Measured 331 ms on the 1 Jan 2027 release run (v0.5.0-beta.21), one reading (a create is not sent twice)."},

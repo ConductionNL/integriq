@@ -2706,13 +2706,78 @@
     {
       "id": "ApiProductDetail",
       "route": "/products/:id",
-      "type": "custom",
-      "component": "ApiProductDetail",
-      "_note": "Custom detail page for one api_product: endpoint picker (add/remove existing Endpoints), named-tier editor (rateLimit/quota/requiresApproval/approverGroup), the gateway analytics panel (request count, error rate, p50/p95/p99 latency via GET /api/products/{id}/analytics), and pending subscriptions with approve/reject actions — a generic OR CRUD detail page can't express any of these (api-product-gateway REQ-APG-002/007, design.md 'it will be custom, mirroring ApprovalDetail').",
+      "type": "detail",
       "title": "API Product",
       "config": {
         "register": "integriq",
         "schema": "api_product",
+        "_note": "PURPOSE: one api_product, a named, versioned bundle of existing Endpoints a Consumer subscribes to at a rate-limit tier (api-product-gateway REQ-APG-001/002). The data section shows its name, version, status and sunset date; the body sections are registered widgets that each read the product id from the section context: the endpoint picker, the tier editor, the event channels with their AsyncAPI link, the gateway analytics (GET /api/products/{id}/analytics, REQ-APG-007), the API design findings (gateway-api-design-rules-check), the subscriptions with approve/reject through the approval gate (REQ-APG-004) and the change notices. Was a type:custom page until integriq#6271.",
+        "bodyWidgets": [
+          {
+            "id": "apd-endpoints",
+            "component": "ApiProductEndpointsWidget",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "apd-tiers",
+            "component": "ApiProductTiersWidget",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "apd-channels",
+            "component": "ApiProductChannelsWidget",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "apd-analytics",
+            "component": "ApiProductAnalyticsWidget",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "apd-design-findings",
+            "component": "ApiDesignFindingsPanel",
+            "placement": "after-data",
+            "colSpan": 12,
+            "props": {
+              "productId": "@objectId"
+            }
+          },
+          {
+            "id": "apd-subscriptions",
+            "component": "ApiProductSubscriptionsWidget",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "apd-change-notices",
+            "component": "ProductChangeNotices",
+            "placement": "after-data",
+            "colSpan": 12,
+            "props": {
+              "productId": "@objectId"
+            }
+          }
+        ],
+        "sidebar": {
+          "enabled": true,
+          "showMetadata": true,
+          "tabs": [
+            {
+              "id": "audit",
+              "label": "Audit trail",
+              "icon": "History",
+              "widgets": [
+                {
+                  "type": "audit"
+                }
+              ]
+            }
+          ]
+        },
         "documentationUrl": "https://integriq.conduction.nl"
       }
     },

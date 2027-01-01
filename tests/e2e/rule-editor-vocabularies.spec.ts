@@ -67,6 +67,14 @@ test.describe('New-rule editor closed vocabularies', () => {
 		await add.getByTestId('add-endpoint-rule-new').click()
 		const editor = page.getByRole('dialog', { name: 'Create rule' })
 		await expect(editor).toBeVisible({ timeout: 20_000 })
+		// The dialog moves the focus into itself shortly after it shows. Focus moved
+		// to a select before that is taken away again, and the Enter that should pick
+		// an option then lands on the Close button and closes the editor.
+		await expect
+			.poll(() =>
+				editor.evaluate((dialog) => dialog.contains(document.activeElement)),
+			)
+			.toBe(true)
 		return { add, editor }
 	}
 
