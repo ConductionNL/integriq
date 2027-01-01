@@ -50,115 +50,8 @@
 			<!-- Endpoint picker: a registered widget the declared detail page mounts too -->
 			<ApiProductEndpointsWidget :productId="String(productId || '')" />
 
-			<!-- Tier editor -->
-			<section class="apiProductDetail__section">
-				<h3>{{ t('integriq', 'Tiers') }}</h3>
-				<table class="apiProductDetail__table">
-					<thead>
-						<tr>
-							<th scope="col">{{ t('integriq', 'Name') }}</th>
-							<th scope="col">
-								{{ t('integriq', 'Requests / window') }}
-							</th>
-							<th scope="col">
-								{{ t('integriq', 'Window (s)') }}
-							</th>
-							<th scope="col">
-								{{ t('integriq', 'Requires approval') }}
-							</th>
-							<th scope="col">
-								{{ t('integriq', 'Approver group') }}
-							</th>
-							<th />
-						</tr>
-					</thead>
-					<tbody>
-						<tr v-for="(tier, name) in productTiers" :key="name">
-							<td>{{ name }}</td>
-							<td>
-								{{
-									(tier.rateLimit
-										&& tier.rateLimit.requestsPerWindow)
-									|| '—'
-								}}
-							</td>
-							<td>
-								{{
-									(tier.rateLimit && tier.rateLimit.windowSeconds)
-									|| '—'
-								}}
-							</td>
-							<td>
-								{{
-									tier.requiresApproval
-										? t('integriq', 'Yes')
-										: t('integriq', 'No')
-								}}
-							</td>
-							<td>{{ tier.approverGroup || '—' }}</td>
-							<td>
-								<NcButton
-									variant="tertiary"
-									:aria-label="t('integriq', 'Remove tier')"
-									@click="removeTier(name)">
-									{{ t('integriq', 'Remove') }}
-								</NcButton>
-							</td>
-						</tr>
-					</tbody>
-				</table>
-
-				<form class="apiProductDetail__tierForm" @submit.prevent="addTier">
-					<label :for="'apiProductDetail-tier-name-' + uid">{{
-						t('integriq', 'Tier name')
-					}}</label>
-					<input
-						:id="'apiProductDetail-tier-name-' + uid"
-						v-model="newTier.name"
-						type="text" />
-
-					<label :for="'apiProductDetail-tier-rpw-' + uid">{{
-						t('integriq', 'Requests / window')
-					}}</label>
-					<input
-						:id="'apiProductDetail-tier-rpw-' + uid"
-						v-model.number="newTier.requestsPerWindow"
-						type="number"
-						min="1" />
-
-					<label :for="'apiProductDetail-tier-window-' + uid">{{
-						t('integriq', 'Window (seconds)')
-					}}</label>
-					<input
-						:id="'apiProductDetail-tier-window-' + uid"
-						v-model.number="newTier.windowSeconds"
-						type="number"
-						min="1" />
-
-					<label :for="'apiProductDetail-tier-approval-' + uid">
-						<input
-							:id="'apiProductDetail-tier-approval-' + uid"
-							v-model="newTier.requiresApproval"
-							type="checkbox" />
-						{{ t('integriq', 'Requires approval') }}
-					</label>
-
-					<label :for="'apiProductDetail-tier-group-' + uid">{{
-						t('integriq', 'Approver group')
-					}}</label>
-					<input
-						:id="'apiProductDetail-tier-group-' + uid"
-						v-model="newTier.approverGroup"
-						type="text" />
-
-					<NcButton
-						variant="primary"
-						type="submit"
-						:disabled="!newTier.name || saving">
-						{{ t('integriq', 'Add tier') }}
-					</NcButton>
-				</form>
-			</section>
+			<!-- Tier editor: a registered widget the declared detail page mounts too -->
+			<ApiProductTiersWidget :productId="String(productId || '')" />
 
 			<section
 				class="apiProductDetail__section"
@@ -308,6 +201,7 @@ import ApiDesignFindingsPanel from '../../components/ApiDesignFindingsPanel.vue'
 import ApiProductAnalyticsWidget from './ApiProductAnalyticsWidget.vue'
 import ApiProductEndpointsWidget from './ApiProductEndpointsWidget.vue'
 import ApiProductSubscriptionsWidget from './ApiProductSubscriptionsWidget.vue'
+import ApiProductTiersWidget from './ApiProductTiersWidget.vue'
 import ProductChangeNotices from './ProductChangeNotices.vue'
 import {
 	channelsOf,
@@ -326,6 +220,7 @@ export default {
 		ApiProductAnalyticsWidget,
 		ApiProductEndpointsWidget,
 		ApiProductSubscriptionsWidget,
+		ApiProductTiersWidget,
 		NcButton,
 		NcEmptyContent,
 		NcLoadingIcon,
@@ -342,13 +237,6 @@ export default {
 			newChannel: draftOf(null),
 			editingChannel: '',
 			channelError: '',
-			newTier: {
-				name: '',
-				requestsPerWindow: null,
-				windowSeconds: null,
-				requiresApproval: false,
-				approverGroup: '',
-			},
 		}
 	},
 
@@ -368,13 +256,6 @@ export default {
 			return generateUrl(
 				`/apps/integriq/api/products/${encodeURIComponent(this.product?.productSlug || '')}/asyncapi.json`,
 			)
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-product-groups-endpoints-into-a-named-versioned-bundle-req-apg-001 */
-		productTiers() {
-			return this.product?.tiers && typeof this.product.tiers === 'object'
-				? this.product.tiers
-				: {}
 		},
 	},
 
@@ -444,30 +325,6 @@ export default {
 			} finally {
 				this.saving = false
 			}
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002 */
-		async addTier() {
-			if (!this.newTier.name) return
-			const tiers = { ...this.productTiers }
-			tiers[this.newTier.name] = {
-				rateLimit: {
-					requestsPerWindow: this.newTier.requestsPerWindow || undefined,
-					windowSeconds: this.newTier.windowSeconds || undefined,
-				},
-
-				requiresApproval: !!this.newTier.requiresApproval,
-				approverGroup: this.newTier.approverGroup || undefined,
-			}
-			await this.saveProductField('tiers', tiers)
-			this.newTier = {
-				name: '',
-				requestsPerWindow: null,
-				windowSeconds: null,
-				requiresApproval: false,
-				approverGroup: '',
-			}
-			showSuccess(t('integriq', 'Tier added'))
 		},
 
 		/**
@@ -542,20 +399,6 @@ export default {
 			this.newChannel = draftOf(null)
 			this.editingChannel = ''
 			this.channelError = ''
-		},
-
-		/**
-		 * Delete one subscription tier and persist the remaining tiers.
-		 *
-		 * @param {string} name Tier name — the key under which it is stored in the product's `tiers` object.
-		 * @return {Promise<void>} Resolves once the product has been saved and reloaded.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
-		 */
-		async removeTier(name) {
-			const tiers = { ...this.productTiers }
-			delete tiers[name]
-			await this.saveProductField('tiers', tiers)
 		},
 	},
 }

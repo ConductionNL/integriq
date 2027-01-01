@@ -168,6 +168,10 @@ const ApiProductSubscriptionsWidget = lazyComponent(
 	() => import('./views/ApiProducts/ApiProductSubscriptionsWidget.vue'),
 	'ApiProductSubscriptionsWidget',
 )
+const ApiProductTiersWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductTiersWidget.vue'),
+	'ApiProductTiersWidget',
+)
 const SourceRunSummaryWidget = lazyComponent(
 	() => import('./components/SourceRunSummaryWidget.vue'),
 	'SourceRunSummaryWidget',
@@ -406,6 +410,9 @@ export default {
 	// API product detail widget: the product's subscriptions with Approve and
 	// Reject on pending ones, through the approval gate. REQ-APG-004.
 	ApiProductSubscriptionsWidget,
+	// API product detail widget: the product's subscription tiers, with
+	// Remove and a form that adds a tier. REQ-APG-002.
+	ApiProductTiersWidget,
 
 	// LtiToolDetail body widget: the six values a tool's administrator enters
 	// at the vendor, each with a copy action. Reads ltiPlatformDetails#show.

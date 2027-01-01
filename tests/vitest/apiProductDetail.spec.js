@@ -212,8 +212,8 @@ describe('ApiProductDetail loading', () => {
 				[NOTICES_URL, { params: { product: 'p1', _limit: 100 } }],
 			]),
 		)
-		// The page and the endpoints widget each read the product.
-		expect(http.get).toHaveBeenCalledTimes(7)
+		// The page and the endpoints and tiers widgets each read the product.
+		expect(http.get).toHaveBeenCalledTimes(8)
 	})
 
 	it('shows the product header with the deprecation notice', async () => {
@@ -425,13 +425,13 @@ describe('ApiProductDetail tiers', () => {
 
 	it('adds a tier from the form and resets it', async () => {
 		const { wrapper } = await mountPage()
-		const inputs = wrapper.findAll('.apiProductDetail__tierForm input')
+		const inputs = wrapper.findAll('.apiProductTiers__tierForm input')
 		await inputs[0].setValue('silver')
 		await inputs[1].setValue('10')
 		await inputs[2].setValue('30')
 		await inputs[3].setValue(true)
 		await inputs[4].setValue('ops')
-		await wrapper.find('form').trigger('submit')
+		await wrapper.find('.apiProductTiers__tierForm').trigger('submit')
 		await flushPromises()
 		expect(http.patch).toHaveBeenCalledWith(PRODUCT_URL, {
 			tiers: {
@@ -443,7 +443,7 @@ describe('ApiProductDetail tiers', () => {
 				},
 			},
 		})
-		expect(wrapper.find('.apiProductDetail__tierForm input').element.value).toBe(
+		expect(wrapper.find('.apiProductTiers__tierForm input').element.value).toBe(
 			'',
 		)
 		expect(toast.showSuccess).toHaveBeenCalledWith('Tier added')
@@ -451,8 +451,8 @@ describe('ApiProductDetail tiers', () => {
 
 	it('stores a bare tier without limits or a group', async () => {
 		const { wrapper } = await mountPage()
-		await wrapper.find('.apiProductDetail__tierForm input').setValue('basic')
-		await wrapper.vm.addTier()
+		await wrapper.find('.apiProductTiers__tierForm input').setValue('basic')
+		await wrapper.findComponent({ name: 'ApiProductTiersWidget' }).vm.addTier()
 		expect(http.patch.mock.calls[0][1].tiers.basic).toEqual({
 			rateLimit: { requestsPerWindow: undefined, windowSeconds: undefined },
 			requiresApproval: false,
@@ -463,7 +463,7 @@ describe('ApiProductDetail tiers', () => {
 	it('saves nothing for a tier without a name', async () => {
 		const { wrapper } = await mountPage()
 		expect(button(wrapper, 'Add tier').attributes('disabled')).toBeDefined()
-		await wrapper.vm.addTier()
+		await wrapper.findComponent({ name: 'ApiProductTiersWidget' }).vm.addTier()
 		expect(http.patch).not.toHaveBeenCalled()
 	})
 
