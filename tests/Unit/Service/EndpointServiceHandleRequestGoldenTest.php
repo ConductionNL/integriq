@@ -91,6 +91,13 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 	private ?string $sourceOrganisation = null;
 
 	/**
+	 * The api_product objects findAll() answers with; null leaves findAll() unstubbed.
+	 *
+	 * @var array<int, ObjectEntity>|null
+	 */
+	private ?array $products = null;
+
+	/**
 	 * The rules a find() answers with, by id.
 	 *
 	 * @return array<string, array<string, mixed>>
@@ -182,6 +189,10 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 				};
 			}
 		);
+		if ($this->products !== null) {
+			$objects->method('findAll')->willReturn(['results' => $this->products, 'total' => count($this->products)]);
+		}
+
 		$objects->method('saveObject')->willReturnCallback(
 			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
 				$register = $options->target->register;
@@ -424,4 +435,51 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 		$this->assertSame(expected: 200, actual: $response->getStatus());
 
 	}//end testAnEndpointDoesNotProxyToASourceOfAnotherOrganisation()
+
+	/**
+	 * A request to an endpoint that belongs to no api_product completes with
+	 * 200 and persists no call_log row, while the same request to an endpoint
+	 * that a product lists does (REQ-EP-009).
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-non-product-endpoints-successful-requests-are-still-not-logged
+	 *
+	 * @return void
+	 */
+	public function testANonProductEndpointsSuccessfulRequestIsNotLogged(): void {
+		$endpoint = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'name' => 'Personen',
+				'method' => 'POST',
+				'endpoint' => '/personen',
+				'endpointArray' => ['personen'],
+				'targetType' => 'api',
+				'targetId' => 'source-1',
+			],
+			'endpoint-1'
+		);
+		$callLogs = fn (): array => array_values(
+			array_filter($this->trace, static fn (array $entry): bool => ($entry['save'] ?? null) === 'call_log')
+		);
+
+		$other = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Other product', 'endpoints' => ['endpoint-2']], 'product-2');
+		$this->products = [$other];
+		$response = $this->service(rawBody: '{"bsn":"1"}')->handleRequest($endpoint, $this->request(params: [], headers: []), 'personen');
+
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$this->assertSame(expected: [], actual: $callLogs());
+
+		// The contrast: once a product lists this endpoint, the same 200 is logged.
+		$this->products = [ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Personen API', 'endpoints' => ['endpoint-1']], 'product-1')];
+		$this->trace = [];
+		$response = $this->service(rawBody: '{"bsn":"1"}')->handleRequest($endpoint, $this->request(params: [], headers: []), 'personen');
+
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$logged = $callLogs();
+		$this->assertCount(expectedCount: 1, haystack: $logged);
+		$this->assertSame(expected: 'inbound', actual: $logged[0]['object']['direction']);
+		$this->assertSame(expected: 'product-1', actual: $logged[0]['object']['product']);
+		$this->assertSame(expected: 200, actual: $logged[0]['object']['statusCode']);
+
+	}//end testANonProductEndpointsSuccessfulRequestIsNotLogged()
 }//end class

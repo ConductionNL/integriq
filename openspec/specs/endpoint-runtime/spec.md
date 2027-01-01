@@ -495,6 +495,7 @@ MUST NOT block or alter the response (same pattern as
 - GIVEN an endpoint that belongs to no `api_product`
 - WHEN a request to it completes with HTTP 200
 - THEN no `call_log` row is persisted for it (unchanged from pre-change behaviour; only its 429s would be, per `REQ-CON-RL-004`)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceHandleRequestGoldenTest.php::testANonProductEndpointsSuccessfulRequestIsNotLogged` (phpunit); a 200 on an endpoint no product lists saves no call_log row, and the same 200 on a listed endpoint saves one; backend behaviour with no browser surface
 
 #### Scenario: a logging failure never blocks the response
 
