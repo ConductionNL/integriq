@@ -570,9 +570,6 @@ export default {
 	// different schemas behind different admin-only endpoints.
 	DeadLettersPage,
 
-	// Outbound destinations (connections-declare-data-residency, custom page):
-	// every place integriq sends data, the verdict and the EU-only switch.
-
 	// Migrations index over column_mapping: the form-dialog slot checks a
 	// mapping before every save, and the below-header slot picks a migration
 	// source and runs the read-only test.

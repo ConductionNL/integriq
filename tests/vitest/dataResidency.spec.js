@@ -146,7 +146,6 @@ const LIST = {
 	euOnly: false,
 }
 
-
 describe('residency text', () => {
 	it('offers exactly the codes the backend accepts', () => {
 		const php = readFileSync(

@@ -282,6 +282,22 @@ describe('ModalHost', () => {
 		})
 	})
 
+	it('reloads the declared destinations page after a residency save, and nothing elsewhere', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(1700000000000)
+		const payload = { source: { id: 's1' }, residency: { country: 'NL' } }
+		const onPage = mountHost({ name: 'EgressDestinations', query: { a: '1' } })
+		modal('SourceResidencyDialog').vm.$emit('saved', payload)
+		expect(onPage.router.replace).toHaveBeenCalledWith({
+			query: { a: '1', _saved: '1700000000000' },
+		})
+		onPage.wrapper.unmount()
+
+		const elsewhere = mountHost({ name: 'Sources', query: {} })
+		modal('SourceResidencyDialog').vm.$emit('saved', payload)
+		expect(elsewhere.router.replace).not.toHaveBeenCalled()
+		vi.restoreAllMocks()
+	})
+
 	it('stops listening once unmounted', async () => {
 		mountHost()
 		const vm = wrapper.vm

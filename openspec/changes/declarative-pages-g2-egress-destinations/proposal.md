@@ -19,6 +19,7 @@
 
 - The verdict and the zone, country and basis cells show the endpoint's values as sent; the old page turned them into sentences and labels.
 - The verdict is a line in the summary, not a coloured note card.
+- A refused EU-only switch (409) shows the library's message: the endpoint's own `message`, else a fixed sentence, followed by the names of the blocking destinations when the answer lists them. The old page built its own sentence.
 - The list reloads after a residency save through a route query change, as the App connections list does.
 
 ## Impact
