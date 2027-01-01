@@ -11,8 +11,7 @@ The SFCs still under this tree, `PromotePreviewModal.vue`,
 `Subscription/SubscriptionSigningModal.vue`,
 `Synchronization/SyncDeadLetterDetailModal.vue`,
 `EventDelivery/EventDeliveryDetailModal.vue`,
-`EventSubscription/SubscriptionActionFields.vue`,
-`NotificatiesAbonnement/NotificatiesAbonnementForm.vue` and everything under
+`EventSubscription/SubscriptionActionFields.vue` and everything under
 `v2/`, are **live** and imported.
 
 ESLint and webpack ignore this directory. Once a modal is reborn as a

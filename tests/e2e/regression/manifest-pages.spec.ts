@@ -185,8 +185,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{
 		id: 'NotificatiesAbonnementen',
 		route: '/notificaties/abonnementen',
-		type: 'custom',
-		component: 'NotificatiesAbonnementenPage',
+		type: 'index',
 	},
 	// The Jobs, Mappings, Rules and Synchronizations index pages left the
 	// manifest on 7 Dec 2026 (#4431, flow-native-synchronization 3.4); their
