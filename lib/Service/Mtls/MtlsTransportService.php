@@ -37,7 +37,9 @@ namespace OCA\Integriq\Service\Mtls;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use OCA\Integriq\Exception\EgressRefusedException;
 use OCA\Integriq\Exception\MtlsTransportException;
+use OCA\Integriq\Service\Security\EgressGuardInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
@@ -53,10 +55,12 @@ class MtlsTransportService implements MtlsTransportServiceInterface {
 	 *
 	 * @param MtlsTransportOptionsBuilder $optionsBuilder Materialises certificate material + builds Guzzle TLS options.
 	 * @param LoggerInterface $logger Logger for secret-free failure diagnostics.
+	 * @param EgressGuardInterface $egressGuard Refuses a URL the instance may not call, before any certificate is read.
 	 */
 	public function __construct(
 		private readonly MtlsTransportOptionsBuilder $optionsBuilder,
 		private readonly LoggerInterface $logger,
+		private readonly EgressGuardInterface $egressGuard,
 	) {
 
 	}//end __construct()
@@ -74,9 +78,11 @@ class MtlsTransportService implements MtlsTransportServiceInterface {
 	 *
 	 * @return ResponseInterface The Guzzle response.
 	 *
+	 * @throws EgressRefusedException When the egress rules do not allow the URL; nothing is sent.
 	 * @throws MtlsHandshakeException When the wrapped dispatch fails for any reason.
 	 *
 	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#scenario-a-handshake-failure-raises-a-typed-exception-not-a-silent-fallback
+	 * @spec openspec/changes/mtls-egress-check/specs/mtls-client-certificate-transport/spec.md
 	 */
 	public function request(
 		Client $httpClient,
@@ -85,6 +91,7 @@ class MtlsTransportService implements MtlsTransportServiceInterface {
 		array $requestOptions,
 		MtlsCertificateBundle $bundle,
 	): ResponseInterface {
+		$url   = $this->allowedUrl(url: $url);
 		$files = $this->optionsBuilder->materialize(bundle: $bundle);
 
 		try {
@@ -111,4 +118,21 @@ class MtlsTransportService implements MtlsTransportServiceInterface {
 		}//end try
 
 	}//end request()
+
+	/**
+	 * The URL, once the egress rules have allowed it.
+	 *
+	 * @param string $url The absolute request URL.
+	 *
+	 * @return string The same URL.
+	 *
+	 * @throws EgressRefusedException When the egress rules do not allow the URL.
+	 *
+	 * @psalm-taint-escape ssrf
+	 */
+	private function allowedUrl(string $url): string {
+		$this->egressGuard->assertAllowed(url: $url);
+
+		return $url;
+	}//end allowedUrl()
 }//end class
