@@ -109,7 +109,7 @@
   },
   "src/views/ApiProducts/ApiProductDetail.vue": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
+      "count": 1
     }
   },
   "src/views/Approvals/ApprovalDetail.vue": {

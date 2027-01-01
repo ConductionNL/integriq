@@ -160,6 +160,10 @@ const ApiProductAnalyticsWidget = lazyComponent(
 	() => import('./views/ApiProducts/ApiProductAnalyticsWidget.vue'),
 	'ApiProductAnalyticsWidget',
 )
+const ApiProductEndpointsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductEndpointsWidget.vue'),
+	'ApiProductEndpointsWidget',
+)
 const ApiProductSubscriptionsWidget = lazyComponent(
 	() => import('./views/ApiProducts/ApiProductSubscriptionsWidget.vue'),
 	'ApiProductSubscriptionsWidget',
@@ -396,6 +400,9 @@ export default {
 	// The first of the ApiProductDetail panels that the declared detail page
 	// mounts (integriq#6271). api-product-gateway REQ-APG-007.
 	ApiProductAnalyticsWidget,
+	// API product detail widget: the endpoints the product bundles, with
+	// Remove and a picker that adds existing endpoints. REQ-APG-002.
+	ApiProductEndpointsWidget,
 	// API product detail widget: the product's subscriptions with Approve and
 	// Reject on pending ones, through the approval gate. REQ-APG-004.
 	ApiProductSubscriptionsWidget,
