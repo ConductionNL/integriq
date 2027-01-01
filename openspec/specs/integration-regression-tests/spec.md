@@ -16,6 +16,7 @@ engineer MUST be able to create, edit and delete a case from the test cases
 page.
 
 #### Scenario: an engineer adds a case by hand
+@e2e tests/e2e/integration-regression-tests.spec.ts
 - GIVEN an integration engineer on the test cases page with the mapping `lowercase-keys` selected
 - WHEN they enter an input, an expected output and save
 - THEN a case is listed for that mapping with its input and expected output
@@ -29,12 +30,14 @@ the mapping that ran, and MUST list every field that carries a redaction
 marker before the case is saved.
 
 #### Scenario: a real run becomes a case
+@e2e tests/e2e/integration-regression-tests.spec.ts
 - GIVEN an administrator on the trace detail page of a successful synchronization run
 - WHEN they choose "Save as test case" on its mapping step
 - THEN a case is created whose input and expected output equal that step's snapshot
 - e2e: tests/e2e/integration-regression-tests.spec.ts
 
 #### Scenario: redacted fields are shown before save
+@e2e tests/e2e/integration-regression-tests.spec.ts
 - GIVEN a mapping step whose input holds a redacted `authorization` field
 - WHEN the administrator opens "Save as test case"
 - THEN the dialog names the redacted field and lets them replace it before saving
@@ -51,6 +54,7 @@ NOT fetch from the live source. A run MUST NOT create, update or delete any
 object other than the run record.
 
 #### Scenario: an edited mapping breaks a case
+@e2e tests/e2e/integration-regression-tests.spec.ts
 - GIVEN a mapping with two cases that both passed yesterday
 - WHEN an integration engineer edits a rule and chooses "Run test cases" on the mapping detail page
 - THEN the run shows one pass and one fail, and the failed case shows the path whose value changed
@@ -89,6 +93,7 @@ request, and the promotion audit record MUST store the failed count and whether
 the override was given.
 
 #### Scenario: a failing case is visible on the preview
+@e2e tests/e2e/integration-regression-tests.spec.ts
 - GIVEN a configuration whose mapping has one failing case
 - WHEN an administrator opens the promotion preview for the acceptance environment
 - THEN the preview lists the failing case by name next to the create and update counts

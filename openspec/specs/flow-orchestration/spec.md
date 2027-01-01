@@ -368,6 +368,7 @@ and `error` (present only when `status: failed`).
 
 #### Scenario: a completed run's log reflects every step outcome
 
+@e2e tests/e2e/spec-coverage/flow-native-sync.spec.ts
 - **GIVEN** the 3-step flow from REQ-001 where the order-20 step's
   condition is false
 - **WHEN** the flow run completes
@@ -417,6 +418,7 @@ replaced by a uniformity rule:
 
 #### Scenario: Flows index page mounts and lists flows
 
+@e2e tests/e2e/spec-coverage/flow-orchestration.spec.ts
 - **GIVEN** an authenticated admin visits the integriq app
 - **WHEN** they navigate to the Flows section via the sidebar nav or
   direct URL `/apps/integriq/flows`
@@ -434,6 +436,7 @@ replaced by a uniformity rule:
 
 #### Scenario: reordering is possible without a pointer drag
 
+@e2e tests/e2e/flow-step-reorder.spec.ts
 - **GIVEN** a flow with three steps
 - **WHEN** the admin clicks "Move up" on the second step
 - **THEN** the second step's `order` value is swapped with the first
@@ -443,6 +446,7 @@ replaced by a uniformity rule:
 
 #### Scenario: graph editing, if offered, reuses the shared canvas
 
+@e2e tests/e2e/spec-coverage/flow-native-sync.spec.ts
 - **GIVEN** the Flow detail page offers a graph view of a flow
 - **WHEN** the page renders that view
 - **THEN** it renders `CnGraphCanvas` from `@conduction/nextcloud-vue`
@@ -478,6 +482,7 @@ while the route says flow B will PUT A's steps over B on the next save.
 
 #### Scenario: Undo restores the loaded flow
 
+@e2e tests/e2e/flow-undo.spec.ts
 - **GIVEN** an admin has added a step without saving
 - **WHEN** they Undo the change
 - **THEN** the step list returns to what was loaded
@@ -486,6 +491,7 @@ while the route says flow B will PUT A's steps over B on the next save.
 
 #### Scenario: switching flows does not carry the draft across
 
+@e2e tests/e2e/flow-draft-isolation.spec.ts
 - **GIVEN** an admin has an unsaved edit on flow A
 - **WHEN** the route changes to flow B
 - **THEN** flow B is loaded from the server and the editor shows B's steps
@@ -504,6 +510,7 @@ reject.
 
 #### Scenario: a flow with no name cannot be saved
 
+@e2e tests/e2e/flow-save-validation.spec.ts
 - **GIVEN** an admin has cleared a flow's name
 - **WHEN** they look for the Save control
 - **THEN** Save is disabled, or not offered
@@ -519,6 +526,7 @@ an error.
 
 #### Scenario: an operator runs a flow from its detail page
 
+@e2e tests/e2e/flow-detail-runs.spec.ts
 - **GIVEN** an admin on the detail page of a runnable, enabled flow
 - **WHEN** they trigger a manual run
 - **THEN** a flow run is created for that flow
@@ -575,6 +583,7 @@ the operator has asked for any of them.
 
 #### Scenario: an operator expands a run to see its steps
 
+@e2e tests/e2e/flow-detail-runs.spec.ts
 - **GIVEN** a flow with at least one recorded run
 - **WHEN** the admin expands that run in the run log
 - **THEN** the run's per-step entries are fetched and listed with their type,
@@ -582,6 +591,7 @@ the operator has asked for any of them.
 
 #### Scenario: an empty history says so
 
+@e2e tests/e2e/flow-detail-runs.spec.ts
 - **GIVEN** a flow that has never run
 - **WHEN** the admin opens its run log
 - **THEN** an empty state is shown rather than an empty list
@@ -699,6 +709,7 @@ operator just created.
 
 #### Scenario: The flows index lists only this app's flows
 
+@e2e tests/e2e/spec-coverage/flow-orchestration.spec.ts
 - **GIVEN** a flow seeded with `app: "openconnector"`
 - **WHEN** an admin opens the app's `/flows` route
 - **THEN** that flow is listed by name
@@ -706,6 +717,7 @@ operator just created.
 
 #### Scenario: Flow detail renders the shared canvas and survives a hard reload
 
+@e2e tests/e2e/spec-coverage/flow-orchestration.spec.ts
 - **GIVEN** a seeded flow with a trigger node and a `openconnector.synchronization-run` node
 - **WHEN** an admin opens `/flows/<id>`
 - **THEN** the shared canvas mounts bound to that flow, showing its name and both placed nodes

@@ -38,6 +38,7 @@ existing Endpoints belong to a product, and define/edit its named tiers.
 
 #### Scenario: API Products list page mounts and shows content
 
+@e2e tests/e2e/spec-coverage/api-product-gateway.spec.ts
 - GIVEN an authenticated admin visits the integriq app
 - WHEN they navigate to the API Products section via the sidebar nav or direct URL `/apps/integriq/products`
 - THEN the API Products index page renders inside the main content area with content visible
@@ -45,6 +46,7 @@ existing Endpoints belong to a product, and define/edit its named tiers.
 
 #### Scenario: product detail page exposes an endpoint picker and tier editor
 
+@e2e tests/e2e/spec-coverage/api-product-gateway.spec.ts
 - GIVEN at least one `api_product` and at least one `Endpoint` exist
 - WHEN the administrator opens the product's detail page
 - THEN they can add/remove Endpoints from the product's `endpoints` array and add/edit named tiers with a `rateLimit`/`quota`/`requiresApproval` configuration
@@ -217,6 +219,7 @@ A channel slug MUST be unique within a product version. The API product detail
 page MUST let an administrator add, edit and remove channels.
 
 #### Scenario: an administrator adds a publications channel
+@e2e tests/e2e/events-async-api-products.spec.ts
 - GIVEN an administrator on the detail page of the product `woo-publications` version 2.0.0
 - WHEN they add a channel `publications` carrying `nl.woo.publication.created` and save
 - THEN the product's channels section lists `publications` with its type
@@ -307,6 +310,7 @@ without traffic in the period MUST NOT appear. The analytics MUST stay readable
 by administrators only.
 
 #### Scenario: an administrator sees which partner causes the errors
+@e2e tests/e2e/api-product-usage.spec.ts
 - GIVEN an API product with two consumers, where one consumer's calls fail one time in five and the other's never fail
 - WHEN an administrator opens the product's usage
 - THEN the consumer list shows both consumers with their own request count and error rate
@@ -314,12 +318,14 @@ by administrators only.
 - @e2e tests/e2e/api-product-usage.spec.ts
 
 #### Scenario: an administrator sees which endpoint is slow
+@e2e tests/e2e/api-product-usage.spec.ts
 - GIVEN an API product with three endpoints, of which one answers in two seconds and two answer within a hundred milliseconds
 - WHEN an administrator opens the product's usage
 - THEN the endpoint list shows the slow endpoint with its own p95 response time
 - @e2e tests/e2e/api-product-usage.spec.ts
 
 #### Scenario: a subscriber cannot read another subscriber's figures
+@e2e tests/e2e/api-product-usage.spec.ts
 - GIVEN a user who is not an administrator
 - WHEN they ask for a product's analytics
 - THEN the request is refused and no consumer entry is returned
@@ -330,6 +336,7 @@ by administrators only.
 Integriq MUST offer a portal page to members of the configured developer group. It MUST list every product whose visibility is public, with its description, versions, tiers and published OpenAPI description, and MUST NOT list a private product.
 
 #### Scenario: a developer browses the portal
+@e2e tests/e2e/developer-portal.spec.ts
 - GIVEN a developer in the group `integriq-developers`
 - WHEN they open the developer portal
 - THEN they see the public product "Zaken API" with its tiers and documentation, and no private product
@@ -340,12 +347,14 @@ Integriq MUST offer a portal page to members of the configured developer group. 
 Integriq MUST let a developer create an application, which is a consumer they own, and request access to a product and tier for it. The request MUST open the product's existing approval. Every portal action MUST refuse a consumer the developer does not own and write nothing.
 
 #### Scenario: a request waits for the approver
+@e2e tests/e2e/developer-portal.spec.ts
 - GIVEN a developer with an application
 - WHEN they request access to "Zaken API" on the basic tier
 - THEN a subscription is pending approval, and the product's approver group sees the request
 - @e2e tests/e2e/developer-portal.spec.ts
 
 #### Scenario: another developer's application is out of reach
+@e2e tests/e2e/developer-portal.spec.ts
 - GIVEN developer A and developer B's application
 - WHEN A requests access using B's application id
 - THEN the answer is 404 and no subscription is written
@@ -356,6 +365,7 @@ Integriq MUST let a developer create an application, which is a consumer they ow
 Integriq MUST let a developer generate, list and revoke the keys of an application they own, with each new key shown once, without an administrator.
 
 #### Scenario: a developer replaces a leaked key
+@e2e tests/e2e/developer-portal.spec.ts
 - GIVEN a developer whose key leaked
 - WHEN they generate a new key in the portal, switch their system to it and revoke the old one
 - THEN calls with the new key pass and calls with the old key get 401
@@ -366,6 +376,7 @@ Integriq MUST let a developer generate, list and revoke the keys of an applicati
 When an administrator deprecates a product, sets or moves its sunset date, publishes a new version or retires it, integriq MUST write one change notice per active subscription and MUST notify the subscription's owner by Nextcloud notification and mail. A retired product MUST answer 410 to its subscribers.
 
 #### Scenario: a deprecation reaches the developer before the sunset
+@e2e tests/e2e/product-change-notice.spec.ts
 - GIVEN "Besluiten API" with an active subscription owned by a developer
 - WHEN an administrator marks it deprecated with sunset date 2027-01-01
 - THEN the developer gets a notification naming the product and the date, and the product page lists the notice as sent

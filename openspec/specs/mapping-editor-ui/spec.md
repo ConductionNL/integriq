@@ -17,16 +17,19 @@ expose its title/description/pass-through flag, render derived rule collections
 through the store. It registers the object type on creation and reloads on id change.
 
 #### Scenario: Detail page loads a mapping
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the page mounts with a mapping id
 - THEN `ensureRegistered` registers the object type and the mapping is fetched into the store
 - @e2e exclude covered by `tests/vitest/mappingDetailPage.spec.js` 'registers the type, fetches the mapping and subscribes to it' (vitest); component behaviour with no separate browser surface
 
 #### Scenario: A field or rule change is persisted
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the user toggles pass-through or edits rules
 - THEN `persistPatch` writes the patch to the store and the derived collections update
 - @e2e exclude partly covered by `tests/vitest/mappingDetailPage.spec.js` 'coerces the pass-through switch to a boolean' and 'disables the controls while a save is running' (vitest); the pass-through save is asserted, a rule edit patch is covered through the rules editor tests
 
 #### Scenario: Load failure surfaces a message
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the fetch fails
 - THEN `loadError`/`errorMessage` expose the failure and `reload` re-issues the fetch
 
@@ -40,16 +43,19 @@ row lists, support create/edit/delete per kind, prevent duplicate keys, and comm
 changes (key rename, value change, reorder) back to the parent as updated rule maps.
 
 #### Scenario: Creating a rule
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the user invokes `openCreate(kind)` and submits the dialog
 - THEN `commitMapping`/`commitCast`/`commitUnset` adds the new rule and emits the updated collection
 - @e2e exclude covered by `tests/vitest/mappingRulesEditorDialog.spec.js` 'appends a created mapping rule and closes' and `tests/vitest/mappingRulesEditorDialog.spec.js` 'renames and creates cast rules' and `tests/vitest/mappingRulesEditorDialog.spec.js` 'appends a new unset entry and drops a duplicate' (vitest); component behaviour with no separate browser surface
 
 #### Scenario: Reordering rules
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the user reorders rows or invokes `moveRow`
 - THEN the rule order is updated and emitted to the parent
 - @e2e exclude covered by `tests/vitest/mappingRulesTablesGolden.spec.js` 'arrow keys move rows as recorded' and `tests/vitest/mappingRulesTablesGolden.spec.js` 'a drag end commits the dragged order as recorded' (vitest); component behaviour with no separate browser surface
 
 #### Scenario: Deleting a rule
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the user invokes `deleteRule`/`deleteUnset`
 - THEN the rule is removed and the updated collection is emitted
 
@@ -63,10 +69,12 @@ offer cast-type options, validate the property key (required, no duplicate), com
 contextual title/labels/placeholders/help, and emit a submit payload only when valid.
 
 #### Scenario: Submit guarded by validation
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the property key is empty or duplicates an existing key
 - THEN `canSubmit` is false and `propertyError` describes the problem
 
 #### Scenario: Cast type selection
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the user picks a cast type via `onCastTypeInput`
 - THEN the selected cast value is recorded for the submit payload
 
@@ -80,11 +88,13 @@ and render the transformed result. It loads mappings/schemas on open, guards the
 when inputs are incomplete, and surfaces validation errors.
 
 #### Scenario: Running a mapping test
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the user supplies a valid input object and selects a mapping, then runs the test
 - THEN `testMapping`/`runTest` posts to the backend and the result panel renders the output
 - @e2e exclude covered by `tests/vitest/mappingResultPanel.spec.js` 'sends input and mapping, without validation when no schema is picked' and `tests/vitest/mappingResultPanel.spec.js` 'records the result, validity, errors and the schema validated against' (vitest); component behaviour with no separate browser surface
 
 #### Scenario: Invalid input JSON blocks the test
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the input object is not valid JSON
 - THEN `validJson` reports the error and the test is not run
 
@@ -101,11 +111,13 @@ both are chosen: `MappingsController::saveObject()` defaults `schema` to `'mappi
 so a register-only save would file the payload as a mapping object.
 
 #### Scenario: Saving the mapped result
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN the user selects a register and a schema and invokes save
 - THEN `saveResult` persists the transformed payload as a new object in the chosen register
 - @e2e exclude covered by `tests/vitest/mappingResultPanel.spec.js` 'posts the result to the chosen register and schema and confirms' (vitest); component behaviour with no separate browser surface
 
 #### Scenario: Save is unavailable without a schema
+@e2e tests/e2e/mapping-detail-editor.spec.ts
 - WHEN a register is selected but no validation schema is
 - THEN `canSaveResult` is false and the save button stays disabled
 
@@ -130,10 +142,12 @@ built complete — rules included — before it first exists.
 - @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::creates a new mapping together with its rules through one confirm` (vitest); in create mode, naming the mapping, adding two rules and pressing save calls the host's confirm binding (CnIndexPage's single saveObject) exactly once with the name and both rules and no id
 
 #### Scenario: Cancelling discards rule edits
+@e2e tests/e2e/mapping-editor-draft.spec.ts
 - WHEN the user edits rules on an existing mapping and cancels
 - THEN nothing is persisted and the stored mapping is unchanged
 
 #### Scenario: Live output follows the draft
+@e2e tests/e2e/mapping-editor-draft.spec.ts
 - WHEN the user edits the test input or a rule
 - THEN the output pane re-runs against the draft, not the last-saved mapping
 

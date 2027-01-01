@@ -21,10 +21,12 @@ Archived from the `form-submission-registration-targets` change.
 Integriq MUST store a registration target as a `registrationTarget` object of kind `zgw`, `objects-api`, `stuf-zds` or `json`, with its sources, a mapping from the hand-over to the outside shape, the settings of its kind and the apps allowed to use it. Only administrators MUST be able to read or change a target. Integriq MUST answer `GET /api/registration-targets?app={app}` for a signed-in user with the enabled targets that app may use, projected to slug, title and kind.
 
 #### Scenario: an administrator adds the municipality's case system
+@e2e tests/e2e/registration-targets.spec.ts
 - **WHEN** an administrator creates target `zaaksysteem-milieu` of kind `zgw` with the Zaken and Documenten sources, a case type url and the RSIN
 - **THEN** the target is stored and portaliq's "Doorsturen" picker lists it by title and kind
 
 #### Scenario: the list hides how a target is reached
+@e2e tests/e2e/registration-targets.spec.ts
 - **WHEN** a signed-in user asks for the targets of `portaliq`
 - **THEN** the answer carries slug, title and kind only, without sources or settings
 

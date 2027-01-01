@@ -60,6 +60,7 @@ belongs to the shared nc-vue component per ADR-036.
 
 #### Scenario: All five log routes resolve through the manifest, not a bespoke wrapper
 
+@e2e tests/e2e/job-logs-page.spec.ts
 - **GIVEN** the manifest declares `SourceLogs`, `EndpointLogs`, `JobLogs`,
   `SynchronizationLogs`, and `CloudEventLogs` as `"type": "logs"` pages
 - **WHEN** a user navigates to any of these five routes
@@ -235,6 +236,7 @@ Concretely:
 
 #### Scenario: Every rendered column exists on the schema
 
+@e2e tests/e2e/logs-columns-on-schema.spec.ts
 - **WHEN** any `type: "logs"` page renders
 - **THEN** each column resolves against a real property of its schema (or its
   `@self` block)
@@ -245,6 +247,7 @@ Concretely:
 
 #### Scenario: An unfilterable log page lists everything rather than nothing
 
+@e2e tests/e2e/cloud-event-view-logs.spec.ts
 - **GIVEN** a log schema whose stored rows carry no field linking back to the
   parent (synchronization logs persist no synchronization FK; `call_log`
   declares no event FK)
@@ -257,6 +260,7 @@ Concretely:
 
 #### Scenario: A log whose detail surface is a real page navigates to it
 
+@e2e tests/e2e/trace-row-detail-page.spec.ts
 - **GIVEN** a log type with a purpose-built detail page (`execution_trace` →
   `TraceDetail`, which renders a step timeline and owns a Replay action)
 - **WHEN** a row is clicked
@@ -266,6 +270,7 @@ Concretely:
 
 #### Scenario: A nested log payload is reachable, not truncated into a cell
 
+@e2e tests/e2e/job-logs-page.spec.ts
 - **GIVEN** a `job_log` entry whose `stackTrace` holds several frames and whose
   `arguments` holds an argument map
 - **WHEN** the row is rendered
@@ -309,18 +314,21 @@ three `call_log` pages MUST also include a direction control. The keys MUST be
 the same query keys the "View logs" row actions send.
 
 #### Scenario: an administrator finds last night's failed source calls
+@e2e tests/e2e/observability-log-filters.spec.ts
 - GIVEN an administrator on the source logs page
 - WHEN they pick status "Server error", source "BRP Haal Centraal" and a range from yesterday 18:00 to today 08:00
 - THEN only outbound calls to that source with a status of 500 or higher in that window are listed
 - e2e: tests/e2e/observability-log-filters.spec.ts
 
 #### Scenario: a row action and a picker agree
+@e2e tests/e2e/observability-log-filters.spec.ts
 - GIVEN an administrator who chose "View source logs" on a source
 - WHEN the source logs page opens
 - THEN the source picker shows that source and the list is filtered by it
 - e2e: tests/e2e/observability-log-filters.spec.ts
 
 #### Scenario: traces filter by entry point and status
+@e2e tests/e2e/observability-log-filters.spec.ts
 - GIVEN an administrator on the traces page
 - WHEN they pick entry point `sync` and status `failed`
 - THEN only failed synchronization traces are listed
@@ -332,6 +340,7 @@ Changing a filter control MUST write the filter to the page address, and
 opening that address MUST restore the same controls and the same list.
 
 #### Scenario: a colleague opens the same view
+@e2e tests/e2e/observability-log-filters.spec.ts
 - GIVEN an administrator who filtered the job logs by level `error` and a job
 - WHEN they send the address to a colleague who opens it
 - THEN the colleague sees the same controls set and the same rows
@@ -344,6 +353,7 @@ opening that address MUST restore the same controls and the same list.
 parameter cannot override.
 
 #### Scenario: an inbound call is not a source log
+@e2e tests/e2e/observability-log-filters.spec.ts
 - GIVEN an inbound call to an endpoint and an outbound call to a source in the call log
 - WHEN an administrator opens the source logs page
 - THEN only the outbound call is listed

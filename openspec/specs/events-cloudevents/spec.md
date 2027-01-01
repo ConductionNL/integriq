@@ -870,12 +870,14 @@ key field. Saving MUST write `action.kind: broker` with `brokerId`, `topic`,
 `routingKey`, `contentMode` and `orderingKey`.
 
 #### Scenario: an administrator publishes case events to RabbitMQ
+@e2e tests/e2e/events-broker-subscription.spec.ts
 - GIVEN an administrator on the Webhooks page creating a subscription for event type `nl.zaak.created`
 - WHEN they choose "Broker", pick RabbitMQ, enter exchange `zaken` and routing key `zaak.created`, and save
 - THEN the stored subscription has `action.kind` `broker`, `brokerId` `rabbitmq`, `topic` `zaken` and `routingKey` `zaak.created`
 - e2e: tests/e2e/events-broker-subscription.spec.ts
 
 #### Scenario: Kafka offers only the modes it supports
+@e2e tests/e2e/events-broker-subscription.spec.ts
 - GIVEN the Kafka REST transport describes structured mode only
 - WHEN the administrator picks Kafka
 - THEN the content mode select offers structured only and the routing key field is hidden

@@ -247,12 +247,14 @@ by source, and MUST show every property of one payment in its detail view.
 The page MUST NOT offer create or edit.
 
 #### Scenario: a paid school fee shows as captured
+@e2e tests/e2e/payments-review.spec.ts
 - GIVEN a payment created through `POST /api/payments` that the provider reports as paid
 - WHEN an administrator opens "Payments"
 - THEN the payment is listed with status `paid`, last outcome `captured` and its source
 - e2e: `tests/e2e/payments-review.spec.ts`
 
 #### Scenario: an administrator narrows the list to open payments
+@e2e tests/e2e/payments-review.spec.ts
 - GIVEN payments in the states `open`, `paid` and `expired`
 - WHEN the administrator filters on `open`
 - THEN only the open payment is listed
@@ -267,6 +269,7 @@ guard, and MUST emit `nl.conduction.payment.status` only when the outcome
 changed.
 
 #### Scenario: a payment behind a firewall is settled by hand
+@e2e tests/e2e/payments-review.spec.ts
 - GIVEN a payment the provider marked paid whose webhook never reached the instance
 - WHEN an administrator chooses "Refresh status" on it
 - THEN its status becomes `paid`, its last outcome `captured`, and one status event is emitted
@@ -294,6 +297,7 @@ and report whether the key is accepted and whether it is a `test` or a
 `live` key. The key MUST NOT appear in the response, the form or the logs.
 
 #### Scenario: an administrator activates Mollie in test mode
+@e2e tests/e2e/payments-review.spec.ts
 - GIVEN the seeded "iDEAL ouderbijdrage" source on the log provider
 - WHEN an administrator picks Mollie, picks a brokered key and chooses "Check provider"
 - THEN the form reports the key accepted in `test` mode, and after saving, a new payment returns a Mollie checkout URL

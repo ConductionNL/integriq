@@ -16,6 +16,7 @@ directories of connector templates, each with the contributing app id.
 Contributed items MUST work exactly like built-in ones.
 
 #### Scenario: a third party adds a chat channel without touching integriq
+@e2e tests/e2e/connector-extension-kit.spec.ts
 - GIVEN an integration engineer's app that answers the event with an intake channel adapter for `rocketchat`
 - WHEN the app is enabled and a signed message arrives on `/api/intake/channels/rocketchat/inbound`
 - THEN the message is received and routed like one from a built-in channel
@@ -46,6 +47,7 @@ provided it, and `occ integriq:extensions` MUST list every contributed item
 with its app, seam, id and whether it was refused.
 
 #### Scenario: an administrator checks an extension after installing it
+@e2e tests/e2e/connector-extension-kit.spec.ts
 - GIVEN an installed extension app that contributed one channel and one template
 - WHEN an administrator runs `occ integriq:extensions`
 - THEN both items are listed with the app name, and the Marketplace shows the template card as provided by that app

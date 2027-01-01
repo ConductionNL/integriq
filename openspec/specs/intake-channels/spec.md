@@ -220,6 +220,7 @@ message log.
 The intake inbox page MUST offer two row actions to a handler with the `intake.assign` or `intake.reply` action right. Assign MUST link a held or routed message to a case the handler picks, with its attachments, and MUST record who assigned it. Reply MUST send the handler's text through REQ-IC-005 on the channel the message arrived on. A handler without the right MUST NOT see the action.
 
 #### Scenario: a handler assigns a held message to a case
+@e2e tests/e2e/intake-channels.spec.ts
 - GIVEN a Teams message held because no routing rule matched
 - WHEN a handler picks "Toewijzen aan zaak" on its row and chooses a case
 - THEN the message and its attachments are linked to that case
@@ -227,12 +228,14 @@ The intake inbox page MUST offer two row actions to a handler with the `intake.a
 - e2e: `tests/e2e/intake-channels.spec.ts`
 
 #### Scenario: a handler answers from the inbox
+@e2e tests/e2e/intake-channels.spec.ts
 - GIVEN a WhatsApp message in the inbox
 - WHEN a handler picks "Beantwoorden" and sends a short text
 - THEN the reply leaves over WhatsApp to the same correspondent and is recorded
 - e2e: `tests/e2e/intake-channels.spec.ts`
 
 #### Scenario: a reader without the right sees no actions
+@e2e tests/e2e/intake-channels.spec.ts
 - GIVEN a user who may read the inbox but has neither action right
 - WHEN they open the inbox
 - THEN no assign or reply action is shown
@@ -349,6 +352,7 @@ MUST see why, not a bare error.
 - @e2e exclude covered by `tests/Unit/Controller/OfficeAddinControllerTest.php::testSomeoneWithoutTheActionIsRefusedAndNothingIsRouted` (phpunit); a caller without `intake.document` gets 403 and no message is routed, and the pane answers a 403 with "Ask an administrator" (`tests/vitest/officePane.spec.js::says why when the person may not send`)
 
 #### Scenario: the manifest names this instance
+@e2e tests/e2e/intake-routing-rules.spec.ts
 - GIVEN an administrator on the integriq admin page
 - WHEN they download the Word and Excel add-in manifest
 - THEN it is a task pane add-in for Word and Excel whose source location is this instance's `/office/pane` route

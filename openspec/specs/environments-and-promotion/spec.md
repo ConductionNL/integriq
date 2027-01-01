@@ -25,6 +25,7 @@ resolution — unchanged and unforked.
 - @e2e exclude covered by `tests/Unit/Service/EnvironmentServiceTest.php::testCreateSucceedsWithResolvableSourceRef` (phpunit); with a sourceRef that resolves to a Source, create() saves exactly the given name/slug/role/sourceRef as an `environment` object in the app's own register (named `integriq` since the openconnector rename) and the stored object carries no apikey or credentialRef
 
 #### Scenario: An environment created from the source page is checked like one created through the API
+@e2e tests/e2e/source-environments-list.spec.ts
 - GIVEN an operator on a Source's page, in its Environments list
 - WHEN they add an environment there
 - THEN the form does not ask for a `sourceRef`: it is the Source whose page this is
@@ -191,6 +192,7 @@ Until this page the audit was written and never shown. Source: integriq#2174.
 
 #### Scenario: A failed promotion shows in the history
 
+@e2e tests/e2e/promotion-history.spec.ts
 - **GIVEN** an administrator whose promotion from `test` to `prod` failed
 - **WHEN** they open Operations > Promotions
 - **THEN** the newest row reads From `test`, To `prod`, Outcome `failed`,

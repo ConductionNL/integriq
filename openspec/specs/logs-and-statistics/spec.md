@@ -409,6 +409,7 @@ read or change these values. Saved values MUST apply to logs written after the
 save.
 
 #### Scenario: an administrator keeps call logs for 90 days
+@e2e tests/e2e/admin-retention-defaults.spec.ts
 - GIVEN an administrator on the integriq admin settings
 - WHEN they set call log retention to 90 days and save
 - THEN the page shows 90 days after a reload, and a call made afterwards is logged with an expiry 90 days out

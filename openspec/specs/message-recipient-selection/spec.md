@@ -67,6 +67,7 @@ suppression with an empty or absent reason MUST be refused and the message MUST
 NOT be sent until the request is corrected.
 
 #### Scenario: a year later the record says why
+@e2e tests/e2e/message-recipient-selection.spec.ts
 - GIVEN a message with one recipient suppressed with a typed reason
 - WHEN the record is opened
 - THEN the reason, the user and the timestamp are shown beside that recipient
@@ -86,6 +87,7 @@ repeat the caller's stated requirement in the refusal, and MUST send nothing for
 that request. Integriq MUST NOT decide on its own which recipients are required.
 
 #### Scenario: the applicant cannot be dropped from a beschikking
+@e2e tests/e2e/message-recipient-selection.spec.ts
 - GIVEN a standing recipient marked required with the text the caller supplied
 - WHEN somebody suppresses it
 - THEN the suppression is refused, the refusal repeats that text, and nothing is sent

@@ -283,6 +283,7 @@ The adapter MUST handle unmapped activiteiten gracefully: creating a zaak with a
 - **THEN** the 2 mapped activiteiten create proper deelzaken and the unmapped activiteit creates a triage-zaak, all linked under the same hoofdzaak
 
 #### Scenario: Unmapped activiteiten summarised on dashboard
+@e2e tests/e2e/dso-activity-mapping.spec.ts
 - **WHEN** multiple unmapped activiteiten accumulate over a week and an administrator views the DSO dashboard
 - **THEN** a summary widget shows unmapped activiteiten with their frequency, enabling the admin to add mappings for recurring activiteiten
 
@@ -521,12 +522,14 @@ Every OpenRegister write of the STAM intake and of its attachment job MUST run a
 The DSO connection settings in the Integriq admin section MUST let an administrator choose the account the STAM intake acts as. On save they MUST refuse a user that does not exist, a disabled user, and a user without `create` and `update` on `dso_verzoek`, each with a field error. They MUST warn, without refusing, when the user is a member of the `admin` group. The section MUST show which account the intake acts as, or that pushes are refused because no account is set.
 
 #### Scenario: Choosing a valid account
+@e2e tests/e2e/dso-connection-settings.spec.ts
 - **GIVEN** an administrator opens the DSO connection settings
 - **WHEN** they choose account `dso-intake`, which holds the required rights, and save
 - **THEN** the setting is stored and the section reads "Intake acts as dso-intake"
 - @e2e tests/e2e/dso-connection-settings.spec.ts
 
 #### Scenario: An account without rights is refused
+@e2e tests/e2e/dso-connection-settings.spec.ts
 - **GIVEN** an administrator opens the DSO connection settings
 - **WHEN** they choose a user without `create` on `dso_verzoek` and save
 - **THEN** the save is refused with a field error naming the missing right
@@ -534,6 +537,7 @@ The DSO connection settings in the Integriq admin section MUST let an administra
 - @e2e tests/e2e/dso-connection-settings.spec.ts
 
 #### Scenario: No account set is shown plainly
+@e2e tests/e2e/dso-connection-settings.spec.ts
 - **GIVEN** the `dso-stam` consumer has no account
 - **WHEN** an administrator opens the DSO connection settings
 - **THEN** the section reads "No account set: DSO-LV pushes are refused with 503"
@@ -558,12 +562,14 @@ The `dso_verzoek` schema MUST declare no `x-openregister-handoff`, and integriq 
 Integriq MUST offer a "DSO activities" section on its admin settings page (`/settings/admin/integriq`, ADR-079: the table is instance configuration) where an administrator lists, adds, edits and deactivates `dso_activity_mapping` rows, including several zaaktypen per row and samenloop rules. The same section MUST list "Unmapped DSO activities": the activities seen on recent verzoeken that no active row maps, with how often and when each was last seen, and a row action that opens the add form prefilled with the activity's identifiers and name. Only administrators MAY create, change or delete rows.
 
 #### Scenario: Add a row with two zaaktypen
+@e2e tests/e2e/dso-activity-mapping.spec.ts
 - **GIVEN** an administrator opens the "DSO activities" section
 - **WHEN** they add a row with an imowId, an activity name and two zaaktypen, and save
 - **THEN** the row appears in the list with both zaaktypen
 - @e2e tests/e2e/dso-activity-mapping.spec.ts
 
 #### Scenario: An unmapped activity can be mapped from the list
+@e2e tests/e2e/dso-activity-mapping.spec.ts
 - **GIVEN** a verzoek arrived with an activity that no row maps
 - **WHEN** an administrator opens the "Unmapped DSO activities" list and chooses that activity's action
 - **THEN** the add form opens with its imowId, activityId and name filled in

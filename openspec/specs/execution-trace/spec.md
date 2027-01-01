@@ -280,6 +280,7 @@ replay). Every `NcSelect` filter control MUST carry an `inputLabel` prop
 
 #### Scenario: operator inspects a trace's step timeline
 
+@e2e tests/e2e/spec-coverage/flow-orchestration.spec.ts
 - **GIVEN** an admin on the Traces list with one `failed` trace
 - **WHEN** they open the trace's detail view
 - **THEN** the ordered step timeline renders with each step's type,
@@ -298,6 +299,7 @@ replay). Every `NcSelect` filter control MUST carry an `inputLabel` prop
 
 #### Scenario: the entryPoint filter uses a labeled NcSelect
 
+@e2e tests/e2e/trace-entrypoint-filter.spec.ts
 - **GIVEN** the Traces list page
 - **WHEN** the entryPoint filter renders
 - **THEN** the `NcSelect` carries `:input-label="t('integriq',
@@ -456,6 +458,7 @@ endpoint, the service name, the sampling ratio and collector headers given as a
 credential reference. A failed or replayed trace MUST always be sampled.
 
 #### Scenario: an administrator switches export on
+@e2e tests/e2e/opentelemetry-export.spec.ts
 - GIVEN an administrator on the integriq admin page
 - WHEN they enable export, enter a collector endpoint and a sampling ratio of 0.1, and save
 - THEN the settings are stored and the next sampled trace is queued for export
@@ -540,6 +543,7 @@ REQ-OTEL-005 does for the collector. Saving with the sink enabled and no
 endpoint SHALL be refused.
 
 #### Scenario: an administrator points errors at Sentry
+@e2e tests/e2e/opentelemetry-export.spec.ts
 - GIVEN an administrator on the integriq admin page
 - WHEN they enable the error sink, choose `sentry`, paste a DSN, keep the default apps and save
 - THEN the settings are stored, and the next openregister error is queued for that DSN

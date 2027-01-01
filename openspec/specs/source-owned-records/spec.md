@@ -52,6 +52,7 @@ default.
 - @e2e exclude engine behaviour; covered by PHPUnit on the engine
 
 #### Scenario: a misspelled policy is refused at save
+@e2e tests/e2e/source-owned-records.spec.ts
 - GIVEN an administrator saving a synchronisation with `disappearancePolicy` set to `remove`
 - WHEN the save runs
 - THEN it is refused, the message names the key and the three accepted values, and nothing is stored
@@ -67,12 +68,14 @@ and the run that did not. Under both policies the object MUST remain readable
 and the count of affected objects MUST be reported on the run.
 
 #### Scenario: an employee who left the directory is ended, not erased
+@e2e tests/e2e/source-owned-records.spec.ts
 - GIVEN a synchronisation with `markEnded` and an object the source no longer carries
 - WHEN a complete run finishes
 - THEN the object still exists, carries the end date of that run, and the run reports it in its counts
 - e2e: `tests/e2e/source-owned-records.spec.ts`
 
 #### Scenario: a person missing from the BRP is flagged for somebody to look at
+@e2e tests/e2e/source-owned-records.spec.ts
 - GIVEN a synchronisation with `keepAndFlag` and an object the source no longer carries
 - WHEN a complete run finishes
 - THEN the object's values are unchanged, it is marked as absent at the source with both timestamps, and the run's flagged count includes it
@@ -114,12 +117,14 @@ reason, the user and the timestamp, all recorded on the object. An override
 without a reason MUST be refused.
 
 #### Scenario: a handler cannot quietly remove a BRP person
+@e2e tests/e2e/source-owned-records.spec.ts
 - GIVEN an object whose ownership mode is `source`
 - WHEN a user deletes it
 - THEN the delete is refused and the message names the synchronisation that maintains the object
 - e2e: `tests/e2e/source-owned-records.spec.ts`
 
 #### Scenario: an override is a written statement
+@e2e tests/e2e/source-owned-records.spec.ts
 - GIVEN the same object and a user who overrides the refusal with a typed reason
 - WHEN the delete runs
 - THEN the object is deleted and the override's reason, user and timestamp are recorded and readable afterwards
@@ -145,6 +150,7 @@ the answer onto anyone else's record.
 - THEN one answer carries the mode, the source, the origin identifier, the last-seen timestamp and the absence state
 
 #### Scenario: an unknown object answers local rather than failing
+@e2e tests/e2e/source-owned-records.spec.ts
 - GIVEN an object reference no synchronisation maintains
 - WHEN a consuming app asks for its ownership
 - THEN the answer reads `local` and the call succeeds

@@ -40,6 +40,7 @@ stored as a single attachment on a `received` message with a warning, never
 dropped.
 
 #### Scenario: An operator imports a saved Outlook message
+@e2e tests/e2e/mail-intake.spec.ts
 - GIVEN a mailbox source and an `.msg` file with two attachments
 - WHEN the operator imports it onto that source
 - THEN one `message` with two attachments exists and the mail intake page shows it

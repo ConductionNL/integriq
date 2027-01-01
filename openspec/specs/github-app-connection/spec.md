@@ -27,11 +27,13 @@ A GitHub App connection MUST be one inject-only credential in OpenRegister's cre
 There MUST be one way to create and connect the GitHub App: the provider app registration of the `github-app` source. The Connections tab of the admin settings MUST carry a "GitHub App" section that finds the `github-app` source and drives its registration (`POST /api/sources/{id}/app-registration/start`), its manual connection and its disconnect; when the source does not exist the section MUST say to import the `github-app` configuration package. The registration callback MUST return to the Connections tab with its outcome in the query, and the section MUST show it. A completed registration MUST leave `configuration.registration.state` on the source with the credential id, the scope, the App's public facts and, once installed, `installed: true`, so that the `github-api` source's `preferSource` rule (`whenSet: registration.state.installed`) switches to `github-app`. integriq MUST NOT carry a GitHub-specific creation flow, connection screen or `github_app_connection` app config key: a repair step MUST remove that key, and the personal credential it names, on upgrade.
 
 #### Scenario: Register app on the Connections tab posts the github-app manifest to GitHub
+@e2e tests/e2e/source-app-registration.spec.ts
 - **GIVEN** the `github-app` source exists
 - **WHEN** the administrator opens Settings, Integriq, Connections, section GitHub App, and presses "Register app"
 - **THEN** the browser posts the `github-app` template's manifest to GitHub, with the callback on that source's registration routes
 
 #### Scenario: A refused callback comes back to the Connections tab with the reason
+@e2e tests/e2e/source-app-registration.spec.ts
 - **GIVEN** a registration callback that integriq refuses
 - **WHEN** the browser returns
 - **THEN** it lands on the Connections tab and the GitHub App section shows the reason

@@ -325,6 +325,7 @@ THEN the test passes with an HTTP 200 response whose body matches the stored con
 
 #### Scenario: Synchronization run endpoint is still reachable
 
+@e2e tests/e2e/workflows/synchronization-workflow.spec.ts
 GIVEN chain C is deployed
 WHEN the Newman collection runs the `POST /api/synchronizations/{id}/run` test case
 THEN the test passes with the expected status code and response body (no regression in the action endpoint layer)

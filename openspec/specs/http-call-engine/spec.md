@@ -412,6 +412,7 @@ Guzzle/SOAP path, since both converge on `buildResponseData()` /
 
 #### Scenario: a secret-bearing query-string parameter is redacted from the persisted URL
 
+@e2e tests/e2e/call-log-url-redaction.spec.ts
 - GIVEN a call dispatched to `https://api.example.test/things?api_key=live_abc123&page=2`
 - WHEN the resulting CallLog is persisted
 - THEN `call_log.request.url` SHALL be `https://api.example.test/things?api_key=***REDACTED***&page=2`
@@ -577,6 +578,7 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
 
 #### Scenario: an admin manually trips the breaker for a misbehaving upstream
 
+@e2e tests/e2e/source-circuit-breaker.spec.ts
 - **GIVEN** a healthy Source (`circuitBreakerState = 'closed'`)
 - **WHEN** an admin calls `POST .../sources/{id}/circuit-breaker/trip`
 - **THEN** the Source's `circuitBreakerState` SHALL become `open`
@@ -586,6 +588,7 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
 
 #### Scenario: an admin manually resets an open breaker
 
+@e2e tests/e2e/source-circuit-breaker.spec.ts
 - **GIVEN** a Source with `circuitBreakerState = 'open'`
 - **WHEN** an admin calls `POST .../sources/{id}/circuit-breaker/reset`
 - **THEN** the Source's `circuitBreakerState` SHALL become `closed` with

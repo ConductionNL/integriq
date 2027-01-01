@@ -25,6 +25,7 @@ Import, Documentation, Settings)
 
 #### Scenario: Navigation routes to the correct page
 
+@e2e tests/e2e/regression/manifest-pages.spec.ts
 GIVEN the app shell is rendered via CnAppRoot
 WHEN the user clicks the "Sources" menu item
 THEN the router MUST navigate to `/sources` and the Sources index page MUST render
@@ -120,12 +121,14 @@ AND `src/registry.js` MUST NOT export any entry whose corresponding manifest pag
 
 #### Scenario: Sources index page renders via CnIndexPage
 
+@e2e tests/e2e/regression/manifest-pages.spec.ts
 GIVEN the manifest page `Sources` has `type: "index"` post-migration
 WHEN the user navigates to `/sources`
 THEN CnIndexPage MUST render the sources list from `GET /index.php/apps/integriq/api/sources` AND the existing hand-rolled `src/views/Source/SourcesIndex.vue` MUST be deleted
 
 #### Scenario: Mapping detail page renders the MappingEditor as a widget
 
+@e2e tests/e2e/regression/manifest-pages.spec.ts
 GIVEN the manifest page `MappingDetail` has `type: "detail"` AND `widgets: [{ widgetKey: "MappingEditorWidget", slot: "body", gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 8 }]`
 WHEN the user navigates to `/mappings/:id`
 THEN CnDetailPage MUST render with the MappingEditorWidget filling the body slot
@@ -155,12 +158,14 @@ THEN `CnIndexPage` MUST render a list of source objects returned by
 
 #### Scenario: Create source form opens from CnIndexPage
 
+@e2e tests/e2e/regression/journeys.spec.ts
 GIVEN the user is on the Sources index page
 WHEN the user clicks the "Add source" action in CnIndexPage
 THEN a schema-driven create form MUST open without navigating away from the page
 
 #### Scenario: Rules page uses schema-driven UI
 
+@e2e tests/e2e/regression/manifest-pages.spec.ts
 GIVEN the Rules page is rendered via CnIndexPage (per Thijn PR #809)
 WHEN the user opens the create/edit form for a Rule
 THEN the form fields MUST be driven by the `rule` schema from OpenRegister

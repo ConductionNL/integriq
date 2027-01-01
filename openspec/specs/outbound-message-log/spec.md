@@ -20,6 +20,7 @@ the step it happened in and the reason the transport gave. A record MUST be
 written even when the first step fails.
 
 #### Scenario: an administrator finds where a send failed
+@e2e tests/e2e/outbound-message-log.spec.ts
 - GIVEN a message whose delivery failed at the transport step for one of three recipients
 - WHEN the administrator opens the record
 - THEN the two delivered recipients and the failed one are shown, and the failed one names the step and the transport's reason
@@ -32,6 +33,7 @@ written even when the first step fails.
 - @e2e exclude covered by `tests/Unit/Outbound/MessageRecorderTest.php::testASendThatNeverLeftIsStillRecorded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the queue is readable as a queue
+@e2e tests/e2e/outbound-message-log.spec.ts
 - GIVEN twelve messages, four of them failed
 - WHEN the administrator filters the log by status
 - THEN the four failed ones are listed with their subject reference and their step
@@ -46,6 +48,7 @@ is stored, per `execution-trace` REQ-003. A read of a body MUST itself be
 recorded.
 
 #### Scenario: a handler sees that a letter went out and not what it said
+@e2e tests/e2e/outbound-message-log.spec.ts
 - GIVEN a handler without the read-body permission
 - WHEN they open the message record
 - THEN the recipients, the status and the steps are shown and the body is not
@@ -92,12 +95,14 @@ forward as its own record linked to the original. The link MUST be readable
 from both sides. A forward MUST NOT alter the original record.
 
 #### Scenario: a misdirected request is passed on provably
+@e2e tests/e2e/outbound-message-log.spec.ts
 - GIVEN a received message recorded against a case and a forward to another bestuursorgaan
 - WHEN the forward is sent
 - THEN a linked forward record exists naming the new recipient and the original, and the original is unchanged
 - e2e: `tests/e2e/outbound-message-log.spec.ts`
 
 #### Scenario: the link reads from both ends
+@e2e tests/e2e/outbound-message-log.spec.ts
 - GIVEN a forwarded message
 - WHEN either record is opened
 - THEN it names the other

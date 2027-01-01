@@ -136,6 +136,7 @@ For a non-exempt decision, integriq MUST return unsubscribe material: a link, a 
 
 #### Scenario: A GET does not unsubscribe
 
+@e2e tests/e2e/unsubscribe-link.spec.ts
 - **GIVEN** a valid version 3 link for a channel stop
 - **WHEN** the link is fetched with GET
 - **THEN** the page asks for confirmation
@@ -157,6 +158,7 @@ For a non-exempt decision, integriq MUST return unsubscribe material: a link, a 
 
 #### Scenario: An old case link still works
 
+@e2e tests/e2e/unsubscribe-link.spec.ts
 - **GIVEN** a version 2 link minted before this change
 - **WHEN** the recipient confirms on the page
 - **THEN** the table holds a case opt-out for that address and case
@@ -265,6 +267,7 @@ integriq MUST store a purpose on every opt-out and consent row and MUST read it 
 
 #### Scenario: The link in a marketing mail stops marketing
 
+@e2e tests/e2e/unsubscribe-link.spec.ts
 - **GIVEN** an allowed `marketing` email to `piet@example.org`
 - **WHEN** Piet posts `choice=this` to the link in that mail
 - **THEN** the table holds a row with purpose `marketing`

@@ -11,6 +11,7 @@ A web shop platform (WooCommerce, Shopify, Lightspeed eCom) is a dormant source 
 Integriq MUST ship dormant source templates for WooCommerce, Shopify and Lightspeed eCom. Each template MUST take its credential through a broker reference, MUST carry the shillinq channel id and administration id it writes for, and MUST be listed in the catalogue under the category `Commerce`.
 
 #### Scenario: a shop owner connects a WooCommerce shop
+@e2e tests/e2e/catalog-webshop-template.spec.ts
 - GIVEN the `woocommerce-shop` template in the catalogue
 - WHEN an administrator instantiates it with the shop URL, a credential reference and the channel id of "theehandelvandijk.nl"
 - THEN a source exists for that shop, and no key or secret is stored on it in plain text

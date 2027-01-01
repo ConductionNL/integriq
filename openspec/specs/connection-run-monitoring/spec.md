@@ -29,6 +29,7 @@ created, updated and invalid, and MUST require the action `source.logs`. The
 source detail page MUST show this table and a list of the source's runs.
 
 #### Scenario: an administrator reads last week's pulls
+@e2e tests/e2e/connection-run-summary.spec.ts
 - GIVEN a source with fourteen runs over the last seven days, two of them failed
 - WHEN an administrator opens the source detail page
 - THEN the "Pulls per day" table shows seven rows whose run counts add up to fourteen and whose failed counts add up to two
@@ -47,6 +48,7 @@ without a dialog, record `triggeredBy` `rerun`, and show a notice linking to the
 new run. It MUST require the action `synchronization.run`.
 
 #### Scenario: a failed Monday pull is restarted
+@e2e tests/e2e/connection-run-summary.spec.ts
 - GIVEN a failed run on the source detail page
 - WHEN the administrator chooses "Run again"
 - THEN a new run starts for the same synchronization, recorded with `triggeredBy` `rerun`, and the notice opens the runs page on it
@@ -86,6 +88,7 @@ group that does not exist. Integriq MUST NOT call the notification manager direc
 The alerts page MUST list alerts with their state.
 
 #### Scenario: the named group is told
+@e2e tests/e2e/connection-run-summary.spec.ts
 - GIVEN an administrator named the group `koppelbeheer` for connection alerts
 - WHEN an alert opens for source `KVK`
 - THEN the members of `koppelbeheer` receive a Nextcloud notification naming `KVK`, the rule and the count, and the alerts page lists the alert as open
@@ -103,6 +106,7 @@ The source page and the connection monitor SHALL show, for the last 24 hours and
 
 #### Scenario: The BRP source shows its calls and errors
 
+@e2e tests/e2e/connection-monitor.spec.ts
 - **GIVEN** the `brp-haalcentraal` source made 1,284 calls in the last 24 hours, 3 of them timed out
 - **WHEN** an administrator opens its connection monitor
 - **THEN** the page SHALL show 1,284 calls, 3 errors marked as time-outs and the average response time

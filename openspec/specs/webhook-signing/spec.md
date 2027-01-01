@@ -45,6 +45,7 @@ as an unsigned send and not as an exception escaping the delivery path.
 
 #### Scenario: retry attempts are signed with a fresh timestamp
 
+@e2e tests/e2e/regression/webhook-signing.spec.ts
 - **GIVEN** a signed subscription whose first delivery attempt failed
 - **WHEN** the retry sweep re-attempts the delivery
 - **THEN** the new request SHALL carry a signature whose `t` reflects the
@@ -65,6 +66,7 @@ outbound deliveries MUST dual-sign with both secrets until 24h after
 
 #### Scenario: the secret is shown exactly once
 
+@e2e tests/e2e/regression/webhook-signing.spec.ts
 - **GIVEN** an admin generates a signing secret for a subscription
 - **WHEN** the generate response returns AND the subscription is subsequently
   fetched via the subscriptions list or detail endpoint
@@ -73,6 +75,7 @@ outbound deliveries MUST dual-sign with both secrets until 24h after
 
 #### Scenario: configuration export never leaks signing secrets
 
+@e2e tests/e2e/regression/webhook-signing.spec.ts
 - **GIVEN** a subscription with a configured signing secret
 - **WHEN** the configuration is exported via `configuration-export-import`
 - **THEN** the exported document SHALL contain no signing secret material
@@ -148,6 +151,7 @@ fields. All new UI strings SHALL ship with `nl` and `en` translations
 
 #### Scenario: admin generates a secret and sees it once
 
+@e2e tests/e2e/regression/webhook-signing.spec.ts
 - **GIVEN** an admin editing a push subscription
 - **WHEN** they click "Generate signing secret"
 - **THEN** the full secret SHALL be displayed with a copy action and a
@@ -174,6 +178,7 @@ without a reason MUST be refused. Subscriptions that already exist MUST
 NOT gain a secret.
 
 #### Scenario: a new subscription is signed without anybody asking
+@e2e tests/e2e/signed-outbound-webhooks.spec.ts
 - GIVEN an operator creating a push subscription with a sink and no signing configuration
 - WHEN the subscription is saved
 - THEN the response carries a full `whsec_...` value once and the stored subscription has a `signingSecret`
@@ -187,6 +192,7 @@ NOT gain a secret.
 - @e2e exclude validation path; covered by PHPUnit `SubscriptionSigningDefaultListenerTest`
 
 #### Scenario: unsigned with a reason is accepted and recorded
+@e2e tests/e2e/signed-outbound-webhooks.spec.ts
 - GIVEN an operator creating a push subscription with `unsigned: {"reason": "receiver cannot verify HMAC yet"}`
 - WHEN the subscription is saved
 - THEN the subscription stores the reason, the user and the time, and deliveries carry no signature header
@@ -222,6 +228,7 @@ unsigned. Every delivery attempt recorded in the log MUST record whether
 it was signed, for immediate attempts, retries and operator replays alike.
 
 #### Scenario: the list distinguishes signed from unsigned
+@e2e tests/e2e/signed-outbound-webhooks.spec.ts
 - GIVEN one signed and one unsigned push subscription
 - WHEN an operator opens the subscription list
 - THEN the unsigned one is marked and the signed one is not

@@ -9,6 +9,7 @@ The integriq app MUST ship a file at `src/manifest.json` adjacent to `src/main.j
 and `src/App.vue`. The file MUST be valid JSON parseable without errors.
 
 #### Scenario: Manifest file present at canonical path
+@e2e tests/e2e/regression/manifest-pages.spec.ts
 - GIVEN a checkout of the integriq repo
 - WHEN inspecting `integriq/src/`
 - THEN `manifest.json` MUST exist as a regular file
@@ -42,6 +43,7 @@ The manifest file MUST contain a `version` field matching the semver pattern
 `^\d+\.\d+\.\d+`. The initial value for D1 MUST be `"1.0.0"`.
 
 #### Scenario: version field is valid semver
+@e2e tests/e2e/regression/manifest-pages.spec.ts
 - GIVEN the manifest file is loaded
 - WHEN validating `version` against `/^\d+\.\d+\.\d+$/`
 - THEN the match MUST succeed
@@ -132,12 +134,14 @@ as menu entries at all.
 - AND they MUST appear in that relative order, which ADR-114 Decision 1 fixes
 
 #### Scenario: Documentation entry uses href not route
+@e2e tests/e2e/app-chrome.spec.ts
 - GIVEN the manifest file is loaded
 - WHEN inspecting the Documentation menu entry
 - THEN it MUST have an `href` field pointing to `"https://integriq.conduction.nl"`
 - AND it MUST NOT have a `route` field
 
 #### Scenario: Primary nav entries have route not href
+@e2e tests/e2e/regression/manifest-pages.spec.ts
 - GIVEN the manifest file is loaded
 - WHEN inspecting every entry that navigates, at the top level or inside a group's
   `children` (`Import` is no longer among them)
@@ -192,18 +196,21 @@ Required pages (minimum 23 entries):
 - AND no page id MUST be duplicated
 
 #### Scenario: Dashboard page type is dashboard
+@e2e tests/e2e/regression/manifest-pages.spec.ts
 - GIVEN the manifest file is loaded
 - WHEN inspecting the page with id `"Dashboard"`
 - THEN its `type` field MUST be `"dashboard"`
 - AND its `route` MUST be `"/"`
 
 #### Scenario: Log pages use type logs
+@e2e tests/e2e/regression/manifest-pages.spec.ts
 - GIVEN the manifest file is loaded
 - WHEN inspecting pages with ids SourceLogs, EndpointLogs, JobLogs, SynchronizationLogs, CloudEventLogs
 - THEN each MUST have `"type": "logs"`
 
 #### Scenario: the Import page is gone, and stays gone
 
+@e2e tests/e2e/retired-import-settings-pages.spec.ts
 Inverted rather than deleted. `Import` was retired with the configuration
 export/import rework; the manifest declares no such page and `/import` is not a
 route. A deleted scenario says nothing if the page comes back by accident.
@@ -214,6 +221,7 @@ route. A deleted scenario says nothing if the page comes back by accident.
 
 #### Scenario: settings live in the Nextcloud settings section, not a page
 
+@e2e tests/e2e/retired-import-settings-pages.spec.ts
 Inverted rather than deleted. There is no `Settings` page: ADR-114 puts the app's
 settings behind the nav's settings foldout, which links to
 `/settings/admin/integriq`, so a `type: "settings"` page would be a second home
@@ -224,6 +232,7 @@ for the same thing.
 - THEN no entry MUST carry the id `"Settings"`
 
 #### Scenario: Detail pages carry :id parameter in route
+@e2e tests/e2e/regression/manifest-pages.spec.ts
 - GIVEN the manifest file is loaded
 - WHEN inspecting pages with ids EndpointDetail, ConsumerDetail, MappingDetail, RuleDetail, CloudEventDetail
 - THEN each MUST have a `route` field ending in `/:id`
@@ -319,6 +328,7 @@ The manifest `pages` array MUST contain an entry with `id: "Catalog"`, `route: "
 Notes: This requirement is scoped narrowly to the Catalog addition. It does not attempt to reconcile the base `openconnector-app-manifest` spec's existing drift against `src/manifest.json` at HEAD (missing `roadmap` type in the type enum, stale page count/list, a phantom `Import` page, `Settings` vs. `AppSettings` id mismatch, flat-vs-grouped menu) — that drift predates this change and is out of scope here (see connector-catalog-ui proposal.md Out of Scope).
 
 #### Scenario: Catalog page entry is present and uses the cards index pattern
+@e2e tests/e2e/spec-coverage/connector-catalog.spec.ts
 - GIVEN the manifest file is loaded
 - WHEN inspecting the page with id `"Catalog"`
 - THEN its `type` field MUST be `"index"`
@@ -326,12 +336,14 @@ Notes: This requirement is scoped narrowly to the Catalog addition. It does not 
 - AND `config.register` MUST be `"openconnector"` and `config.schema` MUST be `"catalog_item"`
 
 #### Scenario: Catalog menu entry is present and routes to the Catalog page
+@e2e tests/e2e/spec-coverage/connector-catalog.spec.ts
 - GIVEN the manifest file is loaded
 - WHEN inspecting `manifest.menu` (including nested `children` arrays, per the existing grouped-nav structure)
 - THEN an entry with id `"Catalog"` MUST exist
 - AND its `route` MUST equal `"Catalog"`, matching the `pages[].id` of the Catalog page entry
 
 #### Scenario: Catalog page does not require a new manifest page type
+@e2e tests/e2e/spec-coverage/connector-catalog.spec.ts
 - GIVEN the manifest schema's `pages[].type` enum
 - WHEN validating the Catalog page entry against it
 - THEN validation succeeds using the existing `"index"` type — no new type value is introduced by this change

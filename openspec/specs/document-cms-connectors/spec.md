@@ -271,12 +271,14 @@ MUST create one source, one synchronization and one mapping from the
 `sharepoint-publications` set, and MUST NOT store a secret in any of them.
 
 #### Scenario: a Woo coordinator's library is connected
+@e2e tests/e2e/sharepoint-publications.spec.ts
 - GIVEN an administrator with a brokered Graph credential and a SharePoint site "Woo verzoeken"
 - WHEN they open the SharePoint card, choose "Route to publications", search "Woo", pick the site, the "Dossiers" library, its "Gereed" folder and the Woo catalogue, and save
 - THEN a source, a synchronization and a mapping exist, and the source holds a broker reference and no secret
 - e2e: `tests/e2e/sharepoint-publications.spec.ts`
 
 #### Scenario: Graph refuses the site search
+@e2e tests/e2e/sharepoint-publications.spec.ts
 - GIVEN a credential without permission to list sites
 - WHEN the administrator searches for a site
 - THEN the dialog names the missing Graph permission and creates nothing
@@ -291,6 +293,7 @@ mapping MUST NOT write `publicationDate`. The origin identity MUST be the
 SharePoint item id, so a renamed folder updates the same publication.
 
 #### Scenario: a dossier arrives as a draft with two documents
+@e2e tests/e2e/sharepoint-publications.spec.ts
 - GIVEN a subfolder "Woo-2026-014" holding a besluit and an inventarislijst
 - WHEN the synchronization runs from cron
 - THEN one publication titled from the dossier exists in the Woo catalogue with both documents attached and no publication date
@@ -316,6 +319,7 @@ The configuration import MUST mark every entry from
 it.
 
 #### Scenario: an administrator is steered to the new set
+@e2e tests/e2e/sharepoint-publications.spec.ts
 - GIVEN the configuration import screen
 - WHEN an administrator selects the SharePoint Woo template
 - THEN the import warns that it is deprecated and names the SharePoint to publication set

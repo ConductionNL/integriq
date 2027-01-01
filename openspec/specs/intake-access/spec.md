@@ -59,6 +59,7 @@ The DSO connection settings and the Open Formulieren connection settings MUST sh
 
 #### Scenario: An empty handler group is announced
 
+@e2e tests/e2e/intake-handler-group-warning.spec.ts
 - GIVEN an administrator opens the Open Formulieren connection settings
 - AND `openformulieren-behandelaars` has no members
 - THEN the section shows a warning that names `openformulieren-behandelaars`
@@ -66,6 +67,7 @@ The DSO connection settings and the Open Formulieren connection settings MUST sh
 
 #### Scenario: The warning goes away once a handler joins
 
+@e2e tests/e2e/intake-handler-group-warning.spec.ts
 - GIVEN `dso-behandelaars` has one member
 - WHEN an administrator opens the DSO connection settings
 - THEN the section shows no handler-group warning

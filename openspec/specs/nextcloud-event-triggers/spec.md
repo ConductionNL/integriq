@@ -148,6 +148,7 @@ per-family check — the pre-existing coarse-action-only posture for those reque
 
 #### Scenario: a non-admin is rejected for a family not granted to their groups
 
+@e2e tests/e2e/spec-coverage/nextcloud-event-triggers.spec.ts
 - **GIVEN** the action matrix maps `event.subscribe-nextcloud-files` to `["admin"]` (the seeded default)
   AND the non-admin caller's groups hold the coarse `event.subscribe` grant
 - **WHEN** the non-admin calls `subscribe()` with `types = ["com.nextcloud.files.node.created"]`
@@ -156,6 +157,7 @@ per-family check — the pre-existing coarse-action-only posture for those reque
 
 #### Scenario: a non-admin succeeds once their group is granted the family action
 
+@e2e tests/e2e/spec-coverage/nextcloud-event-triggers.spec.ts
 - **GIVEN** the action matrix maps both `event.subscribe` and `event.subscribe-nextcloud-files` to
   `["openconnector-power-users"]`
 - **WHEN** a non-admin member of `openconnector-power-users` calls `subscribe()` with
@@ -267,6 +269,7 @@ webhook, with an OpenRegister flow picker for `flowId`.
 
 
 #### Scenario: Choosing flow persists the target
+@e2e tests/e2e/spec-coverage/nextcloud-event-triggers.spec.ts
 - GIVEN the subscription modal
 - WHEN "Flow" is chosen and a flow is picked
 - THEN the saved subscription carries `action: {kind: "flow", flowId}`

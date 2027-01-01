@@ -140,6 +140,7 @@ Candidate C-communication-66, `should`, one driven passer (gitlab).
 
 #### Scenario: A requester stops the updates on one case
 
+@e2e tests/e2e/unsubscribe-link.spec.ts
 - **GIVEN** a case notification with an unsubscribe link
 - **WHEN** the recipient follows it
 - **THEN** updates for that case stop, the page says so, and no account is created
@@ -361,6 +362,7 @@ The system MUST store opt-outs in its own database table, written through a mapp
 
 #### Scenario: A recipient without an account stops a case
 
+@e2e tests/e2e/unsubscribe-link.spec.ts
 - **GIVEN** a valid unsubscribe link and no login
 - **WHEN** the recipient follows it
 - **THEN** the page answers 200 and says the updates stopped
@@ -387,18 +389,21 @@ A new link MUST carry its expiry inside the signed claims, with a signature that
 
 #### Scenario: A tampered link is refused
 
+@e2e tests/e2e/unsubscribe-link.spec.ts
 - **GIVEN** a link whose claims were changed after signing
 - **WHEN** it is followed
 - **THEN** the answer is 400 and no row is added
 
 #### Scenario: An expired link is refused
 
+@e2e tests/e2e/unsubscribe-link.spec.ts
 - **GIVEN** a correctly signed new link past its expiry
 - **WHEN** it is followed
 - **THEN** the answer is 410, the page says the link expired, and no row is added
 
 #### Scenario: A link from before expiry existed still works
 
+@e2e tests/e2e/unsubscribe-link.spec.ts
 - **GIVEN** a correctly signed link in the old format
 - **WHEN** it is followed without a login
 - **THEN** the answer is 200 and the row records `unsubscribe-link-v1`

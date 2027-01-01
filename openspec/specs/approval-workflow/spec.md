@@ -266,6 +266,7 @@ required (reject) comment.
 
 #### Scenario: approve action is available from the detail page
 
+@e2e tests/e2e/spec-coverage/approval-workflow.spec.ts
 - GIVEN a `pending` approval request the current user is authorized to act on
 - WHEN they open its detail page
 - THEN Approve and Reject actions are visible, and Reject requires a

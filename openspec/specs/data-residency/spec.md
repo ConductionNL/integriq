@@ -18,6 +18,7 @@ source's audit trail. A declaration in `connections.json` MAY carry
 basis `declared-by-app`.
 
 #### Scenario: an administrator records where a partner sits
+@e2e tests/e2e/data-residency.spec.ts
 - GIVEN the source `zgw-zaken` without residency, and an administrator
 - WHEN she sets country `NL` with evidence "verwerkersovereenkomst 2026-03, art. 4"
 - THEN the source's residency reads `NL`, basis `set-by-admin`, her user id and the time, and the audit trail has the change
@@ -51,6 +52,7 @@ null), `country` (or null), `basis`, `evidence`, `zone` (`eu`, `eea`,
 SHALL state that calls made by other apps without integriq are not covered.
 
 #### Scenario: every destination is in the EU
+@e2e tests/e2e/data-residency.spec.ts
 - GIVEN three enabled sources with residency `NL`, `DE` and `FR`, and no other host in the call log
 - WHEN an administrator opens the destinations page
 - THEN each row shows its country and zone EU, and the verdict reads "EU only"
@@ -76,6 +78,7 @@ states and the three EEA states that are not in the EU.
 - @e2e exclude covered by `tests/Unit/Service/Residency/EgressDestinationServiceTest.php::testAnUnknownDestinationBlocksTheVerdict` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a host nobody declared shows up
+@e2e tests/e2e/egress-undeclared-host.spec.ts
 - GIVEN a call log entry to `api.example.com` that matches no source
 - WHEN the destinations are listed
 - THEN `api.example.com` is listed as an undeclared destination with `sourceId` null and zone `unknown`

@@ -62,6 +62,7 @@ meaning all.
 - @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testAVariableNobodyAllowedFailsLoudly` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no wildcard is accepted
+@e2e tests/e2e/expression-value-sources.spec.ts
 - GIVEN an administrator entering `*` or an empty entry on the allowlist
 - WHEN the allowlist is saved
 - THEN the save is refused and the reason names that every key must be listed
@@ -75,12 +76,14 @@ and removal. Adding a key MUST NOT reveal its value in the surface that adds
 it.
 
 #### Scenario: an administrator adds a key and the addition is recorded
+@e2e tests/e2e/expression-value-sources.spec.ts
 - GIVEN an administrator adding `BRP_BASE_URL`
 - WHEN the change is saved
 - THEN the key is listed with the principal and the timestamp, and the change is recorded
 - e2e: `tests/e2e/expression-value-sources.spec.ts`
 
 #### Scenario: adding a key does not print its value
+@e2e tests/e2e/expression-value-sources.spec.ts
 - GIVEN an administrator adding a key whose value is a secret
 - WHEN the list renders
 - THEN the key is shown and the value is not

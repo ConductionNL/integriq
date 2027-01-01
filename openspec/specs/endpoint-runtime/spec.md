@@ -34,24 +34,28 @@ the observable browser UI behaviour — navigation, list rendering, and CRUD mod
 
 #### Scenario: endpoints list page mounts and shows navigation item
 
+@e2e tests/e2e/spec-coverage/endpoint-runtime.spec.ts
 - GIVEN an authenticated admin visits the integriq app
 - WHEN they navigate to the Endpoints section via the sidebar nav or direct URL
 - THEN the Endpoints index page renders inside the app-content area with content visible
 
 #### Scenario: Add Endpoint button opens the creation modal
 
+@e2e tests/e2e/spec-coverage/endpoint-runtime.spec.ts
 - GIVEN the Endpoints index page is loaded
 - WHEN the user clicks the "Add Endpoint" button
 - THEN a modal/dialog opens containing the endpoint creation form
 
 #### Scenario: Endpoint detail page renders for an existing endpoint
 
+@e2e tests/e2e/spec-coverage/endpoint-runtime.spec.ts
 - GIVEN at least one endpoint exists in the system
 - WHEN the user clicks on an endpoint row or card in the Endpoints list
 - THEN the endpoint detail view renders without error
 
 #### Scenario: Endpoints logs sub-page mounts
 
+@e2e tests/e2e/spec-coverage/endpoint-runtime.spec.ts
 - GIVEN an authenticated admin
 - WHEN they navigate to the Endpoint logs page
 - THEN the logs page mounts and renders the app-content area
@@ -597,6 +601,7 @@ Integriq MUST leave out a target whose source circuit breaker is open and coolin
 Integriq MUST record on each call log the target that served the call and the reason it was chosen. The endpoint page MUST show the split of calls per target.
 
 #### Scenario: an administrator watches a canary
+@e2e tests/e2e/endpoint-targets.spec.ts
 - GIVEN an endpoint in a canary split
 - WHEN the administrator opens its page after a day of traffic
 - THEN they see how many calls each target served
@@ -617,6 +622,7 @@ Integriq MUST offer an endpoint `targetType` of `mcp` that proxies MCP streamabl
 For every call through an `mcp` endpoint integriq MUST record the JSON-RPC method and, for `tools/call`, the tool name in the call log, and the call log page MUST filter on them. Tool arguments MUST NOT be stored unless the endpoint enables it.
 
 #### Scenario: an administrator finds every call to one tool
+@e2e tests/e2e/mcp-call-log.spec.ts
 - GIVEN calls to the tools `search` and `fetch` through one endpoint
 - WHEN the administrator filters the call log by tool `search`
 - THEN only the `search` calls are listed, each without its arguments
@@ -643,6 +649,7 @@ Integriq MUST let an administrator enable a response cache on an endpoint with a
 - @e2e exclude covered by `tests/Unit/Service/EndpointServiceResponseCacheTest.php::testTheSameQuestionTwiceReachesTheSourceOnce` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator clears a stale answer
+@e2e tests/e2e/endpoint-cache.spec.ts
 - GIVEN a cached endpoint whose source data just changed
 - WHEN the administrator presses clear cache on the endpoint page
 - THEN the next call reaches the source
@@ -862,6 +869,7 @@ Integriq MUST offer an endpoint `targetType` of `graphql` that forwards GraphQL 
 - @e2e exclude covered by `tests/Unit/Service/Endpoint/GraphqlProxyHandlerTest.php::testAnUnlistedOperationIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator finds the slow operation
+@e2e tests/e2e/graphql-call-log.spec.ts
 - GIVEN calls of two operations through one endpoint
 - WHEN the administrator filters the call log by operation `zakenLijst`
 - THEN only those calls are listed with their durations

@@ -25,11 +25,13 @@ yields and the identifier each is keyed on.
 - @e2e exclude covered by `tests/Unit/Migration/Source/RedmineMigrationSourceTest.php::testAReadPagesThroughTheSource` and `tests/Unit/Migration/Source/RedmineMigrationSourceTest.php::testARehearsalOnlyEverReads` (phpunit); a read pages through the source and yields MigrationRecords keyed on the Redmine id, and the adapter only calls the read-only RegistrySourceGateway
 
 #### Scenario: describe says what an adapter can yield
+@e2e tests/e2e/migration-file-source.spec.ts
 - GIVEN an adapter for an incumbent
 - WHEN `describe()` is read
 - THEN it names each record kind and the identifier it keys on, before any read is attempted
 
 #### Scenario: an unknown source id fails loudly
+@e2e tests/e2e/migration-file-source.spec.ts
 - GIVEN a migration configured against a source id no adapter answers to
 - WHEN it starts
 - THEN it fails naming the source id and reads nothing
@@ -43,18 +45,21 @@ its target field names when it is saved, and MUST report an unmapped required
 field before the run rather than during it.
 
 #### Scenario: an administrator maps a delivered file once and runs it twice
+@e2e tests/e2e/migration-file-source.spec.ts
 - GIVEN a file and a saved column mapping
 - WHEN a second delivery of the same shape arrives
 - THEN the stored mapping is selected and no columns are mapped again
 - e2e: `tests/e2e/migration-file-source.spec.ts`
 
 #### Scenario: a mapping onto a field that does not exist is refused at save
+@e2e tests/e2e/migration-file-source.spec.ts
 - GIVEN a mapping naming a target field the schema does not have
 - WHEN the administrator saves it
 - THEN the save is refused naming the field
 - e2e: `tests/e2e/migration-file-source.spec.ts`
 
 #### Scenario: a required field left unmapped stops the run before it starts
+@e2e tests/e2e/migration-file-source.spec.ts
 - GIVEN a mapping that leaves a required target field unmapped
 - WHEN the run is started
 - THEN it refuses before reading a row and names the field

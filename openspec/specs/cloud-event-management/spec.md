@@ -23,18 +23,21 @@ can browse, inspect, and manage incoming cloud events and their logs.
 
 #### Scenario: cloud events list page mounts and shows content
 
+@e2e tests/e2e/spec-coverage/cloud-event-management.spec.ts
 - GIVEN an authenticated admin visits the integriq app
 - WHEN they navigate to the Cloud Events section via the sidebar nav or direct URL `/apps/integriq/cloud-events/events`
 - THEN the Cloud Events index page renders inside the main content area with content visible
 
 #### Scenario: add cloud event button opens the creation modal
 
+@e2e tests/e2e/spec-coverage/cloud-event-management.spec.ts
 - GIVEN the Cloud Events index page is loaded
 - WHEN the user clicks the "Add Item" button
 - THEN a modal or dialog opens containing the cloud event creation form
 
 #### Scenario: cloud event logs sub-page mounts
 
+@e2e tests/e2e/spec-coverage/cloud-event-management.spec.ts
 - GIVEN an authenticated admin
 - WHEN they navigate to the Cloud Event logs page at `/apps/integriq/cloud-events/logs`
 - THEN the page mounts and renders the main content area

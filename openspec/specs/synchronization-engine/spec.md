@@ -44,12 +44,14 @@ contracts and logs.
 
 #### Scenario: Synchronization contracts sub-page mounts
 
+@e2e tests/e2e/spec-coverage/synchronization-engine.spec.ts
 - GIVEN an authenticated admin
 - WHEN they navigate to the Synchronization contracts page
 - THEN the page mounts and renders the app-content area
 
 #### Scenario: Synchronization logs sub-page mounts
 
+@e2e tests/e2e/spec-coverage/synchronization-engine.spec.ts
 - GIVEN an authenticated admin
 - WHEN they navigate to the Synchronization logs page
 - THEN the page mounts and renders the app-content area
@@ -246,6 +248,7 @@ during transformation.
 
 #### Scenario: mapping transforms source into target shape
 
+@e2e tests/e2e/spec-coverage/flow-native-sync.spec.ts
 - **GIVEN** a synchronization with a configured mapping
 - **WHEN** `processMapping()` / `processMappingRule()` run
 - **THEN** the source object is transformed into the target shape per the mapping definition.
@@ -299,6 +302,7 @@ referenced after a sync.
 
 #### Scenario: OR target write records a contract
 
+@e2e tests/e2e/spec-coverage/flow-native-sync.spec.ts
 - **GIVEN** a transformed object whose target is an OR register/schema
 - **WHEN** `updateTarget()` runs
 - **THEN** it delegates to `updateTargetOpenRegister()` and a `SynchronizationContract` records the resulting origin/target ids and hashes.
@@ -1971,6 +1975,7 @@ files, and MUST keep every guard a delete has: no purge in incremental mode,
 on an incomplete fetch, or past the deletion ratio.
 
 #### Scenario: a destroyed Woo document leaves no file behind
+@e2e tests/e2e/source-destruction-purge.spec.ts
 - GIVEN a publication synchronization with `disappearancePolicy` `purge` and a published document with an attached PDF
 - WHEN the source no longer lists the document and a complete full run finishes
 - THEN the publication object and its PDF are gone from OpenRegister and from Nextcloud Files, and the run reports one purged object
@@ -1996,6 +2001,7 @@ act as the synchronization's owner, with that owner's rights, and MUST act on
 nothing when the synchronization has no owner that still exists.
 
 #### Scenario: the DMS destroys a document and the publication follows
+@e2e tests/e2e/source-destruction-purge.spec.ts
 - GIVEN a publication synchronization with `onSourceDestroyed` `purge` and a ZGW abonnement on the source
 - WHEN the source's Notificaties component sends `actie` `destroy` for the document
 - THEN the publication made from it is purged with its files within the same request, and no other publication changes
@@ -2008,6 +2014,7 @@ nothing when the synchronization has no owner that still exists.
 - @e2e exclude covered by `tests/Unit/Controller/SourceDestroyedControllerTest.php::testAForgedCallIsRefusedBeforeTheBodyIsRead` (phpunit); 401, getParams() and applySourceDestruction() are never called
 
 #### Scenario: a signed notice acts as the synchronization's owner
+@e2e tests/e2e/source-destruction-purge.spec.ts
 - GIVEN a synchronization owned by its administrator, and a signed destruction call with no signed-in user
 - WHEN it arrives
 - THEN the object is purged with the owner's rights, and with no owner left the call is answered 403 and nothing is deleted
@@ -2022,6 +2029,7 @@ delete, the engine MUST record the refusal and leave the object as it was,
 and MUST NOT fall back to a soft delete.
 
 #### Scenario: an auditor finds what was purged
+@e2e tests/e2e/source-destruction-purge.spec.ts
 - GIVEN a purge on a destruction notice last week
 - WHEN an administrator opens the synchronization's contract logs
 - THEN the entry shows the source record, the purged object id, the notice and the time
@@ -2112,6 +2120,7 @@ stored value out and an import SHALL drop it.
 
 #### Scenario: the editor offers one mapping direction
 
+@e2e tests/e2e/sync-editor-mapping-direction.spec.ts
 - **GIVEN** an admin edits a synchronization
 - **THEN** the mapping tab offers the source-to-target mapping and the hash mapping
 - **AND** no target-to-source mapping

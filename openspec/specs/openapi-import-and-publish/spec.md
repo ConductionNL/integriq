@@ -11,12 +11,14 @@ A vendor's OpenAPI document becomes a source and ready endpoints in one step, an
 Integriq MUST read an OpenAPI 3.0 or 3.1 document or a Swagger 2.0 document, from an upload or from a URL fetched through the egress guard. It MUST show a preview that writes nothing. On import it MUST create one source from the chosen server, a credential placeholder per security scheme, and one endpoint per chosen operation, and MUST keep the document on the source. It MUST NOT read or store a secret from the document.
 
 #### Scenario: an administrator connects a vendor API from its document
+@e2e tests/e2e/openapi-import.spec.ts
 - GIVEN an administrator on the sources page with the vendor's OpenAPI URL
 - WHEN they import it, pick the operations `listZaken` and `getZaak`, and confirm
 - THEN one source and two endpoints are created, the source asks for its API key, and the endpoints are listed in buildiq's connector picker
 - e2e: `tests/e2e/openapi-import.spec.ts`
 
 #### Scenario: a colliding path is flagged before anything is written
+@e2e tests/e2e/openapi-import.spec.ts
 - GIVEN an existing endpoint on `GET /vendor/zaken`
 - WHEN the administrator previews a document with the same path
 - THEN the preview marks that operation as colliding and nothing has been written

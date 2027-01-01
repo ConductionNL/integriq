@@ -49,6 +49,7 @@ Integriq SHALL have no login, password store or session of its own for people. I
 - @e2e exclude needs an identity provider with user_oidc or user_saml enabled, which a CI instance does not have; what the repository holds is that `appinfo/info.xml` registers the admin settings as the Nextcloud admin setting `OCA\Integriq\Settings\IntegriqAdmin`, so Nextcloud's own session, single sign-on included, decides who reaches them
 
 #### Scenario: A person who is not signed in
+@e2e tests/e2e/admin-settings-tabs.spec.ts
 - GIVEN no Nextcloud session
 - WHEN the integriq admin settings URL is opened
 - THEN Nextcloud sends the person to its login page
