@@ -19,11 +19,13 @@ A humaniq `PayrollHandoff` that reaches `klaargezet` MUST be delivered once to t
 - GIVEN HR set the September 2026 handoff of Adviesbureau Kade B.V. to `klaargezet` with three mutations
 - WHEN the push runs against the linked Loket.nl source
 - THEN the three mutations are delivered once and the handoff reads `verzonden` with Loket.nl's reference
+- @e2e exclude a scheduled push to a bureau source with no screen of its own; covered by `tests/Unit/Settings/PayrollHandoffExchangeSetTest.php::testEachPushSendsAReadyHandoffAndWritesVerzondenBack` (phpunit: only a `klaargezet` handoff is sent, so it is not delivered again, and success writes `verzonden`, the delivery reference and the time back), `tests/Unit/Service/Synchronization/RelatedObjectEmbedderTest.php` and `tests/Unit/Service/SynchronizationPayrollExchangeTest.php::testThePushEmbedsTheDeclaredRelations` (phpunit: the push carries the handoff's mutations). The call to Loket.nl itself is not run; the push is checked against its seeded configuration
 
 #### Scenario: the bureau's payslips come back by SFTP
 - GIVEN a `verzonden` handoff and the bureau's return file with two payslips in the SFTP drop
 - WHEN the pickup runs
 - THEN two `Payslip` objects with the handoff id exist in humaniq and the handoff reads `ontvangen`
+- @e2e exclude a scheduled pickup from an SFTP drop with no screen of its own; covered by `tests/Unit/Settings/PayrollHandoffExchangeSetTest.php::testTheReturnFileBecomesTwoPayslipsOfTheHandoff` (phpunit: the return file with two payslips becomes two `Payslip` objects carrying the handoff id) and `::testThePickupMovesTheHandoffToOntvangen` (phpunit: after both payslips are written the `verzonden` handoff reads `ontvangen`)
 
 #### Scenario: the bureau templates ship dormant
 - GIVEN a fresh install

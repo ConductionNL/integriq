@@ -114,7 +114,7 @@ class StufZknClientExchangeRefusalTest extends TestCase {
 			$l10n,
 			$logger,
 			new MtlsConfigResolver($this->crypto),
-			new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger)
+			new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger, new \OCA\Integriq\Tests\Support\AllowAllEgressGuard())
 		);
 
 	}//end buildClient()

@@ -249,6 +249,7 @@ wiring, controller, or frontend code.
 - THEN a card for "endoflife.date" is rendered among the source-template
   entries, with a status badge reading "available" (the source ships
   `isEnabled: true`, no mock/dormant gating applies)
+- @e2e exclude covered in part by `tests/Unit/Service/CatalogRegistryServiceTest.php::testTheEndoflifeDateCardIsAvailableBecauseItsShippedSourceIsEnabled` (phpunit): the endoflife.date entry is listed among the source templates and the shipped source resolves to `available`; the badge drawing on the card is not asserted there
 
 ### Requirement: a live smoke test proves the preset against the real public API
 

@@ -112,7 +112,7 @@ class StufZknClientTest extends TestCase {
 			$this->l,
 			$this->logger,
 			new MtlsConfigResolver($this->crypto),
-			new MtlsTransportService(new MtlsTransportOptionsBuilder(), $this->logger)
+			new MtlsTransportService(new MtlsTransportOptionsBuilder(), $this->logger, new \OCA\Integriq\Tests\Support\AllowAllEgressGuard())
 		);
 
 	}//end buildClient()
