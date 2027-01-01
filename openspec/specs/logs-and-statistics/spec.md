@@ -5,7 +5,7 @@ status: done
 # logs-and-statistics Specification
 
 ## Purpose
-Exposes the log, statistics, and retention-management APIs for Integriq. It lists, retrieves, and deletes synchronization and per-source call logs, aggregates per-level log statistics and CSV exports, reads and updates app-wide retention settings, and reports instance-wide totals and sizes while rebasing log expiry dates with database-vendor-aware SQL.
+Exposes the log, statistics, and retention-management APIs for Integriq. It lists, retrieves, and deletes synchronization and per-source call logs, aggregates per-level log statistics and CSV exports, reads and updates app-wide retention settings, and reads log statistics from the statistics actions and applies a changed retention to existing logs through a queued background job.
 
 
 ## Requirements
@@ -283,79 +283,33 @@ original message wrapped.
 
 ---
 
-### Requirement: App-wide stats and DB-vendor-aware retention rebase (REQ-005)
+### Requirement: Statistics come from the statistics actions and the retention rebase is queued (REQ-005)
 
-`SettingsService::getStats(): array` MUST return a fixed-shape array
-with three sections: `warnings` (counts of records that need
-attention — without-expiry / expired across 5 schemas), `totals`
-(15 `total<Table>` counts), `sizes` (10 size counters), plus a
-`lastUpdated` ISO-8601 timestamp.
+The app-wide totals method of `SettingsService` and the per-table `SELECT COUNT(*)` totals it returned no longer exist: the method had no callers and was deleted (see the apphost-adoption spec). Statistics are read from the statistics actions, which count through OpenRegister's `ObjectService` and not through SQL of Integriq's own:
 
-Per-table counts MUST be obtained via direct
-`SELECT COUNT(*) FROM <table>` queries (one per table). Per-table
-`\Exception` failures MUST default the count to `0` and log a `debug`
-entry. Any other top-level `\Exception` MUST be wrapped in
-`\RuntimeException`.
+- `LogsController::statistics()` for the synchronization log levels (REQ-002).
+- `SynchronizationsController::statistics()` for the synchronizations, their enabled and disabled counts and the enabled percentage.
+- `SynchronizationsController::logsStatistics()` for the counts per status of the synchronization logs, the success rate and the estimated recent activity.
+- `SynchronizationContractsController::statistics()` for the synchronization contracts.
 
-`SettingsService::rebase(): array` MUST iterate over 6 retention
-buckets (success-log, call-log, event-message, job-log, sync-contract-log,
-sync-log) and for each non-zero retention value run an SQL `UPDATE`
-that sets `expires` on every row where the current value is `NULL` or
-empty (and for sync-contract / sync logs also where the value is
-`'0000-00-00 00:00:00'` or `created IS NOT NULL`). The
-`expires` expression MUST be DB-vendor-portable via
-`expiresExpression` (REQ-005 helpers).
+`SettingsService::rebase(array $kinds = []): array` MUST validate the kinds (every kind with an expiry when none is named), store the progress under `RetentionSettings::REBASE_PROGRESS_KEY`, queue the background job through the rebase scheduler and return `{queued: true, kinds: [...]}`. It MUST NOT run SQL: the job moves the logs page by page through OpenRegister (REQ-ADEF-003). A kind that has no logs to rebase MUST be refused with an `InvalidArgumentException`.
 
-Per-bucket exceptions MUST be appended to `results.errors` and logged
-via `LoggerInterface::error`. The method MUST always return a result
-dict with `startTime`, `endTime`, `duration`, `success`,
-`retentionResults`, `errors`.
+`SettingsController::rebase(): JSONResponse` is a thin HTTP wrapper that calls `SettingsService::rebase()` and returns what was queued, or why not. It is restricted to Integriq administrators (`#[AuthorizedAdminSetting(IntegriqAdmin::class)]`).
 
-The two private helpers:
+#### Scenario: The statistics are read through the statistics actions
+@e2e exclude a server-side count through OpenRegister's ObjectService with no screen of its own; the statistics routes are listed in appinfo/routes.php and the log levels are asserted under REQ-002
 
-- `expiresExpression(string $createdColumn): string` MUST return a
-  parametrised SQL fragment that adds a microsecond interval. The
-  expression branches on the active `Doctrine\DBAL\Platforms`
-  vendor: PostgreSQL gets
-  `<col> + (? || ' microseconds')::interval`; everything else gets
-  `DATE_ADD(<col>, INTERVAL ? MICROSECOND)`.
-- `columnExists(string $unprefixedTable, string $column): bool` MUST
-  return `true` iff the named column exists on the named table. The
-  query branches on vendor: PostgreSQL uses
-  `information_schema.columns`; others use `SHOW COLUMNS FROM
-  \`*PREFIX*<table>\` LIKE <quoted-column>`. Any `\Throwable`
-  (e.g. legacy table dropped) MUST return `false`.
-
-`SettingsController::rebase(): JSONResponse` is a thin HTTP wrapper
-that calls `SettingsService::rebase()` and returns its result as JSON.
-On `\Exception` it returns `500 { error: 'Failed to perform rebase
-operation', message: <e->getMessage()> }`. Carries `@NoAdminRequired`
-+ `@NoCSRFRequired`.
-
-#### Scenario: getStats aggregates 15 totals
-@e2e exclude a server-side computation (SettingsService::getStats issuing one SELECT COUNT(*) per table) with no screen of its own; asserted by PHPUnit
-
-- **WHEN** `getStats()` is called
-- **THEN** 15 `SELECT COUNT(*)` queries fire, one per registered table
-- **AND** the response carries `totals.totalCallLogs`, `totals.totalJobs`, etc
+- **WHEN** an authorised caller requests `GET /api/logs/statistics` or `GET /api/synchronizations/statistics`
+- **THEN** the counts are read through `ObjectService::findAll` for the register `integriq`
+- **AND** the answer carries its counts (for example `errorCount` or `totalCount`), not the fifteen `total<Table>` counts of the removed totals method
 
 **Superseded: the vendor-specific rebase scenarios.**
 
-The three scenarios that stood here (rebase on PostgreSQL with interval syntax, rebase on MySQL with `DATE_ADD`, and a missing legacy table skipped through `columnExists`) described a `SettingsService::rebase` that ran one `UPDATE` per table. That code is gone: `rebase()` now validates the kinds, stores the progress and queues a background job, and the job moves the logs page by page through OpenRegister, with no SQL of its own. The behaviour is specified and tested under REQ-ADEF-003 ("Changed retention can be applied to existing logs"): `SettingsServiceTest::testARebaseQueuesTheJob`, `testARebaseWithoutKindsCoversEveryLogWithAnExpiry` and `RetentionRebaseJobTest`.
+The three scenarios that stood here (rebase on PostgreSQL with interval syntax, rebase on MySQL with `DATE_ADD`, and a missing legacy table skipped through a column check) described a `SettingsService::rebase` that ran one `UPDATE` per table. That code is gone: `rebase()` now validates the kinds, stores the progress and queues a background job, and the job moves the logs page by page through OpenRegister, with no SQL of its own. The behaviour is specified and tested under REQ-ADEF-003 ("Changed retention can be applied to existing logs"): `SettingsServiceTest::testARebaseQueuesTheJob`, `testARebaseWithoutKindsCoversEveryLogWithAnExpiry` and `RetentionRebaseJobTest`.
 
 #### Notes
 
-- **HIGH (privilege escalation / data destruction):** the HTTP
-  wrapper `SettingsController::rebase` is `@NoAdminRequired` —
-  combined with REQ-004's `updateSettings` (also @NoAdminRequired)
-  any authed user can set retention to `1ms` and trigger `rebase`,
-  effectively wiping every log on the instance.
-- **MEDIUM (bucket clobber):** the first UPDATE branch (success-log
-  retention) writes to `*PREFIX*openconnector_call_logs` AND records
-  the row count under the key `callLogsUpdated`; the second branch
-  (call-log retention) does the same. The second clobbers the first
-  in the response dict. Two of the six rebase passes target the
-  same table with the same write key — observable bug.
+- **Retired (rebase):** the notes that stood here described the per-table SQL rebase (a bucket clobbered in the result dictionary) and a `SettingsController::rebase` that any authenticated user could call. The SQL is gone, and the action is restricted to Integriq administrators (`AuthorizedAdminSetting`).
 - **MEDIUM (DB portability):** the sources-controller log query
   (REQ-003) uses MySQL-specific `JSON_EXTRACT(response,
   '$.responseTime')` — would fail under Postgres.
