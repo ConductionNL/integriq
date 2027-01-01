@@ -45,7 +45,7 @@ describe('the registry module', () => {
 
 	it('lists every custom page as a page entry over the lazy component', () => {
 		expect(Object.keys(registry)).not.toContain('ApiProductDetail')
-		expect(Object.keys(registry)).toContain('TraceDetailPage')
+		expect(Object.keys(registry)).not.toContain('TraceDetailPage')
 		for (const [key, entry] of Object.entries(registry)) {
 			expect(entry.kind, key).toBe('page')
 			expect(entry.component.lazy, key).toBe(true)
