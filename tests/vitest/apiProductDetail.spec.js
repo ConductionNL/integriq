@@ -14,7 +14,33 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import ApiProductDetail from '@/views/ApiProducts/ApiProductDetail.vue'
+import { defineComponent, h } from 'vue'
+import ApiDesignFindingsPanel from '@/components/ApiDesignFindingsPanel.vue'
+import ApiProductAnalyticsWidget from '@/views/ApiProducts/ApiProductAnalyticsWidget.vue'
+import ApiProductChannelsWidget from '@/views/ApiProducts/ApiProductChannelsWidget.vue'
+import ApiProductEndpointsWidget from '@/views/ApiProducts/ApiProductEndpointsWidget.vue'
+import ApiProductSubscriptionsWidget from '@/views/ApiProducts/ApiProductSubscriptionsWidget.vue'
+import ApiProductTiersWidget from '@/views/ApiProducts/ApiProductTiersWidget.vue'
+import ProductChangeNotices from '@/views/ApiProducts/ProductChangeNotices.vue'
+
+/**
+ * The body sections the declared ApiProductDetail page mounts (src/manifest.json),
+ * in its order, each given product p1 the way the section context gives it.
+ */
+const ProductSections = defineComponent({
+	name: 'ProductSections',
+	render() {
+		return h('div', [
+			h(ApiProductEndpointsWidget, { productId: 'p1' }),
+			h(ApiProductTiersWidget, { productId: 'p1' }),
+			h(ApiProductChannelsWidget, { productId: 'p1' }),
+			h(ApiProductAnalyticsWidget, { productId: 'p1' }),
+			h(ApiDesignFindingsPanel, { productId: 'p1' }),
+			h(ApiProductSubscriptionsWidget, { productId: 'p1' }),
+			h(ProductChangeNotices, { productId: 'p1' }),
+		])
+	},
+})
 
 const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: http }))
@@ -133,7 +159,7 @@ function serve(routes) {
  */
 async function mountPage() {
 	const push = vi.fn()
-	const wrapper = mount(ApiProductDetail, {
+	const wrapper = mount(ProductSections, {
 		global: { mocks: { $route: { params: { id: 'p1' } }, $router: { push } } },
 	})
 	await flushPromises()
@@ -154,13 +180,6 @@ function button(wrapper, text, within = '') {
 }
 
 /**
- * The texts of the list items of one section.
- *
- * @param {object} wrapper the page
- * @param {number} index list position (0 endpoints, 1 subscriptions)
- * @return {string[]} the item texts
- */
-/**
  * The text of each row of the subscriptions list, drawn by ApiProductSubscriptionsWidget.
  *
  * @param {import('@vue/test-utils').VueWrapper} wrapper The mounted page.
@@ -173,10 +192,16 @@ function subscriptionItems(wrapper) {
 		.map((li) => li.text().replace(/\s+/g, ' ').trim())
 }
 
-function listItems(wrapper, index) {
+/**
+ * The text of each row of the attached endpoints, drawn by ApiProductEndpointsWidget.
+ *
+ * @param {import('@vue/test-utils').VueWrapper} wrapper The mounted page.
+ * @return {string[]}
+ */
+function endpointItems(wrapper) {
 	return wrapper
-		.findAll('ul.apiProductDetail__list')
-		[index].findAll('li')
+		.find('ul.apiProductEndpoints__list')
+		.findAll('li')
 		.map((li) => li.text().replace(/\s+/g, ' ').trim())
 }
 
@@ -193,7 +218,7 @@ beforeEach(() => {
 	http.post.mockResolvedValue({ data: {} })
 })
 
-describe('ApiProductDetail loading', () => {
+describe('ApiProductDetail sections loading', () => {
 	it('requests the product, endpoints, analytics, its own subscriptions, its design findings and its change notices', async () => {
 		await mountPage()
 		expect(http.get.mock.calls).toEqual(
@@ -206,85 +231,15 @@ describe('ApiProductDetail loading', () => {
 				[NOTICES_URL, { params: { product: 'p1', _limit: 100 } }],
 			]),
 		)
-		expect(http.get).toHaveBeenCalledTimes(6)
-	})
-
-	it('shows the product header with the deprecation notice', async () => {
-		const { wrapper } = await mountPage()
-		expect(wrapper.find('h2').text()).toBe('Zaken API')
-		const badge = wrapper.find('.apiProductDetail__badge')
-		expect(badge.text()).toBe('deprecated')
-		expect(badge.classes()).toContain('apiProductDetail__badge--deprecated')
-		expect(wrapper.find('.apiProductDetail__sunsetNotice').text()).toBe(
-			'Deprecated, sunset 2027-01-01',
-		)
-	})
-
-	it('shows a dash for a deprecated product without a sunset date', async () => {
-		serve({
-			[PRODUCT_URL]: { name: 'X', status: 'deprecated' },
-			[ENDPOINTS_URL]: [],
-			[ANALYTICS_URL]: ANALYTICS,
-			[SUBS_URL]: [],
-		})
-		const { wrapper } = await mountPage()
-		expect(wrapper.find('.apiProductDetail__sunsetNotice').text()).toBe(
-			'Deprecated, sunset —',
-		)
-	})
-
-	it('shows no notice for an active product', async () => {
-		serve({
-			[PRODUCT_URL]: { name: 'X', status: 'active' },
-			[ENDPOINTS_URL]: [],
-			[ANALYTICS_URL]: ANALYTICS,
-			[SUBS_URL]: [],
-		})
-		const { wrapper } = await mountPage()
-		expect(wrapper.find('.apiProductDetail__sunsetNotice').exists()).toBe(false)
-	})
-
-	it('shows the not-found state when the product fails to load', async () => {
-		serve({
-			[PRODUCT_URL]: new Error('404'),
-			[ENDPOINTS_URL]: [],
-			[ANALYTICS_URL]: ANALYTICS,
-			[SUBS_URL]: [],
-		})
-		const { wrapper } = await mountPage()
-		expect(wrapper.find('.apiProductDetail__body').exists()).toBe(false)
-		expect(wrapper.find('.NcEmptyContent').text()).toContain(
-			'API product not found',
-		)
-	})
-
-	it('shows the spinner while the product loads', () => {
-		http.get.mockImplementation(() => new Promise(() => {}))
-		const wrapper = mount(ApiProductDetail, {
-			global: {
-				mocks: {
-					$route: { params: { id: 'p1' } },
-					$router: { push: vi.fn() },
-				},
-			},
-		})
-		return wrapper.vm.$nextTick().then(() => {
-			expect(wrapper.find('.apiProductDetail__loading').exists()).toBe(true)
-			expect(wrapper.find('.NcEmptyContent').exists()).toBe(false)
-		})
-	})
-
-	it('goes back to the product list', async () => {
-		const { wrapper, push } = await mountPage()
-		await button(wrapper, 'Back to API Products').trigger('click')
-		expect(push).toHaveBeenCalledWith('/products')
+		// The endpoints, tiers and channels widgets each read the product.
+		expect(http.get).toHaveBeenCalledTimes(8)
 	})
 })
 
 describe('ApiProductDetail endpoints', () => {
 	it('labels attached endpoints by name, falling back to the raw id', async () => {
 		const { wrapper } = await mountPage()
-		expect(listItems(wrapper, 0)).toEqual(['Cases Remove', 'gone Remove'])
+		expect(endpointItems(wrapper)).toEqual(['Cases Remove', 'gone Remove'])
 	})
 
 	it('offers only unattached endpoints, by name, path or id', async () => {
@@ -308,7 +263,7 @@ describe('ApiProductDetail endpoints', () => {
 		expect(wrapper.findComponent({ name: 'NcSelect' }).props('options')).toEqual(
 			[{ id: '7', label: 'Seven' }],
 		)
-		expect(listItems(wrapper, 0)).toEqual(['No endpoints attached yet.'])
+		expect(endpointItems(wrapper)).toEqual(['No endpoints attached yet.'])
 	})
 
 	it('treats an unusable endpoint response or failure as no endpoints', async () => {
@@ -340,7 +295,7 @@ describe('ApiProductDetail endpoints', () => {
 
 	it('adds the selected endpoints once each, then reloads and clears the pick', async () => {
 		const { wrapper } = await mountPage()
-		const add = () => button(wrapper, 'Add', '.apiProductDetail__section')
+		const add = () => button(wrapper, 'Add', '.apiProductEndpoints')
 		expect(add().attributes('disabled')).toBeDefined()
 		wrapper
 			.findComponent({ name: 'NcSelect' })
@@ -363,7 +318,7 @@ describe('ApiProductDetail endpoints', () => {
 	it('removes one endpoint by its id', async () => {
 		const { wrapper } = await mountPage()
 		await wrapper
-			.findAll('ul.apiProductDetail__list')[0]
+			.find('ul.apiProductEndpoints__list')
 			.find('button')
 			.trigger('click')
 		await flushPromises()
@@ -373,19 +328,27 @@ describe('ApiProductDetail endpoints', () => {
 	it('reports a failed save with the server message', async () => {
 		http.patch.mockRejectedValue({ response: { data: { message: 'Locked' } } })
 		const { wrapper } = await mountPage()
-		await wrapper.vm.removeEndpoint('e1')
+		await wrapper
+			.findComponent({ name: 'ApiProductEndpointsWidget' })
+			.vm.removeEndpoint('e1')
 		expect(toast.showError).toHaveBeenCalledWith(
 			'Failed to update API product: Locked',
 		)
-		expect(wrapper.vm.saving).toBe(false)
+		expect(
+			wrapper.findComponent({ name: 'ApiProductEndpointsWidget' }).vm.saving,
+		).toBe(false)
 	})
 
 	it('reports a failed save with the transport message or none', async () => {
 		const { wrapper } = await mountPage()
 		http.patch.mockRejectedValueOnce(new Error('Network Error'))
-		await wrapper.vm.removeEndpoint('e1')
+		await wrapper
+			.findComponent({ name: 'ApiProductEndpointsWidget' })
+			.vm.removeEndpoint('e1')
 		http.patch.mockRejectedValueOnce({})
-		await wrapper.vm.removeEndpoint('e1')
+		await wrapper
+			.findComponent({ name: 'ApiProductEndpointsWidget' })
+			.vm.removeEndpoint('e1')
 		expect(toast.showError.mock.calls).toEqual([
 			['Failed to update API product: Network Error'],
 			['Failed to update API product'],
@@ -410,13 +373,13 @@ describe('ApiProductDetail tiers', () => {
 
 	it('adds a tier from the form and resets it', async () => {
 		const { wrapper } = await mountPage()
-		const inputs = wrapper.findAll('.apiProductDetail__tierForm input')
+		const inputs = wrapper.findAll('.apiProductTiers__tierForm input')
 		await inputs[0].setValue('silver')
 		await inputs[1].setValue('10')
 		await inputs[2].setValue('30')
 		await inputs[3].setValue(true)
 		await inputs[4].setValue('ops')
-		await wrapper.find('form').trigger('submit')
+		await wrapper.find('.apiProductTiers__tierForm').trigger('submit')
 		await flushPromises()
 		expect(http.patch).toHaveBeenCalledWith(PRODUCT_URL, {
 			tiers: {
@@ -428,7 +391,7 @@ describe('ApiProductDetail tiers', () => {
 				},
 			},
 		})
-		expect(wrapper.find('.apiProductDetail__tierForm input').element.value).toBe(
+		expect(wrapper.find('.apiProductTiers__tierForm input').element.value).toBe(
 			'',
 		)
 		expect(toast.showSuccess).toHaveBeenCalledWith('Tier added')
@@ -436,8 +399,8 @@ describe('ApiProductDetail tiers', () => {
 
 	it('stores a bare tier without limits or a group', async () => {
 		const { wrapper } = await mountPage()
-		await wrapper.find('.apiProductDetail__tierForm input').setValue('basic')
-		await wrapper.vm.addTier()
+		await wrapper.find('.apiProductTiers__tierForm input').setValue('basic')
+		await wrapper.findComponent({ name: 'ApiProductTiersWidget' }).vm.addTier()
 		expect(http.patch.mock.calls[0][1].tiers.basic).toEqual({
 			rateLimit: { requestsPerWindow: undefined, windowSeconds: undefined },
 			requiresApproval: false,
@@ -448,7 +411,7 @@ describe('ApiProductDetail tiers', () => {
 	it('saves nothing for a tier without a name', async () => {
 		const { wrapper } = await mountPage()
 		expect(button(wrapper, 'Add tier').attributes('disabled')).toBeDefined()
-		await wrapper.vm.addTier()
+		await wrapper.findComponent({ name: 'ApiProductTiersWidget' }).vm.addTier()
 		expect(http.patch).not.toHaveBeenCalled()
 	})
 
@@ -494,7 +457,7 @@ describe('ApiProductDetail analytics', () => {
 		expect(wrapper.find('[data-testid="analytics-summary"]').exists()).toBe(
 			false,
 		)
-		expect(wrapper.find('h2').text()).toBe('Zaken API')
+		expect(endpointItems(wrapper)).toHaveLength(2)
 		expect(subscriptionItems(wrapper)).toHaveLength(2)
 	})
 })

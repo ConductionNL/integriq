@@ -98,19 +98,42 @@ async function readApproval(
 /**
  * Open one request's detail page from the pending list.
  *
+ * The list is a manifest index page over GET /api/approvals and the detail a
+ * manifest detail page titled with the approver group.
+ *
  * @param page  The page.
  * @param group The request's approver group, unique to it in this run.
  */
 async function openFromPendingList(page: Page, group: string): Promise<void> {
 	await page.goto(`${APP_BASE}/approvals`, { waitUntil: 'domcontentloaded' })
-	const table = page.getByTestId('approvals-table')
+	const table = page.getByRole('main').getByRole('table')
 	await expect(table).toBeVisible({ timeout: 30_000 })
 	const row = table.getByRole('row').filter({ hasText: group })
 	await expect(row).toContainText('Pending')
-	await row.getByRole('button', { name: 'Open' }).click()
-	await expect(
-		page.getByRole('heading', { name: 'Approval request' }),
-	).toBeVisible({ timeout: 15_000 })
+	await row.getByRole('link').first().click()
+	await expect(page.getByRole('heading', { name: group, level: 2 })).toBeVisible({
+		timeout: 15_000,
+	})
+}
+
+/**
+ * Open one of the detail page's header actions, which sit in its Actions menu
+ * and ask for a comment in a dialog before they are sent.
+ *
+ * @param page   The page.
+ * @param action The action's label, Approve or Reject.
+ * @return The action's dialog.
+ */
+async function openAction(page: Page, action: 'Approve' | 'Reject') {
+	await page
+		.getByRole('main')
+		.getByRole('button', { name: 'Actions', exact: true })
+		.click()
+	await page.getByRole('menuitem', { name: action, exact: true }).click()
+	const dialog = page.getByRole('dialog', { name: action })
+	await expect(dialog).toBeVisible()
+
+	return dialog
 }
 
 /**
@@ -195,7 +218,7 @@ test.describe('approval-workflow: the Pending Approvals pages', () => {
 		await expect(page.getByRole('heading', { name: 'Approvals' })).toBeVisible({
 			timeout: 30_000,
 		})
-		const table = page.getByTestId('approvals-table')
+		const table = page.getByRole('main').getByRole('table')
 		await expect(
 			table.getByRole('row').filter({ hasText: APPROVE_GROUP }),
 		).toBeVisible()
@@ -210,13 +233,18 @@ test.describe('approval-workflow: the Pending Approvals pages', () => {
 		request,
 	}) => {
 		await openFromPendingList(page, APPROVE_GROUP)
+		const reject = await openAction(page, 'Reject')
 		await expect(
-			page.getByTestId('reject-button'),
+			reject.getByRole('button', { name: 'Confirm' }),
 			'reject needs a comment first',
 		).toBeDisabled()
+		await reject.getByRole('button', { name: 'Cancel' }).click()
 
-		await page.getByRole('textbox').fill(`Checked by ${RUN}`)
-		await page.getByRole('button', { name: 'Approve', exact: true }).click()
+		const approve = await openAction(page, 'Approve')
+		await approve
+			.getByRole('textbox', { name: 'Comment' })
+			.fill(`Checked by ${RUN}`)
+		await approve.getByRole('button', { name: 'Confirm' }).click()
 
 		await expect
 			.poll(async () => (await readApproval(request, ids.approve)).status, {
@@ -225,8 +253,9 @@ test.describe('approval-workflow: the Pending Approvals pages', () => {
 			.not.toBe('pending')
 
 		await page.goto(`${APP_BASE}/approvals`, { waitUntil: 'domcontentloaded' })
+		const main = page.getByRole('main')
 		await expect(
-			page.getByTestId('approvals-table').or(page.getByTestId('empty-state')),
+			main.getByRole('table').or(main.getByText('No items found')),
 		).toBeVisible({ timeout: 30_000 })
 		await expect(
 			page.getByRole('row').filter({ hasText: APPROVE_GROUP }),
@@ -240,9 +269,11 @@ test.describe('approval-workflow: the Pending Approvals pages', () => {
 	}) => {
 		await openFromPendingList(page, REJECT_GROUP)
 		const reason = `Missing legal basis field (${RUN})`
-		await page.getByRole('textbox').fill(reason)
-		await expect(page.getByTestId('reject-button')).toBeEnabled()
-		await page.getByTestId('reject-button').click()
+		const reject = await openAction(page, 'Reject')
+		await reject.getByRole('textbox', { name: 'Comment' }).fill(reason)
+		const confirm = reject.getByRole('button', { name: 'Confirm' })
+		await expect(confirm).toBeEnabled()
+		await confirm.click()
 
 		await expect
 			.poll(async () => (await readApproval(request, ids.reject)).status, {

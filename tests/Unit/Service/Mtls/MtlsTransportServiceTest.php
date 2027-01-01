@@ -26,11 +26,14 @@ use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Promise\RejectedPromise;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use OCA\Integriq\Exception\EgressRefusedException;
 use OCA\Integriq\Exception\MtlsTransportException;
 use OCA\Integriq\Service\Mtls\MtlsCertificateBundle;
 use OCA\Integriq\Service\Mtls\MtlsHandshakeException;
 use OCA\Integriq\Service\Mtls\MtlsTransportOptionsBuilder;
 use OCA\Integriq\Service\Mtls\MtlsTransportService;
+use OCA\Integriq\Service\Security\EgressGuardInterface;
+use OCA\Integriq\Tests\Support\AllowAllEgressGuard;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -81,7 +84,7 @@ class MtlsTransportServiceTest extends TestCase {
 		};
 
 		$client = new Client(['handler' => $handler]);
-		$service = new MtlsTransportService($this->optionsBuilder, $this->logger);
+		$service = new MtlsTransportService($this->optionsBuilder, $this->logger, new AllowAllEgressGuard());
 		$bundle = new MtlsCertificateBundle(certificatePem: 'CERT-CONTENTS', privateKeyPem: 'KEY-CONTENTS');
 
 		$response = $service->request($client, 'POST', 'https://example.nl/berichten', ['headers' => ['X-Foo' => 'bar']], $bundle);
@@ -117,7 +120,7 @@ class MtlsTransportServiceTest extends TestCase {
 		};
 
 		$client = new Client(['handler' => $handler]);
-		$service = new MtlsTransportService($this->optionsBuilder, $this->logger);
+		$service = new MtlsTransportService($this->optionsBuilder, $this->logger, new AllowAllEgressGuard());
 		$bundle = new MtlsCertificateBundle(certificatePem: 'CERT-CONTENTS', privateKeyPem: 'KEY-CONTENTS');
 
 		try {
@@ -149,7 +152,7 @@ class MtlsTransportServiceTest extends TestCase {
 		};
 
 		$client = new Client(['handler' => $handler]);
-		$service = new MtlsTransportService($this->optionsBuilder, $this->logger);
+		$service = new MtlsTransportService($this->optionsBuilder, $this->logger, new AllowAllEgressGuard());
 		$bundle = new MtlsCertificateBundle(
 			certificatePem: $certificatePem,
 			privateKeyPem: $privateKeyPem,
@@ -167,4 +170,62 @@ class MtlsTransportServiceTest extends TestCase {
 		}
 
 	}//end testFailureMessagesCarryNoSecretMaterial()
+
+	/**
+	 * A URL the egress rules refuse is never sent, and no certificate material is written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/mtls-egress-check/specs/mtls-client-certificate-transport/spec.md#scenario-an-mtls-request-to-a-refused-host-is-not-sent
+	 */
+	public function testARefusedHostIsNotSentAndNoCertificateIsMaterialised(): void {
+		$sent = 0;
+		$client = new Client(['handler' => function () use (&$sent) {
+			$sent++;
+			return new FulfilledPromise(new Response(200));
+		}]);
+		$builder = $this->createMock(MtlsTransportOptionsBuilder::class);
+		$builder->expects($this->never())->method('materialize');
+		$guard = $this->createMock(EgressGuardInterface::class);
+		$guard->expects($this->once())->method('assertAllowed')->with('https://10.0.0.5/berichten')
+			->willThrowException(new EgressRefusedException(message: 'The host "10.0.0.5" is on a private network.'));
+		$service = new MtlsTransportService($builder, $this->logger, $guard);
+		$bundle = new MtlsCertificateBundle(certificatePem: 'CERT-CONTENTS', privateKeyPem: 'KEY-CONTENTS');
+
+		try {
+			$service->request($client, 'POST', 'https://10.0.0.5/berichten', [], $bundle);
+			$this->fail('Expected EgressRefusedException was not thrown.');
+		} catch (EgressRefusedException $exception) {
+			$this->assertStringContainsString('10.0.0.5', $exception->getMessage());
+		}
+
+		$this->assertSame(0, $sent, 'a refused URL must not be sent');
+
+	}//end testARefusedHostIsNotSentAndNoCertificateIsMaterialised()
+
+	/**
+	 * An allowed host is checked once, and the request is sent with the certificate as before.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/mtls-egress-check/specs/mtls-client-certificate-transport/spec.md#scenario-an-mtls-request-to-an-allowed-host-is-sent-as-before
+	 */
+	public function testAnAllowedHostIsCheckedOnceAndSentWithTheCertificate(): void {
+		$capturedOptions = null;
+		$client = new Client(['handler' => function (Request $request, array $options) use (&$capturedOptions) {
+			$capturedOptions = $options;
+			return new FulfilledPromise(new Response(200));
+		}]);
+		$guard = $this->createMock(EgressGuardInterface::class);
+		$guard->expects($this->once())->method('assertAllowed')->with('https://example.nl/berichten');
+		$service = new MtlsTransportService($this->optionsBuilder, $this->logger, $guard);
+		$bundle = new MtlsCertificateBundle(certificatePem: 'CERT-CONTENTS', privateKeyPem: 'KEY-CONTENTS');
+
+		$response = $service->request($client, 'POST', 'https://example.nl/berichten', [], $bundle);
+
+		$this->assertSame(200, $response->getStatusCode());
+		$this->assertArrayHasKey('cert', $capturedOptions);
+		$this->assertArrayHasKey('ssl_key', $capturedOptions);
+
+	}//end testAnAllowedHostIsCheckedOnceAndSentWithTheCertificate()
 }//end class
