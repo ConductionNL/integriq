@@ -252,7 +252,7 @@ class Handler(BaseHTTPRequestHandler):
 
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length > 0 else b""
-        self.record()
+        self.record(raw)
         parts = [p for p in url.path.split("/") if p]
 
         if self.headers.get("Authorization") is None:

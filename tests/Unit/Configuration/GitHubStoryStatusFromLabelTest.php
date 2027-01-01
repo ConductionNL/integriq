@@ -137,7 +137,7 @@ final class GitHubStoryStatusFromLabelTest extends TestCase {
 		$next  = array_column($flow['edges'], 'to', 'from');
 		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
 
-		$this->assertContains('commit>initiator-type', $edges);
+		$this->assertContains('written-case>initiator-type', $edges);
 		$this->assertSame('story-status', $next['result-write']);
 		$this->assertSame('github-story-status', $nodes['story-status']['config']['mapping']);
 		$this->assertSame('status-changed', $next['story-status']);
