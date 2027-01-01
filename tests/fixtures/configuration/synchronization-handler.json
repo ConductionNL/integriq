@@ -247,7 +247,7 @@
     },
     "mapping-id-cast": {
         "export": {
-            "sourceTargetMapping": "map-seven",
+            "sourceTargetMapping": "7 seven",
             "slug": "entity-mapping-id-cast"
         },
         "mappingIds": [],

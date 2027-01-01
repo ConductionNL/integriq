@@ -106,7 +106,7 @@
                         "sourceId": "register-8/schema-12",
                         "targetType": "register/schema",
                         "targetId": "register-7/schema-13",
-                        "sourceTargetMapping": "map-1"
+                        "sourceTargetMapping": "mapping-one"
                     },
                     {
                         "configurations": [
