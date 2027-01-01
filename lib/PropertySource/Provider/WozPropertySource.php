@@ -26,6 +26,7 @@ use OCA\Integriq\PropertySource\RegistrySourceGateway;
  * A binding over a source that already exists, not a new client.
  *
  * @spec openspec/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
+ * @spec openspec/changes/outside-clients-to-integriq/specs/registry-field-source/spec.md#requirement-a-woz-search-takes-an-address
  */
 class WozPropertySource extends HalRecordPropertySource {
 	/**
@@ -53,11 +54,26 @@ class WozPropertySource extends HalRecordPropertySource {
 	 */
 	protected function searchQuery(string $query): ?array {
 		// A BAG nummeraanduiding identification: sixteen digits.
-		if (preg_match('/^[0-9]{16}$/', $query) !== 1) {
+		if (preg_match('/^[0-9]{16}$/', $query) === 1) {
+			return ['nummeraanduidingIdentificatie' => $query];
+		}
+
+		// An address: postcode and house number, with an optional letter and addition ("3901 AB 119a-2").
+		$address = '/^([1-9][0-9]{3})\s?([A-Z]{2})\s+([0-9]{1,5})([A-Z])?(?:[\s-]([A-Z0-9]{1,4}))?$/';
+		if (preg_match($address, strtoupper($query), $parts) !== 1) {
 			return null;
 		}
 
-		return ['nummeraanduidingIdentificatie' => $query];
+		$search = ['postcode' => $parts[1] . $parts[2], 'huisnummer' => $parts[3]];
+		if (($parts[4] ?? '') !== '') {
+			$search['huisletter'] = $parts[4];
+		}
+
+		if (($parts[5] ?? '') !== '') {
+			$search['huisnummertoevoeging'] = $parts[5];
+		}
+
+		return $search;
 	}//end searchQuery()
 
 	/**
