@@ -14,7 +14,33 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import ApiProductDetail from '@/views/ApiProducts/ApiProductDetail.vue'
+import { defineComponent, h } from 'vue'
+import ApiDesignFindingsPanel from '@/components/ApiDesignFindingsPanel.vue'
+import ApiProductAnalyticsWidget from '@/views/ApiProducts/ApiProductAnalyticsWidget.vue'
+import ApiProductChannelsWidget from '@/views/ApiProducts/ApiProductChannelsWidget.vue'
+import ApiProductEndpointsWidget from '@/views/ApiProducts/ApiProductEndpointsWidget.vue'
+import ApiProductSubscriptionsWidget from '@/views/ApiProducts/ApiProductSubscriptionsWidget.vue'
+import ApiProductTiersWidget from '@/views/ApiProducts/ApiProductTiersWidget.vue'
+import ProductChangeNotices from '@/views/ApiProducts/ProductChangeNotices.vue'
+
+/**
+ * The body sections the declared ApiProductDetail page mounts (src/manifest.json),
+ * in its order, each given product p1 the way the section context gives it.
+ */
+const ProductSections = defineComponent({
+	name: 'ProductSections',
+	render() {
+		return h('div', [
+			h(ApiProductEndpointsWidget, { productId: 'p1' }),
+			h(ApiProductTiersWidget, { productId: 'p1' }),
+			h(ApiProductChannelsWidget, { productId: 'p1' }),
+			h(ApiProductAnalyticsWidget, { productId: 'p1' }),
+			h(ApiDesignFindingsPanel, { productId: 'p1' }),
+			h(ApiProductSubscriptionsWidget, { productId: 'p1' }),
+			h(ProductChangeNotices, { productId: 'p1' }),
+		])
+	},
+})
 
 const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: http }))
@@ -133,7 +159,7 @@ function serve(routes) {
  */
 async function mountPage() {
 	const push = vi.fn()
-	const wrapper = mount(ApiProductDetail, {
+	const wrapper = mount(ProductSections, {
 		global: { mocks: { $route: { params: { id: 'p1' } }, $router: { push } } },
 	})
 	await flushPromises()
@@ -199,7 +225,7 @@ beforeEach(() => {
 	http.post.mockResolvedValue({ data: {} })
 })
 
-describe('ApiProductDetail loading', () => {
+describe('ApiProductDetail sections loading', () => {
 	it('requests the product, endpoints, analytics, its own subscriptions, its design findings and its change notices', async () => {
 		await mountPage()
 		expect(http.get.mock.calls).toEqual(
@@ -212,79 +238,8 @@ describe('ApiProductDetail loading', () => {
 				[NOTICES_URL, { params: { product: 'p1', _limit: 100 } }],
 			]),
 		)
-		// The page and the endpoints, tiers and channels widgets each read the product.
-		expect(http.get).toHaveBeenCalledTimes(9)
-	})
-
-	it('shows the product header with the deprecation notice', async () => {
-		const { wrapper } = await mountPage()
-		expect(wrapper.find('h2').text()).toBe('Zaken API')
-		const badge = wrapper.find('.apiProductDetail__badge')
-		expect(badge.text()).toBe('deprecated')
-		expect(badge.classes()).toContain('apiProductDetail__badge--deprecated')
-		expect(wrapper.find('.apiProductDetail__sunsetNotice').text()).toBe(
-			'Deprecated, sunset 2027-01-01',
-		)
-	})
-
-	it('shows a dash for a deprecated product without a sunset date', async () => {
-		serve({
-			[PRODUCT_URL]: { name: 'X', status: 'deprecated' },
-			[ENDPOINTS_URL]: [],
-			[ANALYTICS_URL]: ANALYTICS,
-			[SUBS_URL]: [],
-		})
-		const { wrapper } = await mountPage()
-		expect(wrapper.find('.apiProductDetail__sunsetNotice').text()).toBe(
-			'Deprecated, sunset —',
-		)
-	})
-
-	it('shows no notice for an active product', async () => {
-		serve({
-			[PRODUCT_URL]: { name: 'X', status: 'active' },
-			[ENDPOINTS_URL]: [],
-			[ANALYTICS_URL]: ANALYTICS,
-			[SUBS_URL]: [],
-		})
-		const { wrapper } = await mountPage()
-		expect(wrapper.find('.apiProductDetail__sunsetNotice').exists()).toBe(false)
-	})
-
-	it('shows the not-found state when the product fails to load', async () => {
-		serve({
-			[PRODUCT_URL]: new Error('404'),
-			[ENDPOINTS_URL]: [],
-			[ANALYTICS_URL]: ANALYTICS,
-			[SUBS_URL]: [],
-		})
-		const { wrapper } = await mountPage()
-		expect(wrapper.find('.apiProductDetail__body').exists()).toBe(false)
-		expect(wrapper.find('.NcEmptyContent').text()).toContain(
-			'API product not found',
-		)
-	})
-
-	it('shows the spinner while the product loads', () => {
-		http.get.mockImplementation(() => new Promise(() => {}))
-		const wrapper = mount(ApiProductDetail, {
-			global: {
-				mocks: {
-					$route: { params: { id: 'p1' } },
-					$router: { push: vi.fn() },
-				},
-			},
-		})
-		return wrapper.vm.$nextTick().then(() => {
-			expect(wrapper.find('.apiProductDetail__loading').exists()).toBe(true)
-			expect(wrapper.find('.NcEmptyContent').exists()).toBe(false)
-		})
-	})
-
-	it('goes back to the product list', async () => {
-		const { wrapper, push } = await mountPage()
-		await button(wrapper, 'Back to API Products').trigger('click')
-		expect(push).toHaveBeenCalledWith('/products')
+		// The endpoints, tiers and channels widgets each read the product.
+		expect(http.get).toHaveBeenCalledTimes(8)
 	})
 })
 
@@ -509,7 +464,7 @@ describe('ApiProductDetail analytics', () => {
 		expect(wrapper.find('[data-testid="analytics-summary"]').exists()).toBe(
 			false,
 		)
-		expect(wrapper.find('h2').text()).toBe('Zaken API')
+		expect(endpointItems(wrapper)).toHaveLength(2)
 		expect(subscriptionItems(wrapper)).toHaveLength(2)
 	})
 })

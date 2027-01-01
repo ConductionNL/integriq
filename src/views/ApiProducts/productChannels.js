@@ -4,7 +4,7 @@
 /**
  * The channel list of an API product version, as the detail page edits it.
  *
- * Kept apart from ApiProductDetail.vue so the rules can be tested without
+ * Kept apart from ApiProductChannelsWidget.vue so the rules can be tested without
  * mounting the page: a channel has a slug in the schema's pattern, a title and
  * at least one CloudEvent type, and its slug is unique within the version
  * (events-async-api-products, REQ-AAPI-001). The server refuses a repeated slug

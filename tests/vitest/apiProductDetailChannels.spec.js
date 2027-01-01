@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * ApiProductDetail's Channels section and its usage split, mounted against the
+ * The product's Channels widget and the analytics widget's usage split, mounted against the
  * same routed axios fake as apiProductDetail.spec.js: the channel table and
  * AsyncAPI link, adding, editing and removing a channel (each PATCHed as the
  * whole channels list), every refusal of the form, and the per-consumer and
@@ -16,7 +16,8 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import ApiProductDetail from '@/views/ApiProducts/ApiProductDetail.vue'
+import ApiProductAnalyticsWidget from '@/views/ApiProducts/ApiProductAnalyticsWidget.vue'
+import ApiProductChannelsWidget from '@/views/ApiProducts/ApiProductChannelsWidget.vue'
 
 const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: http }))
@@ -125,13 +126,14 @@ function serve(routes) {
 }
 
 /**
- * Mount the page on product p1 and let every load settle.
+ * Mount the channels widget on product p1 and let its load settle.
  *
  * @return {Promise<{wrapper: object, push: Function}>} the page and its router push
  */
 async function mountPage() {
 	const push = vi.fn()
-	const wrapper = mount(ApiProductDetail, {
+	const wrapper = mount(ApiProductChannelsWidget, {
+		props: { productId: 'p1' },
 		global: { mocks: { $route: { params: { id: 'p1' } }, $router: { push } } },
 	})
 	await flushPromises()
@@ -213,7 +215,7 @@ async function submit(wrapper) {
 	await flushPromises()
 }
 
-describe('ApiProductDetail channels', () => {
+describe('ApiProductChannelsWidget channels', () => {
 	it('says there are no channels and offers no AsyncAPI link', async () => {
 		const { wrapper } = await mountPage()
 		const section = wrapper.find('[data-testid="api-product-channels"]')
@@ -397,7 +399,7 @@ describe('ApiProductDetail channels', () => {
 	})
 })
 
-describe('ApiProductDetail usage split', () => {
+describe('ApiProductAnalyticsWidget usage split', () => {
 	it('tables the usage per consumer and per endpoint, naming anonymous traffic', async () => {
 		withChannels([], {
 			...ANALYTICS,
@@ -413,7 +415,10 @@ describe('ApiProductDetail usage split', () => {
 			],
 			byEndpoint: [{ endpoint: '/zaken', requestCount: 7, errorRate: 0.1 }],
 		})
-		const { wrapper } = await mountPage()
+		const wrapper = mount(ApiProductAnalyticsWidget, {
+			props: { productId: 'p1' },
+		})
+		await flushPromises()
 
 		const rows = (key) =>
 			wrapper
@@ -436,7 +441,10 @@ describe('ApiProductDetail usage split', () => {
 	})
 
 	it('says there was no traffic for an empty split', async () => {
-		const { wrapper } = await mountPage()
+		const wrapper = mount(ApiProductAnalyticsWidget, {
+			props: { productId: 'p1' },
+		})
+		await flushPromises()
 
 		for (const key of ['consumer', 'endpoint']) {
 			expect(
