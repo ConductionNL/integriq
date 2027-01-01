@@ -53,11 +53,11 @@
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
-import { showError, showSuccess } from '@nextcloud/dialogs'
+import { showSuccess } from '@nextcloud/dialogs'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcSelect } from '@nextcloud/vue'
+import productRecord, { listEndpoints } from '../../mixins/productRecord.js'
+import productSection from '../../mixins/productSection.js'
 
 let uidCounter = 0
 
@@ -66,55 +66,18 @@ export default {
 
 	components: { NcButton, NcSelect },
 
-	inject: {
-		cnSectionContext: {
-			from: 'cnSectionContext',
-			default: () => ({ value: { objectId: null, object: null } }),
-		},
-	},
-
-	props: {
-		/**
-		 * The API product's id. When empty, the id comes from the detail page's section context.
-		 */
-		productId: {
-			type: String,
-			default: '',
-		},
-	},
+	mixins: [productSection, productRecord],
 
 	data() {
 		return {
 			uid: ++uidCounter,
-			product: null,
 			endpoints: [],
 			loadingEndpoints: false,
 			selectedEndpoints: [],
-			saving: false,
 		}
 	},
 
 	computed: {
-		/**
-		 * The product id from the prop, else from the section context.
-		 *
-		 * @return {string}
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
-		 */
-		resolvedId() {
-			if (this.productId) return String(this.productId)
-			const ctx = this.cnSectionContext
-			const value = ctx && ctx.value !== undefined ? ctx.value : ctx
-			const product = (value && value.object) || {}
-			return String(
-				(value && value.objectId)
-					|| product['@self']?.id
-					|| product.uuid
-					|| product.id
-					|| '',
-			)
-		},
-
 		/**
 		 * The ids of the endpoints attached to the product.
 		 *
@@ -145,25 +108,16 @@ export default {
 	},
 
 	watch: {
-		resolvedId: {
-			immediate: true,
-			handler(id) {
-				if (id) {
-					this.loadProduct()
-					this.loadEndpoints()
-				}
-			},
-		},
+		resolvedId: { immediate: true, handler: 'loadEndpointsFor' },
 	},
 
 	methods: {
-		t,
-
 		/**
 		 * Resolve an attached endpoint reference to its name or path, else the raw id.
 		 *
 		 * @param {string|number} id Endpoint id or uuid as stored on the product.
 		 * @return {string|number}
+		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
 		 */
 		endpointLabel(id) {
 			const match = this.endpoints.find(
@@ -173,77 +127,26 @@ export default {
 		},
 
 		/**
-		 * Load the product, for its attached endpoints.
+		 * Load the endpoint list once the product id is known.
 		 *
-		 * @return {Promise<void>}
+		 * @param {string} id The resolved product id.
+		 * @return {void}
+		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
 		 */
-		async loadProduct() {
-			try {
-				const res = await axios.get(
-					generateUrl(
-						`/apps/openregister/api/objects/integriq/api_product/${encodeURIComponent(this.resolvedId)}`,
-					),
-				)
-				this.product = res.data
-			} catch {
-				this.product = null
-			}
+		loadEndpointsFor(id) {
+			if (id) this.loadEndpoints()
 		},
 
 		/**
 		 * Load the endpoints the picker offers.
 		 *
 		 * @return {Promise<void>}
+		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
 		 */
 		async loadEndpoints() {
 			this.loadingEndpoints = true
-			try {
-				const res = await axios.get(
-					generateUrl('/apps/openregister/api/objects/integriq/endpoint'),
-					// `_limit`, not `limit`: an unprefixed parameter is a property filter.
-					{ params: { _limit: 500 } },
-				)
-				const data = res.data
-				this.endpoints = Array.isArray(data?.results)
-					? data.results
-					: Array.isArray(data)
-						? data
-						: []
-			} catch {
-				this.endpoints = []
-			} finally {
-				this.loadingEndpoints = false
-			}
-		},
-
-		/**
-		 * PATCH the product's endpoints and reload it; a failure shows a toast.
-		 *
-		 * @param {Array<string|number>} ids The new list of endpoint ids.
-		 * @return {Promise<boolean>} Whether the save succeeded.
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-product-groups-endpoints-into-a-named-versioned-bundle-req-apg-001
-		 */
-		async saveEndpoints(ids) {
-			this.saving = true
-			try {
-				await axios.patch(
-					generateUrl(
-						`/apps/openregister/api/objects/integriq/api_product/${encodeURIComponent(this.resolvedId)}`,
-					),
-					{ endpoints: ids },
-				)
-				await this.loadProduct()
-				return true
-			} catch (err) {
-				const detail = err?.response?.data?.message || err?.message || ''
-				showError(
-					t('integriq', 'Failed to update API product')
-						+ (detail ? `: ${detail}` : ''),
-				)
-				return false
-			} finally {
-				this.saving = false
-			}
+			this.endpoints = await listEndpoints()
+			this.loadingEndpoints = false
 		},
 
 		/**
@@ -260,7 +163,7 @@ export default {
 				]),
 			)
 			const added = this.selectedEndpoints.length
-			if (await this.saveEndpoints(merged)) {
+			if (await this.saveProductField('endpoints', merged)) {
 				this.selectedEndpoints = []
 				showSuccess(
 					n('integriq', '%n endpoint added', '%n endpoints added', added),
@@ -276,7 +179,8 @@ export default {
 		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
 		 */
 		async removeEndpoint(id) {
-			await this.saveEndpoints(
+			await this.saveProductField(
+				'endpoints',
 				this.productEndpoints.filter((e) => String(e) !== String(id)),
 			)
 		},
