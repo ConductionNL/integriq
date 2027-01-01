@@ -308,103 +308,8 @@
 				</form>
 			</section>
 
-			<!-- Analytics panel -->
-			<section class="apiProductDetail__section">
-				<h3>{{ t('integriq', 'Analytics') }}</h3>
-				<NcLoadingIcon v-if="loadingAnalytics" :size="24" />
-				<dl
-					v-else-if="analytics"
-					class="apiProductDetail__fields"
-					data-testid="analytics-summary">
-					<dt>{{ t('integriq', 'Requests') }}</dt>
-					<dd>{{ analytics.requestCount }}</dd>
-					<dt>{{ t('integriq', 'Error rate') }}</dt>
-					<dd>{{ formatPercent(analytics.errorRate) }}</dd>
-					<dt>{{ t('integriq', 'p50 latency') }}</dt>
-					<dd>
-						{{ formatMs(analytics.latency && analytics.latency.p50) }}
-					</dd>
-					<dt>{{ t('integriq', 'p95 latency') }}</dt>
-					<dd>
-						{{ formatMs(analytics.latency && analytics.latency.p95) }}
-					</dd>
-					<dt>{{ t('integriq', 'p99 latency') }}</dt>
-					<dd>
-						{{ formatMs(analytics.latency && analytics.latency.p99) }}
-					</dd>
-				</dl>
-				<!-- @spec openspec/changes/archive/2026-11-24-gateway-usage-per-consumer-and-endpoint/specs/api-product-gateway/spec.md#requirement-product-usage-is-split-per-consumer-and-per-endpoint-req-apgu-001 -->
-				<template v-if="analytics && !loadingAnalytics">
-					<div
-						v-for="split in analyticsSplits"
-						:key="split.key"
-						class="apiProductDetail__usage"
-						:data-testid="`analytics-${split.key}`">
-						<h4>{{ split.title }}</h4>
-						<p
-							v-if="split.entries.length === 0"
-							class="apiProductDetail__empty">
-							{{ t('integriq', 'No traffic in this period.') }}
-						</p>
-						<table v-else class="apiProductDetail__table">
-							<thead>
-								<tr>
-									<th scope="col">
-										{{ split.column }}
-									</th>
-									<th scope="col">
-										{{ t('integriq', 'Requests') }}
-									</th>
-									<th scope="col">
-										{{ t('integriq', 'Error rate') }}
-									</th>
-									<th scope="col">
-										{{ t('integriq', 'p50 latency') }}
-									</th>
-									<th scope="col">
-										{{ t('integriq', 'p95 latency') }}
-									</th>
-									<th scope="col">
-										{{ t('integriq', 'p99 latency') }}
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr
-									v-for="(entry, index) in split.entries"
-									:key="`${split.key}-${index}`">
-									<th scope="row">
-										{{ entryLabel(entry, split.key) }}
-									</th>
-									<td>{{ entry.requestCount }}</td>
-									<td>{{ formatPercent(entry.errorRate) }}</td>
-									<td>
-										{{
-											formatMs(
-												entry.latency && entry.latency.p50,
-											)
-										}}
-									</td>
-									<td>
-										{{
-											formatMs(
-												entry.latency && entry.latency.p95,
-											)
-										}}
-									</td>
-									<td>
-										{{
-											formatMs(
-												entry.latency && entry.latency.p99,
-											)
-										}}
-									</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-				</template>
-			</section>
+			<!-- Analytics panel: a registered widget the declared detail page mounts too -->
+			<ApiProductAnalyticsWidget :productId="String(productId || '')" />
 
 			<!-- API design rules (gateway-api-design-rules-check) -->
 			<ApiDesignFindingsPanel
@@ -464,6 +369,7 @@ import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ApiDesignFindingsPanel from '../../components/ApiDesignFindingsPanel.vue'
+import ApiProductAnalyticsWidget from './ApiProductAnalyticsWidget.vue'
 import ProductChangeNotices from './ProductChangeNotices.vue'
 import {
 	channelsOf,
@@ -471,7 +377,6 @@ import {
 	withChannel,
 	withoutChannel,
 } from './productChannels.js'
-import { usageLabel, usageSplits } from './productUsage.js'
 
 let uidCounter = 0
 
@@ -480,6 +385,7 @@ export default {
 
 	components: {
 		ApiDesignFindingsPanel,
+		ApiProductAnalyticsWidget,
 		NcButton,
 		NcEmptyContent,
 		NcLoadingIcon,
@@ -498,8 +404,6 @@ export default {
 			endpoints: [],
 			loadingEndpoints: false,
 			selectedEndpoints: [],
-			analytics: null,
-			loadingAnalytics: false,
 			subscriptions: [],
 			newChannel: draftOf(null),
 			editingChannel: '',
@@ -556,11 +460,6 @@ export default {
 					label: e.name || e.endpoint || e.id,
 				}))
 		},
-
-		/** @spec openspec/changes/archive/2026-11-24-gateway-usage-per-consumer-and-endpoint/specs/api-product-gateway/spec.md#requirement-product-usage-is-split-per-consumer-and-per-endpoint-req-apgu-001 */
-		analyticsSplits() {
-			return usageSplits(this.analytics, t)
-		},
 	},
 
 	/**
@@ -574,7 +473,6 @@ export default {
 	mounted() {
 		this.load()
 		this.loadEndpoints()
-		this.loadAnalytics()
 		this.loadSubscriptions()
 	},
 
@@ -599,45 +497,6 @@ export default {
 				(e) => String(e.id || e.uuid) === String(id),
 			)
 			return match ? match.name || match.endpoint || id : id
-		},
-
-		/**
-		 * Render an analytics ratio as a percentage.
-		 *
-		 * @param {number|undefined} value Ratio in the 0–1 range (the error rate); missing when analytics failed to load.
-		 * @return {string} Percentage with two decimals, or an em dash when there is no number.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
-		 */
-		/**
-		 * The row label of one usage entry.
-		 *
-		 * @param {object} entry A `byConsumer` or `byEndpoint` entry.
-		 * @param {string} key `consumer` or `endpoint`.
-		 * @return {string} The entry's name, id, or "Anonymous".
-		 *
-		 * @spec openspec/changes/archive/2026-11-24-gateway-usage-per-consumer-and-endpoint/specs/api-product-gateway/spec.md#requirement-product-usage-is-split-per-consumer-and-per-endpoint-req-apgu-001
-		 */
-		entryLabel(entry, key) {
-			return usageLabel(entry, key, t)
-		},
-
-		formatPercent(value) {
-			if (typeof value !== 'number') return '—'
-			return `${(value * 100).toFixed(2)}%`
-		},
-
-		/**
-		 * Render a latency percentile as whole milliseconds.
-		 *
-		 * @param {number|undefined} value Latency in milliseconds (p50/p95/p99); missing when analytics carry no latency block.
-		 * @return {string} Rounded value suffixed with `ms`, or an em dash when there is no number.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-gateway-analytics-per-api-product-req-apg-007
-		 */
-		formatMs(value) {
-			if (typeof value !== 'number') return '—'
-			return `${Math.round(value)} ms`
 		},
 
 		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-product-groups-endpoints-into-a-named-versioned-bundle-req-apg-001 */
@@ -678,23 +537,6 @@ export default {
 				this.endpoints = []
 			} finally {
 				this.loadingEndpoints = false
-			}
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-gateway-analytics-per-api-product-req-apg-007 */
-		async loadAnalytics() {
-			this.loadingAnalytics = true
-			try {
-				const res = await axios.get(
-					generateUrl(
-						`/apps/integriq/api/products/${this.productId}/analytics`,
-					),
-				)
-				this.analytics = res.data
-			} catch (err) {
-				this.analytics = null
-			} finally {
-				this.loadingAnalytics = false
 			}
 		},
 
@@ -1048,11 +890,6 @@ export default {
 	border-radius: var(--border-radius);
 }
 
-.apiProductDetail__usage {
-	margin-top: 16px;
-	overflow-x: auto;
-}
-
 .apiProductDetail__table {
 	border-collapse: collapse;
 	width: 100%;
@@ -1071,17 +908,6 @@ export default {
 
 .apiProductDetail__table tbody th {
 	font-weight: normal;
-}
-
-.apiProductDetail__fields {
-	display: grid;
-	grid-template-columns: max-content 1fr;
-	gap: 6px 16px;
-}
-
-.apiProductDetail__fields dt {
-	font-weight: bold;
-	color: var(--color-text-maxcontrast);
 }
 
 .apiProductDetail__loading {
