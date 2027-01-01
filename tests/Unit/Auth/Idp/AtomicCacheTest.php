@@ -37,11 +37,11 @@ class AtomicCacheTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoBackendYieldsNoCache(): void {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(false);
 		$factory->expects($this->never())->method('createDistributed');
 
-		$this->assertNull(actual: AtomicCache::distributed(cacheFactory: $factory, prefix: 'integriq.idp.state'));
+		$this->assertNull(actual: (new AtomicCache())->distributed(cacheFactory: $factory, prefix: 'integriq.idp.state'));
 	}//end testNoBackendYieldsNoCache()
 
 	/**
@@ -51,15 +51,15 @@ class AtomicCacheTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMemcacheIsReturnedUnderTheDottedPrefix(): void {
-		$memcache = $this->createMock(originalClassName: IMemcache::class);
-		$factory  = $this->createMock(originalClassName: ICacheFactory::class);
+		$memcache = $this->createMock(IMemcache::class);
+		$factory  = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->expects($this->once())
 			->method('createDistributed')
 			->with('integriq.idp.codes.')
 			->willReturn($memcache);
 
-		$this->assertSame(expected: $memcache, actual: AtomicCache::distributed(cacheFactory: $factory, prefix: 'integriq.idp.codes'));
+		$this->assertSame(expected: $memcache, actual: (new AtomicCache())->distributed(cacheFactory: $factory, prefix: 'integriq.idp.codes'));
 	}//end testAMemcacheIsReturnedUnderTheDottedPrefix()
 
 	/**
@@ -69,10 +69,10 @@ class AtomicCacheTest extends TestCase {
 	 * @return void
 	 */
 	public function testACacheWithoutAtomicAddIsRefused(): void {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
-		$factory->method('createDistributed')->willReturn($this->createMock(originalClassName: ICache::class));
+		$factory->method('createDistributed')->willReturn($this->createMock(ICache::class));
 
-		$this->assertNull(actual: AtomicCache::distributed(cacheFactory: $factory, prefix: 'integriq.idp.replay'));
+		$this->assertNull(actual: (new AtomicCache())->distributed(cacheFactory: $factory, prefix: 'integriq.idp.replay'));
 	}//end testACacheWithoutAtomicAddIsRefused()
 }//end class

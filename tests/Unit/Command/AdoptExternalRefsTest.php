@@ -23,7 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Command;
 use OCA\Integriq\Command\AdoptExternalRefs;
 use OCA\Integriq\Command\ContractIds\CaseGitHubIdsMigration;
 use OCA\Integriq\Command\ContractIds\TimeEntryTempoRefsMigration;
-use OCA\Integriq\Service\CaseJiraIdsMigration;
+use OCA\Integriq\Command\ContractIds\CaseJiraIdsMigration;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -88,8 +88,8 @@ final class AdoptExternalRefsTest extends TestCase {
 		$this->assertSame(0, $code);
 		$this->assertSame('DRY RUN: nothing is saved.', $lines[0]);
 		$this->assertMatchesRegularExpression('/^dossiq case \(Jira\)\s+12 to change, 3 without a contract, 0 failed$/', $lines[1]);
-		$this->assertMatchesRegularExpression('/^dossiq case \(GitHub\)\s+4 to change, 1 without a contract, 0 failed$/', $lines[2]);
-		$this->assertMatchesRegularExpression('/^humaniq timeEntry \(Tempo\)\s+0 to change, 0 without a contract, 0 failed$/', $lines[3]);
+		$this->assertMatchesRegularExpression('/^dossiq case \(GitHub\)\s+4 to change, 1 contracts to create, 0 failed$/', $lines[2]);
+		$this->assertMatchesRegularExpression('/^humaniq timeEntry \(Tempo\)\s+0 to change, 0 contracts to create, 0 failed$/', $lines[3]);
 		$this->assertCount(4, $lines);
 	}//end testADryRunCountsPerSchemaAndWritesNothing()
 
@@ -111,6 +111,7 @@ final class AdoptExternalRefsTest extends TestCase {
 
 		$this->assertSame(1, $code);
 		$this->assertStringStartsWith('Applying.', $tester->getDisplay());
-		$this->assertStringContainsString('3 changed, 1 without a contract, 1 failed', $tester->getDisplay());
+		$this->assertStringContainsString('12 changed, 3 without a contract, 0 failed', $tester->getDisplay());
+		$this->assertStringContainsString('3 changed, 1 contracts created, 1 failed', $tester->getDisplay());
 	}//end testARealRunAppliesAndFailsOnAFailedObject()
 }//end class

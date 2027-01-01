@@ -65,7 +65,7 @@ class FetchOpenFormulierenAttachmentsJobTest extends TestCase {
 	 * @return FetchOpenFormulierenAttachmentsJob
 	 */
 	private function job(SubmissionAttachmentFetcher $fetcher): FetchOpenFormulierenAttachmentsJob {
-		$account = $this->createMock(originalClassName: IUser::class);
+		$account = $this->createMock(IUser::class);
 		$account->method('getUID')->willReturn('of-account');
 		$connection = $this->getMockBuilder(className: OpenFormulierenConnection::class)->disableOriginalConstructor()->getMock();
 		$connection->method('resolveAccount')->willReturnCallback(
@@ -85,7 +85,7 @@ class FetchOpenFormulierenAttachmentsJobTest extends TestCase {
 		);
 
 		return new FetchOpenFormulierenAttachmentsJob(
-			time: $this->createMock(originalClassName: ITimeFactory::class),
+			time: $this->createMock(ITimeFactory::class),
 			fetcher: $fetcher,
 			connection: $connection,
 			logger: new NullLogger()

@@ -149,11 +149,14 @@ async function optOutRows(page: Page, address: string) {
 	await page.goto(`${APP_BASE}/outbound/opt-outs`, {
 		waitUntil: 'domcontentloaded',
 	})
-	await expect(page.getByTestId('opt-outs-table')).toBeVisible({ timeout: 20_000 })
-	return page
-		.getByTestId('opt-outs-table')
-		.getByRole('row')
-		.filter({ hasText: address })
+	// The page is a manifest index over the opt-out endpoint: it shows a table
+	// once a row exists and "No items found" when none does. Wait for either,
+	// so a count of zero is read from a loaded page.
+	const main = page.getByRole('main')
+	await expect(
+		main.getByRole('table').or(main.getByText('No items found')),
+	).toBeVisible({ timeout: 20_000 })
+	return main.getByRole('table').getByRole('row').filter({ hasText: address })
 }
 
 test.describe('the unsubscribe link in a case notification', () => {

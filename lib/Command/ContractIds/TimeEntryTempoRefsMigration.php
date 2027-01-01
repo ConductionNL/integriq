@@ -231,6 +231,9 @@ class TimeEntryTempoRefsMigration {
 	/**
 	 * Create the contract of an entry that has none.
 	 *
+	 * A dry run only reads whether the derived contract uuid is taken, so it counts
+	 * the same failures an apply would meet.
+	 *
 	 * @param string $entryUuid The time entry.
 	 * @param string $worklogId The Tempo worklog id.
 	 *
@@ -239,7 +242,13 @@ class TimeEntryTempoRefsMigration {
 	 * @throws RuntimeException When the worklog already has a contract for another entry.
 	 */
 	private function create(string $entryUuid, string $worklogId): void {
-		if ($this->apply === true && $this->contracts->claim(contract: $this->newContract(entryUuid: $entryUuid, worklogId: $worklogId)) === null) {
+		$contract = $this->newContract(entryUuid: $entryUuid, worklogId: $worklogId);
+		$taken    = match ($this->apply) {
+			true => $this->contracts->claim(contract: $contract) === null,
+			false => $this->contracts->findObject(id: $contract['uuid']) !== null,
+		};
+
+		if ($taken === true) {
 			throw new RuntimeException('Worklog ' . $worklogId . ' already has a tempo-worklogs contract for another entry.');
 		}
 

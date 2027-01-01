@@ -23,10 +23,12 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Twig;
 
 use OCA\Integriq\Service\CallServiceInterface;
-use OCA\Integriq\Service\MappingLookup;
+use OCA\Integriq\Service\MappingLookupInterface;
 use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
+use OCA\Integriq\Service\SynchronizationLookupInterface;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\Integriq\Twig\MappingRuntime;
 use OCA\Integriq\Twig\MappingRuntimeFactory;
 use OCA\OpenRegister\Service\FileService;
@@ -55,7 +57,7 @@ class MappingRuntimeFactoryTest extends TestCase {
 			SynchronizationContractServiceInterface::class => $this->createMock(SynchronizationContractServiceInterface::class),
 		];
 		if ($withLookup === true) {
-			$services[MappingLookup::class] = $this->createMock(MappingLookup::class);
+			$services[MappingLookupInterface::class] = $this->createMock(MappingLookupInterface::class);
 		}
 
 		foreach ($without as $id) {
@@ -85,7 +87,7 @@ class MappingRuntimeFactoryTest extends TestCase {
 		$factory = new MappingRuntimeFactory(container: $this->container(withLookup: true));
 
 		$lookup = $factory->lookup();
-		$this->assertInstanceOf(MappingLookup::class, $lookup);
+		$this->assertInstanceOf(MappingLookupInterface::class, $lookup);
 		$this->assertInstanceOf(MappingRuntime::class, $factory->create(lookup: $lookup));
 		$this->assertInstanceOf(MappingRuntime::class, $factory->create(lookup: null));
 	}//end testCreateBuildsTheRuntime()
@@ -112,4 +114,39 @@ class MappingRuntimeFactoryTest extends TestCase {
 
 		$this->assertNull($factory->lookup());
 	}//end testLookupIsNullWhenTheContainerCannotServeIt()
+
+	/**
+	 * The contract runtime reads a contract stored under the synchronization's uuid when a template names its slug.
+	 *
+	 * @return void
+	 */
+	public function testContractsResolveASlugThroughTheSynchronizationLookup(): void {
+		$synchronization = $this->createMock(ObjectEntity::class);
+		$synchronization->method('getUuid')->willReturn('uuid-github');
+		$lookup = $this->createMock(SynchronizationLookupInterface::class);
+		$lookup->method('getSynchronization')->willReturnCallback(
+			static function (null|string|int $id = null) use ($synchronization): ObjectEntity {
+				if ($id !== 'github-issues') {
+					throw new RuntimeException('no synchronization '.(string)$id);
+				}
+
+				return $synchronization;
+			}
+		);
+		$contract = $this->createMock(ObjectEntity::class);
+		$contract->method('jsonSerialize')->willReturn(['synchronizationId' => 'uuid-github', 'originId' => 'github:o/r#7', 'targetId' => 'case-7']);
+		$contracts = $this->createMock(SynchronizationContractServiceInterface::class);
+		$contracts->method('findAllObjects')->willReturnCallback(
+			static fn (array $filters = []): array => ($filters['synchronizationId'] ?? '') === 'uuid-github' && ($filters['originId'] ?? '') === 'github:o/r#7' ? [$contract] : []
+		);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): mixed => [SynchronizationContractServiceInterface::class => $contracts, SynchronizationLookupInterface::class => $lookup][$id] ?? throw new RuntimeException('not served: '.$id)
+		);
+
+		$runtime = (new MappingRuntimeFactory(container: $container))->contracts();
+
+		$this->assertSame('case-7', $runtime->contractObjectId(externalId: 'github:o/r#7', synchronizationId: 'github-issues'));
+		$this->assertSame('', $runtime->contractObjectId(externalId: 'github:o/r#7', synchronizationId: 'unknown-sync'));
+	}//end testContractsResolveASlugThroughTheSynchronizationLookup()
 }//end class

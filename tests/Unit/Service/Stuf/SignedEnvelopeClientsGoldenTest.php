@@ -189,7 +189,7 @@ class SignedEnvelopeClientsGoldenTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('clients')]
-	public function testBlankEndpointIsRefused(string $class, string $exception, string $missing): void {
+	public function testBlankEndpointIsRefused(string $class, string $exception, string $missing, mixed ...$providerRest): void {
 		$failure = $this->failure($this->buildClient($class, []), ['certificateRef' => 'cert-1', 'endpoint' => '/']);
 
 		$this->assertSame($exception, $failure::class);
@@ -248,7 +248,7 @@ class SignedEnvelopeClientsGoldenTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('clients')]
-	public function testEmptyAnswerFallsBackToKenmerk(string $class): void {
+	public function testEmptyAnswerFallsBackToKenmerk(string $class, mixed ...$providerRest): void {
 		$client = $this->buildClient($class, [new Response(204, [], "  \n")]);
 
 		$this->assertSame('kenmerk-1', $this->send($client, ['certificateRef' => 'cert-1', 'endpoint' => 'https://oso.example.nl/export']));
@@ -267,7 +267,7 @@ class SignedEnvelopeClientsGoldenTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('clients')]
-	public function testNonSuccessStatusIsRefused(string $class, string $exception, string $missing, string $transport, string $status): void {
+	public function testNonSuccessStatusIsRefused(string $class, string $exception, string $missing, string $transport, string $status, mixed ...$providerRest): void {
 		foreach ([199, 300, 500] as $code) {
 			$failure = $this->failure(
 				$this->buildClient($class, [new Response($code, [], '<Answer/>')]),
@@ -289,7 +289,7 @@ class SignedEnvelopeClientsGoldenTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('clients')]
-	public function testConfigSchemaMatchesTheGoldenFile(string $class): void {
+	public function testConfigSchemaMatchesTheGoldenFile(string $class, mixed ...$providerRest): void {
 		$golden = json_decode((string) file_get_contents(__DIR__.'/../../../fixtures/stuf/signed-envelope-schemas.json'), true);
 
 		$this->assertSame($golden[$class], $this->buildClient($class, [])->getConfigSchema());

@@ -76,6 +76,9 @@ class RecordOwnershipServiceTest extends TestCase {
 	 * identifier and the last-seen timestamp.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#scenario-a-person-mirrored-from-the-brp-says-the-brp-owns-it
+	 * @spec openspec/specs/source-owned-records/spec.md#scenario-dossiq-renders-a-party-as-the-registrys
 	 */
 	public function testASourceOwnedRecordNamesItsSourceAndIdentifier(): void {
 		$service = $this->service(
@@ -105,6 +108,8 @@ class RecordOwnershipServiceTest extends TestCase {
 	 * no origin identifier.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#scenario-a-hand-made-record-says-nobody-else-owns-it
 	 */
 	public function testAHandMadeRecordReadsLocal(): void {
 		$answer = $this->service([])->forObject('obj-unknown')->toArray();
@@ -212,6 +217,8 @@ class RecordOwnershipServiceTest extends TestCase {
 	 * The absence state reaches the consuming app in the same answer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#scenario-dossiq-renders-a-party-as-the-registrys
 	 */
 	public function testTheAbsenceStateIsPartOfTheSameAnswer(): void {
 		$service = $this->service(
@@ -290,7 +297,7 @@ class RecordOwnershipServiceTest extends TestCase {
 	 * @spec openspec/specs/source-owned-records/spec.md#requirement-the-consuming-app-reads-ownership-through-one-contract-req-sor-006
 	 */
 	public function testASynchronisationWithoutAUuidPropertyIsFoundByItsId(): void {
-		$objectService = $this->createMock(originalClassName: OrObjectService::class);
+		$objectService = $this->createMock(OrObjectService::class);
 		$objectService->method('findAll')->willReturnCallback(
 			function (array $config): array {
 				if (($config['filters']['schema'] ?? '') === 'synchronization') {
@@ -303,7 +310,7 @@ class RecordOwnershipServiceTest extends TestCase {
 		$objectService->expects($this->once())->method('find')
 			->with('sync-1')
 			->willReturn($this->entity(row: ['name' => 'Medewerkers', 'sourceId' => 'directory', 'sourceConfig' => ['ownershipMode' => 'source']]));
-		$service = new RecordOwnershipService(objectService: $objectService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$service = new RecordOwnershipService(objectService: $objectService, logger: $this->createMock(LoggerInterface::class));
 
 		$answer = $service->forObject(targetId: 'obj-1')->toArray();
 
@@ -320,12 +327,12 @@ class RecordOwnershipServiceTest extends TestCase {
 	 * @spec openspec/specs/source-owned-records/spec.md#requirement-the-consuming-app-reads-ownership-through-one-contract-req-sor-006
 	 */
 	public function testAFailedSynchronisationReadByIdIsMarkedInStrictMode(): void {
-		$objectService = $this->createMock(originalClassName: OrObjectService::class);
+		$objectService = $this->createMock(OrObjectService::class);
 		$objectService->method('findAll')->willReturn(
 			['results' => [$this->entity(row: ['targetId' => 'obj-1', 'synchronizationId' => 'sync-1'])]]
 		);
 		$objectService->method('find')->willThrowException(new RuntimeException('database gone'));
-		$service = new RecordOwnershipService(objectService: $objectService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$service = new RecordOwnershipService(objectService: $objectService, logger: $this->createMock(LoggerInterface::class));
 
 		$this->expectException(exception: OwnershipReadFailed::class);
 		try {
@@ -344,7 +351,7 @@ class RecordOwnershipServiceTest extends TestCase {
 	 */
 	public function testASynchronisationNotReadableByIdFallsBackToItsUuid(): void {
 		foreach ([new \OCP\AppFramework\Db\DoesNotExistException('gone'), new RuntimeException('database gone')] as $failure) {
-			$objectService = $this->createMock(originalClassName: OrObjectService::class);
+			$objectService = $this->createMock(OrObjectService::class);
 			$objectService->method('findAll')->willReturnCallback(
 				function (array $config): array {
 					if (($config['filters']['schema'] ?? '') === 'synchronization') {
@@ -355,7 +362,7 @@ class RecordOwnershipServiceTest extends TestCase {
 				}
 			);
 			$objectService->method('find')->willThrowException($failure);
-			$service = new RecordOwnershipService(objectService: $objectService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+			$service = new RecordOwnershipService(objectService: $objectService, logger: $this->createMock(LoggerInterface::class));
 
 			$answer = $service->forObject(targetId: 'obj-1')->toArray();
 

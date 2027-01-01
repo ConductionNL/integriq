@@ -40,3 +40,4 @@ Integriq MUST refuse to make a product active while an error-level finding is op
 - GIVEN a product whose only open errors are on the gateway's server URL and contact block
 - WHEN it is set active
 - THEN it becomes active, and its page still lists those findings
+- @e2e exclude covered by PHPUnit: `tests/Unit/Service/ApiDesign/NlApiDesignRuleSetTest.php::testGatewayScopedFindingsDoNotBlock` (open errors on gateway-scoped rules such as `/core/doc-openapi-contact` leave the blocking set empty), `tests/Unit/EventListener/ApiProductPublishGuardListenerTest.php::testNothingBlockingLetsTheChangeThrough` (an empty blocking set lets activation through) and `tests/Unit/Service/ApiDesign/ApiProductDesignCheckTest.php::testAProductIsCheckedAndItsFindingsStoredErrorsFirst` (every finding is stored for the page, blocking or not); a browser run would need a gateway whose own server URL and contact block are wrong

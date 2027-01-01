@@ -235,7 +235,7 @@ class GraphMailboxTransport implements MailboxTransportInterface {
 		$body   = (string)($raw['body']['content'] ?? '');
 		$isHtml = (strtolower((string)($raw['body']['contentType'] ?? 'text')) === 'html');
 		if ($isHtml === true) {
-			return ['text' => (string)($raw['bodyPreview'] ?? ''), 'html' => HtmlSanitizer::sanitize($body)];
+			return ['text' => (string)($raw['bodyPreview'] ?? ''), 'html' => (new HtmlSanitizer())->sanitize($body)];
 		}
 
 		return ['text' => $body, 'html' => ''];

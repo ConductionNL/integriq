@@ -1,0 +1,14 @@
+{
+  "change": "integration-leaves-invalid-id-guard",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 6073,
+  "feature_branch": "feature/6073/integration-leaves-invalid-id-guard",
+  "created": "2026-12-31",
+  "tasks": [
+    {"id": 1, "title": "OpenSpec change with the updated scenario", "status": "done"},
+    {"id": 2, "title": "Unit test over every register file's linkedTypes", "status": "done"},
+    {"id": 3, "title": "Mutation check with a bogus id", "status": "done"}
+  ]
+}

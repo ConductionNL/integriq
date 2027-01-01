@@ -40,7 +40,7 @@ class EnvelopeCodeStoreTest extends TestCase {
 	 * @return ICacheFactory
 	 */
 	private function factory(?IMemcache $cache): ICacheFactory {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn($cache !== null);
 		if ($cache !== null) {
 			$factory->method('createDistributed')->willReturn($cache);
@@ -75,6 +75,8 @@ class EnvelopeCodeStoreTest extends TestCase {
 	 * Without a shared cache no code is issued.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-no-shared-cache-means-no-code-is-issued
 	 */
 	public function testWithoutACacheNoCodeIsIssued(): void {
 		$this->expectRefusal(message: 'No shared cache is configured, so a one-time code cannot be issued.');
@@ -178,7 +180,7 @@ class EnvelopeCodeStoreTest extends TestCase {
 	 * @return void
 	 */
 	public function testACodeTheCacheRefusesIsNotIssued(): void {
-		$cache = $this->createMock(originalClassName: IMemcache::class);
+		$cache = $this->createMock(IMemcache::class);
 		$cache->method('add')->willReturn(false);
 
 		$this->expectRefusal(message: 'The one-time code could not be stored, so no code is issued.');
@@ -193,7 +195,7 @@ class EnvelopeCodeStoreTest extends TestCase {
 	 */
 	public function testTheLifetimeIsCapped(): void {
 		$ttls  = [];
-		$cache = $this->createMock(originalClassName: IMemcache::class);
+		$cache = $this->createMock(IMemcache::class);
 		$cache->method('add')->willReturnCallback(
 			static function (string $key, mixed $value, int $ttl) use (&$ttls): bool {
 				$ttls[] = $ttl;

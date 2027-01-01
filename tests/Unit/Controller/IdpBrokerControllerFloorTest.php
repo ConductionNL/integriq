@@ -93,6 +93,8 @@ class IdpBrokerControllerFloorTest extends TestCase {
 	 * needed, how to get it, and one way back with the error and relay state.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-digid-midden-is-refused-with-a-clear-message
 	 */
 	public function testADigidMiddenLoginIsExplainedNotHidden(): void {
 		$logger = $this->createMock(LoggerInterface::class);
@@ -116,6 +118,8 @@ class IdpBrokerControllerFloorTest extends TestCase {
 	 * eHerkenning and eIDAS get their own level names and their own advice.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-eherkenning-eh2-is-refused
 	 */
 	public function testEachProviderGetsItsOwnAdvice(): void {
 		$eh = $this->controller('eherkenning', 'eh2+')->callback('eherkenning')->getParams();
@@ -164,19 +168,19 @@ class IdpBrokerControllerFloorTest extends TestCase {
 	 */
 	public function testAYiviLoginThatSharedLessIsExplained(): void {
 		$back = 'https://portal.example.nl/cb?error=attributes_not_disclosed&relayState=portal-relay-42';
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$request->method('getParams')->willReturn(['code' => 'c', 'state' => 's']);
-		$service = $this->createMock(originalClassName: IdpLoginService::class);
+		$service = $this->createMock(IdpLoginService::class);
 		$service->method('callback')->willThrowException((new IdpDisclosureIncompleteException())->withReturnUrl(returnUrl: $back));
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
 
 		$controller = new IdpBrokerController(
 			appName: 'integriq',
 			request: $request,
-			exchangeService: $this->createMock(originalClassName: EnvelopeExchangeService::class),
+			exchangeService: $this->createMock(EnvelopeExchangeService::class),
 			loginService: $service,
 			l10n: $l10n,
 			logger: $logger,

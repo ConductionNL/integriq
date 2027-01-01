@@ -100,6 +100,13 @@ final class PromotionRegressionCheckTest extends TestCase {
 		);
 	}
 
+	/**
+	 * The preview lists the failing cases next to the create counts.
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-a-failing-case-is-visible-on-the-preview
+	 *
+	 * @return void
+	 */
 	public function testThePreviewListsTheFailingCases(): void {
 		$preview = $this->service()->preview('cfg-1', 'acceptance');
 
@@ -107,6 +114,13 @@ final class PromotionRegressionCheckTest extends TestCase {
 		self::assertSame([['type' => 'mapping', 'slug' => 'zaak-naar-jobboard']], $preview['creates']);
 	}
 
+	/**
+	 * Confirming a promotion while cases fail is refused, names the failing count and sends nothing.
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-a-promotion-with-failures-needs-an-override
+	 *
+	 * @return void
+	 */
 	public function testAPromotionWithFailuresIsRefusedWithoutTheOverrideAndNothingIsSent(): void {
 		try {
 			$this->service()->promote('cfg-1', 'acceptance', [], 'operator-uid');

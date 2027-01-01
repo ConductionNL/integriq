@@ -24,6 +24,7 @@ persisted decrypted.
 - GIVEN a future alternative VNG-Klantinteracties-compatible backend
 - WHEN it implements `KlantinteractiesProviderInterface`
 - THEN it SHALL be selectable via `configuration.provider` with no change to `KissSyncService` or `KissController`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testARegisteredTransportIsSelectedByItsProviderId` (phpunit); a provider double registered with the id `alternative` is what `KissSyncService::resolveProvider()` returns for that id, `rest` still selects the REST binding and an id nobody registered falls back to `log`; backend behaviour with no browser surface
 
 #### Scenario: the log provider pulls nothing without a network call or secret
 - GIVEN a KISS source with `configuration.provider: log` (or absent)
@@ -185,6 +186,7 @@ number MUST still dispatch with `caller = null`.
 - GIVEN a `partij` with the phone number `+31612345678` and one open case
 - WHEN a `ringing` event for that number arrives
 - THEN a `CallEvent` with the partij and that case reference is dispatched and a CloudEvent `nl.conduction.integriq.call.ringing` is published
+- @e2e exclude covered by `tests/Unit/Service/Kiss/CtiEventIntakeTest.php::testAKnownCitizenRings` (phpunit); a ringing event for a known number is dispatched as a CallEvent carrying the partij, its open case and the call.ringing CloudEvent type; backend behaviour with no browser surface
 
 #### Scenario: An unknown number still rings
 - GIVEN no `partij` matches the number

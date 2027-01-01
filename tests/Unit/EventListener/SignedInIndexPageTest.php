@@ -24,11 +24,10 @@ use OCA\Integriq\EventListener\SignedInIndexPage;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\EventListener\SignedInIndexPage
- */
+#[CoversClass(\OCA\Integriq\EventListener\SignedInIndexPage::class)]
 class SignedInIndexPageTest extends TestCase {
 
 	/**

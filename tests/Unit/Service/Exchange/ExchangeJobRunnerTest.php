@@ -225,6 +225,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * The owning app allows: records are mapped, dispatched, and the job succeeds.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-owning-app-allows-the-job
 	 */
 	public function testTheOwningAppAllowsTheJob(): void {
 		$this->givenJob(['exchangeMapping' => 'learniq-bron-rod-export-learner']);
@@ -260,6 +262,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * The owning app refuses: nothing reaches the handler, the job is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-owning-app-refuses
 	 */
 	public function testTheOwningAppRefuses(): void {
 		$this->givenJob();
@@ -281,6 +285,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * A target without an adapter fails before the gate is asked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-target-without-an-adapter
 	 */
 	public function testATargetWithoutAnAdapter(): void {
 		$this->givenJob(['exchangeTarget' => 'surfconext', 'exchangeDirection' => 'sync']);
@@ -299,6 +305,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * The mapping slug does not exist: failed before the gate.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-mapping-slug-does-not-exist
 	 */
 	public function testTheMappingSlugDoesNotExist(): void {
 		$this->givenJob(['exchangeMapping' => 'learniq-nonexistent']);
@@ -317,6 +325,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * One record fails mapping and one fails at the adapter: partial, two rejections.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/swv-handoff/spec.md#scenario-a-failed-hand-off-is-kept
 	 */
 	public function testAPartialRunRecordsItsRejections(): void {
 		$this->givenJob(['exchangeMapping' => 'learniq-leerplicht-export-melding', 'exchangeTarget' => 'leerplicht']);
@@ -506,6 +516,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * @param string $expected The JSON snapshot taken on the code before the split.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-partial-run-concludes
 	 */
 	#[DataProvider('goldenScenarios')]
 	public function testGoldenRunPinsEveryPath(string $scenario, string $expected): void {

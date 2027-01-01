@@ -173,6 +173,8 @@ class SynchronizationServiceDeletionRatioGuardTest extends TestCase {
 	 * dispatched once with the computed ratio/threshold.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-deleting-more-than-the-default-threshold-aborts-and-is-logged
 	 */
 	public function testDefaultThresholdAbortsLogsAndDispatches(): void {
 		$targetIds = $this->seedContracts(100);
@@ -223,6 +225,8 @@ class SynchronizationServiceDeletionRatioGuardTest extends TestCase {
 	 * proceeds through the existing per-target deletion loop unchanged.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-explicit-forcedeletion-override-proceeds-past-the-ratio-guard
 	 */
 	public function testForceDeletionOverridesRatioGuard(): void {
 		$targetIds = $this->seedContracts(100);

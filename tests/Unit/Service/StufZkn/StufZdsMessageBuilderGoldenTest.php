@@ -60,13 +60,13 @@ class StufZdsMessageBuilderGoldenTest extends TestCase {
 	 *
 	 * @return array|string The message or the refusal.
 	 */
-	private function attempt(callable $build): array|string {
+	private function attemptBuild(callable $build): array|string {
 		try {
 			return $build();
 		} catch (StufZknTranslationException $exception) {
 			return 'refused: ' . $exception->getMessage();
 		}
-	}//end attempt()
+	}//end attemptBuild()
 
 	/**
 	 * Every message, rendered by the current code.
@@ -111,7 +111,7 @@ class StufZdsMessageBuilderGoldenTest extends TestCase {
 			'free-missing' => fn () => $builder->freeMessage(['name' => 'meldingBericht', 'verplichteVelden' => ['a', 'c']], ['a' => '1'], $full),
 		];
 
-		return array_map(fn (callable $build) => $this->mask(message: $this->attempt(build: $build)), $messages);
+		return array_map(fn (callable $build) => $this->mask(message: $this->attemptBuild(build: $build)), $messages);
 	}//end messages()
 
 	/**

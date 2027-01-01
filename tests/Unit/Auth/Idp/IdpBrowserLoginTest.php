@@ -386,6 +386,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-the-callback-returns-the-browser-with-a-one-time-code-req-idp-002
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-an-identity-provider-starts-a-login-on-its-own
 	 */
 	public function testAnIdentityProviderInitiatedResponseIsRefused(): void {
 		$adapter = $this->digid();
@@ -408,6 +409,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-a-login-starts-at-integriq-with-a-signed-single-use-state-req-idp-001
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-resident-starts-a-digid-login-from-the-portal
 	 */
 	public function testAStateAnswersOneCallback(): void {
 		$adapter = $this->digid();
@@ -532,6 +534,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-the-callback-returns-the-browser-with-a-one-time-code-req-idp-002
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-the-resident-comes-back-signed-in
 	 */
 	public function testTheResidentComesBackSignedIn(): void {
 		$adapter = $this->digid();
@@ -571,6 +574,9 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-an-eherkenning-envelope-carries-the-branch-the-login-was-restricted-to-req-idp-004
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-eherkenning-eh3-is-accepted
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-an-employee-signs-in-for-one-branch
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-eherkenning-login-yields-a-kvk-based-envelope
 	 */
 	public function testAnEherkenningLoginCarriesItsBranch(): void {
 		$adapter = new ScriptedGovernmentIdpAdapter(
@@ -812,6 +818,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-start-asking-for-low-is-refused
 	 */
 	public function testAStartBelowTheFloorIsRefused(): void {
 		$this->assertSame('substantial', TrustLevelMapper::FLOOR);
@@ -838,6 +845,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-login-below-the-floor-is-explained-not-hidden
 	 */
 	public function testEveryLevelBelowTheFloorIsRefusedWithTheWayBack(): void {
 		$cases = [
@@ -999,7 +1007,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return IdpLoginService The service.
 	 */
 	private function serviceThroughRegistration(GovernmentIdpAdapterInterface $adapter): IdpLoginService {
-		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations = $this->createMock(IdpRegistrationService::class);
 		$registrations->method('find')->willReturnCallback(
 			static function (string $organisation, string $provider): ?IdpRegistration {
 				if ($organisation !== 'gemeente-x' || $provider !== 'digid') {
@@ -1023,7 +1031,7 @@ class IdpBrowserLoginTest extends TestCase {
 		$registrations->method('readiness')->willReturn(new IdpReadiness(status: IdpReadiness::READY));
 
 		$factory = $this->cacheFactory();
-		$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger  = $this->createMock(LoggerInterface::class);
 		return new IdpLoginService(
 			config: $this->config(),
 			adapters: new IdpAdapterRegistry(
@@ -1133,7 +1141,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 */
 	public function testASamlRegistrationWithoutAnEntityIdAcceptsItsMetadataAddress(): void {
 		$metadataUrl = 'https://integriq.example.nl/apps/integriq/api/idp/metadata/gemeente-x/digid';
-		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations = $this->createMock(IdpRegistrationService::class);
 		$registrations->method('find')->willReturn(
 			new IdpRegistration(
 				id: 'reg-digid',
@@ -1147,15 +1155,15 @@ class IdpBrowserLoginTest extends TestCase {
 				]
 			)
 		);
-		$metadata = $this->createMock(originalClassName: IdpMetadataService::class);
+		$metadata = $this->createMock(IdpMetadataService::class);
 		$metadata->method('entityId')->willReturn($metadataUrl);
 		$samlFactory = new SamlServiceProviderAdapterFactory(
 			services: new IdpAdapterServices(
 				secrets: $this->secrets(),
-				http: $this->createMock(originalClassName: IClientService::class),
+				http: $this->createMock(IClientService::class),
 				trust: new TrustLevelMapper()
 			),
-			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
+			urlGenerator: $this->createMock(IURLGenerator::class),
 			metadata: $metadata
 		);
 
@@ -1163,7 +1171,7 @@ class IdpBrowserLoginTest extends TestCase {
 			$this->setUp();
 			$adapter = $this->digid(overrides: ['audience' => $metadataUrl]);
 			$factory = $this->cacheFactory();
-			$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+			$logger  = $this->createMock(LoggerInterface::class);
 			$service = new IdpLoginService(
 				config: $this->config(),
 				adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $logger, builtInAdapters: $builtIn),

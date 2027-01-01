@@ -72,7 +72,7 @@ class RuleServiceExternalInputTest extends TestCase {
 
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
 		$this->callService = $this->createMock(CallService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->service = new RuleService(
 			$this->createMock(ObjectService::class),
 			$this->createMock(SchemaMapper::class),

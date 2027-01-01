@@ -61,7 +61,9 @@
 </template>
 
 <script>
+import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { NcAppContent, NcButton } from '@nextcloud/vue'
 import EventDeliveriesPage from '../EventDelivery/EventDeliveriesPage.vue'
 import SyncDeadLetterPage from '../Synchronization/SyncDeadLetterPage.vue'
@@ -137,8 +139,56 @@ export default {
 		},
 	},
 
+	/**
+	 * Open the queue that holds entries when no queue was asked for.
+	 *
+	 * @return {void}
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md
+	 */
+	mounted() {
+		if (this.$route?.query?.[QUEUE_PARAM] === undefined) {
+			this.openQueueThatHoldsEntries()
+		}
+	},
+
 	methods: {
 		t,
+
+		/**
+		 * Open the sync queue when it holds entries and the event queue is
+		 * empty, so the page does not open on an empty list.
+		 *
+		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/specs/dead-letter-replay/spec.md
+		 */
+		async openQueueThatHoldsEntries() {
+			try {
+				const [events, sync] = await Promise.all([
+					this.queueCount('/apps/integriq/api/events/dead-letter'),
+					this.queueCount('/apps/integriq/api/sync-dead-letter'),
+				])
+				if (events === 0 && sync > 0) {
+					this.activeQueue = 'sync'
+				}
+			} catch {
+				// Keep the default queue when either count cannot be read.
+			}
+		},
+
+		/**
+		 * How many entries the first page of a queue holds (at most one is asked for).
+		 *
+		 * @param {string} path The queue's list endpoint.
+		 * @return {Promise<number>} The number of entries returned.
+		 *
+		 * @spec openspec/specs/dead-letter-replay/spec.md
+		 */
+		async queueCount(path) {
+			const res = await axios.get(generateUrl(path), { params: { limit: 1 } })
+			return res.data?.results?.length || 0
+		},
 
 		/**
 		 * Switch queue and reflect it in the URL, without stacking a history

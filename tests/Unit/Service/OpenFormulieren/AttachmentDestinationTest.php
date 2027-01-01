@@ -57,7 +57,7 @@ class AttachmentDestinationTest extends TestCase {
 		$files->method('addFile')->willReturnCallback(
 			function (FileTarget $target, FileUpload $upload): File {
 				$this->calls[] = 'write ' . $upload->fileName . ' ' . implode(',', $upload->tags) . ' on ' . $target->object->getUuid();
-				$file = $this->createMock(originalClassName: File::class);
+				$file = $this->createMock(File::class);
 				$file->method('getId')->willReturn(7);
 				return $file;
 			}
@@ -85,7 +85,7 @@ class AttachmentDestinationTest extends TestCase {
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
 	public function testACleanScanIsWrittenAndRecorded(): void {
-		$scanner = $this->createMock(originalClassName: UploadMalwareCheckInterface::class);
+		$scanner = $this->createMock(UploadMalwareCheckInterface::class);
 		$scanner->method('scanBytes')->willReturnCallback(
 			function (string $fileName, string $bytes): array {
 				$this->calls[] = 'scan ' . $fileName . ' ' . $bytes;
@@ -116,7 +116,7 @@ class AttachmentDestinationTest extends TestCase {
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-is-scanned-before-it-is-stored
 	 */
 	public function testARefusedScanWritesNothing(): void {
-		$scanner = $this->createMock(originalClassName: UploadMalwareCheckInterface::class);
+		$scanner = $this->createMock(UploadMalwareCheckInterface::class);
 		$scanner->method('scanBytes')->willThrowException(new RuntimeException(message: 'malware found'));
 		$scanner->expects($this->never())->method('record');
 		$destination = new AttachmentDestination(files: $this->files(), scanner: $scanner, object: $this->object());
