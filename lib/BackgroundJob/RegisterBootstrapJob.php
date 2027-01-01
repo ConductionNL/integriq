@@ -107,6 +107,8 @@ class RegisterBootstrapJob extends TimedJob {
 	 *
 	 * @return void
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The parent job's run() signature takes the argument; this job has none.
+	 *
 	 * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-register-descriptor-import-via-or-configurationservice-on-install-upgrade-req-001
 	 */
 	protected function run($argument): void {

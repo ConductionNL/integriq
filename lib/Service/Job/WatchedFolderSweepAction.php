@@ -76,7 +76,7 @@ class WatchedFolderSweepAction {
 			return ['level' => 'SUCCESS', 'message' => $message, 'stackTrace' => [$message]];
 		}
 
-		$stopped = 'Stopped, the target does not resolve: ' . implode(', ', $result['stopped']);
+		$stopped = 'Stopped, target schema not found: ' . implode(', ', $result['stopped']);
 
 		return ['level' => 'WARNING', 'message' => $message . '; ' . $stopped, 'stackTrace' => [$message, $stopped]];
 	}//end run()

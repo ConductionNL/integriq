@@ -579,6 +579,60 @@ class EndpointServiceTest extends TestCase {
 	}//end testAFlowRulesConditionsGateWhetherTheFlowRuns()
 
 	/**
+	 * A `flow` rule whose conditions pass triggers its flow mid-pipeline, and the
+	 * rules before and after it still run in their order (rule-pipeline REQ-RULE-009).
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-a-flow-rule-triggers-a-flow-run-mid-pipeline
+	 *
+	 * @return void
+	 */
+	public function testAFlowRuleTriggersItsFlowMidPipelineInOrder(): void {
+		$consumer = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Planning'], 'consumer-1');
+		$this->authService->method('getResolvedConsumer')->willReturn($consumer);
+
+		$rules = [
+			'rule-first' => ObjectServiceMockBuilder::objectEntity(
+				$this,
+				['order' => 10, 'name' => 'First flow', 'type' => 'flow', 'timing' => 'before', 'configuration' => ['flow' => 'flow-first']],
+				'rule-first'
+			),
+			'rule-middle' => ObjectServiceMockBuilder::objectEntity(
+				$this,
+				['order' => 20, 'name' => 'Middle flow', 'type' => 'flow', 'timing' => 'before', 'conditions' => ['==' => [1, 1]], 'configuration' => ['flow' => 'flow-middle']],
+				'rule-middle'
+			),
+			'rule-last' => ObjectServiceMockBuilder::objectEntity(
+				$this,
+				['order' => 30, 'name' => 'Last flow', 'type' => 'flow', 'timing' => 'before', 'configuration' => ['flow' => 'flow-last']],
+				'rule-last'
+			),
+		];
+		$this->orObjectService->method('find')->willReturnCallback(
+			static function (string $id, ...$rest) use ($rules) {
+				unset($rest);
+				return $rules[$id] ?? null;
+			}
+		);
+
+		$ran = [];
+		$this->engineFlowRunner->method('run')->willReturnCallback(
+			function (string $flowId) use (&$ran): array {
+				$ran[] = $flowId;
+				return ['status' => 200, 'data' => ['status' => 'completed']];
+			}
+		);
+
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'ep', 'rules' => ['rule-last', 'rule-first', 'rule-middle']], 'endpoint-flow-mid');
+		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
+		$method->setAccessible(true);
+		$rulesRun = \OCA\Integriq\Service\EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $this->createMock(\OCP\IRequest::class), timing: 'before');
+		$rulesRun->flowToken = new \OCA\Integriq\Service\Helper\FlowToken();
+		$method->invoke($this->service, $rulesRun, ['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'POST', 'body' => []]);
+
+		$this->assertSame(['flow-first', 'flow-middle', 'flow-last'], $ran, 'The passing flow rule runs its flow between its neighbours, in rule order.');
+	}//end testAFlowRuleTriggersItsFlowMidPipelineInOrder()
+
+	/**
 	 * An anonymous call to an endpoint with a `flow` rule is refused with a 401
 	 * and the engine is never asked, so no run starts (rule-pipeline REQ-RULE-009;
 	 * buildiq REQ-BQTR-003 'a call without the key does nothing').

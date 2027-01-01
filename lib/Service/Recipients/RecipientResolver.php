@@ -290,7 +290,7 @@ class RecipientResolver {
 				'part' => RecipientDecision::SUPPRESSED,
 				'reason' => trim((string)($suppression['reason'] ?? '')),
 				'suppressedBy' => ($suppression['user'] ?? $resolution->user),
-				'suppressedAt' => $resolution->at(),
+				'suppressedAt' => $resolution->timestamp(),
 				'deliveryState' => null,
 			]
 		);
@@ -314,7 +314,7 @@ class RecipientResolver {
 		foreach ($additions as $addition) {
 			$addedPart[] = array_merge(
 				$addition,
-				['part' => RecipientDecision::ADDED, 'addedBy' => ($addition['user'] ?? $resolution->user), 'addedAt' => $resolution->at()]
+				['part' => RecipientDecision::ADDED, 'addedBy' => ($addition['user'] ?? $resolution->user), 'addedAt' => $resolution->timestamp()]
 			);
 		}
 

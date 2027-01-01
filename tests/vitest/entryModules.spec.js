@@ -58,8 +58,10 @@ beforeEach(() => {
 describe('formatters', () => {
 	it('labels each known connection status and passes others through', async () => {
 		const {
+			approvalStatus,
 			connectionStatus,
 			connectionSettingsLabel,
+			optOutScope,
 			default: formatters,
 		} = await import('@/formatters.js')
 		expect(
@@ -86,7 +88,12 @@ describe('formatters', () => {
 		expect(connectionStatus(null)).toBe('')
 		expect(connectionSettingsLabel('/settings')).toBe('Open settings')
 		expect(connectionSettingsLabel('')).toBe('')
-		expect(formatters).toEqual({ connectionStatus, connectionSettingsLabel })
+		expect(formatters).toEqual({
+			approvalStatus,
+			connectionStatus,
+			connectionSettingsLabel,
+			optOutScope,
+		})
 	})
 })
 

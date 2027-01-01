@@ -207,7 +207,7 @@ class AuthenticationServiceJwtTest extends TestCase {
 		$this->assertSame('PS256', $parts['header']['alg']);
 		$this->assertSame(['sub' => 'x'], $parts['payload']);
 
-		$public = \Jose\Component\KeyManagement\JWKFactory::createFromKey($publicPem);
+		$public = (new \Jose\Component\KeyManagement\JWKFactory())->fromKey($publicPem);
 		$this->assertTrue((new \Jose\Component\Signature\Algorithm\PS256())->verify($public, $parts['input'], $parts['signature']));
 		$this->assertFalse((new \Jose\Component\Signature\Algorithm\PS256())->verify($public, $parts['input'] . 'x', $parts['signature']));
 	}//end testAPs256TokenIsAnRsaPssSignedCompactJws()

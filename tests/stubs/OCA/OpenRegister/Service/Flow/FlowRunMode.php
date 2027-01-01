@@ -67,7 +67,7 @@ final class FlowRunMode {
 		}
 
 		return self::RUN;
-	}//end of()
+	}//end build()
 
 	/**
 	 * Whether a run context, or a node call's context, belongs to a dry run.

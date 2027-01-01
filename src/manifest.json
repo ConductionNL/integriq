@@ -907,10 +907,12 @@
       "config": {
         "register": "integriq",
         "schema": "app_connection",
-        "defaultSort": {
-          "field": "order",
-          "direction": "asc"
-        },
+        "defaultSort": [
+          {
+            "field": "order",
+            "order": "asc"
+          }
+        ],
         "columns": [
           {
             "key": "app",
@@ -3440,14 +3442,33 @@
     {
       "id": "Approvals",
       "route": "/approvals",
-      "type": "custom",
-      "component": "ApprovalsIndex",
-      "_note": "Custom page: HITL Pending Approvals operations view over approval_request, backed by the two-layer-authorized /api/approvals endpoint (returns only caller-actionable rows) with a status filter and per-row navigation into a detail page whose Approve/Reject verbs hit /api/approvals/{id}/approve|reject. Not the generic OR CRUD a CnIndexPage drives. Mirrors EventDeliveries.",
+      "type": "index",
       "title": "Approvals",
+      "_note": "Ordinary index over an app endpoint, not a custom page. The Pending Approvals view lists approval_request rows from GET /api/approvals, which is two-layer authorized and returns only the rows the caller may act on, so it cannot be OpenRegister's object list. The status quick filters send `status` to that endpoint; a row click opens ApprovalDetail.",
       "config": {
-        "register": "integriq",
-        "schema": "approval_request",
-        "documentationUrl": "https://integriq.conduction.nl"
+        "entitySource": "endpoint",
+        "sourceConfig": {
+          "url": "/apps/integriq/api/approvals",
+          "rowsPath": "results",
+          "refusedText": "You may not see the approval requests."
+        },
+        "rowRoute": "ApprovalDetail",
+        "showTitle": true,
+        "readOnly": true,
+        "quickFilters": [
+          { "label": "Pending", "filter": { "status": "pending" }, "default": true },
+          { "label": "Approved", "filter": { "status": "approved" } },
+          { "label": "Rejected", "filter": { "status": "rejected" } },
+          { "label": "Expired", "filter": { "status": "expired" } },
+          { "label": "Dead letter", "filter": { "status": "dead_letter" } }
+        ],
+        "columns": [
+          { "key": "status", "label": "Status", "formatter": "approvalStatus" },
+          { "key": "approverGroup", "label": "Approver group" },
+          { "key": "requester", "label": "Requester" },
+          { "key": "createdAt", "label": "Created", "formatter": "date" },
+          { "key": "expiresAt", "label": "Expires", "formatter": "date" }
+        ]
       }
     },
     {
@@ -3479,13 +3500,86 @@
     {
       "id": "ApprovalDetail",
       "route": "/approvals/:id",
-      "type": "custom",
-      "component": "ApprovalDetail",
-      "_note": "Custom detail page for one approval_request with Approve/Reject actions (reject requires a comment). See hitl-approval-rule-action.",
+      "type": "detail",
       "title": "Approval request",
+      "_note": "Detail over an app endpoint. GET /api/approvals/{id} checks the caller is an approver or the requester and answers 403 or 404 otherwise, which the page shows as its not-found state. Approve (comment optional) and Reject (comment required) are api-call header actions on the two-layer-authorized /approve and /reject routes, offered only while the request is pending. See hitl-approval-rule-action.",
       "config": {
-        "register": "integriq",
-        "schema": "approval_request"
+        "entitySource": "endpoint",
+        "sourceConfig": {
+          "url": "/apps/integriq/api/approvals/{id}"
+        },
+        "titleField": "approverGroup",
+        "headerActions": [
+          {
+            "id": "approve",
+            "label": "Approve",
+            "icon": "CheckCircleOutline",
+            "type": "api-call",
+            "url": "/apps/integriq/api/approvals/@objectId/approve",
+            "method": "POST",
+            "confirm": true,
+            "reason": { "label": "Comment", "required": false, "field": "comment" },
+            "successMessage": "The request is approved.",
+            "visibleWhen": { "field": "status", "op": "eq", "value": "pending" }
+          },
+          {
+            "id": "reject",
+            "label": "Reject",
+            "icon": "CloseCircleOutline",
+            "type": "api-call",
+            "url": "/apps/integriq/api/approvals/@objectId/reject",
+            "method": "POST",
+            "confirm": true,
+            "variant": "error",
+            "reason": { "label": "Comment", "required": true, "field": "comment" },
+            "successMessage": "The request is rejected.",
+            "visibleWhen": { "field": "status", "op": "eq", "value": "pending" }
+          }
+        ],
+        "bodyWidgets": [
+          {
+            "id": "change-set",
+            "component": "ApprovalChangeSet",
+            "placement": "after-data",
+            "colSpan": 12,
+            "props": { "changeSet": "@object.changeSet" }
+          }
+        ],
+        "widgets": [
+          {
+            "id": "facts",
+            "type": "facts",
+            "title": "Approval request",
+            "content": {
+              "fields": [
+                { "label": "Status", "path": "status", "map": { "pending": "Pending", "approved": "Approved", "rejected": "Rejected", "expired": "Expired", "dead_letter": "Dead letter" } },
+                { "label": "Approver group", "path": "approverGroup" },
+                { "label": "Requester", "path": "requester" },
+                { "label": "Created", "path": "createdAt", "format": "date" },
+                { "label": "Expires", "path": "expiresAt", "format": "date" },
+                { "label": "On reject", "path": "onReject", "map": { "error": "Error", "skip": "Skip" } },
+                { "label": "On timeout", "path": "onTimeout", "map": { "error": "Error", "skip": "Skip" } },
+                { "label": "Request", "path": "snapshotPreview.path" }
+              ]
+            }
+          },
+          {
+            "id": "audit",
+            "type": "facts",
+            "title": "Audit",
+            "visibleWhen": { "field": "approverUserId", "op": "notEmpty" },
+            "content": {
+              "fields": [
+                { "label": "Resolved by", "path": "approverUserId" },
+                { "label": "Approved", "path": "approvedAt", "format": "date" },
+                { "label": "Rejected", "path": "rejectedAt", "format": "date" },
+                { "label": "Comment", "path": "comment" },
+                { "label": "Resume result", "path": "resumeResult", "map": { "success": "Success", "error": "Error", "superseded": "Superseded" } },
+                { "label": "Open the request that replaced this one", "path": "supersededBy", "route": "ApprovalDetail" }
+              ]
+            }
+          }
+        ]
       }
     },
     {
@@ -4977,11 +5071,19 @@
       "config": {
         "register": "integriq",
         "schema": "synchronization_run",
-        "defaultSort": {
-          "key": "startedAt",
-          "direction": "desc"
-        },
+        "defaultSort": [
+          {
+            "field": "startedAt",
+            "order": "desc"
+          }
+        ],
         "columns": [
+          {
+            "key": "synchronizationId",
+            "label": "Synchronization",
+            "sortable": true,
+            "width": "16%"
+          },
           {
             "key": "startedAt",
             "label": "Started",

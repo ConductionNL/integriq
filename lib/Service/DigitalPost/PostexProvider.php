@@ -119,6 +119,8 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 * @return DigitalPostResult What Postex answered, or the refusal.
 	 *
 	 * @spec openspec/specs/digital-post-adapter/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	public function send(array $message, array $config = []): DigitalPostResult {
 		$refusals = $this->activationRefusals(config: $config);
@@ -158,6 +160,8 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 * @return DigitalPostResult The status.
 	 *
 	 * @spec openspec/specs/digital-post-adapter/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	public function status(string $providerReference, array $config = []): DigitalPostResult {
 		$outcome = $this->transport->send(

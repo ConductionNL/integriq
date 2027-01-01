@@ -354,11 +354,12 @@ final class GitHubIssueCompleteCaseTest extends TestCase {
 		$nodes = array_column($flow['nodes'], null, 'id');
 		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
 
-		foreach (['commit>initiator-type', 'initiator-type>initiator-map', 'initiator-map>initiator-write', 'initiator-write>result-map', 'result-map>result-write', 'result-write>story-status'] as $edge) {
+		foreach (['commit>written-case', 'written-case>initiator-type', 'initiator-type>initiator-map', 'initiator-map>initiator-write', 'initiator-write>result-map', 'result-map>result-write', 'result-write>story-status'] as $edge) {
 			$this->assertContains($edge, $edges);
 		}
 
 		$this->assertSame(['caseType' => '{{written.caseType}}', 'genericRole' => 'initiator'], $nodes['initiator-type']['config']['filters']);
+		$this->assertSame('openregister.filter', $nodes['written-case']['type']);
 		$this->assertSame('roleType', $nodes['initiator-type']['config']['schema']);
 		$this->assertSame('initiator.skip', $nodes['initiator-write']['config']['skipWhen']);
 		$this->assertSame([['property' => '@self.uuid', 'value' => '{{facts.initiatorUuid}}']], $nodes['initiator-write']['config']['match']);

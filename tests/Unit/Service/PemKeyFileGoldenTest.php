@@ -97,7 +97,7 @@ final class PemKeyFileGoldenTest extends TestCase {
 
 		$jwk = $this->invoke(class: LtiKeyService::class, method: 'derivePublicJwk', args: [$private, 'kid-1', 'RS256']);
 
-		$expected = JWKFactory::createFromKey($private, null, ['kid' => 'kid-1', 'alg' => 'RS256', 'use' => 'sig'])->toPublic()->jsonSerialize();
+		$expected = (new JWKFactory())->fromKey($private, null, ['kid' => 'kid-1', 'alg' => 'RS256', 'use' => 'sig'])->toPublic()->jsonSerialize();
 		$this->assertSame($expected, $jwk);
 		$this->assertArrayNotHasKey('d', $jwk);
 		$this->assertSame($before, $this->leftovers(prefix: 'oc-lti-key-'));
@@ -115,7 +115,7 @@ final class PemKeyFileGoldenTest extends TestCase {
 
 		$jwk = $this->invoke(class: EudiIssuerKeyService::class, method: 'derivePublicJwk', args: [$public, 'kid-2']);
 
-		$expected = JWKFactory::createFromKey($public, null, ['kid' => 'kid-2', 'alg' => 'ES256', 'use' => 'sig'])->toPublic()->jsonSerialize();
+		$expected = (new JWKFactory())->fromKey($public, null, ['kid' => 'kid-2', 'alg' => 'ES256', 'use' => 'sig'])->toPublic()->jsonSerialize();
 		$this->assertSame($expected, $jwk);
 		$this->assertSame($before, $this->leftovers(prefix: 'oc-eudi-key-'));
 
@@ -132,7 +132,7 @@ final class PemKeyFileGoldenTest extends TestCase {
 
 		$jwk = $this->invoke(class: AuthenticationService::class, method: 'getRSJWK', args: [['secret' => base64_encode($private)]]);
 
-		$this->assertSame(JWKFactory::createFromKey($private, null, ['use' => 'sig'])->jsonSerialize(), $jwk->jsonSerialize());
+		$this->assertSame((new JWKFactory())->fromKey($private, null, ['use' => 'sig'])->jsonSerialize(), $jwk->jsonSerialize());
 		$this->assertSame($before, $this->leftovers(prefix: 'oc_privatekey_'));
 
 	}//end testTheSourceRsJwk()
@@ -155,7 +155,7 @@ final class PemKeyFileGoldenTest extends TestCase {
 		$jws = (new CompactSerializer())->unserialize($token);
 		$this->assertSame(['alg' => 'RS256', 'typ' => 'JWT', 'kid' => 'kid-3'], $jws->getSignature(0)->getProtectedHeader());
 		$this->assertSame('{"sub":"alice","iss":"https:\/\/platform.example"}', $jws->getPayload());
-		$this->assertTrue((new JWSVerifier(new AlgorithmManager([new RS256()])))->verifyWithKey($jws, JWKFactory::createFromKey($public), 0));
+		$this->assertTrue((new JWSVerifier(new AlgorithmManager([new RS256()])))->verifyWithKey($jws, (new JWKFactory())->fromKey($public), 0));
 		$this->assertSame($before, $this->leftovers(prefix: 'oc-lti-sign-'));
 
 	}//end testTheLtiLaunchSignature()

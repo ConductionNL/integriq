@@ -63,7 +63,7 @@ class PropertySourceControllerTest extends TestCase {
 		?IEventDispatcher $dispatcher = null,
 	): PropertySourceController {
 		$provider = $this->createMock(PropertySourceProviderInterface::class);
-		$provider->method('id')->willReturn('bag');
+		$provider->method('sourceId')->willReturn('bag');
 		$provider->method('describe')->willReturn(
 			[
 				'id' => 'bag',
