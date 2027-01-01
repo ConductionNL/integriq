@@ -1,0 +1,13 @@
+{
+  "change": "pdok-locatieserver-through-integriq",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 11321,
+  "feature_branch": "feature/11321/pdok-through-integriq",
+  "created": "2027-01-01",
+  "tasks": [
+    { "id": 1, "title": "Seed the pdok-locatieserver source", "status": "done" },
+    { "id": 2, "title": "Unit test the fragment", "status": "done" }
+  ]
+}

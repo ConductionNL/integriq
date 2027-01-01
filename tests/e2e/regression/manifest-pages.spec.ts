@@ -175,12 +175,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'Consumers', route: '/consumers', type: 'index' },
 	{ id: 'ConsumerDetail', route: '/consumers/:id', type: 'detail' },
 	{ id: 'ApiProducts', route: '/products', type: 'index' },
-	{
-		id: 'ApiProductDetail',
-		route: '/products/:id',
-		type: 'custom',
-		component: 'ApiProductDetail',
-	},
+	{ id: 'ApiProductDetail', route: '/products/:id', type: 'detail' },
 	{ id: 'Webhooks', route: '/webhooks', type: 'index' },
 	{
 		id: 'NotificatiesAbonnementen',

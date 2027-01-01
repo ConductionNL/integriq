@@ -402,6 +402,7 @@ class LtiAgsServiceTest extends TestCase {
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-quiz-tools-score-reaches-the-placements-event
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-received-score-is-published-as-a-cloudevent-not-written-directly
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-consuming-app-fully-wires-a-placement-with-two-objects
 	 *
 	 * @return void
 	 */
