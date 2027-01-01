@@ -48,123 +48,24 @@
 			</p>
 
 			<!-- Endpoint picker: a registered widget the declared detail page mounts too -->
-			<ApiProductEndpointsWidget :productId="String(productId || '')" />
+			<ApiProductEndpointsWidget
+				class="apiProductDetail__section"
+				:productId="String(productId || '')" />
 
 			<!-- Tier editor: a registered widget the declared detail page mounts too -->
-			<ApiProductTiersWidget :productId="String(productId || '')" />
-
-			<section
+			<ApiProductTiersWidget
 				class="apiProductDetail__section"
-				data-testid="api-product-channels">
-				<h3>{{ t('integriq', 'Channels') }}</h3>
-				<p v-if="productChannels.length > 0" class="apiProductDetail__hint">
-					<a :href="asyncApiUrl" target="_blank" rel="noopener">{{
-						t('integriq', 'AsyncAPI document of these channels')
-					}}</a>
-				</p>
-				<table
-					v-if="productChannels.length > 0"
-					class="apiProductDetail__table">
-					<thead>
-						<tr>
-							<th scope="col">{{ t('integriq', 'Slug') }}</th>
-							<th scope="col">{{ t('integriq', 'Title') }}</th>
-							<th scope="col">{{ t('integriq', 'Event types') }}</th>
-							<th />
-						</tr>
-					</thead>
-					<tbody>
-						<tr v-for="channel in productChannels" :key="channel.slug">
-							<td>{{ channel.slug }}</td>
-							<td>{{ channel.title }}</td>
-							<td>{{ (channel.types || []).join(', ') }}</td>
-							<td>
-								<NcButton
-									variant="tertiary"
-									:aria-label="t('integriq', 'Edit channel')"
-									@click="editChannel(channel)">
-									{{ t('integriq', 'Edit') }}
-								</NcButton>
-								<NcButton
-									variant="tertiary"
-									:aria-label="t('integriq', 'Remove channel')"
-									@click="removeChannel(channel.slug)">
-									{{ t('integriq', 'Remove') }}
-								</NcButton>
-							</td>
-						</tr>
-					</tbody>
-				</table>
-				<p v-else class="apiProductDetail__hint">
-					{{
-						t(
-							'integriq',
-							'This product version carries no event channels yet.',
-						)
-					}}
-				</p>
+				:productId="String(productId || '')" />
 
-				<form
-					class="apiProductDetail__tierForm"
-					@submit.prevent="saveChannel">
-					<label :for="'apiProductDetail-channel-slug-' + uid">{{
-						t('integriq', 'Channel slug')
-					}}</label>
-					<input
-						:id="'apiProductDetail-channel-slug-' + uid"
-						v-model="newChannel.slug"
-						type="text"
-						pattern="[a-z0-9][a-z0-9-]*" />
-
-					<label :for="'apiProductDetail-channel-title-' + uid">{{
-						t('integriq', 'Channel title')
-					}}</label>
-					<input
-						:id="'apiProductDetail-channel-title-' + uid"
-						v-model="newChannel.title"
-						type="text" />
-
-					<label :for="'apiProductDetail-channel-types-' + uid">{{
-						t('integriq', 'CloudEvent types, one per line')
-					}}</label>
-					<textarea
-						:id="'apiProductDetail-channel-types-' + uid"
-						v-model="newChannel.types"
-						rows="3" />
-
-					<label :for="'apiProductDetail-channel-description-' + uid">{{
-						t('integriq', 'Description')
-					}}</label>
-					<input
-						:id="'apiProductDetail-channel-description-' + uid"
-						v-model="newChannel.description"
-						type="text" />
-
-					<p
-						v-if="channelError"
-						class="apiProductDetail__error"
-						role="alert">
-						{{ channelError }}
-					</p>
-
-					<NcButton variant="primary" type="submit" :disabled="saving">
-						{{
-							editingChannel
-								? t('integriq', 'Save channel')
-								: t('integriq', 'Add channel')
-						}}
-					</NcButton>
-					<NcButton
-						v-if="editingChannel"
-						variant="tertiary"
-						@click="resetChannelForm">
-						{{ t('integriq', 'Cancel') }}
-					</NcButton>
-				</form>
-			</section>
+			<!-- Event channels: a registered widget the declared detail page mounts too -->
+			<ApiProductChannelsWidget
+				class="apiProductDetail__section"
+				:productId="String(productId || '')" />
 
 			<!-- Analytics panel: a registered widget the declared detail page mounts too -->
-			<ApiProductAnalyticsWidget :productId="String(productId || '')" />
+			<ApiProductAnalyticsWidget
+				class="apiProductDetail__section"
+				:productId="String(productId || '')" />
 
 			<!-- API design rules (gateway-api-design-rules-check) -->
 			<ApiDesignFindingsPanel
@@ -172,7 +73,9 @@
 				:productId="String(productId)" />
 
 			<!-- Subscriptions: a registered widget the declared detail page mounts too -->
-			<ApiProductSubscriptionsWidget :productId="String(productId || '')" />
+			<ApiProductSubscriptionsWidget
+				class="apiProductDetail__section"
+				:productId="String(productId || '')" />
 
 			<ProductChangeNotices
 				:productId="productId"
@@ -192,23 +95,17 @@
 
 <script>
 import axios from '@nextcloud/axios'
-import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ApiDesignFindingsPanel from '../../components/ApiDesignFindingsPanel.vue'
 import ApiProductAnalyticsWidget from './ApiProductAnalyticsWidget.vue'
+import ApiProductChannelsWidget from './ApiProductChannelsWidget.vue'
 import ApiProductEndpointsWidget from './ApiProductEndpointsWidget.vue'
 import ApiProductSubscriptionsWidget from './ApiProductSubscriptionsWidget.vue'
 import ApiProductTiersWidget from './ApiProductTiersWidget.vue'
 import ProductChangeNotices from './ProductChangeNotices.vue'
-import {
-	channelsOf,
-	draftOf,
-	withChannel,
-	withoutChannel,
-} from './productChannels.js'
 
 let uidCounter = 0
 
@@ -218,6 +115,7 @@ export default {
 	components: {
 		ApiDesignFindingsPanel,
 		ApiProductAnalyticsWidget,
+		ApiProductChannelsWidget,
 		ApiProductEndpointsWidget,
 		ApiProductSubscriptionsWidget,
 		ApiProductTiersWidget,
@@ -233,10 +131,6 @@ export default {
 			uid: ++uidCounter,
 			product: null,
 			loading: false,
-			saving: false,
-			newChannel: draftOf(null),
-			editingChannel: '',
-			channelError: '',
 		}
 	},
 
@@ -244,18 +138,6 @@ export default {
 		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002 */
 		productId() {
 			return this.$route?.params?.id
-		},
-
-		/** @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001 */
-		productChannels() {
-			return channelsOf(this.product)
-		},
-
-		/** @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-the-product-publishes-an-asyncapi-document-of-its-channels-req-aapi-004 */
-		asyncApiUrl() {
-			return generateUrl(
-				`/apps/integriq/api/products/${encodeURIComponent(this.product?.productSlug || '')}/asyncapi.json`,
-			)
 		},
 	},
 
@@ -293,112 +175,6 @@ export default {
 			} finally {
 				this.loading = false
 			}
-		},
-
-		/**
-		 * PATCH a single property of the api_product object in OpenRegister,
-		 * then reload so the view reflects what was actually stored. Failures
-		 * surface as a toast; the object is left untouched.
-		 *
-		 * @param {string} field Property name on the api_product object, for example `endpoints` or `tiers`.
-		 * @param {(Array|object|string|number|boolean)} value Replacement value for that property — an array of endpoint ids, the tiers object, or a scalar.
-		 * @return {Promise<void>} Resolves once the PATCH and the reload have settled.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-product-groups-endpoints-into-a-named-versioned-bundle-req-apg-001
-		 */
-		async saveProductField(field, value) {
-			this.saving = true
-			try {
-				await axios.patch(
-					generateUrl(
-						`/apps/openregister/api/objects/integriq/api_product/${this.productId}`,
-					),
-					{ [field]: value },
-				)
-				await this.load()
-			} catch (err) {
-				const detail = err?.response?.data?.message || err?.message || ''
-				showError(
-					t('integriq', 'Failed to update API product')
-						+ (detail ? `: ${detail}` : ''),
-				)
-			} finally {
-				this.saving = false
-			}
-		},
-
-		/**
-		 * Add the channel in the form, or save the one being edited.
-		 *
-		 * @return {Promise<void>} Resolves once the product has been saved and reloaded.
-		 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
-		 */
-		async saveChannel() {
-			const result = withChannel(this.productChannels, {
-				draft: this.newChannel,
-				editing: this.editingChannel,
-			})
-			if (result.error) {
-				this.channelError = {
-					slug: t(
-						'integriq',
-						'A slug is lower-case letters, digits and dashes, starting with a letter or digit.',
-					),
-
-					title: t('integriq', 'Give the channel a title.'),
-					types: t('integriq', 'Name at least one CloudEvent type.'),
-					duplicate: t(
-						'integriq',
-						'This product version already has a channel with this slug.',
-					),
-				}[result.error]
-				return
-			}
-			await this.saveProductField('channels', result.channels)
-			this.resetChannelForm()
-			showSuccess(t('integriq', 'Channel saved'))
-		},
-
-		/**
-		 * Fill the form with a channel to edit it.
-		 *
-		 * @param {object} channel The channel.
-		 * @return {void}
-		 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
-		 */
-		editChannel(channel) {
-			this.newChannel = draftOf(channel)
-			this.editingChannel = channel.slug
-			this.channelError = ''
-		},
-
-		/**
-		 * Remove one channel and persist the rest.
-		 *
-		 * @param {string} slug The channel slug.
-		 * @return {Promise<void>} Resolves once the product has been saved and reloaded.
-		 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
-		 */
-		async removeChannel(slug) {
-			await this.saveProductField(
-				'channels',
-				withoutChannel(this.productChannels, slug),
-			)
-			if (this.editingChannel === slug) {
-				this.resetChannelForm()
-			}
-		},
-
-		/**
-		 * Empty the channel form.
-		 *
-		 * @return {void}
-		 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
-		 */
-		resetChannelForm() {
-			this.newChannel = draftOf(null)
-			this.editingChannel = ''
-			this.channelError = ''
 		},
 	},
 }

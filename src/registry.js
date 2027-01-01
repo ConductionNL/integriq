@@ -160,6 +160,10 @@ const ApiProductAnalyticsWidget = lazyComponent(
 	() => import('./views/ApiProducts/ApiProductAnalyticsWidget.vue'),
 	'ApiProductAnalyticsWidget',
 )
+const ApiProductChannelsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductChannelsWidget.vue'),
+	'ApiProductChannelsWidget',
+)
 const ApiProductEndpointsWidget = lazyComponent(
 	() => import('./views/ApiProducts/ApiProductEndpointsWidget.vue'),
 	'ApiProductEndpointsWidget',
@@ -407,6 +411,9 @@ export default {
 	// API product detail widget: the endpoints the product bundles, with
 	// Remove and a picker that adds existing endpoints. REQ-APG-002.
 	ApiProductEndpointsWidget,
+	// API product detail widget: the product's event channels with their
+	// AsyncAPI link, edit and remove, and a form that adds one. REQ-AAPI-001.
+	ApiProductChannelsWidget,
 	// API product detail widget: the product's subscriptions with Approve and
 	// Reject on pending ones, through the approval gate. REQ-APG-004.
 	ApiProductSubscriptionsWidget,

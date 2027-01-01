@@ -198,7 +198,7 @@ function withChannels(channels, analytics = ANALYTICS) {
 async function fill(wrapper, values) {
 	const section = wrapper.find('[data-testid="api-product-channels"]')
 	for (const [key, value] of Object.entries(values)) {
-		const field = section.find(`[id^="apiProductDetail-channel-${key}-"]`)
+		const field = section.find(`[id^="apiProductChannels-${key}-"]`)
 		await field.setValue(value)
 	}
 }
@@ -267,9 +267,9 @@ describe('ApiProductDetail channels', () => {
 			],
 		})
 		expect(toast.showSuccess).toHaveBeenCalledWith('Channel saved')
-		expect(
-			wrapper.find('[id^="apiProductDetail-channel-slug-"]').element.value,
-		).toBe('')
+		expect(wrapper.find('[id^="apiProductChannels-slug-"]').element.value).toBe(
+			'',
+		)
 	})
 
 	it.each([
@@ -319,9 +319,9 @@ describe('ApiProductDetail channels', () => {
 			'Edit',
 			'[data-testid="api-product-channels"]',
 		).trigger('click')
-		expect(
-			wrapper.find('[id^="apiProductDetail-channel-types-"]').element.value,
-		).toBe('nl.zaak.created\nnl.zaak.closed')
+		expect(wrapper.find('[id^="apiProductChannels-types-"]').element.value).toBe(
+			'nl.zaak.created\nnl.zaak.closed',
+		)
 		expect(button(wrapper, 'Save channel')).toBeTruthy()
 
 		await fill(wrapper, { title: 'Zaken v2' })
@@ -368,9 +368,9 @@ describe('ApiProductDetail channels', () => {
 		await flushPromises()
 
 		expect(http.patch).toHaveBeenCalledWith(PRODUCT_URL, { channels: [other] })
-		expect(
-			wrapper.find('[id^="apiProductDetail-channel-slug-"]').element.value,
-		).toBe('')
+		expect(wrapper.find('[id^="apiProductChannels-slug-"]').element.value).toBe(
+			'',
+		)
 		expect(button(wrapper, 'Add channel')).toBeTruthy()
 	})
 
@@ -391,9 +391,9 @@ describe('ApiProductDetail channels', () => {
 		await flushPromises()
 
 		expect(http.patch).toHaveBeenCalledWith(PRODUCT_URL, { channels: [CHANNEL] })
-		expect(
-			wrapper.find('[id^="apiProductDetail-channel-slug-"]').element.value,
-		).toBe('zaken')
+		expect(wrapper.find('[id^="apiProductChannels-slug-"]').element.value).toBe(
+			'zaken',
+		)
 	})
 })
 

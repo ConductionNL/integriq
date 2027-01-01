@@ -212,8 +212,8 @@ describe('ApiProductDetail loading', () => {
 				[NOTICES_URL, { params: { product: 'p1', _limit: 100 } }],
 			]),
 		)
-		// The page and the endpoints and tiers widgets each read the product.
-		expect(http.get).toHaveBeenCalledTimes(8)
+		// The page and the endpoints, tiers and channels widgets each read the product.
+		expect(http.get).toHaveBeenCalledTimes(9)
 	})
 
 	it('shows the product header with the deprecation notice', async () => {
