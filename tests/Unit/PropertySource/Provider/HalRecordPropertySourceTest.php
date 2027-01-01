@@ -138,6 +138,33 @@ class HalRecordPropertySourceTest extends TestCase {
 	}//end testWozSuggestsFromANummeraanduiding()
 
 	/**
+	 * A postcode and house number search WOZ by address; a postcode alone asks nothing.
+	 *
+	 * @spec openspec/changes/outside-clients-to-integriq/specs/registry-field-source/spec.md#requirement-a-woz-search-takes-an-address
+	 *
+	 * @return void
+	 */
+	public function testWozSuggestsFromAnAddress(): void {
+		$body   = ['_embedded' => ['wozobjecten' => [['wozobjectnummer' => '0363', 'adressen' => [['straatnaam' => 'Kerkewijk', 'huisnummer' => 119, 'woonplaatsnaam' => 'Veenendaal']]]]]];
+		$calls  = [];
+		$source = new WozPropertySource($this->gateway($body, $calls));
+
+		$this->assertSame([['identifier' => '0363', 'label' => 'Kerkewijk 119 Veenendaal']], $source->suggest('3904 jb 119'));
+		$source->suggest('3904JB 119a-2');
+		$source->suggest(' 3904JB 119 a ');
+		$this->assertSame([], $source->suggest('3904JB'));
+
+		$this->assertSame(
+			[
+				['woz', 'woz', '/wozobjecten', ['postcode' => '3904JB', 'huisnummer' => '119']],
+				['woz', 'woz', '/wozobjecten', ['postcode' => '3904JB', 'huisnummer' => '119', 'huisletter' => 'A', 'huisnummertoevoeging' => '2']],
+				['woz', 'woz', '/wozobjecten', ['postcode' => '3904JB', 'huisnummer' => '119', 'huisletter' => 'A']],
+			],
+			$calls
+		);
+	}//end testWozSuggestsFromAnAddress()
+
+	/**
 	 * A WOZ source that stops answering degrades, through the resolver, to the last value, labelled.
 	 *
 	 * @return void
