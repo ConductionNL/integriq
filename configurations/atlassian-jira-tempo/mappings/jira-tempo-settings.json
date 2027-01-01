@@ -80,7 +80,7 @@
         "transitions": "{\"*\": {}}",
         "tshirtSizes": "[\"XS\", \"S\", \"M\", \"L\", \"XL\"]",
         "typeCaseTypes": "{}",
-        "types": "{\"Bug\": \"bug\", \"Epic\": \"wens\", \"Story\": \"wens\"}",
+        "types": "{\"Bug\": \"bug\", \"Epic\": \"wens\", \"Story\": \"wens\", \"Improvement\": \"wens\", \"New Feature\": \"wens\", \"Task\": \"taak\", \"Sub-task\": \"taak\", \"Question\": \"vraag\"}",
         "unassignedOwner": "\"integriq-sync\"",
         "userMap": "{}",
         "watchers": "true",

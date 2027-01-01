@@ -33,6 +33,7 @@ NOT hold a password.
 - GIVEN a synchronised user
 - WHEN the user record is read
 - THEN it is a Nextcloud account and integriq holds no credential for it
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testASynchronisedUserIsANextcloudAccountWithNoCredentialKept` (phpunit: the generated password goes to the account manager's `createUser` and nowhere else, the service has no store of its own, and neither the upsert answer nor a later read of the user carries a credential field)
 
 ### Requirement: The directory-to-group mapping is declared, not coded (REQ-DS-002)
 
