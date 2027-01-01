@@ -151,12 +151,14 @@ class HalRecordPropertySourceTest extends TestCase {
 
 		$this->assertSame([['identifier' => '0363', 'label' => 'Kerkewijk 119 Veenendaal']], $source->suggest('3904 jb 119'));
 		$source->suggest('3904JB 119a-2');
+		$source->suggest(' 3904JB 119 a ');
 		$this->assertSame([], $source->suggest('3904JB'));
 
 		$this->assertSame(
 			[
 				['woz', 'woz', '/wozobjecten', ['postcode' => '3904JB', 'huisnummer' => '119']],
 				['woz', 'woz', '/wozobjecten', ['postcode' => '3904JB', 'huisnummer' => '119', 'huisletter' => 'A', 'huisnummertoevoeging' => '2']],
+				['woz', 'woz', '/wozobjecten', ['postcode' => '3904JB', 'huisnummer' => '119', 'huisletter' => 'A']],
 			],
 			$calls
 		);

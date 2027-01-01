@@ -2,7 +2,7 @@
 
 ### Requirement: A WOZ search takes an address
 
-The `woz` property source MUST search the WOZ collection for a BAG nummeraanduiding, and for a postcode with a house number, optionally followed by a house letter and an addition. It MUST send the address as `postcode`, `huisnummer`, `huisletter` and `huisnummertoevoeging`, and MUST ask nothing for a query that is neither.
+The `woz` property source MUST search the WOZ collection for a BAG nummeraanduiding, and for a postcode with a house number, optionally followed by a house letter (directly or after a space) and an addition (after a space or hyphen). It MUST send the address as `postcode`, `huisnummer`, `huisletter` and `huisnummertoevoeging`, and MUST ask nothing for a query that is neither.
 
 #### Scenario: An address searches WOZ
 
