@@ -58,6 +58,8 @@ class OneRosterClassRosterTest extends TestCase {
 	 * Each active class is one record with its current members, named by username when known.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-class-with-a-leaver
 	 */
 	public function testEachActiveClassIsOneRecordWithItsCurrentMembers(): void {
 		[$classes, $enrollments] = $this->read();

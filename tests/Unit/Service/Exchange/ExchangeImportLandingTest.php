@@ -223,6 +223,8 @@ final class ExchangeImportLandingTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-job-reads-its-source-and-hands-the-classes-to-learniq
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-records-reach-learniq
 	 */
 	public function testAClassRosterImportReadsItsSourceAndHandsTheClassesToLearniq(): void {
 		$this->listener = static fn (ExchangeRecordsReceivedEvent $event) => $event->accept(acceptedCount: 1);

@@ -178,6 +178,8 @@ class BerichtenboxTransportClientsTest extends TestCase {
 	 * An unusable certificate fails closed before anything is sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-an-unavailable-broker-fails-closed
 	 */
 	public function testAnUnusableCertificateFailsClosed(): void {
 		$transport = $this->createMock(MtlsTransportService::class);

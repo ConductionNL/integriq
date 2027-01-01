@@ -254,7 +254,6 @@ class LtiPlatformLaunchTest extends TestCase {
 	 * registered redirect URI.
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-tool-receives-an-id_token-it-accepts
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-tool-receives-an-id-token-it-accepts
 	 *
 	 * @return void
 	 */

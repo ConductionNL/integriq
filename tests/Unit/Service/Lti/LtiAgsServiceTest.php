@@ -448,7 +448,7 @@ class LtiAgsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti-deployment-without-a-matching-event-subscription-still-records-the-score-undelivered
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti_deployment-without-a-matching-event_subscription-still-records-the-score-undelivered
 	 */
 	public function testScoreReceivedSucceedsWithZeroSubscribers(): void {
 		$fixtures = $this->makeFixtures();

@@ -356,6 +356,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * Linking a disabled source reads disabled, not error, and makes no call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-linking-a-disabled-source-reads-disabled
 	 */
 	public function testLinkingADisabledSourceReadsDisabled(): void {
 		$this->addSource(uuid: 's-books', data: ['isEnabled' => false]);
@@ -373,6 +375,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * A connection that already has a source is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-connection-that-already-has-a-source-is-refused
 	 */
 	public function testAlreadyLinkedIsRefused(): void {
 		$this->store->method('findRow')->willReturn(['uuid' => 'c-kvk', 'data' => ['app' => 'dossiq', 'source' => 's-old']]);
