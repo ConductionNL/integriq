@@ -354,6 +354,46 @@ class CatalogRegistryServiceTest extends TestCase {
 	}//end testResolveStatusMockSeededReadsLiveSource()
 
 	/**
+	 * The endoflife.date card is listed with the other source templates and reads "available",
+	 * because the source the app ships is enabled and needs no credential.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-endoflife-date-appears-on-the-catalog-page-without-new-ui-code
+	 */
+	public function testTheEndoflifeDateCardIsAvailableBecauseItsShippedSourceIsEnabled(): void {
+		$fragment = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/register.d/endoflife-date-source.json'), true);
+		$shipped = null;
+		foreach (($fragment['components']['objects'] ?? []) as $object) {
+			if (($object['@self']['schema'] ?? null) === 'source' && ($object['@self']['slug'] ?? null) === 'endoflife-date') {
+				$shipped = $object;
+			}
+		}
+
+		$this->assertNotNull(actual: $shipped, message: 'the app ships an endoflife-date source');
+
+		$entries = $this->makeService()->collect();
+		$entry = $entries[array_search('source-template:endoflife-date', array_column($entries, 'slug'), true)];
+		$this->assertSame(expected: 'endoflife.date', actual: $entry['name']);
+		$this->assertSame(expected: 'mock-seeded', actual: $entry['mechanism']);
+		$this->assertSame(expected: 'endoflife-date', actual: $entry['sourceTemplateSlug']);
+
+		$sourceEntity = ObjectServiceMockBuilder::objectEntity($this, $shipped, 'source-uuid-eol');
+		$sourceEntity->setSlug('endoflife-date');
+		$this->orObjectService->method('find')->willReturnCallback(
+			static function (string $id) use ($sourceEntity) {
+				if ($id === 'endoflife-date') {
+					return $sourceEntity;
+				}
+
+				throw new \OCP\AppFramework\Db\DoesNotExistException($id);
+			}
+		);
+
+		$this->assertSame(expected: 'available', actual: $this->makeService()->resolveStatus($entry));
+	}//end testTheEndoflifeDateCardIsAvailableBecauseItsShippedSourceIsEnabled()
+
+	/**
 	 * resolveStatus(): a mock-seeded entry whose Source is missing or
 	 * disabled is dormant.
 	 *

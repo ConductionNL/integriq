@@ -36,6 +36,7 @@ After dispatch the method MUST decode the JSON response and return either
 - **WHEN** `fetchOAuthTokens(...)` runs
 - **THEN** the Guzzle POST options SHALL include `auth: ['cid', 'sec']`
 - **AND** `form_params` SHALL contain only `grant_type` and `scope`
+- @e2e exclude covered by `tests/Unit/Service/AuthenticationServiceCoverageTest.php::testClientCredentialsWithBasicAuthUseTheAuthorizationHeader` (phpunit): the token request is sent with a Basic Authorization header for `client-1:s3cret` and a form holding only `grant_type` and `scope`; backend behaviour with no browser surface
 
 #### Scenario: missing grant_type throws BadRequestException
 
