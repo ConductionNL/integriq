@@ -194,6 +194,7 @@ with neither a schema nor a source target MUST raise an error.
 - **THEN** before-rules run, the schema CRUD operation is dispatched via the
   OpenRegister mapper, after-rules run, and the response carries the
   method-appropriate status code.
+- @e2e exclude covered in part by `tests/Unit/Service/EndpointServiceDispatchTailTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit): its register/schema cases (before-error-response, post-201, post-200, delete, patch, put, default-status-code, after-error-rule) take a before-rule result in and record the schema operation, the after-rule and the status code the answer carries; running the before-rules themselves is not in that test; backend behaviour with no browser surface
 
 #### Scenario: api target is proxied to the Source
 
@@ -350,6 +351,7 @@ OpenRegister `extend` syntax (`reduceExtendKeys`).
 - **WHEN** `rewriteExternalReferences` runs
 - **THEN** the URLs are rewritten to internal OpenRegister UUIDs before
   persistence.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceRewriteReferencesTest.php::testAPublicUrlOfThisInstanceIsPairedWithItsInternalId` (phpunit); backend behaviour with no browser surface. The rewrite pairs the url with the id its endpoint path ends in, and leaves urls of other hosts, plain values, lists and urls without an endpoint alone
 
 #### Scenario: extend parameter is normalised
 

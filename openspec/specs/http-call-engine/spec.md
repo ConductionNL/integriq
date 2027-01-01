@@ -1060,6 +1060,7 @@ Integriq MUST let a source reference an OAuth 2.0 provider per user instead of o
 - GIVEN a source on a calendar API set to each user's own account, and two users who connected their accounts
 - WHEN each opens a buildiq page that calls the endpoint `me/calendar`
 - THEN each sees their own events, and the call log names the user each call ran as
+- @e2e exclude covered in part by `tests/Unit/Service/BrokeredCallServiceTest.php::testPerUserRefResolvesEachUsersOwnCredential` (phpunit): two users calling the same per-user source each get their own brokered credential for the provider, never the other's; the buildiq page and a call log that names the user are not asserted, because the page needs buildiq and two connected accounts in a browser
 
 ### Requirement: A user without a connected account is sent to connect it (REQ-PUOA-002)
 

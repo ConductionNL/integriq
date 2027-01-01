@@ -114,6 +114,24 @@ describe('RunActionModal', () => {
 		expect(wrapper.html()).not.toContain('cn-run-action')
 	})
 
+	// @spec openspec/specs/app-shell-and-logs-ui/spec.md#requirement-shared-runtest-modal-for-row-actions-req-shellui-004
+	it('opens a synchronization run on its options step and sends nothing until Run', async () => {
+		const wrapper = await opened(RunActionModal, {
+			target: 'synchronization',
+			mode: 'run',
+			item: { id: 9, name: 'Zaken nightly' },
+		})
+		expect(wrapper.vm.step).toBe('options')
+		expect(wrapper.vm.options.map((option) => option.key)).toContain(
+			'forceDeletion',
+		)
+		expect(wrapper.text()).toContain('Zaken nightly')
+		for (const fn of Object.values(http)) {
+			expect(fn).not.toHaveBeenCalled()
+		}
+		expect(toasts).toEqual([])
+	})
+
 	it('seeds a locked option on and keeps it on', async () => {
 		const wrapper = await opened(RunActionModal, {
 			target: 'job',

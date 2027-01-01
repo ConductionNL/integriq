@@ -138,6 +138,8 @@ class DatasourceControllerTest extends TestCase {
 	/**
 	 * NotAuthorizedException from the service maps to 403 — the source's own
 	 * read-authorization is honoured.
+	 *
+	 * @spec openspec/specs/dashboard-http-datasource/spec.md#scenario-unauthorized-source
 	 */
 	public function testUnauthorizedSourceReturns403(): void {
 		$this->request->method('getParams')->willReturn(['valueExpr' => '$.data.open_count']);

@@ -269,6 +269,7 @@ Integriq MUST ship adapters for Microsoft Intune, Jamf Pro and Citrix DaaS besid
 - AND a device whose owner maps to a Nextcloud user shows that user
 
 #### Scenario: a Citrix session without a matching user says so
+- @e2e exclude covered by tests/Unit/Service/Adapter/EndpointWorkspace/WorkspaceUserMatcherTest.php::testASessionForAnUnknownOrSharedAccountMatchesNobody (phpunit), which asserts an unknown or shared account matches no user; the "No user found" label for `userFound = false` is declared in src/manifest.json and not asserted by a browser test here
 - GIVEN a Citrix DaaS source with one session for an unknown account
 - WHEN the administrator opens the source's "Sessies" tab
 - THEN that session shows "Geen gebruiker gevonden" rather than a guessed user

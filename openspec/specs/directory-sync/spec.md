@@ -179,6 +179,7 @@ fully attributed in the log.
 - WHEN the call is authorised
 - THEN the resolved consumer is available to the route
 - AND the log line for the call names that consumer
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAnAcceptedCallNamesItsConsumerToTheService` and `::testARefusedUserWriteLogNamesTheConsumerButTheBodyDoesNot` (phpunit): the route hands the resolved consumer to the service that writes and logs it, and a logged write names the consumer; backend behaviour with no browser surface
 
 #### Scenario: an unresolvable credential is refused without hinting why
 - GIVEN a SCIM request presenting a credential matching no consumer

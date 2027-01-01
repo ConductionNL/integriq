@@ -19,15 +19,18 @@ through the store. It registers the object type on creation and reloads on id ch
 #### Scenario: Detail page loads a mapping
 - WHEN the page mounts with a mapping id
 - THEN `ensureRegistered` registers the object type and the mapping is fetched into the store
+- @e2e exclude covered by `tests/vitest/mappingDetailPage.spec.js` 'registers the type, fetches the mapping and subscribes to it' (vitest); component behaviour with no separate browser surface
 
 #### Scenario: A field or rule change is persisted
 - WHEN the user toggles pass-through or edits rules
 - THEN `persistPatch` writes the patch to the store and the derived collections update
+- @e2e exclude partly covered by `tests/vitest/mappingDetailPage.spec.js` 'coerces the pass-through switch to a boolean' and 'disables the controls while a save is running' (vitest); the pass-through save is asserted, a rule edit patch is covered through the rules editor tests
 
 #### Scenario: Load failure surfaces a message
 - WHEN the fetch fails
 - THEN `loadError`/`errorMessage` expose the failure and `reload` re-issues the fetch
 
+- @e2e exclude covered by `tests/vitest/mappingDetailPage.spec.js` 'reports a load error with its message or a fallback' and `tests/vitest/mappingDetailPage.spec.js` 'wires retry to a refetch' (vitest); component behaviour with no separate browser surface
 Notes: `MappingDetailPage.vue` (30 methods/computeds/watchers/lifecycle).
 
 ### Requirement: Mapping / cast / unset rule editing (REQ-MAPUI-002)
@@ -39,15 +42,18 @@ changes (key rename, value change, reorder) back to the parent as updated rule m
 #### Scenario: Creating a rule
 - WHEN the user invokes `openCreate(kind)` and submits the dialog
 - THEN `commitMapping`/`commitCast`/`commitUnset` adds the new rule and emits the updated collection
+- @e2e exclude covered by `tests/vitest/mappingRulesEditorDialog.spec.js` 'appends a created mapping rule and closes' and `tests/vitest/mappingRulesEditorDialog.spec.js` 'renames and creates cast rules' and `tests/vitest/mappingRulesEditorDialog.spec.js` 'appends a new unset entry and drops a duplicate' (vitest); component behaviour with no separate browser surface
 
 #### Scenario: Reordering rules
 - WHEN the user reorders rows or invokes `moveRow`
 - THEN the rule order is updated and emitted to the parent
+- @e2e exclude covered by `tests/vitest/mappingRulesTablesGolden.spec.js` 'arrow keys move rows as recorded' and `tests/vitest/mappingRulesTablesGolden.spec.js` 'a drag end commits the dragged order as recorded' (vitest); component behaviour with no separate browser surface
 
 #### Scenario: Deleting a rule
 - WHEN the user invokes `deleteRule`/`deleteUnset`
 - THEN the rule is removed and the updated collection is emitted
 
+- @e2e exclude covered by `tests/vitest/mappingRulesTablesGolden.spec.js` 'row buttons edit and delete as recorded' (vitest); component behaviour with no separate browser surface
 Notes: `MappingRulesEditor.vue` (19).
 
 ### Requirement: Edit-mapping-rule dialog with validation (REQ-MAPUI-003)
@@ -76,11 +82,13 @@ when inputs are incomplete, and surfaces validation errors.
 #### Scenario: Running a mapping test
 - WHEN the user supplies a valid input object and selects a mapping, then runs the test
 - THEN `testMapping`/`runTest` posts to the backend and the result panel renders the output
+- @e2e exclude covered by `tests/vitest/mappingResultPanel.spec.js` 'sends input and mapping, without validation when no schema is picked' and `tests/vitest/mappingResultPanel.spec.js` 'records the result, validity, errors and the schema validated against' (vitest); component behaviour with no separate browser surface
 
 #### Scenario: Invalid input JSON blocks the test
 - WHEN the input object is not valid JSON
 - THEN `validJson` reports the error and the test is not run
 
+- @e2e exclude covered by `tests/vitest/mappingResultPanel.spec.js` 'returns null and emits the parse message for invalid JSON' (vitest); component behaviour with no separate browser surface
 Notes: `components/mapping/MappingResultPanel.vue` (`run`, `parseInput`, `fetchSchemas`),
 `v2/TestMappingModal.vue`. The legacy `TestMapping.vue` tree that previously carried
 this was deleted once the panel absorbed it.
@@ -95,11 +103,13 @@ so a register-only save would file the payload as a mapping object.
 #### Scenario: Saving the mapped result
 - WHEN the user selects a register and a schema and invokes save
 - THEN `saveResult` persists the transformed payload as a new object in the chosen register
+- @e2e exclude covered by `tests/vitest/mappingResultPanel.spec.js` 'posts the result to the chosen register and schema and confirms' (vitest); component behaviour with no separate browser surface
 
 #### Scenario: Save is unavailable without a schema
 - WHEN a register is selected but no validation schema is
 - THEN `canSaveResult` is false and the save button stays disabled
 
+- @e2e exclude covered by `tests/vitest/mappingResultPanelTemplate.spec.js` 'hints at the missing schema once a register is picked' (vitest); component behaviour with no separate browser surface
 Notes: `components/mapping/MappingResultPanel.vue` `fetchRegisters` + `saveResult`.
 Reachable from all three mapping surfaces (editor modal, detail page, test modal),
 where previously it lived only in the unmounted legacy `TestMappingResult.vue`.
