@@ -397,6 +397,23 @@ export function setSourceResidencyHandler({ item }) {
 }
 
 /**
+ * Open the residency dialog for the source behind an outbound destination
+ * (connections-declare-data-residency). The destination row carries the
+ * source's id and name and the residency established for the host.
+ *
+ * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
+ * @spec openspec/changes/declarative-pages-g2-egress-destinations/specs/data-residency/spec.md
+ */
+export function setDestinationResidencyHandler({ item }) {
+	const residency = item.country
+		? { country: item.country, basis: item.basis, evidence: item.evidence }
+		: null
+	modalBus.emit(EVENT_OPEN_SOURCE_RESIDENCY, {
+		source: { id: item.sourceId, name: item.name, residency },
+	})
+}
+
+/**
  * Open the link-a-source dialog (connection-registry D9), pre-filtered by the
  * App connections page's `?app=` query when it carries one. Wired to that
  * page's "Add integration" header action.

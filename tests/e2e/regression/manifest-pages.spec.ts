@@ -274,8 +274,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{
 		id: 'EgressDestinations',
 		route: '/egress-destinations',
-		type: 'custom',
-		component: 'EgressDestinationsPage',
+		type: 'index',
 	},
 	// The pages of the src/manifest.d fragments (ADR-037), merged as buildManifest() merges them.
 	{ id: 'FscServices', route: '/fsc-services', type: 'index' },

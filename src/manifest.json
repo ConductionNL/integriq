@@ -5058,13 +5058,50 @@
     {
       "id": "EgressDestinations",
       "route": "/egress-destinations",
-      "type": "custom",
-      "component": "EgressDestinationsPage",
+      "type": "index",
       "title": "Outbound destinations",
-      "_note": "Custom page (connections-declare-data-residency REQ-RES-002/003): lists GET /api/egress/destinations (every enabled source plus call log hosts of the last 30 days that no source covers) with its verdict, the count per zone and the EU-only switch (PUT /api/egress/eu-only). Admin only, as the endpoints are. Not an index page: the rows are not OpenRegister objects but a computed list, and the switch is refused while a destination is not shown to be in the EU.",
+      "_note": "Declared index over GET /api/egress/destinations (connections-declare-data-residency REQ-RES-002/003): every enabled source plus the call log hosts of the last 30 days that no source covers, with the verdict and the count per zone above the rows (summary) and the EU-only switch (flagSwitch, PUT /api/egress/eu-only, a 409 names the destinations that keep it off). Admin only, as the endpoints are. The rows are a computed list, not OpenRegister objects, so it is an endpoint source, not a register/schema index.",
       "config": {
-        "register": "integriq",
-        "documentationUrl": "https://integriq.conduction.nl"
+        "entitySource": "endpoint",
+        "sourceConfig": {
+          "url": "/apps/integriq/api/egress/destinations",
+          "rowsPath": "destinations"
+        },
+        "showTitle": true,
+        "readOnly": true,
+        "showViewAction": false,
+        "description": "Every place integriq sends data to: each enabled source, and each host in the call log of the last 30 days that no source covers. With EU only mode on, integriq refuses to call a destination that is not shown to be in the EU.",
+        "footerNote": "Calls that other apps make without integriq are not covered by this page.",
+        "summary": [
+          { "label": "Verdict", "path": "verdict" },
+          { "label": "EU", "path": "counts.eu" },
+          { "label": "EEA, outside the EU", "path": "counts.eea" },
+          { "label": "Outside the EEA", "path": "counts.outside" },
+          { "label": "Unknown", "path": "counts.unknown" }
+        ],
+        "flagSwitch": {
+          "label": "EU only mode",
+          "path": "euOnly",
+          "url": "/apps/integriq/api/egress/eu-only",
+          "refusedText": "EU only mode could not be saved."
+        },
+        "columns": [
+          { "key": "name", "label": "Source" },
+          { "key": "host", "label": "Host" },
+          { "key": "country", "label": "Country" },
+          { "key": "zone", "label": "Zone" },
+          { "key": "basis", "label": "Established by" },
+          { "key": "evidence", "label": "Evidence" }
+        ],
+        "actions": [
+          {
+            "id": "set-residency",
+            "label": "Set residency",
+            "icon": "MapMarkerRadiusOutline",
+            "handler": "setDestinationResidencyHandler",
+            "visibleWhen": { "field": "sourceId", "op": "notEmpty" }
+          }
+        ]
       }
     },
     {

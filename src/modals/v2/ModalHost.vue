@@ -583,6 +583,13 @@ export default {
 		 */
 		onSourceResidencySaved(payload) {
 			modalBus.emit(EVENT_SOURCE_RESIDENCY_SAVED, payload)
+			// The declared destinations page re-reads its endpoint on any
+			// query change; a `_`-prefixed key is never sent as a filter.
+			if (this.$route?.name === 'EgressDestinations') {
+				this.$router.replace({
+					query: { ...this.$route.query, _saved: String(Date.now()) },
+				})
+			}
 		},
 
 		/**
