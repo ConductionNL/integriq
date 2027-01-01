@@ -22,6 +22,7 @@ concrete class/service and, where one exists, a retrofit
 - **GIVEN** a claim on the product page (e.g. "REST and SOAP sources")
 - **WHEN** the reviewer greps `lib/` for the corresponding client/service code
 - **THEN** a concrete implementation MUST exist (e.g. `CallService`, `SOAPService`)
+- @e2e exclude covered by `tests/Unit/AppInfo/InfoXmlSummaryTest.php::testTheClaimedProtocolsHaveAnImplementation` (phpunit); the classes behind the claimed protocols exist in lib/Service; no browser surface
 
 #### Scenario: An unimplemented spec'd capability MUST NOT be marketed
 
@@ -31,6 +32,7 @@ concrete class/service and, where one exists, a retrofit
   `IntegrationProvider`
 - **THEN** that capability MUST NOT appear on the product page, docs, or
   `info.xml` description until it is actually implemented
+- @e2e exclude reviewer check, no automated test: whether a spec is aspirational or retrofit is a judgement read from its wording, and the product page lives outside this repository; no browser surface in this app
 
 ### Requirement: `info.xml`, product page, and docs SHALL use one shared feature vocabulary and version (REQ-BA-002)
 
@@ -46,6 +48,7 @@ match `info.xml`'s `<version>` (the source of truth).
 - **GIVEN** `info.xml` version `0.2.16`
 - **WHEN** the product page hero is rendered
 - **THEN** its `version` prop MUST read `v0.2.16`, not a stale prior value
+- @e2e exclude reviewer check, no automated test: the product page that renders the `version` prop lives outside this repository; the source of truth is `<version>` in appinfo/info.xml; no browser surface in this app
 
 #### Scenario: `<summary>` carries real Dutch, not a machine-copy of English
 
@@ -54,3 +57,4 @@ match `info.xml`'s `<version>` (the source of truth).
 - **THEN** it MUST declare both `<summary lang="en">` and `<summary lang="nl">`
   with distinct, natural Dutch text — not an English string duplicated under
   a `nl` tag
+- @e2e exclude covered by `tests/Unit/AppInfo/InfoXmlSummaryTest.php::testSummaryCarriesRealDutchNotACopyOfEnglish` (phpunit); exactly one en and one nl summary, both non-empty and different; no browser surface

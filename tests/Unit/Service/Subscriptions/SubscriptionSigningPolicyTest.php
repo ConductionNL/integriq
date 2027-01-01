@@ -184,6 +184,8 @@ class SubscriptionSigningPolicyTest extends TestCase {
 	/**
 	 * The stored secret is redacted on every read.
 	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-secret-is-shown-exactly-once
+	 *
 	 * @return void
 	 */
 	public function testTheSecretIsRedactedOnRead(): void {
