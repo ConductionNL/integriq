@@ -16,7 +16,7 @@ The trace detail SHALL be declared in `src/manifest.json` as a detail page over 
 
 - GIVEN a trace the reader may replay
 - WHEN the reader starts Replay
-- THEN a confirm dialog shows the dry-run preview first, and a real write happens only after the reader confirms
+- THEN a dry run writes a linked preview trace and opens it, and a real write happens only from that preview, after the reader confirms
 
 #### Scenario: A trace the reader may not see
 
