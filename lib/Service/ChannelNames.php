@@ -55,16 +55,29 @@ final class ChannelNames
             return $data;
         }
 
+        $data['kanalen'] = $this->kanalenOf(names: $names);
+        return $data;
+    }//end intoKanalen()
+
+    /**
+     * The kanalen of a list of names: each usable name once, with no filters.
+     *
+     * @param array $names The names as posted.
+     *
+     * @return array The kanalen.
+     */
+    private function kanalenOf(array $names): array
+    {
         $kanalen = [];
         foreach ($names as $name) {
-            if (is_string($name) === true && trim($name) !== '') {
-                $kanalen[] = ['naam' => trim($name), 'filters' => []];
+            $clean = is_string($name) === true ? trim($name) : '';
+            if ($clean !== '') {
+                $kanalen[] = ['naam' => $clean, 'filters' => []];
             }
         }
 
-        $data['kanalen'] = $kanalen;
-        return $data;
-    }//end intoKanalen()
+        return $kanalen;
+    }//end kanalenOf()
 
     /**
      * Add `channelNames` to an abonnement, read from its kanalen.
@@ -79,12 +92,29 @@ final class ChannelNames
     {
         $names = [];
         foreach ((array)($abonnement['kanalen'] ?? []) as $channel) {
-            if (is_array($channel) === true && is_string($channel['naam'] ?? null) === true && $channel['naam'] !== '') {
-                $names[] = $channel['naam'];
+            $name = $this->nameOf(channel: $channel);
+            if ($name !== '') {
+                $names[] = $name;
             }
         }
 
         $abonnement['channelNames'] = $names;
         return $abonnement;
     }//end withNames()
+
+    /**
+     * The name of a stored kanaal.
+     *
+     * @param mixed $channel One entry of `kanalen`.
+     *
+     * @return string The name, or '' when the entry has none.
+     */
+    private function nameOf(mixed $channel): string
+    {
+        if (is_array($channel) === true && is_string($channel['naam'] ?? null) === true) {
+            return $channel['naam'];
+        }
+
+        return '';
+    }//end nameOf()
 }//end class
