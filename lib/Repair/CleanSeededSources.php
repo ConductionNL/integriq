@@ -47,7 +47,7 @@ class CleanSeededSources implements IRepairStep {
 	/**
 	 * App-config key set after the first complete clean-up.
 	 */
-	public const MARKER_KEY = 'seeded_sources_cleaned';
+	public const MARKER_KEY = SeededSourceCleanup::MARKER_KEY;
 
 	/**
 	 * Constructor.

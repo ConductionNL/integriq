@@ -32,6 +32,11 @@ namespace OCA\Integriq\Service\Source;
 class SeededSourceCleanup {
 
 	/**
+	 * App-config key the repair step sets after its first complete clean-up; the occ command reads it too.
+	 */
+	public const MARKER_KEY = 'seeded_sources_cleaned';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SeededSourceSweep $sweep The engine that judges and removes.

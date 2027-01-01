@@ -344,7 +344,8 @@ class SeededSourceCleanupTest extends TestCase {
 	 */
 	public function testTheCommandDryRunListsAndRemovesNothing(): void {
 		$this->store['endpoint'][] = ['source' => 'uuid-deepl'];
-		$tester = new CommandTester(new CleanSeededSourcesCommand(cleanup: $this->cleanup()));
+		$values = [];
+		$tester = new CommandTester(new CleanSeededSourcesCommand(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values)));
 
 		$exit = $tester->execute(['--dry-run' => true]);
 
@@ -357,22 +358,54 @@ class SeededSourceCleanupTest extends TestCase {
 	}//end testTheCommandDryRunListsAndRemovesNothing()
 
 	/**
-	 * The occ command without --dry-run removes, and fails when a removal fails.
+	 * Without --apply the occ command only lists, whatever the marker says.
 	 *
 	 * @return void
 	 */
-	public function testTheCommandRemovesAndFailsOnAFailedRemoval(): void {
-		$tester = new CommandTester(new CleanSeededSourcesCommand(cleanup: $this->cleanup()));
+	public function testTheCommandListsByDefault(): void {
+		$values = [];
+		$tester = new CommandTester(new CleanSeededSourcesCommand(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values)));
+
 		$this->assertSame(expected: 0, actual: $tester->execute([]));
+		$this->assertSame(expected: [], actual: $this->deleted);
+		$this->assertStringContainsString(needle: 'Dry run: 2 source(s) would be removed, 0 kept.', haystack: $tester->getDisplay());
+	}//end testTheCommandListsByDefault()
+
+	/**
+	 * With --apply, before the upgrade clean-up ran, the occ command removes, and fails when a removal fails.
+	 *
+	 * @return void
+	 */
+	public function testTheCommandRemovesWithApplyAndFailsOnAFailedRemoval(): void {
+		$values = [];
+		$tester = new CommandTester(new CleanSeededSourcesCommand(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values)));
+		$this->assertSame(expected: 0, actual: $tester->execute(['--apply' => true]));
 		$this->assertStringContainsString(needle: 'Removed 2 source(s), 0 failed, 0 kept.', haystack: $tester->getDisplay());
 
 		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('findAll')->willReturnCallback(fn (array $config = []): array => ['results' => $this->store[$config['filters']['schema']]]);
 		$objects->method('deleteObject')->willThrowException(new RuntimeException('locked'));
 		$this->objects = $objects;
-		$tester        = new CommandTester(new CleanSeededSourcesCommand(cleanup: $this->cleanup()));
+		$tester        = new CommandTester(new CleanSeededSourcesCommand(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values)));
 
-		$this->assertSame(expected: 1, actual: $tester->execute([]));
+		$this->assertSame(expected: 1, actual: $tester->execute(['--apply' => true]));
 		$this->assertStringContainsString(needle: 'Removed 0 source(s), 2 failed, 0 kept.', haystack: $tester->getDisplay());
-	}//end testTheCommandRemovesAndFailsOnAFailedRemoval()
+	}//end testTheCommandRemovesWithApplyAndFailsOnAFailedRemoval()
+
+	/**
+	 * After the upgrade clean-up ran, --apply is refused, so a source instantiated from a template stays; --force overrides.
+	 *
+	 * @return void
+	 */
+	public function testTheCommandRefusesToRemoveAfterTheCleanUpRan(): void {
+		$values = [SeededSourceCleanup::MARKER_KEY => true];
+		$tester = new CommandTester(new CleanSeededSourcesCommand(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values)));
+
+		$this->assertSame(expected: 1, actual: $tester->execute(['--apply' => true]));
+		$this->assertSame(expected: [], actual: $this->deleted);
+		$this->assertStringContainsString(needle: 'The upgrade clean-up already ran', haystack: $tester->getDisplay());
+
+		$this->assertSame(expected: 0, actual: $tester->execute(['--apply' => true, '--force' => true]));
+		$this->assertSame(expected: ['uuid-twilio', 'uuid-deepl'], actual: $this->deleted);
+	}//end testTheCommandRefusesToRemoveAfterTheCleanUpRan()
 }//end class
