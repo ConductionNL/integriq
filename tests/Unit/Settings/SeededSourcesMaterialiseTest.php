@@ -32,7 +32,6 @@ use ReflectionMethod;
  *
  * @spec openspec/specs/source-management/spec.md#requirement-pre-built-brp-haalcentraal-source-seed
  * @spec openspec/specs/source-management/spec.md#requirement-pre-built-kvk-and-opencorporates-source-seeds
- * @spec openspec/specs/source-management/spec.md#requirement-pre-built-outbound-messaging-source-seeds
  * @spec openspec/specs/source-management/spec.md#requirement-pre-built-xwiki-source-seed
  */
 class SeededSourcesMaterialiseTest extends TestCase {
@@ -135,7 +134,9 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	}//end testTheBrpHaalCentraalSourceMaterialisesOnce()
 
 	/**
-	 * The kvk and opencorporates sources are imported once each, with an API key, at their production base URLs.
+	 * The kvk source is imported once, with an API key, at its production base URL.
+	 * OpenCorporates is no longer seeded: it ships as a template in the
+	 * connector template library (connector-templates-not-sources).
 	 *
 	 * @return void
 	 *
@@ -144,22 +145,8 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	 */
 	public function testTheKvkAndOpencorporatesSourcesMaterialiseOnce(): void {
 		$this->assertSeeded(slug: 'kvk', location: 'https://api.kvk.nl/api/v2', auth: 'apikey');
-		$this->assertSeeded(slug: 'opencorporates', location: 'https://api.opencorporates.com/v0.4', auth: 'apikey');
+		$this->assertArrayNotHasKey(key: 'opencorporates', array: self::sourcesBySlug(), message: 'opencorporates is a template, not a seeded source.');
 	}//end testTheKvkAndOpencorporatesSourcesMaterialiseOnce()
-
-	/**
-	 * The five messaging sources are imported once each, with an API key.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/source-management/spec.md#scenario-messaging-sources-materialise-on-install
-	 * @spec openspec/specs/source-management/spec.md#scenario-messaging-seed-re-import-is-idempotent
-	 */
-	public function testTheMessagingSourcesMaterialiseOnce(): void {
-		foreach (['cmcom-sms', 'messagebird-sms', 'twilio-sms', 'whatsapp-cloud-api', 'whatsapp-bsp'] as $slug) {
-			$this->assertSeeded(slug: $slug, location: '', auth: 'apikey');
-		}
-	}//end testTheMessagingSourcesMaterialiseOnce()
 
 	/**
 	 * The xwiki source is imported once, dormant, without auth, with a placeholder base URL.

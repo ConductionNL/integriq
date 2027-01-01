@@ -207,6 +207,61 @@ class DemoDataServiceTest extends TestCase {
 		$this->assertSame(expected: '3.0.0', actual: $importer->data['openapi']);
 	}//end testOnlyTheObjectsAreHandedToTheImporter()
 
+	/**
+	 * The demo sources go in a second call, under integriq's own app id, with only
+	 * their source objects, after the demo descriptor (connector-templates-not-sources D2).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/connector-templates-not-sources/specs/connector-templates-not-sources/spec.md#requirement-demo-sources-come-only-with-demo-data-req-cts-002
+	 */
+	public function testTheDemoSourcesAreImportedIntoIntegriqsOwnRegister(): void {
+		file_put_contents($this->descriptor(), json_encode(['components' => ['objects' => [['name' => 'Demo']]]]));
+		mkdir($this->appPath . '/lib/Settings/demo');
+		$sources = $this->appPath . '/lib/Settings/demo/flow-node-demo-sources.json';
+		file_put_contents(
+			$sources,
+			json_encode(
+				[
+					'components' => [
+						'objects' => [
+							['@self' => ['register' => 'integriq', 'schema' => 'source', 'slug' => 'demo-echo-api'], 'name' => 'Echo'],
+							['@self' => ['register' => 'integriq', 'schema' => 'consumer', 'slug' => 'not-a-source'], 'name' => 'Other'],
+						],
+					],
+				]
+			)
+		);
+
+		$importer = new class {
+			public array $calls = [];
+
+			public function importFromApp(string $appId, array $data, string $version, bool $force): array {
+				$this->calls[] = ['appId' => $appId, 'data' => $data, 'version' => $version, 'force' => $force];
+
+				return [];
+			}
+		};
+		$this->container->method('get')->willReturn($importer);
+
+		try {
+			$this->service()->install();
+		} finally {
+			unlink($sources);
+			rmdir($this->appPath . '/lib/Settings/demo');
+		}
+
+		$this->assertCount(expectedCount: 2, haystack: $importer->calls);
+		$this->assertSame(expected: 'integriq.demo', actual: $importer->calls[0]['appId']);
+		$this->assertSame(expected: 'integriq', actual: $importer->calls[1]['appId']);
+		$this->assertSame(expected: '1.2.3', actual: $importer->calls[1]['version']);
+		$this->assertTrue(condition: $importer->calls[1]['force']);
+		$this->assertSame(
+			expected: ['demo-echo-api'],
+			actual: array_column(array_column($importer->calls[1]['data']['components']['objects'], '@self'), 'slug')
+		);
+	}//end testTheDemoSourcesAreImportedIntoIntegriqsOwnRegister()
+
 	public function testInstallCountsTheObjectsInTheFileNotTheImportersReply(): void {
 		file_put_contents(
 			$this->descriptor(),

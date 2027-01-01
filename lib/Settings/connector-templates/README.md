@@ -9,6 +9,11 @@ every install.
 One JSON file per template, one folder per set:
 
 - `backoffice/`: municipal back-office systems, checked by a person. See its README.
+- `bookkeeping/`: payment and bank connections for the bookkeeping apps.
+- `company/`: company register lookups.
+- `payments/`: payment requests, such as the iDEAL school fee.
+- `mobility/`: route planners and the RDW vehicle register.
+- `messaging/`: SMS and WhatsApp providers the OpenRegister message dispatch reaches by slug.
 - `saas/`: common business software. Generated ones come from the pinned
   APIs.guru snapshot and `saas/allow-list.json`; a curated one is written by hand.
 

@@ -1,0 +1,32 @@
+{
+    "x-template": {
+        "slug": "route-planner-openrouteservice",
+        "vendor": "HeiGIT gGmbH",
+        "system": "openrouteservice",
+        "standard": "REST (openrouteservice Directions API v2)",
+        "verifiedAgainst": "https://openrouteservice.org/dev/#/api-docs/v2/directions",
+        "tier": "curated",
+        "category": "Geo / Maps"
+    },
+    "source": {
+        "name": "OpenRouteService route planner",
+        "description": "Answers the road distance between two places, for example for a commuting allowance. Create a credential named openrouteservice for your API key, link the app's route planner connection to this source and enable it.",
+        "type": "api",
+        "location": "https://api.openrouteservice.org",
+        "auth": "none",
+        "configuration": {
+            "routeProvider": "openrouteservice",
+            "headers": {
+                "Accept": "application/json, application/geo+json"
+            },
+            "authentication": {
+                "credentialRef": {
+                    "credentialName": "openrouteservice"
+                }
+            }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+    }
+}

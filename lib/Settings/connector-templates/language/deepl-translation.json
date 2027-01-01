@@ -1,0 +1,27 @@
+{
+    "x-template": {
+        "slug": "deepl-translation",
+        "vendor": "DeepL SE",
+        "system": "DeepL API",
+        "standard": "REST (DeepL API v2)",
+        "verifiedAgainst": "https://developers.deepl.com/docs/api-reference/translate",
+        "tier": "curated",
+        "category": "Language"
+    },
+    "source": {
+        "name": "DeepL translation",
+        "description": "Translates text for other apps, such as minutes in decidiq, through DeepL. Add a DeepL key through a credential reference and enable the source.",
+        "type": "api",
+        "location": "https://api-free.deepl.com/v2",
+        "auth": "none",
+        "configuration": {
+            "translationProvider": "deepl",
+            "headers": {
+                "Accept": "application/json"
+            }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+    }
+}

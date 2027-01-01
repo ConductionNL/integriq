@@ -64,7 +64,7 @@ class FlowNodeDemoSourcesTest extends TestCase {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private static function demoSources(): array {
-		$path = dirname(__DIR__, 3) . '/lib/Settings/register.d/' . self::FRAGMENT;
+		$path = dirname(__DIR__, 3) . '/lib/Settings/demo/' . self::FRAGMENT;
 		self::assertFileExists($path);
 		$decoded = json_decode((string)file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
 

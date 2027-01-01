@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The seeded company, person and messaging sources ship in mock mode with canned bodies.
+ * The seeded company and person sources ship in mock mode with canned bodies.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Settings
@@ -85,66 +85,4 @@ class SourceMockModeSeedTest extends TestCase {
 		$this->assertNotSame(expected: '', actual: $configuration['mockMeta']['correlationId']);
 
 	}//end testBrpShipsAFakeTestPersonAndAuditMeta()
-
-	/**
-	 * Every messaging source is mock flagged and its body carries a MOCK message id.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/source-management/spec.md#scenario-smswhatsapp-sources-return-a-canned-send-success-in-mock-mode
-	 * @spec openspec/specs/source-management/spec.md#scenario-sms-whatsapp-sources-return-a-canned-send-success-in-mock-mode
-	 */
-	public function testMessagingSourcesShipACannedSendSuccessInMockMode(): void {
-		$slugs = ['cmcom-sms', 'messagebird-sms', 'twilio-sms', 'whatsapp-cloud-api', 'whatsapp-bsp'];
-
-		foreach ($slugs as $slug) {
-			$configuration = $this->configuration(slug: $slug);
-
-			$this->assertTrue(condition: $configuration['mock'], message: $slug . ' is mock flagged.');
-			$this->assertMatchesRegularExpression(
-				pattern: '/MOCK/',
-				string: json_encode(value: $configuration['mockResponse'], flags: JSON_THROW_ON_ERROR),
-				message: $slug . ' carries a mock message id.'
-			);
-		}
-
-	}//end testMessagingSourcesShipACannedSendSuccessInMockMode()
-
-	/**
-	 * The five sources that used to ask for a secret in a header or query name a broker credential instead.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/connector-catalog/spec.md
-	 */
-	public function testSourcesNameABrokerCredentialAndCarryNoInlineSecret(): void {
-		$expected = [
-			'opencorporates' => 'opencorporates-api-token',
-			'cmcom-sms' => 'cmcom-sms-product-token',
-			'messagebird-sms' => 'messagebird-sms-access-key',
-			'whatsapp-bsp' => 'whatsapp-bsp-product-token',
-			'whatsapp-cloud-api' => 'whatsapp-cloud-api-token',
-		];
-		$secretSlots = ['authorization', 'x-cm-producttoken', 'api_token'];
-
-		foreach ($expected as $slug => $credentialName) {
-			$configuration = $this->configuration(slug: $slug);
-
-			$this->assertSame(
-				expected: $credentialName,
-				actual: $configuration['authentication']['credentialRef']['credentialName'] ?? null,
-				message: $slug . ' names its broker credential.'
-			);
-
-			$slots = array_merge(array_keys($configuration['headers'] ?? []), array_keys($configuration['query'] ?? []));
-			foreach ($slots as $slot) {
-				$this->assertNotContains(
-					needle: strtolower((string)$slot),
-					haystack: $secretSlots,
-					message: $slug . ' asks for no secret in ' . $slot . '.'
-				);
-			}
-		}
-
-	}//end testSourcesNameABrokerCredentialAndCarryNoInlineSecret()
 }//end class

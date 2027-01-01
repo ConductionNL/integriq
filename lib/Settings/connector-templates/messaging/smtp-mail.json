@@ -1,0 +1,33 @@
+{
+    "x-template": {
+        "slug": "smtp-mail",
+        "vendor": "Any mail relay with an HTTP send endpoint",
+        "system": "SMTP mail relay",
+        "standard": "REST (OpenRegister message dispatch e-mail shape: to, subject, text, html, replyTo)",
+        "verifiedAgainst": "https://github.com/ConductionNL/openregister/blob/main/lib/Controller/MessageDispatchController.php",
+        "tier": "curated",
+        "category": "Messaging"
+    },
+    "source": {
+        "name": "SMTP mail relay",
+        "description": "Outbound e-mail for the OpenRegister messaging leaf (POST one message with to, subject, text, and optionally html and replyTo). Dormant placeholder: set the address to your mail relay's send URL, add its credentials, and switch mock mode off.",
+        "type": "api",
+        "location": "https://mail-relay.invalid/v1/send",
+        "auth": "apikey",
+        "configuration": {
+            "headers": {
+                "Accept": "application/json",
+                "Content-Type": "application/json"
+            },
+            "mock": true,
+            "mockResponse": {
+                "status": "accepted",
+                "id": "MOCK-MAIL-0001",
+                "to": "mock-recipient@example.org"
+            }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+    }
+}

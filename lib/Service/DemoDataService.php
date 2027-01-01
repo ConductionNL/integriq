@@ -49,6 +49,14 @@ class DemoDataService implements DemoDataServiceInterface {
 	private const DESCRIPTOR = '/lib/Settings/integriq_mock_register.json';
 
 	/**
+	 * The demo sources, imported into integriq's own register with the demo data
+	 * (connector-templates-not-sources D2). The register import no longer sees them.
+	 *
+	 * @var string
+	 */
+	private const DEMO_SOURCES = '/lib/Settings/demo/flow-node-demo-sources.json';
+
+	/**
 	 * Configuration identity for the demo import.
 	 *
 	 * 🔴 ITS OWN NAMESPACE, not the app id. Sharing the app's identity would make
@@ -196,6 +204,7 @@ class DemoDataService implements DemoDataServiceInterface {
 		$objects = $this->objectCount(data: $data);
 
 		$result = $this->importDescriptor(data: $data);
+		$this->importDemoSources();
 
 		$imported = [
 			'objects'   => $objects,
@@ -227,6 +236,53 @@ class DemoDataService implements DemoDataServiceInterface {
 			import: ['appId' => self::CONFIG_APP_ID, 'data' => $data, 'version' => $importVersion, 'force' => true]
 		);
 	}//end importDescriptor()
+
+	/**
+	 * Import the demo sources into integriq's own register, where Bronnen reads
+	 * them. Only their `source` objects go, under integriq's own app id and the
+	 * installed version, so the version it records is the one already recorded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/connector-templates-not-sources/specs/connector-templates-not-sources/spec.md#requirement-demo-sources-come-only-with-demo-data-req-cts-002
+	 */
+	private function importDemoSources(): void {
+		$sources = $this->demoSources();
+		if ($sources === []) {
+			return;
+		}
+
+		(new OpenRegisterAppImport())->run(
+			importer: $this->configurationService(),
+			import: [
+				'appId'   => AppIdentity::APP_ID,
+				'data'    => ['components' => ['objects' => $sources]],
+				'version' => $this->appManager->getAppVersion(AppIdentity::APP_ID),
+				'force'   => true,
+			]
+		);
+	}//end importDemoSources()
+
+	/**
+	 * The `source` objects of the shipped demo sources file; none when it is missing.
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	private function demoSources(): array {
+		$path = $this->appManager->getAppPath(AppIdentity::APP_ID) . self::DEMO_SOURCES;
+		if (is_file($path) === false) {
+			return [];
+		}
+
+		$decoded = json_decode((string)file_get_contents($path), true);
+
+		return array_values(
+			array_filter(
+				(array)($decoded['components']['objects'] ?? []),
+				static fn (mixed $object): bool => is_array($object) === true && (($object['@self']['schema'] ?? '') === 'source')
+			)
+		);
+	}//end demoSources()
 
 	/**
 	 * The shipped demo dataset, decoded.

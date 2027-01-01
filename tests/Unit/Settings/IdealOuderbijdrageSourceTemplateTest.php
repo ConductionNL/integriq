@@ -24,35 +24,34 @@ use OCA\Integriq\Service\Payment\LogPaymentProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Proves the `ideal-ouderbijdrage-source.json` seed fragment is genuinely
+ * Proves the `ideal-ouderbijdrage` connector template is genuinely
  * wired to the existing payment stack — not a decorative JSON file. Loads
- * the fragment exactly as `CatalogRegistryService::collectFromSeedFragments()`
+ * the template's source as `CatalogRegistryService::findSeedSourcePayload()`
  * would, then exercises its `configuration` object against the real,
  * unmodified `LogPaymentProvider`.
  */
 class IdealOuderbijdrageSourceTemplateTest extends TestCase {
 	/**
-	 * Path to the seed fragment under test.
+	 * Path to the template under test (connector-templates-not-sources).
 	 *
 	 * @var string
 	 */
-	private const FRAGMENT_PATH = __DIR__ . '/../../../lib/Settings/register.d/ideal-ouderbijdrage-source.json';
+	private const TEMPLATE_PATH = __DIR__ . '/../../../lib/Settings/connector-templates/payments/ideal-ouderbijdrage.json';
 
 	/**
+	 * The template's source with the template slug as its `@self`, as Instantiate creates it.
+	 *
 	 * @return array<string,mixed>
 	 */
 	private function loadSeededObject(): array {
-		$raw = file_get_contents(self::FRAGMENT_PATH);
-		$this->assertIsString($raw);
+		$raw = file_get_contents(filename: self::TEMPLATE_PATH);
+		$this->assertIsString(actual: $raw);
 
-		$decoded = json_decode($raw, true);
-		$this->assertIsArray($decoded);
+		$decoded = json_decode(json: $raw, associative: true);
+		$this->assertIsArray(actual: $decoded);
+		$this->assertIsArray(actual: $decoded['source']);
 
-		$objects = $decoded['components']['objects'];
-		$this->assertIsArray($objects);
-		$this->assertCount(1, $objects);
-
-		return $objects[0];
+		return ['@self' => ['register' => 'integriq', 'schema' => 'source', 'slug' => $decoded['x-template']['slug']]] + $decoded['source'];
 	}//end loadSeededObject()
 
 	/**
@@ -75,6 +74,22 @@ class IdealOuderbijdrageSourceTemplateTest extends TestCase {
 		$this->assertFalse($object['isEnabled']);
 		$this->assertSame('log', $object['configuration']['provider']);
 	}//end testFragmentIsDormantByDefault()
+
+	/**
+	 * The register no longer seeds it; the template library ships it instead.
+	 *
+	 * @return void
+	 */
+	public function testTheRegisterNoLongerSeedsIt(): void {
+		$this->assertFileDoesNotExist(filename: __DIR__ . '/../../../lib/Settings/register.d/ideal-ouderbijdrage-source.json');
+		foreach (glob(pattern: __DIR__ . '/../../../lib/Settings/register.d/*.json') as $fragment) {
+			$this->assertStringNotContainsString(
+				needle: '"ideal-ouderbijdrage"',
+				haystack: (string)file_get_contents(filename: $fragment),
+				message: basename(path: $fragment)
+			);
+		}
+	}//end testTheRegisterNoLongerSeedsIt()
 
 	/**
 	 * @return void

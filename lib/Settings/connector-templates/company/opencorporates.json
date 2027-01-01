@@ -1,0 +1,62 @@
+{
+    "x-template": {
+        "slug": "opencorporates",
+        "vendor": "OpenCorporates Ltd",
+        "system": "OpenCorporates API",
+        "standard": "REST (OpenCorporates API v0.4)",
+        "verifiedAgainst": "https://api.opencorporates.com/documentation/API-Reference",
+        "tier": "curated",
+        "category": "Company data"
+    },
+    "source": {
+        "name": "OpenCorporates",
+        "description": "OpenCorporates open company register API (v0.4). Consumed by the OpenRegister OpenCorporates integration leaf (company search across jurisdictions). Dormant placeholder: the base URL is the production OpenCorporates v0.4 endpoint; create the credential `opencorporates-api-token` in the credential broker with your OpenCorporates API token and enable.",
+        "type": "api",
+        "location": "https://api.opencorporates.com/v0.4",
+        "auth": "apikey",
+        "configuration": {
+            "authentication": {
+                "credentialRef": {
+                    "credentialName": "opencorporates-api-token"
+                }
+            },
+            "headers": {
+                "Accept": "application/json"
+            },
+            "mock": true,
+            "mockResponse": {
+                "results": {
+                    "companies": [
+                        {
+                            "company": {
+                                "name": "CONDUCTION B.V.",
+                                "company_number": "69599084",
+                                "jurisdiction_code": "nl",
+                                "incorporation_date": "2017-09-01",
+                                "company_type": "Besloten Vennootschap",
+                                "current_status": "Active",
+                                "registered_address_in_full": "Kerkewijk 119, 3904JB Veenendaal",
+                                "opencorporates_url": "https://opencorporates.com/companies/nl/69599084"
+                            }
+                        },
+                        {
+                            "company": {
+                                "name": "ACME HOLDING B.V.",
+                                "company_number": "90004760",
+                                "jurisdiction_code": "nl",
+                                "incorporation_date": "2009-04-15",
+                                "company_type": "Besloten Vennootschap",
+                                "current_status": "Active",
+                                "registered_address_in_full": "Stationsplein 12, 3511ED Utrecht",
+                                "opencorporates_url": "https://opencorporates.com/companies/nl/90004760"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+    }
+}

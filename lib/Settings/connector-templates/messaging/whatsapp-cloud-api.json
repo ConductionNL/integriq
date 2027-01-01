@@ -1,0 +1,48 @@
+{
+    "x-template": {
+        "slug": "whatsapp-cloud-api",
+        "vendor": "Meta Platforms",
+        "system": "WhatsApp Cloud API",
+        "standard": "REST (Graph API v19.0)",
+        "verifiedAgainst": "https://developers.facebook.com/docs/whatsapp/cloud-api/reference/messages",
+        "tier": "curated",
+        "category": "Messaging"
+    },
+    "source": {
+        "name": "WhatsApp Cloud API (Meta)",
+        "description": "Meta WhatsApp Cloud API (Graph v19.0). Consumed by the OpenRegister outbound-messaging dispatch leaf (POST a template or free-form WhatsApp message). Dormant placeholder: the base URL is the production Meta Graph endpoint; create the credential `whatsapp-cloud-api-token` in the credential broker with your system-user token and enable. Send path is `{PhoneNumberID}/messages` (JSON body `messaging_product:whatsapp`). Template approval state is read via `{WABA-ID}/message_templates`.",
+        "type": "api",
+        "location": "https://graph.facebook.com/v19.0",
+        "auth": "apikey",
+        "configuration": {
+            "authentication": {
+                "credentialRef": {
+                    "credentialName": "whatsapp-cloud-api-token"
+                }
+            },
+            "headers": {
+                "Accept": "application/json",
+                "Content-Type": "application/json"
+            },
+            "mock": true,
+            "mockResponse": {
+                "messaging_product": "whatsapp",
+                "contacts": [
+                    {
+                        "input": "31600000000",
+                        "wa_id": "31600000000"
+                    }
+                ],
+                "messages": [
+                    {
+                        "id": "wamid.MOCK0001",
+                        "message_status": "accepted"
+                    }
+                ]
+            }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+    }
+}

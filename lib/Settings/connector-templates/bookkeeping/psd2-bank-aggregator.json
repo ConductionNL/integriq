@@ -1,0 +1,30 @@
+{
+    "x-template": {
+        "slug": "psd2-bank-aggregator",
+        "vendor": "GoCardless",
+        "system": "Bank Account Data (PSD2 account information)",
+        "standard": "REST (PSD2 account information aggregator)",
+        "verifiedAgainst": "https://developer.gocardless.com/bank-account-data/overview",
+        "tier": "curated",
+        "category": "Bank"
+    },
+    "source": {
+        "name": "PSD2 bank aggregator",
+        "description": "Read bank accounts and their transactions through a PSD2 account information aggregator (a GoCardless Bank Account Data style API): connect, consent, discover the accounts and sync their transactions. The address defaults to GoCardless Bank Account Data; for another aggregator, set location and configuration.baseUrl to its API address. Create the credential named below (the aggregator's client credentials) in the credential broker, then enable.",
+        "type": "psd2",
+        "location": "https://bankaccountdata.gocardless.com/api/v2",
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0",
+        "configuration": {
+            "provider": "rest",
+            "baseUrl": "https://bankaccountdata.gocardless.com/api/v2",
+            "expiryWarningDays": 14,
+            "authentication": {
+                "credentialRef": {
+                    "credentialName": "psd2-bank-aggregator-client-credentials"
+                }
+            }
+        }
+    }
+}

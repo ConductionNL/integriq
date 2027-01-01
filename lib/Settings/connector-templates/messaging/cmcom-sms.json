@@ -1,0 +1,47 @@
+{
+    "x-template": {
+        "slug": "cmcom-sms",
+        "vendor": "CM.com",
+        "system": "CM.com Business Messaging",
+        "standard": "REST (CM.com Business Messaging API v1.0)",
+        "verifiedAgainst": "https://developers.cm.com/messaging/docs/sms",
+        "tier": "curated",
+        "category": "Messaging"
+    },
+    "source": {
+        "name": "CM.com SMS",
+        "description": "CM.com Business Messaging API (SMS). Consumed by the OpenRegister outbound-messaging dispatch leaf (POST a single SMS). Dormant placeholder: the base URL is the production CM.com messaging endpoint; create the credential `cmcom-sms-product-token` in the credential broker with your CM.com product token and enable. Send path is `message` (POST /v1.0/message).",
+        "type": "api",
+        "location": "https://gw.cmtelecom.com/v1.0",
+        "auth": "apikey",
+        "configuration": {
+            "authentication": {
+                "credentialRef": {
+                    "credentialName": "cmcom-sms-product-token"
+                }
+            },
+            "headers": {
+                "Accept": "application/json",
+                "Content-Type": "application/json"
+            },
+            "mock": true,
+            "mockResponse": {
+                "details": "Created 1 message(s)",
+                "errorCode": 0,
+                "messages": [
+                    {
+                        "to": "0031600000000",
+                        "status": "Accepted",
+                        "reference": "MOCK-SMS-CMCOM-0001",
+                        "parts": 1,
+                        "messageDetails": null,
+                        "messageErrorCode": null
+                    }
+                ]
+            }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+    }
+}
