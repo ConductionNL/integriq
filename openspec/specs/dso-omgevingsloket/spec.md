@@ -550,6 +550,9 @@ The `dso_verzoek` schema MUST declare no `x-openregister-handoff`, and integriq 
 @e2e exclude backend schema declaration and route table; covered by DsoVerzoekDeclaresNoCaseHandoffTest and the live run, no browser surface
 
 #### Scenario: The retired handoff endpoint is called
+
+@e2e exclude covered by tests/Unit/AppInfo/DsoHandoffRouteRetiredTest.php::testTheRetiredHandoffEndpointIsCalled (phpunit); the absence of a route has no browser surface
+
 - **WHEN** a signed-in user posts to `/apps/integriq/api/dso/verzoeken/{id}/handoff`
 - **THEN** no route answers it and no zaak is created
 
