@@ -55,7 +55,7 @@ export default {
 		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
 		 */
 		async goToPage(step) {
-			this.offset = Math.max(0, this.offset + (step * this.pageSize))
+			this.offset = Math.max(0, this.offset + step * this.pageSize)
 			await this.loadRows()
 		},
 
@@ -115,7 +115,11 @@ export default {
 			this.selected = []
 			try {
 				const res = await axios.get(generateUrl(this.listPath()), {
-					params: { ...this.listParams(), limit: this.pageSize, offset: this.offset },
+					params: {
+						...this.listParams(),
+						limit: this.pageSize,
+						offset: this.offset,
+					},
 				})
 				this.applyList(res.data)
 			} catch {
