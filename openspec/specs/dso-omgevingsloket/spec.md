@@ -40,6 +40,7 @@ The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq tha
 #### Scenario: Concurrent verzoeken enqueued independently
 - **WHEN** the STAM endpoint receives concurrent verzoeken as multiple DSO-LV pushes arrive simultaneously
 - **THEN** each is enqueued independently using the JobService background job mechanism with unique verzoekIds, preventing duplicate processing
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testConcurrentVerzoekenAreEnqueuedIndependently` (phpunit); interleaved deliveries each get their own record and bijlage job, a repeated delivery is not processed again
 
 #### Scenario: A verzoek that was not stored is answered with 503
 - **GIVEN** a signed, valid verzoek

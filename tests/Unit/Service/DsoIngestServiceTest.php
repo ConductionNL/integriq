@@ -1127,4 +1127,50 @@ class DsoIngestServiceTest extends TestCase {
 		$this->assertCount(2, $this->requestStore);
 
 	}//end testADifferentVerzoekIdIsCreated()
+
+	/**
+	 * Verzoeken that arrive interleaved are each stored and queued on their
+	 * own: every verzoekId gets its own record and its own bijlage job, keyed
+	 * to that record, and a second delivery of one of them while the others
+	 * are in flight is not processed again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-concurrent-verzoeken-enqueued-independently
+	 */
+	public function testConcurrentVerzoekenAreEnqueuedIndependently(): void {
+		$service = $this->buildService();
+		$verzoek = static fn (string $verzoekId): array => [
+			'verzoekId' => $verzoekId,
+			'type' => 'aanvraag',
+			'bijlagen' => [['name' => 'tekening.pdf', 'url' => 'https://dso-lv.nl/docs/' . $verzoekId]],
+		];
+
+		$first = $service->ingest(parsedRequest: $verzoek('dso-c1'), identity: $this->identity());
+		$second = $service->ingest(parsedRequest: $verzoek('dso-c2'), identity: $this->identity());
+		$again = $service->ingest(parsedRequest: $verzoek('dso-c1'), identity: $this->identity());
+		$third = $service->ingest(parsedRequest: $verzoek('dso-c3'), identity: $this->identity());
+
+		$uuids = [$first->getUuid(), $second->getUuid(), $third->getUuid()];
+		$this->assertCount(expectedCount: 3, haystack: array_unique(array: $uuids), message: 'Each verzoek is its own record');
+		$this->assertCount(expectedCount: 3, haystack: $this->requestStore);
+		$this->assertSame(expected: $first->getUuid(), actual: $again->getUuid(), message: 'The repeated delivery is the first record');
+
+		$storedIds = array_map(
+			callback: static fn (ObjectEntity $entity): string => (string)$entity->getObject()['verzoekId'],
+			array: array_values(array: $this->requestStore)
+		);
+		sort(array: $storedIds);
+		$this->assertSame(expected: ['dso-c1', 'dso-c2', 'dso-c3'], actual: $storedIds);
+
+		$queuedFor = array_map(
+			callback: static fn (array $call): string => $call[1]['requestUuid'],
+			array: array_filter(
+				array: $this->queued,
+				callback: static fn (array $call): bool => $call[0] === FetchDsoAttachmentsJob::class
+			)
+		);
+		$this->assertSame(expected: $uuids, actual: array_values(array: $queuedFor), message: 'One job per verzoek, none for the repeat');
+
+	}//end testConcurrentVerzoekenAreEnqueuedIndependently()
 }//end class
