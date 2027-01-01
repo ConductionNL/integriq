@@ -112,12 +112,13 @@
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
+import { showSuccess } from '@nextcloud/dialogs'
 import { NcButton } from '@nextcloud/vue'
+import productRecord from '../../mixins/productRecord.js'
+import productSection from '../../mixins/productSection.js'
 import {
+	asyncApiUrlOf,
+	channelRefusal,
 	channelsOf,
 	draftOf,
 	withChannel,
@@ -131,28 +132,11 @@ export default {
 
 	components: { NcButton },
 
-	inject: {
-		cnSectionContext: {
-			from: 'cnSectionContext',
-			default: () => ({ value: { objectId: null, object: null } }),
-		},
-	},
-
-	props: {
-		/**
-		 * The API product's id. When empty, the id comes from the detail page's section context.
-		 */
-		productId: {
-			type: String,
-			default: '',
-		},
-	},
+	mixins: [productSection, productRecord],
 
 	data() {
 		return {
 			uid: ++uidCounter,
-			product: null,
-			saving: false,
 			newChannel: draftOf(null),
 			editingChannel: '',
 			channelError: '',
@@ -160,26 +144,6 @@ export default {
 	},
 
 	computed: {
-		/**
-		 * The product id from the prop, else from the section context.
-		 *
-		 * @return {string}
-		 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
-		 */
-		resolvedId() {
-			if (this.productId) return String(this.productId)
-			const ctx = this.cnSectionContext
-			const value = ctx && ctx.value !== undefined ? ctx.value : ctx
-			const product = (value && value.object) || {}
-			return String(
-				(value && value.objectId)
-					|| product['@self']?.id
-					|| product.uuid
-					|| product.id
-					|| '',
-			)
-		},
-
 		/** @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001 */
 		productChannels() {
 			return channelsOf(this.product)
@@ -187,72 +151,11 @@ export default {
 
 		/** @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-the-product-publishes-an-asyncapi-document-of-its-channels-req-aapi-004 */
 		asyncApiUrl() {
-			return generateUrl(
-				`/apps/integriq/api/products/${encodeURIComponent(this.product?.productSlug || '')}/asyncapi.json`,
-			)
-		},
-	},
-
-	watch: {
-		resolvedId: {
-			immediate: true,
-			handler(id) {
-				if (id) this.loadProduct()
-			},
+			return asyncApiUrlOf(this.product)
 		},
 	},
 
 	methods: {
-		t,
-
-		/**
-		 * Load the product, for its channels and slug.
-		 *
-		 * @return {Promise<void>}
-		 */
-		async loadProduct() {
-			try {
-				const res = await axios.get(
-					generateUrl(
-						`/apps/openregister/api/objects/integriq/api_product/${encodeURIComponent(this.resolvedId)}`,
-					),
-				)
-				this.product = res.data
-			} catch {
-				this.product = null
-			}
-		},
-
-		/**
-		 * PATCH the product's channels and reload it; a failure shows a toast.
-		 *
-		 * @param {Array<object>} channels The new list of channels.
-		 * @return {Promise<boolean>} Whether the save succeeded.
-		 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
-		 */
-		async saveChannels(channels) {
-			this.saving = true
-			try {
-				await axios.patch(
-					generateUrl(
-						`/apps/openregister/api/objects/integriq/api_product/${encodeURIComponent(this.resolvedId)}`,
-					),
-					{ channels },
-				)
-				await this.loadProduct()
-				return true
-			} catch (err) {
-				const detail = err?.response?.data?.message || err?.message || ''
-				showError(
-					t('integriq', 'Failed to update API product')
-						+ (detail ? `: ${detail}` : ''),
-				)
-				return false
-			} finally {
-				this.saving = false
-			}
-		},
-
 		/**
 		 * Add the channel in the form, or save the one being edited.
 		 *
@@ -265,24 +168,12 @@ export default {
 				editing: this.editingChannel,
 			})
 			if (result.error) {
-				this.channelError = {
-					slug: t(
-						'integriq',
-						'A slug is lower-case letters, digits and dashes, starting with a letter or digit.',
-					),
-
-					title: t('integriq', 'Give the channel a title.'),
-					types: t('integriq', 'Name at least one CloudEvent type.'),
-					duplicate: t(
-						'integriq',
-						'This product version already has a channel with this slug.',
-					),
-				}[result.error]
+				this.channelError = channelRefusal(result.error)
 				return
 			}
-			if (await this.saveChannels(result.channels)) {
+			if (await this.saveProductField('channels', result.channels)) {
 				this.resetChannelForm()
-				showSuccess(t('integriq', 'Channel saved'))
+				showSuccess(this.t('integriq', 'Channel saved'))
 			}
 		},
 
@@ -307,7 +198,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001
 		 */
 		async removeChannel(slug) {
-			await this.saveChannels(withoutChannel(this.productChannels, slug))
+			await this.saveProductField(
+				'channels',
+				withoutChannel(this.productChannels, slug),
+			)
 			if (this.editingChannel === slug) {
 				this.resetChannelForm()
 			}
