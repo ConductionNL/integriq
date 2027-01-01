@@ -40,6 +40,8 @@ final class KanaalNames
      * @param array $data The request body.
      *
      * @return array The body with `kanalen` and without `kanaalNames`.
+     *
+     * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnementen-config-ui-req-008
      */
     public function intoKanalen(array $data): array
     {
@@ -70,6 +72,8 @@ final class KanaalNames
      * @param array $abonnement The abonnement object.
      *
      * @return array The abonnement with `kanaalNames`.
+     *
+     * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnementen-config-ui-req-008
      */
     public function withNames(array $abonnement): array
     {
