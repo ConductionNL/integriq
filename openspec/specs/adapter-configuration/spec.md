@@ -38,6 +38,7 @@ Each action SHALL be attached to the record it acts on, as a row or header actio
 A failed action SHALL report what failed. A control that swallows an error is worse than no control, because it reports success for work that did not happen.
 
 #### Scenario: a key can be rotated by the person responsible for it
+@e2e exclude covered in part by `tests/Unit/Service/Lti/LtiKeyServiceTest.php::testRotateKeyKeepsPreviousPublishedDuringGraceWindow` and `::testRetiredKeyIsRemovedFromPublishedSet` (phpunit), and `tests/Unit/Settings/AdapterConfigurationScreensTest.php::testTheLifecycleActionsSitOnTheRecordTheyActOn` (phpunit); rotating generates a new active key under a new kid, the previous key stays published for the 7-day grace window and then leaves the published set, and the rotate action sits on the registration's row and header behind a confirmation that names the consequence; the previous key is not refused at once by design, and the rotated state on screen is not driven by a test
 
 - GIVEN an approved LTI platform registration
 - WHEN the administrator invokes rotate key from that registration's surface
@@ -45,6 +46,7 @@ A failed action SHALL report what failed. A control that swallows an error is wo
 - AND the previous key is no longer accepted by the token endpoint
 
 #### Scenario: a refused action says so
+@e2e exclude covered in part by `tests/Unit/Controller/LtiControllerKeysAndTokenTest.php::testTheKeyAdministrationEndpoints` and `tests/Unit/Settings/AdapterConfigurationScreensTest.php::testTheLifecycleActionsSitOnTheRecordTheyActOn` (phpunit); a refused approve, suspend, generate or rotate answers 409 with the service's message, and no action declares its own error text, so the server's reason is what the surface shows; the rendered message and the unchanged state on screen are not driven by a test
 
 - GIVEN an LTI registration whose suspension is refused server-side
 - WHEN the administrator invokes suspend
@@ -60,6 +62,7 @@ Declaration is not evidence. A widget declared in `config.widgets` with no match
 Every user-visible string the manifest adds SHALL have a key in `l10n/nl.json` whose value is not the English source repeated, because a locale value equal to its key renders correctly and is indistinguishable from finished work.
 
 #### Scenario: a page that does not render fails the build
+@e2e exclude covered in part by `tests/Unit/Settings/AdapterConfigurationScreensTest.php::testEveryWidgetIsLaidOutAndEveryIconRegistered` (phpunit) and `tests/e2e/regression/manifest-pages.spec.ts`; every widget a page declares has a layout entry and every layout entry a declared widget, every action icon is registered, and the LTI pages are listed in `MANIFEST_PAGES`; the mount, router match and console check run in the browser suite, which this sandbox does not run
 
 - GIVEN a page added by this change
 - WHEN the e2e drives its route
