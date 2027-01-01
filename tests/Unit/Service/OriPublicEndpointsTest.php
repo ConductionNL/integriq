@@ -722,6 +722,14 @@ class OriPublicEndpointsTest extends TestCase {
 			return $enforce->invoke($service, $request, ObjectServiceMockBuilder::objectEntity($this, $endpoint, $slug));
 		};
 
+		// The limiter counts in 60 s windows aligned to the clock. 121 calls that
+		// straddle a minute boundary would put the 121st in a fresh window, so
+		// start them early in a minute.
+		$left = (60 - (time() % 60));
+		if ($left < 15) {
+			sleep($left);
+		}
+
 		for ($i = 1; $i <= 120; $i++) {
 			$this->assertNull($call('ori-parity-events', '192.0.2.10'), 'Request ' . $i . ' is within the ceiling.');
 		}
