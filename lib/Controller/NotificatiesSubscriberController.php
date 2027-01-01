@@ -71,6 +71,7 @@ class NotificatiesSubscriberController extends Controller {
 	 * @param IUserSession $userSession The user session (CRUD endpoints only).
 	 * @param IL10N $l The localization service.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
+	 * @param KanaalNames $kanaalNames Converts between the form's kanaal names and the stored kanalen.
 	 */
 	public function __construct(
 		string $appName,
@@ -82,6 +83,7 @@ class NotificatiesSubscriberController extends Controller {
 		private readonly IUserSession $userSession,
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
+		private readonly KanaalNames $kanaalNames=new KanaalNames(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -116,7 +118,7 @@ class NotificatiesSubscriberController extends Controller {
 		);
 		$results = ($matches['results'] ?? $matches);
 
-		return new JSONResponse(['results' => array_map(static fn ($abonnement) => KanaalNames::withNames($abonnement->getObject()), $results)]);
+		return new JSONResponse(['results' => array_map(fn ($abonnement) => $this->kanaalNames->withNames($abonnement->getObject()), $results)]);
 	}//end index()
 
 	/**
@@ -147,7 +149,7 @@ class NotificatiesSubscriberController extends Controller {
 		}
 
 		try {
-			$abonnement = $this->subscriberService->createAbonnement(config: KanaalNames::intoKanalen($data));
+			$abonnement = $this->subscriberService->createAbonnement(config: $this->kanaalNames->intoKanalen($data));
 
 			return new JSONResponse($abonnement->getObject());
 		} catch (Throwable $e) {
@@ -186,7 +188,7 @@ class NotificatiesSubscriberController extends Controller {
 		}
 
 		try {
-			$abonnement = $this->subscriberService->updateAbonnement(id: $id, config: KanaalNames::intoKanalen($data));
+			$abonnement = $this->subscriberService->updateAbonnement(id: $id, config: $this->kanaalNames->intoKanalen($data));
 
 			return new JSONResponse($abonnement->getObject());
 		} catch (DoesNotExistException $e) {

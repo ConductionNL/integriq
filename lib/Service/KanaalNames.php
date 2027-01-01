@@ -41,7 +41,7 @@ final class KanaalNames
      *
      * @return array The body with `kanalen` and without `kanaalNames`.
      */
-    public static function intoKanalen(array $data): array
+    public function intoKanalen(array $data): array
     {
         if (array_key_exists('kanaalNames', $data) === false) {
             return $data;
@@ -71,7 +71,7 @@ final class KanaalNames
      *
      * @return array The abonnement with `kanaalNames`.
      */
-    public static function withNames(array $abonnement): array
+    public function withNames(array $abonnement): array
     {
         $names = [];
         foreach ((array)($abonnement['kanalen'] ?? []) as $kanaal) {

@@ -35,7 +35,7 @@ class KanaalNamesTest extends TestCase
      */
     public function testNamesBecomeKanalen(): void
     {
-        $result = KanaalNames::intoKanalen(['name' => 'A', 'kanaalNames' => ['zaken', ' documenten ', '', 7]]);
+        $result = (new KanaalNames())->intoKanalen(['name' => 'A', 'kanaalNames' => ['zaken', ' documenten ', '', 7]]);
 
         $this->assertSame(
             ['name' => 'A', 'kanalen' => [['naam' => 'zaken', 'filters' => []], ['naam' => 'documenten', 'filters' => []]]],
@@ -51,7 +51,7 @@ class KanaalNamesTest extends TestCase
     public function testExplicitKanalenAreKept(): void
     {
         $kanalen = [['naam' => 'zaken', 'filters' => ['bron' => 'x']]];
-        $result  = KanaalNames::intoKanalen(['kanalen' => $kanalen, 'kanaalNames' => ['other']]);
+        $result  = (new KanaalNames())->intoKanalen(['kanalen' => $kanalen, 'kanaalNames' => ['other']]);
 
         $this->assertSame(['kanalen' => $kanalen], $result);
     }//end testExplicitKanalenAreKept()
@@ -63,7 +63,7 @@ class KanaalNamesTest extends TestCase
      */
     public function testBodyWithoutNamesIsUnchanged(): void
     {
-        $this->assertSame(['name' => 'A'], KanaalNames::intoKanalen(['name' => 'A']));
+        $this->assertSame(['name' => 'A'], (new KanaalNames())->intoKanalen(['name' => 'A']));
     }//end testBodyWithoutNamesIsUnchanged()
 
     /**
@@ -73,9 +73,9 @@ class KanaalNamesTest extends TestCase
      */
     public function testWithNamesReadsKanalen(): void
     {
-        $result = KanaalNames::withNames(['kanalen' => [['naam' => 'zaken'], ['filters' => []], 'bad']]);
+        $result = (new KanaalNames())->withNames(['kanalen' => [['naam' => 'zaken'], ['filters' => []], 'bad']]);
 
         $this->assertSame(['zaken'], $result['kanaalNames']);
-        $this->assertSame([], KanaalNames::withNames([])['kanaalNames']);
+        $this->assertSame([], (new KanaalNames())->withNames([])['kanaalNames']);
     }//end testWithNamesReadsKanalen()
 }//end class
