@@ -65,6 +65,8 @@ final class SynchronizationRunProgressServiceTest extends TestCase {
 	 * A scheduled pull records its source and `cron`, and the register accepts the record.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-run-monitoring/spec.md#scenario-a-scheduled-pull-records-its-source
 	 */
 	public function testAScheduledPullRecordsItsSourceAndCron(): void {
 		$service = $this->makeService();
