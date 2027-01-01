@@ -458,7 +458,7 @@ class FscDirectoryClientTest extends TestCase {
 		$this->assertSame([], $this->history);
 	}//end testAnUndecryptableTokenIsRefusedBeforeAnyCall()
 	/**
-	 * Endpoints that are not an https URL with a host and no credentials.
+	 * Endpoints that are not an https URL with a public host and no credentials.
 	 *
 	 * @return array<string, array{string}>
 	 */
@@ -469,6 +469,13 @@ class FscDirectoryClientTest extends TestCase {
 			'no scheme' => ['outway.example.nl/brp'],
 			'credentials' => ['https://user:secret@outway.example.nl/brp'],
 			'no host' => ['https:///brp'],
+			'localhost' => ['https://localhost/brp'],
+			'cloud metadata address' => ['https://169.254.169.254/latest/meta-data'],
+			'loopback address' => ['https://127.0.0.1/brp'],
+			'private address' => ['https://10.0.0.5/brp'],
+			'private address in the 192.168 range' => ['https://192.168.1.10:8443/brp'],
+			'loopback ipv6' => ['https://[::1]/brp'],
+			'local-only name' => ['https://outway.internal/brp'],
 		];
 	}//end refusedEndpoints()
 
