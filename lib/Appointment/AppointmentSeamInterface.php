@@ -39,6 +39,8 @@ interface AppointmentSeamInterface {
 	 * @param array<string, string>                                                   $query  The query parameters.
 	 *
 	 * @return mixed The decoded body, or [] when the body is not JSON or the call failed.
+	 *
+	 * @spec openspec/changes/outside-clients-to-integriq/specs/outside-clients-to-integriq/spec.md
 	 */
 	public function fetch(array $target, string $path, array $query = []): mixed;
 
@@ -49,6 +51,8 @@ interface AppointmentSeamInterface {
 	 * @param array<string, mixed>                                                    $data   The appointment data to post.
 	 *
 	 * @return array<string, mixed> The backend's answer, or `['error' => message]` when the call failed.
+	 *
+	 * @spec openspec/changes/outside-clients-to-integriq/specs/outside-clients-to-integriq/spec.md
 	 */
 	public function book(array $target, array $data): array;
 
@@ -59,6 +63,8 @@ interface AppointmentSeamInterface {
 	 * @param string                                                                  $externalId The backend's appointment id.
 	 *
 	 * @return bool True when the backend accepted the cancellation.
+	 *
+	 * @spec openspec/changes/outside-clients-to-integriq/specs/outside-clients-to-integriq/spec.md
 	 */
 	public function cancel(array $target, string $externalId): bool;
 }//end interface

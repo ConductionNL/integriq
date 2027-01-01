@@ -46,6 +46,8 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 
 	/**
 	 * @inheritDoc
+	 *
+	 * @spec openspec/changes/outside-clients-to-integriq/specs/outside-clients-to-integriq/spec.md
 	 */
 	#[Override]
 	public function fetch(array $target, string $path, array $query = []): mixed {
@@ -67,6 +69,8 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 
 	/**
 	 * @inheritDoc
+	 *
+	 * @spec openspec/changes/outside-clients-to-integriq/specs/outside-clients-to-integriq/spec.md
 	 */
 	#[Override]
 	public function book(array $target, array $data): array {
@@ -86,6 +90,8 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 
 	/**
 	 * @inheritDoc
+	 *
+	 * @spec openspec/changes/outside-clients-to-integriq/specs/outside-clients-to-integriq/spec.md
 	 */
 	#[Override]
 	public function cancel(array $target, string $externalId): bool {
