@@ -83,6 +83,7 @@ use GuzzleHttp\Exception\GuzzleException;
 use OCA\Integriq\Exception\FscConnectivityException;
 use OCA\Integriq\Exception\FscDirectoryException;
 use OCA\Integriq\Exception\MtlsTransportException;
+use OCA\Integriq\Service\AppRegistration\PublicUrl;
 use OCA\Integriq\Service\Mtls\ClientAuthenticationSchema;
 use OCA\Integriq\Service\Mtls\MtlsConfigResolver;
 use OCA\Integriq\Service\Mtls\MtlsTransportService;
@@ -305,7 +306,7 @@ class FscDirectoryClient implements FscConnectivityProviderInterface {
 	 */
 	private function entryEndpoint(array $entry, FscServiceRef $target): string {
 		$endpoint = (string)($entry['endpoint'] ?? '');
-		if (self::isHttpsEndpoint(endpoint: $endpoint) === false) {
+		if (self::isCallableEndpoint(endpoint: $endpoint) === false) {
 			throw new FscConnectivityException(
 				message: 'The FSC directory response for ' . $target->described() . ' carried no usable endpoint.'
 			);
@@ -384,7 +385,7 @@ class FscDirectoryClient implements FscConnectivityProviderInterface {
 			);
 		}
 
-		if (self::isHttpsEndpoint(endpoint: $endpoint) === false) {
+		if (self::isCallableEndpoint(endpoint: $endpoint) === false) {
 			throw new FscConnectivityException(
 				message: 'The FSC call endpoint must be an https URL with a host and no credentials.'
 			);
@@ -395,19 +396,21 @@ class FscDirectoryClient implements FscConnectivityProviderInterface {
 	}//end requireEndpoint()
 
 	/**
-	 * Whether an endpoint is an https URL with a host and no user or password in it.
+	 * Whether an endpoint is an https URL on a public host, with no user or password in it.
 	 *
 	 * FSC traffic runs over TLS, so an endpoint the directory or a stored resolution names
 	 * is only called when it is https: a tampered answer cannot point the call, and the
-	 * token it carries, at a plain-http or file URL.
+	 * token it carries, at a plain-http or file URL. A host that is localhost, a loopback,
+	 * link-local or private address, or a local-only name is refused too, so the call cannot
+	 * reach a host inside the network. The host is judged as written; it is not resolved.
 	 *
 	 * @param string $endpoint The endpoint.
 	 *
 	 * @return bool True when the endpoint may be called.
 	 *
-	 * @spec openspec/changes/fsc-endpoint-https/specs/fsc-connectivity/spec.md#requirement-an-fsc-endpoint-is-called-only-when-it-is-an-https-url-without-credentials
+	 * @spec openspec/changes/fsc-endpoint-internal-hosts/specs/fsc-connectivity/spec.md#requirement-an-fsc-endpoint-on-an-internal-address-is-refused
 	 */
-	private static function isHttpsEndpoint(string $endpoint): bool {
+	private static function isCallableEndpoint(string $endpoint): bool {
 		$parts = parse_url($endpoint);
 		if ($parts === false) {
 			return false;
@@ -416,9 +419,10 @@ class FscDirectoryClient implements FscConnectivityProviderInterface {
 		return strtolower((string)($parts['scheme'] ?? '')) === 'https'
 			&& ($parts['host'] ?? '') !== ''
 			&& isset($parts['user']) === false
-			&& isset($parts['pass']) === false;
+			&& isset($parts['pass']) === false
+			&& (new PublicUrl())->isPublic(url: $endpoint) === true;
 
-	}//end isHttpsEndpoint()
+	}//end isCallableEndpoint()
 
 	/**
 	 * The JSON headers, with the token Authorization header unless mTLS is configured.
