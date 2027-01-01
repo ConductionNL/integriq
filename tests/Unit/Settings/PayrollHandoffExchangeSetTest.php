@@ -197,7 +197,7 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/hr-data-exchange/spec.md#scenario-septembers-mutations-go-to-loket-nl
+	 * @spec openspec/specs/hr-data-exchange/spec.md#scenario-septembers-mutations-go-to-loketnl
 	 */
 	#[DataProvider('pushes')]
 	public function testEachPushSendsAReadyHandoffAndWritesVerzondenBack(string $slug): void {
