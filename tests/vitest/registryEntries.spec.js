@@ -45,9 +45,13 @@ describe('the registry module', () => {
 
 	it('lists every custom page as a page entry over the lazy component', () => {
 		expect(Object.keys(registry)).not.toContain('ApiProductDetail')
+		expect(Object.keys(registry)).not.toContain('DeveloperPortalPage')
 		expect(Object.keys(registry)).not.toContain('TraceDetailPage')
 		for (const [key, entry] of Object.entries(registry)) {
-			expect(entry.kind, key).toBe('page')
+			// The one widget an index page mounts through `afterList`.
+			expect(entry.kind, key).toBe(
+				key === 'DeveloperPortalApplicationsWidget' ? 'widget' : 'page',
+			)
 			expect(entry.component.lazy, key).toBe(true)
 			expect(entry.component.name, key).toBe(key)
 		}

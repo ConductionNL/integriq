@@ -254,12 +254,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 		component: 'DeadLettersPage',
 	},
 	{ id: 'ServiceFetches', route: '/service-fetches', type: 'index' },
-	{
-		id: 'DeveloperPortal',
-		route: '/developer-portal',
-		type: 'custom',
-		component: 'DeveloperPortalPage',
-	},
+	{ id: 'DeveloperPortal', route: '/developer-portal', type: 'index' },
 	{ id: 'DigipoortFilings', route: '/messages/digipoort', type: 'logs' },
 	{
 		id: 'EgressDestinations',
