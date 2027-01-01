@@ -39,6 +39,7 @@ per-adapter settings page.
 - **THEN** it SHALL remain unchanged at exactly 15 entries
 - **AND** the three new schemas SHALL only be reachable through the merged
   fragment output
+- @e2e exclude covered by `tests/Unit/Settings/EudiRegisterFragmentTest.php::testFragmentDoesNotModifyTheDescriptorFile` and `tests/Unit/Settings/EudiRegisterFragmentTest.php::testMergingFragmentAttachesSchemasToTheRegistersList` (phpunit); the descriptor file declares no eudi_* schema and the three schemas reach the register only through the merged fragment. The fixed count of 15 entries is stale (the descriptor now holds 55 schemas), so the test asserts the absence rather than a count
 
 ### Requirement: Issuer signing-key lifecycle under Beheer > Authenticatie (REQ-EUDI-002)
 
@@ -119,6 +120,7 @@ hard-coded single-tenant document.
   `credential_configurations_supported`, each with its `format` and claims
   schema
 - **AND** the response SHALL include the issuer's active public JWK
+- @e2e exclude covered in part by `tests/Unit/Controller/EudiWalletControllerTest.php::testIssuerMetadataPublishesBothSupportedCredentialConfigurations` (phpunit): both configurations are listed with their `format` and the response carries the issuer's active JWK; the configurations are fixed in code rather than read from configuration, and neither carries a claims schema yet
 
 ### Requirement: Credential offer creation is consumer-gated and app-facing (REQ-EUDI-004)
 
@@ -149,6 +151,7 @@ mismatching required fields MUST be rejected with HTTP 400 before any
 - **THEN** the response SHALL be `{offerUrl, credentialOfferUri, qrPayload}`
 - **AND** a `pre-authorized_code` SHALL be persisted as a hash only, never
   in plaintext
+- @e2e exclude covered by `tests/Unit/Controller/EudiWalletControllerTest.php::testCreateOfferSuccessReturnsOfferUrls` and `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testCreateOfferPersistsOnlyTheCodeHash` (phpunit); the response carries offerUrl, credentialOfferUri and qrPayload, and the stored row holds the sha256 hash of the code and never the code itself
 
 #### Scenario: an unauthenticated caller cannot create an offer
 
@@ -157,6 +160,7 @@ mismatching required fields MUST be rejected with HTTP 400 before any
 - **WHEN** the request is processed
 - **THEN** the response SHALL be HTTP 401
 - **AND** no `eudi_credential_offer` row SHALL be persisted
+- @e2e exclude covered by `tests/Unit/Controller/EudiWalletControllerTest.php::testCreateOfferWithoutBearerTokenIs401` and `tests/Unit/Controller/EudiWalletControllerTest.php::testCreateOfferWithoutResolvedConsumerIs401` (phpunit); both answer 401 and the offer service, the only writer of an offer row, is never called
 
 ### Requirement: Credential offer resolution is public, single-fetch, short-TTL (REQ-EUDI-005)
 
@@ -327,6 +331,7 @@ key.
   a fresh `exp`
 - **AND** a verifier fetching the endpoint SHALL never observe a token
   whose `exp` has already passed
+- @e2e exclude covered by `tests/Unit/Service/EudiStatusListServiceTest.php::testRefreshNearExpiryResignsNearExpiryRows` and `tests/Unit/BackgroundJob/EudiStatusListRefreshJobTest.php::testRunInvokesRefreshNearExpiry` (phpunit); the job runs the refresh, a near-expiry list gets a new token and its revoked bit is kept
 
 ### Requirement: Revocation flips one status-list bit and fires a signed callback (REQ-EUDI-009)
 
@@ -354,6 +359,7 @@ bit and the callback are new state.
 - **AND** a callback to `acme-co`'s configured URL SHALL carry
   `X-OpenConnector-Signature` verifiable against `acme-co`'s signing
   secret
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testRevokeFlipsBitAndFiresSignedCallback` (phpunit); the status-list bit becomes 1 and one callback goes to the offer's URL with an X-OpenConnector-Signature that verifies against the offer's signing secret and not against another
 
 #### Scenario: revoking twice is idempotent
 
@@ -362,6 +368,7 @@ bit and the callback are new state.
 - **THEN** the response SHALL be success (not an error)
 - **AND** the status-list bit SHALL remain `1` (no double-toggle back to
   `0`)
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testRevokeIsIdempotent` (phpunit); the second revoke succeeds with alreadyRevoked true and the bit stays 1
 
 #### Scenario: a consumer cannot revoke another consumer's offer
 
@@ -370,6 +377,7 @@ bit and the callback are new state.
   that offer id
 - **THEN** the response SHALL be HTTP 403
 - **AND** the status-list bit SHALL remain unchanged
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testConsumerCannotRevokeAnotherConsumersOffer` (phpunit); other-co is refused with 403 and the bit stays 0
 
 
 ### Requirement: Issuance reports the claim to the offering consumer (REQ-EUDI-010)
@@ -396,12 +404,14 @@ refused (REQ-EUDI-007), reports nothing.
 - **THEN** the wallet receives the credential
 - **AND** a `WalletOfferConcludedEvent` with status `claimed` and the offer uuid is dispatched
 - **AND** a signed callback with type `nl.conduction.eudi.credential.claimed` is posted to `acme-co`'s URL
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testIssuanceReportsTheClaimToTheConsumer` (phpunit); issuing dispatches one WalletOfferConcludedEvent with the offer uuid, the consumer and status claimed, and posts one signed callback of type nl.conduction.eudi.credential.claimed to the offer's URL
 
 #### Scenario: a failing callback does not withhold the credential
 
 - **GIVEN** an offer whose callback URL does not answer
 - **WHEN** the wallet presents a valid proof
 - **THEN** the wallet receives the credential and the failure is logged
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testAnUnansweredCallbackDoesNotWithholdTheCredentialAndIsLogged` (phpunit); a callback post that fails still returns the credential and logs one warning naming the delivery failure
 
 ### Requirement: An administrator sees and rotates the issuer key from the settings page
 

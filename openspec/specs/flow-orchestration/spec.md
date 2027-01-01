@@ -718,12 +718,14 @@ A small table of reference data (code lists, lookup values, per-partner settings
 - **GIVEN** a register schema `codes` with an object `{code: "A1", label: "Aanvraag"}`
 - **WHEN** a flow runs an object read node on that schema filtered on `code = A1`
 - **THEN** the next node receives the object with `label = "Aanvraag"`
+- @e2e exclude the object read node is OpenRegister's (`openregister.object-read`) and integriq ships no code for it; its test lives in OpenRegister, and integriq keeps no table store of its own
 
 #### Scenario: A flow updates a reference table
 
 - **GIVEN** the same schema
 - **WHEN** a flow runs an object write node in upsert mode with `{code: "A1", label: "Aanvraag omgevingsvergunning"}`
 - **THEN** the existing object is updated in place and no second object with code `A1` is created
+- @e2e exclude the object write node and its upsert mode are OpenRegister's (`openregister.object-write`) and integriq ships no code for it; its test lives in OpenRegister
 
 ### Requirement: Integriq MUST NOT declare its own flow schema
 
