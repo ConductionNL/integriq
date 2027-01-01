@@ -203,6 +203,8 @@ class AbstractCategoryAdapterProviderTest extends TestCase {
 	 * `brokeredRequest()` calls the broker with the resolved credential id,
 	 * the fixed appId 'integriq', and passes through method/path/headers/body.
 	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-adapter-credential-resolution-never-hardcodes-secrets
+	 *
 	 * @return void
 	 */
 	public function testBrokeredRequestDelegatesToBrokerWithResolvedCredential(): void {
@@ -248,6 +250,8 @@ class AbstractCategoryAdapterProviderTest extends TestCase {
 	/**
 	 * Auth requirements always describe the credential-broker contract, not
 	 * a hardcoded-secret shape.
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-adapter-credential-resolution-never-hardcodes-secrets
 	 *
 	 * @return void
 	 */
