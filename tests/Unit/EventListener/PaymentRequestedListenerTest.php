@@ -158,6 +158,8 @@ class PaymentRequestedListenerTest extends TestCase {
 	 * integriq's own webhook URL, and the stored intent names shillinq.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-shillinq-gets-a-payment-link-for-an-invoice-from-a-background-job
 	 */
 	public function testAMolliePaymentFillsTheResultSlot(): void {
 		$this->givenSource('mollie');
@@ -190,6 +192,25 @@ class PaymentRequestedListenerTest extends TestCase {
 		);
 		$this->assertSame('mollie-live', $this->saved[0]['sourceSlug']);
 	}//end testAMolliePaymentFillsTheResultSlot()
+
+	/**
+	 * The command is served from a background job: the listener takes no
+	 * user session, so nothing it does can depend on one.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-shillinq-gets-a-payment-link-for-an-invoice-from-a-background-job
+	 */
+	public function testTheCommandNeedsNoUserSession(): void {
+		$constructor = (new \ReflectionClass(objectOrClass: PaymentRequestedListener::class))->getConstructor();
+		$types = array_map(
+			static fn (\ReflectionParameter $parameter): string => (string)$parameter->getType(),
+			(array)$constructor?->getParameters()
+		);
+
+		$this->assertNotContains(needle: \OCP\IUserSession::class, haystack: $types);
+		$this->assertNotContains(needle: \OCP\IRequest::class, haystack: $types);
+	}//end testTheCommandNeedsNoUserSession()
 
 	/**
 	 * The log sandbox creates a dormant payment through the real binding.
@@ -252,6 +273,8 @@ class PaymentRequestedListenerTest extends TestCase {
 	 * and the stored intent keeps the terminal.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-shop-owner-takes-a-payment-on-her-phone
 	 */
 	public function testAPointOfSalePaymentGoesToTheTerminal(): void {
 		$this->givenSource('mollie');

@@ -1,0 +1,14 @@
+{
+  "change": "fsc-endpoint-internal-hosts",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5797,
+  "feature_branch": "feature/5797/fsc-endpoint-internal-hosts",
+  "created": "2027-01-01",
+  "tasks": [
+    { "id": 1, "title": "Decide on an allow switch: none", "status": "done" },
+    { "id": 2, "title": "Refuse non-public hosts in isCallableEndpoint", "status": "done" },
+    { "id": 3, "title": "Unit tests per scenario", "status": "done" }
+  ]
+}

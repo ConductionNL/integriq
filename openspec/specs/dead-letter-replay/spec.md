@@ -54,6 +54,7 @@ return 404 when the message does not exist.
 - **THEN** the response SHALL include all five attempt entries with their
   timestamps and `statusCode`/`error` values, the payload, and the
   subscription's sink URL
+- @e2e exclude covered by `tests/Unit/Controller/EventsControllerSubscriptionActionsTest.php::testDeadLetterShowExplainsWhyAMessageDied` (phpunit); the detail answers the five attempts in order, the payload and the sink; backend behaviour with no browser surface
 
 ### Requirement: Audited replay returning the message to the delivery machine (REQ-DLR-003)
 
