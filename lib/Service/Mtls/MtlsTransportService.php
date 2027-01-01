@@ -95,8 +95,7 @@ class MtlsTransportService implements MtlsTransportServiceInterface {
 		$files = $this->optionsBuilder->materialize(bundle: $bundle);
 
 		try {
-			$tlsOptions = $this->optionsBuilder->toGuzzleOptions(files: $files, passphrase: $bundle->passphrase);
-			$mergedOptions = array_merge($requestOptions, $tlsOptions);
+			$mergedOptions = array_merge($requestOptions, $this->optionsBuilder->toGuzzleOptions(files: $files, passphrase: $bundle->passphrase));
 
 			try {
 				return $httpClient->request($method, $url, $mergedOptions);
