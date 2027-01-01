@@ -2065,21 +2065,50 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return self::$slugPairs[$key];
 		}
 
-		$pair = null;
+		self::$slugPairs[$key] = $this->lookUpSlugPair(register: $register, schema: $schema);
+
+		return self::$slugPairs[$key];
+	}//end slugPair()
+
+	/**
+	 * Read a register and schema id pair's slugs from OpenRegister's mappers.
+	 *
+	 * @param string $register The register id.
+	 * @param string $schema The schema id.
+	 *
+	 * @return string|null The `register-slug/schema-slug` pair, or null when either slug cannot be read.
+	 */
+	private function lookUpSlugPair(string $register, string $schema): ?string {
 		try {
 			$registerSlug = (string) $this->containerInterface->get('OCA\\OpenRegister\\Db\\RegisterMapper')->find($register)->getSlug();
 			$schemaSlug   = (string) $this->containerInterface->get('OCA\\OpenRegister\\Db\\SchemaMapper')->find($schema)->getSlug();
-			if ($registerSlug !== '' && $schemaSlug !== '') {
-				$pair = "$registerSlug/$schemaSlug";
-			}
 		} catch (Throwable $e) {
-			$this->logger->debug('integriq could not resolve the slugs of ' . $key . ': ' . $e->getMessage());
+			$this->logger->debug('integriq could not resolve the slugs of ' . $register . '/' . $schema . ': ' . $e->getMessage());
+			return null;
 		}
 
-		self::$slugPairs[$key] = $pair;
+		if ($registerSlug === '' || $schemaSlug === '') {
+			return null;
+		}
 
-		return $pair;
-	}//end slugPair()
+		return "$registerSlug/$schemaSlug";
+	}//end lookUpSlugPair()
+
+	/**
+	 * The synchronizations that read from a register/schema, named by ids or by slugs.
+	 *
+	 * @param string $sourceId The register/schema source id as the event gives it.
+	 *
+	 * @return array<int, mixed> The synchronization objects.
+	 */
+	private function directEventSynchronizations(string $sourceId): array {
+		$found = [];
+		foreach ($this->sourceIdForms(sourceId: $sourceId) as $form) {
+			$found = array_merge($found, $this->eventSynchronizationObjects(filters: ['sourceId' => $form]));
+		}
+
+		return $found;
+	}//end directEventSynchronizations()
 
 	/**
 	 * Validates trigger configuration for one related source entry.
@@ -2458,11 +2487,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$register = $object->getRegister();
 		$schema = $object->getSchema();
 		$processedSynchronizationIds = [];
-		$directSynchronizations = [];
-		foreach ($this->sourceIdForms(sourceId: "$register/$schema") as $form) {
-			$directSynchronizations = array_merge($directSynchronizations, $this->eventSynchronizationObjects(filters: ['sourceId' => $form]));
-		}
-
+		$directSynchronizations = $this->directEventSynchronizations(sourceId: "$register/$schema");
 		foreach ($directSynchronizations as $synchronizationObject) {
 			$synchronization = $this->toSynchronization(synchronization: $synchronizationObject);
 			if ($this->shouldTriggerOnEvent(synchronization: $synchronization, eventMutationType: $eventMutationType) === false) {
