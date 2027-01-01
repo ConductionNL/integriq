@@ -368,30 +368,28 @@ The task is registered with:
 - `setAllowParallelRuns(true)` — concurrent sweeps allowed
 
 #### Scenario: each schema is cleaned in order
-@e2e exclude a background job (LogCleanUpTask::run cleaning the four log schemas in order) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background job (LogCleanUpTask::run stripping expired bodies and then cleaning the log schemas in order) with no screen of its own; covered by `tests/Unit/BackgroundJob/LogCleanUpTaskTest.php::testRunStripsBodiesAndStillDeletesExpiredLogs` (phpunit)
 
 - **WHEN** `run()` is invoked
-- **THEN** `cleanupSchema('call_log')` is called first
-- **AND** then `cleanupSchema('job_log')`
-- **AND** then `cleanupSchema('synchronization_contract_log')`
-- **AND** then `cleanupSchema('synchronization_log')`
+- **THEN** the bodies of call records past `bodyExpiresAt` are stripped first
+- **AND** then `cleanupSchema` runs for `call_log`, `stuf_message` (only rows still `retrying`), `job_log`, `synchronization_contract_log` and `synchronization_log`, in that order
 
 #### Scenario: cleanupSchema soft-fails per object
-@e2e exclude a background job (LogCleanUpTask::cleanupSchema swallowing per-object delete failures) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background job (LogCleanUpTask::cleanupSchema continuing past a refused deletion) with no screen of its own; covered by `tests/Unit/BackgroundJob/LogCleanUpTaskTest.php::testARefusedDeletionIsLoggedAndTheSweepContinues` (phpunit)
 
-- **GIVEN** OR returns 3 expired objects and `deleteObject` throws on the second
+- **GIVEN** OR returns expired objects and `deleteObject` throws on one of them
 - **WHEN** `cleanupSchema('call_log')` runs
-- **THEN** `deleteObject` is called on all 3 UUIDs (the exception is swallowed)
-- **AND** no log entry is emitted
+- **THEN** the other objects are still deleted
+- **AND** one warning is logged that names the schema and the uuid of the record that could not be deleted
 
 #### Notes
 
 - **MEDIUM (cron-storm):** `setInterval(60)` + `setAllowParallelRuns(true)`
   means concurrent sweeps stack on a busy instance with slow OR queries.
   The `@todo change to hour` comment indicates the author knew this.
-- **MEDIUM (silent failure):** per-object delete exceptions are
-  swallowed with no logging — a persistent malformed log object will
-  be retried every minute forever with zero operator visibility.
+- **MEDIUM (retried every minute):** a persistent malformed log object
+  that cannot be deleted is retried on every sweep. It is no longer
+  silent: each refusal is logged as a warning with the schema and uuid.
   Documented as observed.
 
 ### Requirement: Abandoned synchronization runs are swept to a terminal state (REQ-006)
