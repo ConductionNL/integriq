@@ -156,6 +156,14 @@ const SourceHostKeyPanel = lazyComponent(
 	() => import('./components/SourceHostKeyPanel.vue'),
 	'SourceHostKeyPanel',
 )
+const ApiProductAnalyticsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductAnalyticsWidget.vue'),
+	'ApiProductAnalyticsWidget',
+)
+const ApiProductSubscriptionsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductSubscriptionsWidget.vue'),
+	'ApiProductSubscriptionsWidget',
+)
 const SourceRunSummaryWidget = lazyComponent(
 	() => import('./components/SourceRunSummaryWidget.vue'),
 	'SourceRunSummaryWidget',
@@ -378,6 +386,15 @@ export default {
 	// runs, with Run again on a failed one. Reads runSummary#show.
 	// connection-run-monitoring REQ-CRUN-002 and REQ-CRUN-003.
 	SourceRunSummaryWidget,
+
+	// API product detail widget: request count, error rate and latency, split
+	// per consumer and per endpoint, from GET /api/products/{id}/analytics.
+	// The first of the ApiProductDetail panels that the declared detail page
+	// mounts (integriq#6271). api-product-gateway REQ-APG-007.
+	ApiProductAnalyticsWidget,
+	// API product detail widget: the product's subscriptions with Approve and
+	// Reject on pending ones, through the approval gate. REQ-APG-004.
+	ApiProductSubscriptionsWidget,
 
 	// LtiToolDetail body widget: the six values a tool's administrator enters
 	// at the vendor, each with a copy action. Reads ltiPlatformDetails#show.

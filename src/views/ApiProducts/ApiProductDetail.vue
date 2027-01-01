@@ -308,137 +308,16 @@
 				</form>
 			</section>
 
-			<!-- Analytics panel -->
-			<section class="apiProductDetail__section">
-				<h3>{{ t('integriq', 'Analytics') }}</h3>
-				<NcLoadingIcon v-if="loadingAnalytics" :size="24" />
-				<dl
-					v-else-if="analytics"
-					class="apiProductDetail__fields"
-					data-testid="analytics-summary">
-					<dt>{{ t('integriq', 'Requests') }}</dt>
-					<dd>{{ analytics.requestCount }}</dd>
-					<dt>{{ t('integriq', 'Error rate') }}</dt>
-					<dd>{{ formatPercent(analytics.errorRate) }}</dd>
-					<dt>{{ t('integriq', 'p50 latency') }}</dt>
-					<dd>
-						{{ formatMs(analytics.latency && analytics.latency.p50) }}
-					</dd>
-					<dt>{{ t('integriq', 'p95 latency') }}</dt>
-					<dd>
-						{{ formatMs(analytics.latency && analytics.latency.p95) }}
-					</dd>
-					<dt>{{ t('integriq', 'p99 latency') }}</dt>
-					<dd>
-						{{ formatMs(analytics.latency && analytics.latency.p99) }}
-					</dd>
-				</dl>
-				<!-- @spec openspec/changes/archive/2026-11-24-gateway-usage-per-consumer-and-endpoint/specs/api-product-gateway/spec.md#requirement-product-usage-is-split-per-consumer-and-per-endpoint-req-apgu-001 -->
-				<template v-if="analytics && !loadingAnalytics">
-					<div
-						v-for="split in analyticsSplits"
-						:key="split.key"
-						class="apiProductDetail__usage"
-						:data-testid="`analytics-${split.key}`">
-						<h4>{{ split.title }}</h4>
-						<p
-							v-if="split.entries.length === 0"
-							class="apiProductDetail__empty">
-							{{ t('integriq', 'No traffic in this period.') }}
-						</p>
-						<table v-else class="apiProductDetail__table">
-							<thead>
-								<tr>
-									<th scope="col">
-										{{ split.column }}
-									</th>
-									<th scope="col">
-										{{ t('integriq', 'Requests') }}
-									</th>
-									<th scope="col">
-										{{ t('integriq', 'Error rate') }}
-									</th>
-									<th scope="col">
-										{{ t('integriq', 'p50 latency') }}
-									</th>
-									<th scope="col">
-										{{ t('integriq', 'p95 latency') }}
-									</th>
-									<th scope="col">
-										{{ t('integriq', 'p99 latency') }}
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr
-									v-for="(entry, index) in split.entries"
-									:key="`${split.key}-${index}`">
-									<th scope="row">
-										{{ entryLabel(entry, split.key) }}
-									</th>
-									<td>{{ entry.requestCount }}</td>
-									<td>{{ formatPercent(entry.errorRate) }}</td>
-									<td>
-										{{
-											formatMs(
-												entry.latency && entry.latency.p50,
-											)
-										}}
-									</td>
-									<td>
-										{{
-											formatMs(
-												entry.latency && entry.latency.p95,
-											)
-										}}
-									</td>
-									<td>
-										{{
-											formatMs(
-												entry.latency && entry.latency.p99,
-											)
-										}}
-									</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-				</template>
-			</section>
+			<!-- Analytics panel: a registered widget the declared detail page mounts too -->
+			<ApiProductAnalyticsWidget :productId="String(productId || '')" />
 
 			<!-- API design rules (gateway-api-design-rules-check) -->
 			<ApiDesignFindingsPanel
 				class="apiProductDetail__section"
 				:productId="String(productId)" />
 
-			<!-- Subscriptions -->
-			<section class="apiProductDetail__section">
-				<h3>{{ t('integriq', 'Subscriptions') }}</h3>
-				<ul class="apiProductDetail__list">
-					<li v-for="sub in subscriptions" :key="sub.id || sub.uuid">
-						{{ sub.consumer }} — {{ sub.tier }} — {{ sub.status }}
-						<template v-if="sub.status === 'pending_approval'">
-							<NcButton
-								variant="primary"
-								:disabled="busy"
-								@click="approveSubscription(sub)">
-								{{ t('integriq', 'Approve') }}
-							</NcButton>
-							<NcButton
-								variant="error"
-								:disabled="busy"
-								@click="rejectSubscription(sub)">
-								{{ t('integriq', 'Reject') }}
-							</NcButton>
-						</template>
-					</li>
-					<li
-						v-if="subscriptions.length === 0"
-						class="apiProductDetail__empty">
-						{{ t('integriq', 'No subscriptions yet.') }}
-					</li>
-				</ul>
-			</section>
+			<!-- Subscriptions: a registered widget the declared detail page mounts too -->
+			<ApiProductSubscriptionsWidget :productId="String(productId || '')" />
 
 			<ProductChangeNotices
 				:productId="productId"
@@ -464,6 +343,8 @@ import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ApiDesignFindingsPanel from '../../components/ApiDesignFindingsPanel.vue'
+import ApiProductAnalyticsWidget from './ApiProductAnalyticsWidget.vue'
+import ApiProductSubscriptionsWidget from './ApiProductSubscriptionsWidget.vue'
 import ProductChangeNotices from './ProductChangeNotices.vue'
 import {
 	channelsOf,
@@ -471,7 +352,6 @@ import {
 	withChannel,
 	withoutChannel,
 } from './productChannels.js'
-import { usageLabel, usageSplits } from './productUsage.js'
 
 let uidCounter = 0
 
@@ -480,6 +360,8 @@ export default {
 
 	components: {
 		ApiDesignFindingsPanel,
+		ApiProductAnalyticsWidget,
+		ApiProductSubscriptionsWidget,
 		NcButton,
 		NcEmptyContent,
 		NcLoadingIcon,
@@ -494,13 +376,9 @@ export default {
 			product: null,
 			loading: false,
 			saving: false,
-			busy: false,
 			endpoints: [],
 			loadingEndpoints: false,
 			selectedEndpoints: [],
-			analytics: null,
-			loadingAnalytics: false,
-			subscriptions: [],
 			newChannel: draftOf(null),
 			editingChannel: '',
 			channelError: '',
@@ -556,11 +434,6 @@ export default {
 					label: e.name || e.endpoint || e.id,
 				}))
 		},
-
-		/** @spec openspec/changes/archive/2026-11-24-gateway-usage-per-consumer-and-endpoint/specs/api-product-gateway/spec.md#requirement-product-usage-is-split-per-consumer-and-per-endpoint-req-apgu-001 */
-		analyticsSplits() {
-			return usageSplits(this.analytics, t)
-		},
 	},
 
 	/**
@@ -574,8 +447,6 @@ export default {
 	mounted() {
 		this.load()
 		this.loadEndpoints()
-		this.loadAnalytics()
-		this.loadSubscriptions()
 	},
 
 	methods: {
@@ -599,45 +470,6 @@ export default {
 				(e) => String(e.id || e.uuid) === String(id),
 			)
 			return match ? match.name || match.endpoint || id : id
-		},
-
-		/**
-		 * Render an analytics ratio as a percentage.
-		 *
-		 * @param {number|undefined} value Ratio in the 0–1 range (the error rate); missing when analytics failed to load.
-		 * @return {string} Percentage with two decimals, or an em dash when there is no number.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
-		 */
-		/**
-		 * The row label of one usage entry.
-		 *
-		 * @param {object} entry A `byConsumer` or `byEndpoint` entry.
-		 * @param {string} key `consumer` or `endpoint`.
-		 * @return {string} The entry's name, id, or "Anonymous".
-		 *
-		 * @spec openspec/changes/archive/2026-11-24-gateway-usage-per-consumer-and-endpoint/specs/api-product-gateway/spec.md#requirement-product-usage-is-split-per-consumer-and-per-endpoint-req-apgu-001
-		 */
-		entryLabel(entry, key) {
-			return usageLabel(entry, key, t)
-		},
-
-		formatPercent(value) {
-			if (typeof value !== 'number') return '—'
-			return `${(value * 100).toFixed(2)}%`
-		},
-
-		/**
-		 * Render a latency percentile as whole milliseconds.
-		 *
-		 * @param {number|undefined} value Latency in milliseconds (p50/p95/p99); missing when analytics carry no latency block.
-		 * @return {string} Rounded value suffixed with `ms`, or an em dash when there is no number.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-gateway-analytics-per-api-product-req-apg-007
-		 */
-		formatMs(value) {
-			if (typeof value !== 'number') return '—'
-			return `${Math.round(value)} ms`
 		},
 
 		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-product-groups-endpoints-into-a-named-versioned-bundle-req-apg-001 */
@@ -678,47 +510,6 @@ export default {
 				this.endpoints = []
 			} finally {
 				this.loadingEndpoints = false
-			}
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-gateway-analytics-per-api-product-req-apg-007 */
-		async loadAnalytics() {
-			this.loadingAnalytics = true
-			try {
-				const res = await axios.get(
-					generateUrl(
-						`/apps/integriq/api/products/${this.productId}/analytics`,
-					),
-				)
-				this.analytics = res.data
-			} catch (err) {
-				this.analytics = null
-			} finally {
-				this.loadingAnalytics = false
-			}
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004 */
-		async loadSubscriptions() {
-			try {
-				const res = await axios.get(
-					generateUrl(
-						'/apps/openregister/api/objects/integriq/api_product_subscription',
-					),
-					// `product` IS meant to be a property filter; `_limit` is a
-					// CONTROL param and needs the underscore. Written as `limit`
-					// it became a second property filter and this list was
-					// always empty. See requestCollection() in src/views/Rule/actionForms/shared.js.
-					{ params: { product: this.productId, _limit: 100 } },
-				)
-				const data = res.data
-				this.subscriptions = Array.isArray(data?.results)
-					? data.results
-					: Array.isArray(data)
-						? data
-						: []
-			} catch (err) {
-				this.subscriptions = []
 			}
 		},
 
@@ -896,65 +687,6 @@ export default {
 			delete tiers[name]
 			await this.saveProductField('tiers', tiers)
 		},
-
-		/**
-		 * Approve a pending subscription through the HITL approval gate and
-		 * refresh the list so its status changes.
-		 *
-		 * @param {{id: (string|number|undefined), uuid: (string|undefined), consumer: string, tier: string, status: string}} sub Subscription row from the list; its `id` (or `uuid`) identifies the approval.
-		 * @return {Promise<void>} Resolves once the approval call and the reload have settled.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004
-		 */
-		async approveSubscription(sub) {
-			this.busy = true
-			try {
-				await axios.post(
-					generateUrl(
-						`/apps/integriq/api/products/subscriptions/${sub.id || sub.uuid}/approve`,
-					),
-				)
-				showSuccess(t('integriq', 'Subscription approved'))
-				await this.loadSubscriptions()
-			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				showError(
-					t('integriq', 'Approve failed') + (detail ? `: ${detail}` : ''),
-				)
-			} finally {
-				this.busy = false
-			}
-		},
-
-		/**
-		 * Reject a pending subscription through the HITL approval gate,
-		 * recording a fixed comment, and refresh the list.
-		 *
-		 * @param {{id: (string|number|undefined), uuid: (string|undefined), consumer: string, tier: string, status: string}} sub Subscription row from the list; its `id` (or `uuid`) identifies the approval.
-		 * @return {Promise<void>} Resolves once the rejection call and the reload have settled.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004
-		 */
-		async rejectSubscription(sub) {
-			this.busy = true
-			try {
-				await axios.post(
-					generateUrl(
-						`/apps/integriq/api/products/subscriptions/${sub.id || sub.uuid}/reject`,
-					),
-					{ comment: t('integriq', 'Rejected from API Products UI') },
-				)
-				showSuccess(t('integriq', 'Subscription rejected'))
-				await this.loadSubscriptions()
-			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				showError(
-					t('integriq', 'Reject failed') + (detail ? `: ${detail}` : ''),
-				)
-			} finally {
-				this.busy = false
-			}
-		},
 	},
 }
 </script>
@@ -1048,11 +780,6 @@ export default {
 	border-radius: var(--border-radius);
 }
 
-.apiProductDetail__usage {
-	margin-top: 16px;
-	overflow-x: auto;
-}
-
 .apiProductDetail__table {
 	border-collapse: collapse;
 	width: 100%;
@@ -1071,17 +798,6 @@ export default {
 
 .apiProductDetail__table tbody th {
 	font-weight: normal;
-}
-
-.apiProductDetail__fields {
-	display: grid;
-	grid-template-columns: max-content 1fr;
-	gap: 6px 16px;
-}
-
-.apiProductDetail__fields dt {
-	font-weight: bold;
-	color: var(--color-text-maxcontrast);
 }
 
 .apiProductDetail__loading {
