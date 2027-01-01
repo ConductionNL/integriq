@@ -20,18 +20,21 @@ The app MUST expose `GET /index.php/apps/integriq/api/metrics` returning `text/p
 - **GIVEN** an authenticated Nextcloud admin user
 - **WHEN** they request `GET /index.php/apps/integriq/api/metrics`
 - **THEN** the response has status 200, content-type `text/plain; version=0.0.4; charset=utf-8`, and the body contains valid Prometheus exposition format lines.
+- @e2e exclude covered by `tests/Unit/Controller/MetricsControllerTest.php::testMetricsDelegateToTheEngine` (phpunit) and, in ConductionNL/openregister, `tests/Unit/AppHost/Observability/MetricsAccessGuardTest.php::testAnAdminSessionIsServed`; integriq answers the engine's response unchanged, and the engine owns the exposition format and content type
 
 #### Scenario: unauthenticated request is rejected
 
 - **GIVEN** an unauthenticated user
 - **WHEN** they request the metrics endpoint
 - **THEN** the response is HTTP 401 Unauthorized and no metrics data is exposed.
+- @e2e exclude covered by `tests/Unit/AppInfo/ApplicationMetricsAccessGuardTest.php::testTheDelegateGetsOpenRegistersOwnGuard` (phpunit) and, in ConductionNL/openregister, `tests/Unit/AppHost/Observability/MetricsAccessGuardTest.php::testAnAnonymousCallerIsUnauthorizedWhenNothingIsConfigured`; integriq's metrics route uses OpenRegister's guard, which refuses an anonymous caller
 
 #### Scenario: scraper receives fresh metrics
 
 - **GIVEN** a monitoring system (e.g., Prometheus scraper) with a valid API token
 - **WHEN** it scrapes the metrics endpoint at its configured interval
 - **THEN** fresh metrics are returned reflecting current application state, not cached values.
+- @e2e exclude covered by, in ConductionNL/openregister, `tests/Unit/AppHost/Observability/MetricsAccessGuardTest.php::testTheConfiguredTokenServesAScraperWithoutASession`; integriq declares no `cacheTtl` on any metric, so each scrape reads current state
 
 #### Scenario: partial failure returns degraded metrics
 
@@ -39,12 +42,14 @@ The app MUST expose `GET /index.php/apps/integriq/api/metrics` returning `text/p
 - **AND** a database query for one metric category fails
 - **WHEN** the remaining metric categories succeed
 - **THEN** the failing metric emits a zero-value fallback and the endpoint still returns HTTP 200 with partial metrics (degraded but not broken).
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderTest.php::testQueryFailureFallsBackToZeroValue` and `tests/Unit/Observability/IntegriqMetricsProviderEdgesTest.php::testAMissingServiceDegradesToPlaceholders` (phpunit): a failing query or an unresolvable service gives the zero fallback and every metric name is still emitted, so the provider never throws; `tests/Unit/Controller/MetricsControllerTest.php::testMetricsDelegateToTheEngine` answers the engine's response unchanged. Partly covered: the HTTP 200 itself is OpenRegister's metrics engine, which integriq delegates to
 
 #### Scenario: frequent scrapes complete quickly
 
 - **GIVEN** the metrics endpoint is called frequently (every 15 seconds)
 - **WHEN** each scrape runs the database queries
 - **THEN** query execution completes within 500ms using indexed COUNT queries on the existing Integriq tables.
+- @e2e exclude a performance budget, not a functional behaviour; measured against a live instance, not asserted in a unit test
 
 ### Requirement: Application Info Gauge (REQ-PROM-002)
 
@@ -55,40 +60,46 @@ The app MUST expose an `integriq_info` gauge metric with labels `version` (app v
 - **GIVEN** Integriq version 2.1.0 is installed on Nextcloud 30.0.0 running PHP 8.3.0
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_info{version="2.1.0",php_version="8.3.0",nextcloud_version="30.0.0"} 1`.
+- @e2e exclude covered by, in ConductionNL/openregister, `tests/Unit/AppHost/Observability/MetricsEngineTest.php::testImplicitInfoAndUpAlwaysEmitted`; the engine prefixes the app id and builds the info gauge with these three labels for every app
 
 #### Scenario: version label updates after upgrade
 
 - **GIVEN** the app is upgraded from 2.1.0 to 2.2.0
 - **WHEN** the metrics endpoint is called after upgrade
 - **THEN** the version label reflects "2.2.0" on the next scrape.
+- @e2e exclude same engine test; the version label is read from the installed app at each scrape, and integriq caches no metric
 
 #### Scenario: unknown version defaults to 0.0.0
 
 - **GIVEN** the app version cannot be determined
 - **WHEN** the metrics endpoint is called
 - **THEN** the version label defaults to "0.0.0" rather than omitting the metric.
+- @e2e exclude same engine test; the info gauge is always emitted, with the version the engine's manifest loader resolves
 
 ### Requirement: Application Up Gauge (REQ-PROM-003)
 
-The app MUST expose an `integriq_up` gauge metric. The value is 1 if the app is healthy (database accessible, core tables exist), 0 if degraded (database errors, missing tables).
+The app MUST expose an `integriq_up` gauge metric. The value is 1 while the health status (REQ-PROM-010) is `ok`, and 0 when it is `degraded` or `error`, or when the health checks cannot run. OpenRegister's observability engine computes it; integriq opts in with `observability.health.upFollowsHealth: true` in `src/manifest.json`, without which the engine would report 1 whatever the checks say.
 
 #### Scenario: healthy app reports up=1
 
-- **GIVEN** the application is running normally with database connectivity
+- **GIVEN** the database check and the OpenRegister check pass
 - **WHEN** the metrics endpoint is called
 - **THEN** `integriq_up` is 1.
+- @e2e exclude covered by `tests/vitest/observabilityManifest.spec.js::makes integriq_up follow the health status` (vitest) and, in ConductionNL/openregister, `tests/Unit/AppHost/MetricsEngineUpFollowsHealthTest.php::testOkHealthKeepsUpAtOne`
 
 #### Scenario: lost database connection reports up=0
 
 - **GIVEN** the database connection is lost
 - **WHEN** the metrics endpoint is called
 - **THEN** `integriq_up` is 0 (the endpoint itself may still respond if the framework can serve the request).
+- @e2e exclude covered by `tests/vitest/observabilityManifest.spec.js::makes integriq_up follow the health status` (vitest) and, in ConductionNL/openregister, `tests/Unit/AppHost/MetricsEngineUpFollowsHealthTest.php::testDegradedOrFailedHealthMakesUpZero` and `::testThrowingHealthMakesUpZero`
 
-#### Scenario: missing sources table reports up=0
+#### Scenario: OpenRegister unavailable reports up=0
 
-- **GIVEN** the sources table is missing (migration not run)
+- **GIVEN** the database is reachable but OpenRegister's object service is not there
 - **WHEN** the metrics endpoint is called
-- **THEN** `integriq_up` is 0 and the health check details explain the missing table.
+- **THEN** `integriq_up` is 0 and the health check names the failing `openregister` check.
+- @e2e exclude covered by `tests/vitest/observabilityManifest.spec.js::checks the database as critical and OpenRegister as degraded` (vitest) and, in ConductionNL/openregister, `tests/Unit/AppHost/Observability/HealthCheckExecutorTest.php::testOrAvailableFailsWhenTheObjectServiceIsNotThere` and `tests/Unit/AppHost/MetricsEngineUpFollowsHealthTest.php::testDegradedOrFailedHealthMakesUpZero`
 
 ### Requirement: Sources Gauge by Type (REQ-PROM-004)
 
@@ -96,15 +107,21 @@ The app MUST expose `integriq_sources_total` as a gauge with label `type` (rest/
 
 #### Scenario: sources counted per type
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderCountsTest::testSourcesAreCountedPerType` (phpunit) counts five json, two soap and one xml source per type. The rendered scrape text is not parsed there.
+
 - **GIVEN** there are 5 sources of type "json", 2 of type "soap", and 1 of type "xml"
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_sources_total{type="json"} 5`, `integriq_sources_total{type="soap"} 2`, and `integriq_sources_total{type="xml"} 1`.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testSourcesAreCountedPerType` (phpunit); json, soap and xml sources give 5, 2 and 1
 
 #### Scenario: no sources emits a zero placeholder
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderCountsTest::testNoSourcesEmitsAZeroPlaceholder` (phpunit) keeps one zero series when no source exists.
 
 - **GIVEN** no sources are configured
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_sources_total{type="rest"} 0` as a zero-value placeholder.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testNoSourcesEmitsAZeroPlaceholder` (phpunit); the placeholder is `type="rest"` at 0
 
 #### Scenario: NULL type counted as rest
 
@@ -118,21 +135,28 @@ The app MUST expose `integriq_calls_total` as a counter with label `status` (HTT
 
 #### Scenario: calls counted per status code
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderCountsTest::testCallsAreCountedPerStatusCode` (phpunit) counts logged calls per status code.
+
 - **GIVEN** 150 calls with status 200, 30 calls with status 400, and 5 calls with status 500 are logged
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_calls_total{status="200"} 150`, `integriq_calls_total{status="400"} 30`, and `integriq_calls_total{status="500"} 5`.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testCallsAreCountedPerStatusCode` (phpunit); counts per status code, with smaller numbers than the scenario
 
 #### Scenario: no calls emits a zero placeholder
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderCountsTest::testNoCallsEmitsAZeroPlaceholder` (phpunit) keeps one zero series when no call was logged.
 
 - **GIVEN** no calls have been logged
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_calls_total{status="200"} 0` as a zero-value placeholder.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testNoCallsEmitsAZeroPlaceholder` (phpunit); the placeholder is `status="200"` at 0
 
 #### Scenario: new status appears on next scrape
 
 - **GIVEN** a new call is logged with status 429 (rate limited)
 - **WHEN** the next metrics scrape runs
 - **THEN** `integriq_calls_total{status="429"}` appears with count 1.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testCallsAreCountedPerStatusCode` (phpunit); a 429 call added to the log shows up as its own status with count 1 on the next collection
 
 ### Requirement: Synchronization Metrics (REQ-PROM-006)
 
@@ -143,18 +167,23 @@ The app MUST expose synchronization metrics: `integriq_synchronizations_total` (
 - **GIVEN** 10 synchronizations are configured **AND** 500 sync log entries exist (400 success, 80 partial, 20 error)
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_synchronizations_total 10`, `integriq_synchronization_runs_total{status="success"} 400`, `integriq_synchronization_runs_total{status="partial"} 80`, and `integriq_synchronization_runs_total{status="error"} 20`.
+- @e2e exclude covered in part by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testSyncRunsAreCountedPerResult` (phpunit); the runs are counted per result; the total of configured synchronizations is not asserted
 
 #### Scenario: no sync logs emit a zero placeholder
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderCountsTest::testNoSyncLogsEmitAZeroPlaceholder` (phpunit) keeps one zero series when no sync log exists.
 
 - **GIVEN** no sync log entries exist
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_synchronization_runs_total{status="success"} 0` as a zero-value placeholder.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testNoSyncLogsEmitAZeroPlaceholder` (phpunit); the placeholder is `status="success"` at 0
 
 #### Scenario: failed sync run increments error count
 
 - **GIVEN** a sync run fails due to a source being disabled
 - **WHEN** the sync log records the failure
 - **THEN** the next scrape increments `integriq_synchronization_runs_total{status="error"}`.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testSyncRunsAreCountedPerResult` (phpunit); one more error log entry raises the error count from 1 to 2
 
 ### Requirement: Endpoint Metrics (REQ-PROM-007)
 
@@ -224,37 +253,35 @@ The app MUST expose `integriq_mappings_total` (gauge) and `integriq_rules_total`
 
 ### Requirement: Health Check Endpoint (REQ-PROM-010)
 
-The app MUST expose `GET /index.php/apps/integriq/api/health` returning JSON `{"status": "ok"|"degraded"|"error", "checks": {...}}`. Checks include: database connectivity (SELECT 1), source table accessibility (COUNT from sources table), and optionally source endpoint reachability for critical sources. The health endpoint requires admin authentication.
+The app MUST expose `GET /index.php/apps/integriq/api/health` returning JSON with a `status` of `ok`, `degraded` or `error` and the result of each check. OpenRegister's observability engine serves it from the `observability.health` block of `src/manifest.json`, which declares two checks: `database` (critical) and `openregister`, OpenRegister's object service being available (degraded). The endpoint is a public page, so a readiness probe needs no credentials, and it never returns an exception message. Under the ADR-006 status policy a failed critical check answers HTTP 503; a failed degraded check answers 200 with status `degraded`.
 
 #### Scenario: healthy app reports ok
 
-- **GIVEN** the database is accessible and the sources table exists
+- **GIVEN** the database is accessible and OpenRegister is available
 - **WHEN** the health endpoint is called
-- **THEN** the response is `{"status": "ok", "checks": {"database": "ok", "sources_table": "ok"}}`.
+- **THEN** the status is `ok` with both checks passing, and the answer is HTTP 200.
+- @e2e exclude covered by `tests/Unit/Controller/HealthControllerOpenRegisterGuardTest.php::testHealthDelegatesWhenOpenRegisterEnabled` (phpunit), `tests/vitest/observabilityManifest.spec.js::checks the database as critical and OpenRegister as degraded` (vitest) and, in ConductionNL/openregister, `tests/Unit/AppHost/Observability/HealthCheckExecutorTest.php::testDatabaseCheckPasses` and `::testOrAvailableCheck`
 
-#### Scenario: missing sources table reports degraded
+#### Scenario: OpenRegister unavailable reports degraded
 
-- **GIVEN** the database is accessible but the sources table is missing
+- **GIVEN** the database is accessible but OpenRegister's object service is not there
 - **WHEN** the health endpoint is called
-- **THEN** the response is `{"status": "degraded", "checks": {"database": "ok", "sources_table": "error"}}`.
+- **THEN** the status is `degraded` and the `openregister` check failed.
+- @e2e exclude covered by, in ConductionNL/openregister, `tests/Unit/AppHost/Observability/HealthCheckExecutorTest.php::testOrAvailableFailsWhenTheObjectServiceIsNotThere`; integriq's own `tests/Unit/Controller/HealthControllerOpenRegisterGuardTest.php::testHealthReports503WhenOpenRegisterAbsent` covers OpenRegister not being installed at all, where integriq answers 503 itself
 
 #### Scenario: database failure reports error
 
 - **GIVEN** the database connection fails entirely
 - **WHEN** the health endpoint is called
-- **THEN** the response is `{"status": "error", "checks": {"database": "error"}}`.
+- **THEN** the status is `error` and the answer is HTTP 503.
+- @e2e exclude covered by `tests/vitest/observabilityManifest.spec.js::answers by the ADR-006 policy, so a failed database check is a 503` (vitest) and, in ConductionNL/openregister, `tests/Unit/AppHost/Observability/HealthCheckExecutorTest.php::testCriticalFailureUnderAdr006Yields503`
 
 #### Scenario: readiness probe reacts to error status
 
 - **GIVEN** a Kubernetes readiness probe is configured to use the health endpoint
 - **WHEN** the status is "error"
-- **THEN** Kubernetes marks the pod as not ready and stops routing traffic to it.
-
-#### Scenario: unreachable critical source reports degraded
-
-- **GIVEN** the health check includes a critical source reachability check **AND** the source is unreachable
-- **WHEN** the health endpoint is called
-- **THEN** status is "degraded" (not "error", since the app itself works) with `{"source_reachability": {"source_name": "unreachable"}}`.
+- **THEN** Kubernetes marks the pod as not ready and stops routing traffic to it, because the answer is HTTP 503.
+- @e2e exclude Kubernetes behaviour outside the app; the 503 it relies on is covered by the database failure scenario's tests
 
 ### Requirement: Circuit Breaker State Gauge (REQ-PROM-011)
 
@@ -269,21 +296,30 @@ configured) MUST be reported as `0` (closed).
 
 #### Scenario: an open breaker is reported as 1
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit) reports 1 for a source whose breaker is open.
+
 - **GIVEN** a Source named "kvk-api" with `circuitBreakerState = 'open'`
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_circuit_breaker_state{source="kvk-api"} 1`
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderTest.php::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit)
 
 #### Scenario: a closed breaker is reported as 0
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit) reports 0 for a source whose breaker is closed.
 
 - **GIVEN** a Source named "brp-api" with `circuitBreakerState = 'closed'`
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_circuit_breaker_state{source="brp-api"} 0`
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderTest.php::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit)
 
 #### Scenario: a source with no breaker state defaults to closed
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit) reports 0 for a source that never had a breaker evaluation.
 
 - **GIVEN** a Source that has never had a breaker evaluation recorded
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_circuit_breaker_state{source="<name>"} 0`
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderTest.php::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit); a source with no state is reported as 0
 
 #### Scenario: metrics query failure falls back to zero
 
@@ -314,6 +350,8 @@ the existing label-resolution join pattern.
 
 #### Scenario: error count reflects statusCode >= 400 rows
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testErrorsGaugeCountsOnlyErrorStatusRows` (phpunit) counts only the rows with an error status.
+
 - GIVEN a product with 100 inbound rows, 5 with `statusCode >= 400`
 - WHEN the metrics endpoint is called
 - THEN `integriq_api_product_errors_total{product="<slug>"} 5`
@@ -339,17 +377,23 @@ converted to seconds for the gauge per Prometheus convention).
 
 #### Scenario: latency gauge exposes p50/p95/p99 per product
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testLatencyGaugeComputesPercentilesPerProduct` (phpunit) computes the three percentiles per product, and `IntegriqMetricsProviderEdgesTest::testLatencyIsBoundedToTheLast1000ResponseTimes` bounds the sample to the last 1000 response times.
+
 - GIVEN a product's 1000 most recent inbound `call_log` rows with `responseTime` ranging 10-500ms
 - WHEN the metrics endpoint is called
 - THEN the output includes `integriq_api_product_latency_seconds{product="<slug>",quantile="0.5"}`, `...quantile="0.95"`, and `...quantile="0.99"` reflecting those percentiles in seconds
 
 #### Scenario: a product with no traffic reports zero latency, not a missing series
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testLatencyGaugeReportsZeroForTrafficFreeProduct` (phpunit) reports zero for a product with no inbound rows.
+
 - GIVEN a product with zero inbound `call_log` rows
 - WHEN the metrics endpoint is called
 - THEN all three quantile samples for that product are emitted as `0`, not omitted
 
 #### Scenario: provider query failure falls back to zero, degraded not broken
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testLatencyGaugeQueryFailureFallsBackToZero` (phpunit) falls back to zero when the percentile query fails, and `IntegriqMetricsProviderEdgesTest::testAFailingLatencyQueryIsLogged` sees the failure logged.
 
 - GIVEN the `call_log` query for a product's percentile computation raises an exception
 - WHEN the metrics endpoint collects this metric

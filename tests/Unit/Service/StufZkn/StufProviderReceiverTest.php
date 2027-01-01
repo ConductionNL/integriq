@@ -201,6 +201,10 @@ class StufProviderReceiverTest extends TestCase {
 	 * A zakLv01 becomes a StufCaseQueryEvent and the answer a zakLa01.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-a-case-query-carries-its-criteria
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-a-found-zaak-is-answered-as-a-zakla01
 	 */
 	public function testCaseQueryIsAnsweredAsZakLa01(): void {
 		$answer = $this->receiver()->receive(rawXml: self::zakLv01(), sourceId: 'zsh', service: 'cases');
@@ -239,6 +243,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-provider-receiver/spec.md#requirement-provider-requests-are-authenticated-against-the-source
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-a-replayed-nonce-is-refused
 	 */
 	public function testAReplayedNonceIsRefused(): void {
 		$receiver = $this->receiver();
@@ -281,6 +287,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * A source that requires a nonce refuses a plain token (aud-f3).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-a-source-that-requires-a-nonce-refuses-a-plain-token
 	 */
 	public function testASourceThatRequiresANonceRefusesAPlainToken(): void {
 		$this->sources['zsh']['configuration']['authentication']['wsse']['requireNonce'] = true;
@@ -369,6 +377,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * Nobody answering is a Fo02 with StUF055, never an empty zakLa01.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-nobody-answers-a-case-query
 	 */
 	public function testAnUnansweredCaseQueryIsAFo02(): void {
 		$this->owner = 'silent';
@@ -386,6 +396,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-provider-receiver/spec.md#requirement-each-query-reaches-the-owning-app-as-a-typed-event
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-only-the-owning-apps-answer-counts
 	 */
 	public function testAnotherAppsAnswerDoesNotCountWhenTheSourceNamesItsOwner(): void {
 		$this->sources['zsh']['configuration']['owningApp'] = 'pipelinq';
@@ -446,6 +458,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * A zakLk01 becomes a StufCaseMutationEvent and acceptance a Bv03.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-an-accepted-kennisgeving-is-a-bv03
 	 */
 	public function testCaseMutationIsAcceptedAsBv03(): void {
 		$answer = $this->receiver()->receive(rawXml: self::zakLk01(), sourceId: 'zsh', service: 'cases');
@@ -511,6 +525,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * and a non-StUF source all get the same 401 and no event.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-a-wrong-password-is-refused-before-anything-is-asked
 	 */
 	public function testEveryAuthenticationFailureLooksTheSame(): void {
 		$bodies   = [];
@@ -556,6 +572,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * A creeerZaak (zakLk01, T) reaches the owning app as a generic create, without StUF names.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-a-creeerzaak-becomes-a-create-operation
 	 */
 	public function testACreateMessageMapsToAGenericCaseOperation(): void {
 		$answer = $this->receiver()->receive(rawXml: self::creeerZaak(), sourceId: 'zsh', service: 'cases');
@@ -841,6 +859,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * A voegZaakdocumentToe (edcLk01, T) reaches the owning app with the decoded bytes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-a-voegzaakdocumenttoe-carries-the-decoded-document
 	 */
 	public function testADocumentMessageMapsToAGenericAddDocumentOperation(): void {
 		$answer = $this->receiver()->receive(rawXml: self::voegZaakdocumentToe(inhoud: base64_encode('%PDF-1.7 besluit')), sourceId: 'zsh', service: 'cases');
@@ -873,6 +893,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * A delete, an end, a document change and broken base64 are refused here: the owning app is never asked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-a-delete-is-refused-before-the-owning-app-is-asked
 	 */
 	public function testAWriteThisAdapterDoesNotCarryOutIsRefusedWithoutAsking(): void {
 		$delete = str_replace('verwerkingssoort="W"', 'verwerkingssoort="V"', self::zakLk01());
@@ -926,6 +948,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * A write handed over from a sibling app's own URL is refused: writes come in on integriq's route only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-a-write-on-the-case-apps-old-url-is-refused
 	 */
 	public function testAForwardedWriteIsRefusedAndAForwardedQueryIsNot(): void {
 		foreach ([self::creeerZaak(), self::zakLk01(), self::voegZaakdocumentToe(inhoud: base64_encode('x'))] as $xml) {
@@ -948,6 +972,8 @@ class StufProviderReceiverTest extends TestCase {
 	 * where a 401 or 403 from an OCSController turns into a 200.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-a-forbidden-write-is-not-delivered-as-success
 	 */
 	public function testARefusedWriteReachesTheCallerAsAFaultNotAs200(): void {
 		$cases = [

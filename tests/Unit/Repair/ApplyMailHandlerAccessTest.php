@@ -38,7 +38,7 @@ class ApplyMailHandlerAccessTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheStepNamesItself(): void {
-		$step = new ApplyMailHandlerAccess(access: $this->createMock(originalClassName: MailHandlerAccess::class));
+		$step = new ApplyMailHandlerAccess(access: $this->createMock(MailHandlerAccess::class));
 
 		$this->assertSame(expected: "Let each mailbox source's handler group read that mailbox's mail", actual: $step->getName());
 
@@ -48,11 +48,13 @@ class ApplyMailHandlerAccessTest extends TestCase {
 	 * Applied groups are reported as info.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#scenario-an-import-does-not-take-the-access-away
 	 */
 	public function testAppliedGroupsAreReported(): void {
-		$access = $this->createMock(originalClassName: MailHandlerAccess::class);
+		$access = $this->createMock(MailHandlerAccess::class);
 		$access->expects($this->once())->method('apply')->willReturn(true);
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())->method('info')->with('Integriq: mailbox handler groups applied to mail_message.');
 		$output->expects($this->never())->method('warning');
 
@@ -66,9 +68,9 @@ class ApplyMailHandlerAccessTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedApplyIsAWarning(): void {
-		$access = $this->createMock(originalClassName: MailHandlerAccess::class);
+		$access = $this->createMock(MailHandlerAccess::class);
 		$access->expects($this->once())->method('apply')->willReturn(false);
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())->method('warning')->with($this->stringContains(string: 'not applied to mail_message'));
 		$output->expects($this->never())->method('info');
 

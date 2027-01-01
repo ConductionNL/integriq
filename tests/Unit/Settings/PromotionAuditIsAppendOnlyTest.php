@@ -36,6 +36,8 @@ class PromotionAuditIsAppendOnlyTest extends TestCase {
 	 * and immutable, as call_log and job_log are.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-promotion-audit-objects-cannot-be-edited-or-deleted-after-creation
 	 */
 	public function testThePromotionAuditIsProtectedLikeTheCallLog(): void {
 		$schemas = RegisterSchemaValidator::descriptor()['components']['schemas'];

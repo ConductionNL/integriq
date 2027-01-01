@@ -314,6 +314,8 @@ class RodServiceTest extends TestCase {
 	 * caller/controller always acknowledges receipt; unresolved is logged, not thrown).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-verified-retour-always-acknowledges-receipt
 	 */
 	public function testReceiveReturnWithUnknownKenmerkStillDispatches(): void {
 		$this->sources[] = $this->sourceEntity();

@@ -206,6 +206,8 @@ final class RodPersonalNumberLeakTest extends TestCase {
 	 * message, in the stored error and in every log line.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-duo-fault-echoes-the-number
 	 */
 	public function testAnEchoedNumberIsRedactedEverywhere(): void {
 		$this->providerFailure = 'DUO fault: 020_persoon_niet_gevonden for '.self::NUMBER;
@@ -262,6 +264,8 @@ final class RodPersonalNumberLeakTest extends TestCase {
 	 * The exchange dispatcher stores only codes and field names for a rejection.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-an-exchange-rejection
 	 */
 	public function testAnExchangeRejectionCarriesNoNumber(): void {
 		$this->providerFailure = 'HTTP 500 echoing <burgerservicenummer>'.self::NUMBER.'</burgerservicenummer>';

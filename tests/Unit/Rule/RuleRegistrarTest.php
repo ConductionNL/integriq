@@ -78,7 +78,7 @@ class RuleRegistrarTest extends TestCase {
 	 * @return void
 	 */
 	private function registerAll(): void {
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(IRegistrationContext::class);
 		$context->method('registerServiceAlias')->willReturnCallback(
 			function (string $alias, string $target): void {
 				$this->aliases[$alias] = $target;
@@ -120,18 +120,18 @@ class RuleRegistrarTest extends TestCase {
 		$this->registerAll();
 
 		$plugin = new ConnectRelationsPlugin(
-			catalogueService: $this->createMock(originalClassName: SoftwareCatalogueServiceInterface::class)
+			catalogueService: $this->createMock(SoftwareCatalogueServiceInterface::class)
 		);
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(IEventDispatcher::class);
 		$dispatcher->expects($this->once())->method('dispatchTyped')
 			->with($this->isInstanceOf(RegisterEndpointRulePluginsEvent::class));
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnMap(
 			[
 				[ConnectRelationsPlugin::class, $plugin],
 				[IEventDispatcher::class, $dispatcher],
-				['Psr\Log\LoggerInterface', $this->createMock(originalClassName: LoggerInterface::class)],
+				['Psr\Log\LoggerInterface', $this->createMock(LoggerInterface::class)],
 			]
 		);
 

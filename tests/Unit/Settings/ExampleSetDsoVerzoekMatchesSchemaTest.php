@@ -49,6 +49,6 @@ class ExampleSetDsoVerzoekMatchesSchemaTest extends TestCase {
 			}
 		}
 
-		$this->assertGreaterThan(expected: 0, actual: $checked);
+		$this->assertGreaterThan(minimum: 0, actual: $checked);
 	}//end testTheExampleVerzoekenFitTheSchema()
 }//end class

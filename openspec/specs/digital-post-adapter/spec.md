@@ -122,6 +122,7 @@ The `berichtenbox` binding MUST be implemented over the existing `lib/Adapters/B
 - WHEN the binding sends
 - THEN it calls the existing `BerichtenboxClient` contract
 - AND no second Berichtenbox client class exists in the repo
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testTheBindingUsesTheShippedClient` (phpunit); the provider takes the BerichtenboxClient contract, sends through it, and a scan of lib/ finds no second Berichtenbox client class
 
 #### Scenario: The catalog entry names the product and its credentials
 - GIVEN an operator reads the connector catalog

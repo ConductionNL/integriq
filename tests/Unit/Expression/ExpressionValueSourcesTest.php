@@ -117,6 +117,33 @@ class ExpressionValueSourcesTest extends TestCase {
 	}//end testTheAllowlistRefusesEveryShapeThatCouldWidenLater()
 
 	/**
+	 * A wildcard or an empty entry is refused with a reason that says why:
+	 * every key has to be listed by its exact name.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-no-wildcard-is-accepted
+	 */
+	public function testNoWildcardIsAccepted(): void {
+		$allowlist = $this->allowlist();
+
+		$wildcard = $allowlist->refusalFor(key: '*');
+		$this->assertNotNull(actual: $wildcard);
+		$this->assertStringContainsString(needle: 'every key must be listed by its exact name', haystack: (string)$wildcard);
+
+		$empty = $allowlist->refusalFor(key: '');
+		$this->assertNotNull(actual: $empty);
+		$this->assertStringContainsString(
+			needle: 'everything',
+			haystack: (string)$empty,
+			message: 'an empty entry is refused because it would read as every key'
+		);
+
+		$this->assertSame(expected: ['added' => false, 'reason' => $wildcard], actual: $allowlist->add(key: '*', principal: 'beheerder'));
+		$this->assertSame(expected: [], actual: $allowlist->entries(), message: 'a refused save leaves the allowlist unchanged');
+	}//end testNoWildcardIsAccepted()
+
+	/**
 	 * The control: an ordinary variable name is accepted.
 	 *
 	 * Without it, the refusals above could be passing on a validator that
@@ -239,6 +266,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * An allowlisted variable resolves.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-an-allowlisted-variable-resolves
 	 */
 	public function testAnAllowlistedVariableResolves(): void {
 		$allowlist = $this->allowlist();
@@ -258,6 +287,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * with a blank base. The refusal has to be loud or it is not a refusal.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-a-variable-nobody-allowed-fails-loudly
 	 */
 	public function testAVariableNobodyAllowedFailsLoudly(): void {
 		$source = $this->source(
@@ -295,6 +326,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * A prefix is answered by its own source.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-a-prefix-is-answered-by-its-own-source
 	 */
 	public function testAPrefixIsAnsweredByItsOwnSource(): void {
 		$allowlist = $this->allowlist();
@@ -315,6 +348,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * not exist.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-an-unregistered-prefix-fails-and-does-not-fall-through
 	 */
 	public function testAnUnregisteredPrefixFailsAndDoesNotFallThrough(): void {
 		$other = new class implements ExpressionValueSourceInterface {
@@ -435,6 +470,7 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-a-caller-can-ask-before-it-tries
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-describe-says-what-a-source-can-answer
 	 */
 	public function testDescribeSaysWhatTheSourceCanAnswer(): void {
 		$described = $this->source(allowlist: $this->allowlist())->describe();
@@ -448,6 +484,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * 🔴 `env:` refuses a write, naming the prefix — never a silent success.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-env-refuses-a-write
 	 */
 	public function testEnvRefusesAWrite(): void {
 		try {

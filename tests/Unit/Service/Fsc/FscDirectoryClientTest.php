@@ -33,6 +33,7 @@ use OCA\Integriq\Service\Mtls\MtlsTransportOptionsBuilder;
 use OCA\Integriq\Service\Mtls\MtlsTransportService;
 use OCP\IL10N;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -229,6 +230,7 @@ class FscDirectoryClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header-on-call
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header-on-call
 	 */
 	public function testCallSendsBearerAuthorizationHeader(): void {
 		$client = $this->buildClient([new Response(200, [], json_encode(['ok' => true]))]);
@@ -455,4 +457,62 @@ class FscDirectoryClientTest extends TestCase {
 
 		$this->assertSame([], $this->history);
 	}//end testAnUndecryptableTokenIsRefusedBeforeAnyCall()
+	/**
+	 * Endpoints that are not an https URL with a host and no credentials.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function refusedEndpoints(): array {
+		return [
+			'plain http' => ['http://outway.example.nl/brp'],
+			'file url' => ['file:///etc/passwd'],
+			'no scheme' => ['outway.example.nl/brp'],
+			'credentials' => ['https://user:secret@outway.example.nl/brp'],
+			'no host' => ['https:///brp'],
+		];
+	}//end refusedEndpoints()
+
+	/**
+	 * A directory answer naming an endpoint that is not https without credentials is refused.
+	 *
+	 * @param string $endpoint The endpoint the directory names.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fsc-endpoint-https/specs/fsc-connectivity/spec.md#scenario-a-directory-answer-with-a-plain-http-endpoint-is-refused
+	 */
+	#[DataProvider('refusedEndpoints')]
+	public function testResolveServiceRefusesAnEndpointThatIsNotHttps(string $endpoint): void {
+		$client = $this->buildClient([new Response(200, [], json_encode(['endpoint' => $endpoint]))]);
+
+		try {
+			$client->resolveService($this->configuration, 'org-a', 'brp-bevragen');
+			$this->fail('A non-https endpoint must be refused');
+		} catch (FscConnectivityException $exception) {
+			$this->assertSame('The FSC directory response for organisation "org-a" and service "brp-bevragen" carried no usable endpoint.', $exception->getMessage());
+		}
+	}//end testResolveServiceRefusesAnEndpointThatIsNotHttps()
+
+	/**
+	 * A resolution naming an endpoint that is not https without credentials is refused before any call.
+	 *
+	 * @param string $endpoint The endpoint in the resolution.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fsc-endpoint-https/specs/fsc-connectivity/spec.md#scenario-a-call-to-a-non-https-endpoint-is-refused-before-it-is-sent
+	 */
+	#[DataProvider('refusedEndpoints')]
+	public function testCallRefusesAnEndpointThatIsNotHttps(string $endpoint): void {
+		$client = $this->buildClient([new Response(200, [], '{}')]);
+
+		try {
+			$client->call($this->configuration, ['endpoint' => $endpoint], 'POST', []);
+			$this->fail('A non-https endpoint must be refused');
+		} catch (FscConnectivityException $exception) {
+			$this->assertSame('The FSC call endpoint must be an https URL with a host and no credentials.', $exception->getMessage());
+		}
+
+		$this->assertSame([], $this->history);
+	}//end testCallRefusesAnEndpointThatIsNotHttps()
 }//end class

@@ -97,7 +97,7 @@ class LtiAgsService implements LtiAgsServiceInterface {
 	 * @param LtiLaunchService $launchService Reused JWS-verification + timing/replay validation
 	 *                                        (`validateTiming()`) for client assertions.
 	 * @param LtiKeyService $keyService This instance's own signing keys (Tool-role assertions).
-	 * @param AuthenticationService $authenticationService Reused `fetchOAuthTokens()` (Tool-role outbound grant).
+	 * @param AuthenticationService $authService Reused `fetchOAuthTokens()` (Tool-role outbound grant).
 	 * @param CallServiceInterface $callService Outbound HTTP call engine for the AGS REST call itself.
 	 * @param CloudEventEmitterInterface $eventService Reused `emitCloudEvent()` (AGS score passback fan-out).
 	 * @param ICacheFactory $cacheFactory Cache factory for issued-token storage.
@@ -107,7 +107,7 @@ class LtiAgsService implements LtiAgsServiceInterface {
 		private readonly LtiRegistrationResolverService $resolver,
 		private readonly LtiLaunchService $launchService,
 		private readonly LtiKeyService $keyService,
-		private readonly AuthenticationService $authenticationService,
+		private readonly AuthenticationService $authService,
 		private readonly CallServiceInterface $callService,
 		private readonly CloudEventEmitterInterface $eventService,
 		ICacheFactory $cacheFactory,
@@ -524,7 +524,7 @@ class LtiAgsService implements LtiAgsServiceInterface {
 		$platform = $this->resolveOutboundPlatform(deploymentUuid: $deploymentUuid);
 
 		try {
-			$accessToken = $this->authenticationService->fetchOAuthTokens(
+			$accessToken = $this->authService->fetchOAuthTokens(
 				configuration: $this->buildOutboundAssertionConfig(platform: $platform, scope: self::SCOPE_SCORE)
 			);
 		} catch (Throwable $exception) {
@@ -604,7 +604,7 @@ class LtiAgsService implements LtiAgsServiceInterface {
 		$platform = $this->resolveOutboundPlatform(deploymentUuid: $deploymentUuid);
 
 		try {
-			return $this->authenticationService->fetchOAuthTokens(
+			return $this->authService->fetchOAuthTokens(
 				configuration: $this->buildOutboundAssertionConfig(platform: $platform, scope: $scope)
 			);
 		} catch (Throwable $exception) {

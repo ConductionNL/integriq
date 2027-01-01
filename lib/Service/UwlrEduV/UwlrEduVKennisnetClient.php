@@ -95,7 +95,7 @@ class UwlrEduVKennisnetClient implements UwlrEduVProviderInterface, SignedEnvelo
 	public function getConfigSchema(): array {
 		return SignedEnvelopeDelivery::configSchema(
 			endpointDescription: 'UWLR/Edu-V/Basispoort/Entree-content koppelvlak endpoint URL.',
-			certificateDescription: 'Broker credentialRef for the PKIoverheid certificate. Never stored here '
+			certificateNote: 'Broker credentialRef for the PKIoverheid certificate. Never stored here '
 				. '(ADR-007). Required when provider=uwlr-eduv.'
 		);
 

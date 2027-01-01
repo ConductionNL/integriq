@@ -106,7 +106,17 @@ class StorageServiceGoldenTest extends TestCase {
 	 * file in the folder leave the parts unjoined. The recording keeps that
 	 * as it is.
 	 *
+	 * The recording holds the part-append and reconciliation scenarios: the first
+	 * of three parts is written and nothing is read, the last of three reads, deletes
+	 * and joins in name order. A folder with a part missing is left as it is, but the
+	 * recording shows only that nothing is read or written, not the private false the
+	 * spec names, so that scenario is not linked here.
+	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/storage-uploads/spec.md#scenario-middle-part-is-appended-without-reconciliation
+	 * @spec openspec/specs/storage-uploads/spec.md#scenario-last-part-triggers-reconciliation
+	 * @spec openspec/specs/storage-uploads/spec.md#scenario-reconciliation-merges-3-parts-into-target
 	 */
 	public function testUploadsMatchTheRecording(): void {
 		$found = [];

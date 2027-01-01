@@ -118,6 +118,8 @@ class InformationCategoryStarterSetTest extends TestCase {
 	 * An unreadable or empty TOOI scheme refuses and creates nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#scenario-no-tooi-scheme-no-seeding
 	 */
 	public function testAMissingSchemeRefuses(): void {
 		foreach ([null, []] as $categories) {

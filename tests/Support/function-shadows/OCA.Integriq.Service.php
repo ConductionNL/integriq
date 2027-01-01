@@ -37,6 +37,19 @@ if (function_exists('OCA\\Integriq\\Service\\file_get_contents') === false) {
 	}
 }
 
+if (function_exists('OCA\\Integriq\\Service\\sleep') === false) {
+	/**
+	 * Shadow of \sleep().
+	 *
+	 * @param mixed ...$args The call's arguments.
+	 *
+	 * @return mixed
+	 */
+	function sleep(mixed ...$args): mixed {
+		return FunctionShadow::call('sleep', $args);
+	}
+}
+
 if (function_exists('OCA\\Integriq\\Service\\class_exists') === false) {
 	/**
 	 * Shadow of \class_exists().

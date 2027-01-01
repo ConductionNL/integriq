@@ -748,18 +748,11 @@ class JobService implements JobServiceInterface {
 	 */
 	private function recordJobRun(ObjectEntity $job, array $jobData, bool $forceRun, array $outcome): ObjectEntity {
 		$jobConfig = $jobData;
-		$jobData['lastRun'] = (new DateTime())->format('c');
-		if ($forceRun === false && $this->calendar->isCalendar(jobData: $jobConfig) === true) {
-			$jobData = $this->withCalendarNextRun(jobData: $jobData);
-			if ($this->isSingleRunJob(jobConfig: $jobConfig) === true && $outcome['exception'] === null) {
-				$jobData['isEnabled'] = false;
-			}
-		} else if ($forceRun === false) {
-			$jobData['nextRun'] = $this->calculateNextRun(jobConfig: $jobConfig, outcome: $outcome)->format('c');
-			if ($this->isSingleRunJob(jobConfig: $jobConfig) === true && $outcome['exception'] === null) {
-				$jobData['isEnabled'] = false;
-			}
+		if ($forceRun === false) {
+			$jobData = $this->scheduleAfterRun(jobConfig: $jobConfig, outcome: $outcome);
 		}
+
+		$jobData['lastRun'] = (new DateTime())->format('c');
 
 		$stackTrace = [];
 		if ($forceRun === true) {
@@ -892,16 +885,43 @@ class JobService implements JobServiceInterface {
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
 	private function calculateNextRun(array $jobConfig, array $outcome): DateTime {
+		$nextRunDt = $this->calculateNextRunAfterResult(jobConfig: $jobConfig, result: $outcome['result']);
 		if ($outcome['exception'] !== null) {
 			$nextRunDt = new DateTime('now + ' . ((int)($jobConfig['interval'] ?? 0)) . ' seconds');
-		} else {
-			$nextRunDt = $this->calculateNextRunAfterResult(jobConfig: $jobConfig, result: $outcome['result']);
 		}
 
 		$nextRunDt->setTime(hour: (int)$nextRunDt->format('H'), minute: (int)$nextRunDt->format('i'));
 
 		return $nextRunDt;
 	}//end calculateNextRun()
+
+	/**
+	 * Sets the next run of a scheduled (not forced) run, and disables a single-run job that succeeded.
+	 *
+	 * @param array $jobConfig The job's data as loaded.
+	 * @param array{result: mixed, exception: \Throwable|null, executionTime: int} $outcome The run outcome.
+	 *
+	 * @return array The job data with its next run.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function scheduleAfterRun(array $jobConfig, array $outcome): array {
+		$isCalendar = $this->calendar->isCalendar(jobData: $jobConfig);
+		$jobData = $jobConfig;
+		if ($isCalendar === true) {
+			$jobData = $this->withCalendarNextRun(jobData: $jobConfig);
+		}
+
+		if ($isCalendar === false) {
+			$jobData['nextRun'] = $this->calculateNextRun(jobConfig: $jobConfig, outcome: $outcome)->format('c');
+		}
+
+		if ($this->isSingleRunJob(jobConfig: $jobConfig) === true && $outcome['exception'] === null) {
+			$jobData['isEnabled'] = false;
+		}
+
+		return $jobData;
+	}//end scheduleAfterRun()
 
 	/**
 	 * Calculates the next run after a run that returned normally.
@@ -1061,17 +1081,32 @@ class JobService implements JobServiceInterface {
 	private function describeThrowableFrames(\Throwable $exception): array {
 		$frames = [];
 		foreach (array_slice($exception->getTrace(), 0, 50) as $frame) {
-			if (isset($frame['file']) === true) {
-				$frames[] = $frame['file'] . ':' . ($frame['line'] ?? '?');
-			} elseif (isset($frame['class']) === true) {
-				$frames[] = $frame['class'] . ($frame['type'] ?? '::') . $frame['function'];
-			} else {
-				$frames[] = $frame['function'];
-			}
+			$frames[] = $this->describeFrame(frame: $frame);
 		}
 
 		return $frames;
 	}//end describeThrowableFrames()
+
+	/**
+	 * Describes one stack frame: its file and line, else its class and function, else its function.
+	 *
+	 * @param array $frame One frame of a throwable's trace.
+	 *
+	 * @return string The frame description.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function describeFrame(array $frame): string {
+		if (isset($frame['file']) === true) {
+			return $frame['file'] . ':' . ($frame['line'] ?? '?');
+		}
+
+		if (isset($frame['class']) === true) {
+			return $frame['class'] . ($frame['type'] ?? '::') . $frame['function'];
+		}
+
+		return $frame['function'];
+	}//end describeFrame()
 
 	/**
 	 * Persists a self-minted job trace once the run completes (execution-trace REQ-004).
@@ -1107,6 +1142,28 @@ class JobService implements JobServiceInterface {
 	}//end persistJobTrace()
 
 	/**
+	 * Turns a list of frame strings into the string-keyed object the job_log schema accepts, or null when empty.
+	 *
+	 * @param mixed $frames The frames of the log entry.
+	 *
+	 * @return array<string, mixed>|null The frames keyed `frame_0`, `frame_1`, and so on.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function normaliseStackTrace(mixed $frames): ?array {
+		if (empty($frames) === true) {
+			return null;
+		}
+
+		$normalised = [];
+		foreach (array_values((array)$frames) as $frameIndex => $frameValue) {
+			$normalised['frame_' . $frameIndex] = $frameValue;
+		}
+
+		return $normalised;
+	}//end normaliseStackTrace()
+
+	/**
 	 * Save a job log entry via ObjectService.
 	 *
 	 * @param ObjectEntity $job The job ObjectEntity.
@@ -1138,17 +1195,7 @@ class JobService implements JobServiceInterface {
 		// as a numerically-indexed list of frame strings (which JSON-encodes to an
 		// array). Normalise it to a string-keyed object (or null when empty) so it
 		// passes OpenRegister object validation instead of failing with a 500.
-		$stackTraceFrames = ($logObject['stackTrace'] ?? []);
-		if (empty($stackTraceFrames) === true) {
-			$logObject['stackTrace'] = null;
-		} else {
-			$normalisedStackTrace = [];
-			foreach (array_values((array)$stackTraceFrames) as $frameIndex => $frameValue) {
-				$normalisedStackTrace['frame_' . $frameIndex] = $frameValue;
-			}
-
-			$logObject['stackTrace'] = $normalisedStackTrace;
-		}
+		$logObject['stackTrace'] = $this->normaliseStackTrace(frames: ($logObject['stackTrace'] ?? []));
 
 		// Default expiry per level if not already set.
 		if (isset($logObject['expires']) === false) {

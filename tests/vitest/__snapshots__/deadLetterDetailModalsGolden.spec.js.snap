@@ -61,8 +61,10 @@ exports[`sync item detail > renders an empty row 1`] = `
     <div class="deadLetterDetail__body">
       <div class="deadLetterDetail__meta"><span class="deadLetterDetail__badge deadLetterDetail__badge--replayed">replayed</span><span class="deadLetterDetail__retry">Attempts: 0</span></div>
       <!--v-if-->
+      <!--v-if-->
       <h3>Error</h3>
       <p class="deadLetterDetail__error"></p>
+      <!--v-if-->
       <h3>Attempt timeline</h3>
       <p class="deadLetterDetail__empty">No attempts recorded yet</p>
       <h3>Payload</h3><pre class="deadLetterDetail__payload" data-testid="payload-viewer">{}</pre>
@@ -88,8 +90,10 @@ exports[`sync item detail > renders the full detail 1`] = `
         <p>Replayed by alice at 2026-11-01</p>
         <p>Discarded by bob at 2026-11-02</p>
       </div>
+      <!--v-if-->
       <h3>Error</h3>
       <p class="deadLetterDetail__error">boom</p>
+      <!--v-if-->
       <h3>Attempt timeline</h3>
       <ol class="deadLetterDetail__timeline" data-testid="attempt-timeline">
         <li><span class="deadLetterDetail__time">t1</span><span class="deadLetterDetail__attemptOk">OK</span></li>

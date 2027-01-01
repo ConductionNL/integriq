@@ -110,6 +110,8 @@ class ExchangeControllerTest extends TestCase {
 	 * A user without the action gets 403 and nothing is read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-user-without-the-action
 	 */
 	public function testAUserWithoutTheAction(): void {
 		$this->params = ['ownerApp' => 'learniq'];
@@ -155,6 +157,8 @@ class ExchangeControllerTest extends TestCase {
 	 * Another app's job answers 404.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-another-apps-job
 	 */
 	public function testAnotherAppsJob(): void {
 		$this->params = ['ownerApp' => 'learniq'];
@@ -168,6 +172,8 @@ class ExchangeControllerTest extends TestCase {
 	 * Waive without a reason is 400; a waived one again is 409.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-waive-without-a-reason
 	 */
 	public function testWaiveWithoutAReason(): void {
 		$this->actionAuth->expects($this->atLeastOnce())->method('requireAction')->with($this->anything(), 'exchange.waive');

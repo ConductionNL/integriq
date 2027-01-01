@@ -52,6 +52,10 @@ final class MigrationMappingPresetRegistry {
 	 * and shipped with the app, so there is no lazy-load benefit.
 	 *
 	 * @param string|null $seedPath Override for the seed file path (tests only).
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ColumnMapping::fromArray() is the mapping's
+	 * named constructor, the only way to read a stored mapping; phpmd counts the
+	 * first-class callable of it as static access.
 	 */
 	public function __construct(?string $seedPath = null) {
 		$path = ($seedPath ?? self::SEED_PATH);
@@ -62,6 +66,7 @@ final class MigrationMappingPresetRegistry {
 			$rows = $decoded['presets'];
 		}
 
+		$readMapping = ColumnMapping::fromArray(...);
 		foreach ($rows as $row) {
 			if (is_array($row) === false || is_array($row['mapping'] ?? null) === false) {
 				continue;
@@ -76,7 +81,7 @@ final class MigrationMappingPresetRegistry {
 				'id' => $id,
 				'sourceSystem' => (string)($row['sourceSystem'] ?? ''),
 				'description' => (string)($row['description'] ?? ''),
-				'mapping' => ColumnMapping::fromArray(stored: $row['mapping']),
+				'mapping' => $readMapping(stored: $row['mapping']),
 			];
 		}
 	}//end __construct()

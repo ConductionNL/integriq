@@ -86,7 +86,7 @@
         "jwadhams/json-logic-php": "^1.5",
         "onelogin/php-saml": "^4.6",
         "php-soap/ext-soap-engine": "^1.7",
-        "php-soap/psr18-transport": "^1.7",
+        "php-soap/psr18-transport": "^2.2",
         "phpseclib/phpseclib": "^3.0.57",
         "react/async": "^4.3",
         "react/event-loop": "^1.5",
@@ -95,7 +95,7 @@
         "symfony/console": "^7.4",
         "symfony/css-selector": "^8.2",
         "symfony/dom-crawler": "^7.2",
-        "symfony/expression-language": "^6.4",
+        "symfony/expression-language": "^8.2",
         "symfony/http-foundation": "^7.4.13",
         "symfony/http-kernel": "^6.4",
         "symfony/options-resolver": "^8.2",
@@ -103,7 +103,7 @@
         "symfony/var-exporter": "^8.2.2",
         "symfony/yaml": "^6.4.40",
         "twig/twig": "^3.31.1",
-        "web-token/jwt-library": "^4.2.1"
+        "web-token/jwt-library": "^5.0"
     },
     "require-dev": {
         "conduction/coding-standard": "^1.0",
@@ -114,7 +114,7 @@
         "phpmd/phpmd": "^3.0",
         "phpmetrics/phpmetrics": "^2.8",
         "phpstan/phpstan": "^2.0",
-        "phpunit/phpunit": "^10.5",
+        "phpunit/phpunit": "^13.5",
         "roave/security-advisories": "dev-latest",
         "squizlabs/php_codesniffer": "^3.9",
         "vimeo/psalm": "^7.6"

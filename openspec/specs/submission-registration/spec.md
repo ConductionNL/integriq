@@ -36,6 +36,7 @@ Integriq MUST offer `OCA\Integriq\Event\SubmissionRegistrationRequestedEvent` ca
 - **WHEN** portaliq hands over submission `OF-7Q2K` to target `zaaksysteem-milieu` of kind `zgw`
 - **THEN** integriq creates a case of the configured case type, an initiator role with the applicant's BSN, an informatieobject for the PDF and one per attachment, each linked to the case
 - **AND** the answer carries the case identificatie as `externalReference`
+- @e2e exclude covered by `tests/Unit/Service/Registration/ZgwRegistrationLegTest.php::testTwoAttachmentsMakeThreeDocumentsAndThreeLinksAfterTheCaseAndRole` and `::testACaseAndItsInitiatorAreCreatedInThatOrder` (phpunit); the case, the initiator role with the applicant's BSN, one informatieobject per file and its link to the case are posted in that order, and the result carries the case identificatie as `externalReference`
 
 #### Scenario: a request lands as an object in the Objects API
 - **WHEN** portaliq hands over a submission to a target of kind `objects-api`

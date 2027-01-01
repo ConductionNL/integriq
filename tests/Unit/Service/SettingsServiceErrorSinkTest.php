@@ -48,7 +48,7 @@ class SettingsServiceErrorSinkTest extends TestCase {
 	 * @return SettingsService
 	 */
 	private function service(): SettingsService {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$get = fn (string $app, string $key, $default) => ($this->config[$key] ?? $default);
 		$set = function (string $app, string $key, $value): bool {
 			$this->assertSame(expected: 'integriq', actual: $app);
@@ -63,13 +63,13 @@ class SettingsServiceErrorSinkTest extends TestCase {
 			$appConfig->method($setter)->willReturnCallback($set);
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new SettingsService(
 			config: $appConfig,
-			rebaseScheduler: $this->createMock(originalClassName: RetentionRebaseSchedulerInterface::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			rebaseScheduler: $this->createMock(RetentionRebaseSchedulerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			errorSink: new ErrorSinkSettings(appConfig: $appConfig, l: $l10n)
 		);
 
@@ -101,6 +101,8 @@ class SettingsServiceErrorSinkTest extends TestCase {
 	 * The sink switched on with an empty endpoint is refused, naming the endpoint.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-enabled-sink-without-an-endpoint-is-refused
 	 */
 	public function testAnEnabledErrorSinkNeedsAnEndpoint(): void {
 		$this->assertRefused(values: ['enabled' => true, 'kind' => 'sentry', 'endpoint' => '  '], reason: 'endpoint');
@@ -173,8 +175,8 @@ class SettingsServiceErrorSinkTest extends TestCase {
 		$this->assertSame(expected: $stored, actual: $service->getErrorSinkSettings());
 
 		$settings = new ErrorSinkSettings(
-			appConfig: $this->createConfiguredMock(originalClassName: IAppConfig::class, configuration: []),
-			l: $this->createMock(originalClassName: IL10N::class)
+			appConfig: $this->createConfiguredMock(IAppConfig::class, configuration: []),
+			l: $this->createMock(IL10N::class)
 		);
 		$this->assertSame(expected: 'sentry', actual: $settings->kind());
 
@@ -232,8 +234,8 @@ class SettingsServiceErrorSinkTest extends TestCase {
 			]
 		);
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$l10n = $this->createMock(IL10N::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$get = fn (string $app, string $key, $default) => ($this->config[$key] ?? $default);
 		foreach (['getValueBool', 'getValueString', 'getValueInt'] as $getter) {
 			$appConfig->method($getter)->willReturnCallback($get);
@@ -260,9 +262,9 @@ class SettingsServiceErrorSinkTest extends TestCase {
 	 */
 	public function testWithoutTheStoreTheErrorSinkIsNotAvailable(): void {
 		$service = new SettingsService(
-			config: $this->createMock(originalClassName: IAppConfig::class),
-			rebaseScheduler: $this->createMock(originalClassName: RetentionRebaseSchedulerInterface::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			config: $this->createMock(IAppConfig::class),
+			rebaseScheduler: $this->createMock(RetentionRebaseSchedulerInterface::class),
+			logger: $this->createMock(LoggerInterface::class)
 		);
 
 		$this->expectException(exception: LogicException::class);

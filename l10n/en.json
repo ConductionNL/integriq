@@ -5569,7 +5569,12 @@
         "Looking for the GitHub App source…": "Looking for the GitHub App source…",
         "The GitHub App is installed and connected.": "The GitHub App is installed and connected.",
         "Import the github-app configuration package first: the GitHub App is registered from its source.": "Import the github-app configuration package first: the GitHub App is registered from its source.",
-        "GitHub App": "GitHub App"
+        "GitHub App": "GitHub App",
+        "Only administrators can see the opt-outs.": "Only administrators can see the opt-outs.",
+        "Details": "Details",
+        "{from} to {to} of {total}": "{from} to {to} of {total}",
+        "Previous": "Previous",
+        "Next": "Next"
     },
     "plurals": {}
 }

@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Command\Integration;
 use OCA\Integriq\Command\Integration\ConsoleRepairOutput;
 use OCA\Integriq\Command\Integration\RegisterImport;
 use OCA\Integriq\Repair\InitializeRegister;
+use OCA\Integriq\Repair\InitializeRegisterInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -39,10 +40,10 @@ class RegisterImportTest extends TestCase {
 	 * @return void
 	 */
 	public function testItRunsTheStepAndItsForcedCopyOnRequest(): void {
-		$forced = $this->createMock(InitializeRegister::class);
+		$forced = $this->createMock(InitializeRegisterInterface::class);
 		$forced->expects($this->once())->method('run');
 
-		$step = $this->createMock(InitializeRegister::class);
+		$step = $this->createMock(InitializeRegisterInterface::class);
 		$step->method('forced')->willReturn($forced);
 		$step->expects($this->once())->method('run');
 

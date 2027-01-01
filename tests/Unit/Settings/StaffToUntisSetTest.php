@@ -115,7 +115,7 @@ final class StaffToUntisSetTest extends TestCase {
 		array $assignments = [],
 		bool $allowed = true
 	): array {
-		$contracts = $this->createMock(originalClassName: SynchronizationContractService::class);
+		$contracts = $this->createMock(SynchronizationContractService::class);
 		$contracts->method('findTargetIdByOriginId')->willReturnCallback(
 			function (string $originId) use ($teacherId): ?string {
 				if ($originId === self::EMPLOYEE_ID) {
@@ -128,10 +128,10 @@ final class StaffToUntisSetTest extends TestCase {
 
 		$service = OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: ORObjectService::class),
+			callService: $this->createMock(CallService::class),
+			fileService: $this->createMock(FileService::class),
+			objectService: $this->createMock(ObjectService::class),
+			orObjectService: $this->createMock(ORObjectService::class),
 			synchronizationContractService: $contracts,
 			lookup: $this->assignmentLookup(assignments: $assignments, allowed: $allowed),
 		);
@@ -153,11 +153,11 @@ final class StaffToUntisSetTest extends TestCase {
 			$entries = ['humaniq/OrgAssignment' => ['addedBy' => 'admin', 'addedAt' => '2026-11-25T00:00:00+00:00']];
 		}
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn((string)json_encode($entries));
-		$allowlist = new LookupAllowlist(appConfig: $appConfig, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$allowlist = new LookupAllowlist(appConfig: $appConfig, logger: $this->createMock(LoggerInterface::class));
 
-		$openRegister = $this->createMock(originalClassName: ORObjectService::class);
+		$openRegister = $this->createMock(ORObjectService::class);
 		$openRegister->method('findAll')->willReturnCallback(
 			static function (array $config = []) use ($assignments): array {
 				$filters = $config['filters'];
@@ -174,10 +174,10 @@ final class StaffToUntisSetTest extends TestCase {
 				return ['results' => array_slice($results, 0, $config['limit'])];
 			}
 		);
-		$objects = $this->createMock(originalClassName: SourceMappingServiceInterface::class);
+		$objects = $this->createMock(SourceMappingServiceInterface::class);
 		$objects->method('getOpenRegisters')->willReturn($openRegister);
 
-		return new MappingLookup(allowlist: $allowlist, objectService: $objects, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new MappingLookup(allowlist: $allowlist, objectService: $objects, logger: $this->createMock(LoggerInterface::class));
 	}//end assignmentLookup()
 
 	/**
@@ -234,6 +234,7 @@ final class StaffToUntisSetTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/staff-timetable-sync/spec.md#requirement-a-new-or-departing-employee-reaches-untis-without-a-manual-step-req-hrs-001
+	 * @spec openspec/specs/staff-timetable-sync/spec.md#scenario-a-leaver-is-made-inactive-not-deleted
 	 */
 	public function testALeaverIsMadeInactiveNotDeleted(): void {
 		$sent = $this->map(slug: 'staff-to-untis-teacher', input: 'employee-leaver.json');
@@ -403,7 +404,7 @@ final class StaffToUntisSetTest extends TestCase {
 			$this->assertFalse(condition: $mapping['passThrough']);
 		}
 
-		$this->assertSame(expected: [], actual: PersonalDataSetGuard::refusals(document: $set));
+		$this->assertSame(expected: [], actual: (new PersonalDataSetGuard())->refusals(document: $set));
 	}//end testTheSetIsPersonalDataWithAllowListMappingsOnly()
 
 	/**
@@ -417,7 +418,7 @@ final class StaffToUntisSetTest extends TestCase {
 		$set = $this->set();
 		$set['components']['mappings']['staff-to-untis-teacher']['passThrough'] = true;
 
-		$refusals = PersonalDataSetGuard::refusals(document: $set);
+		$refusals = (new PersonalDataSetGuard())->refusals(document: $set);
 
 		$this->assertCount(expectedCount: 1, haystack: $refusals);
 		$this->assertStringContainsString(needle: '"staff-to-untis-teacher"', haystack: $refusals[0]);

@@ -72,9 +72,9 @@ class FileMigrationSourceTest extends TestCase {
 	 */
 	private function source(): FileMigrationSource {
 		return new FileMigrationSource(
-			$this->createMock(originalClassName: IRootFolder::class),
+			$this->createMock(IRootFolder::class),
 			new ColumnMappingValidator(),
-			$this->createMock(originalClassName: LoggerInterface::class),
+			$this->createMock(LoggerInterface::class),
 			$this->session()
 		);
 	}//end source()
@@ -88,10 +88,10 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return IUserSession The session.
 	 */
 	private function session(): IUserSession {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('alice');
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
 		return $session;
@@ -103,16 +103,16 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return FileMigrationSource The adapter.
 	 */
 	private function sourceOverAFolder(): FileMigrationSource {
-		$userFolder = $this->createMock(originalClassName: Folder::class);
-		$userFolder->method('get')->willReturn($this->createMock(originalClassName: Folder::class));
+		$userFolder = $this->createMock(Folder::class);
+		$userFolder->method('get')->willReturn($this->createMock(Folder::class));
 
-		$root = $this->createMock(originalClassName: IRootFolder::class);
+		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->willReturn($userFolder);
 
 		return new FileMigrationSource(
 			$root,
 			new ColumnMappingValidator(),
-			$this->createMock(originalClassName: LoggerInterface::class),
+			$this->createMock(LoggerInterface::class),
 			$this->session()
 		);
 	}//end sourceOverAFolder()
@@ -330,20 +330,20 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return FileMigrationSource The adapter.
 	 */
 	private function sourceOver(mixed $node, ?\Throwable $error=null, ?LoggerInterface $logger=null): FileMigrationSource {
-		$userFolder = $this->createMock(originalClassName: Folder::class);
+		$userFolder = $this->createMock(Folder::class);
 		if ($error !== null) {
 			$userFolder->method('get')->with('/in/delivery.csv')->willThrowException($error);
 		} else {
 			$userFolder->method('get')->with('/in/delivery.csv')->willReturn($node);
 		}
 
-		$root = $this->createMock(originalClassName: IRootFolder::class);
+		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->with('alice')->willReturn($userFolder);
 
 		return new FileMigrationSource(
 			$root,
 			new ColumnMappingValidator(),
-			($logger ?? $this->createMock(originalClassName: LoggerInterface::class)),
+			($logger ?? $this->createMock(LoggerInterface::class)),
 			$this->session()
 		);
 	}//end sourceOver()
@@ -356,7 +356,7 @@ class FileMigrationSourceTest extends TestCase {
 	public function testTheAdapterDescribesItself(): void {
 		$source = $this->source();
 
-		$this->assertSame(expected: 'file', actual: $source->id());
+		$this->assertSame(expected: 'file', actual: $source->sourceId());
 		$described = $source->describe();
 		$this->assertSame(expected: 'file', actual: $described['id']);
 		$this->assertSame(expected: 'Delivered file', actual: $described['label']);
@@ -371,7 +371,7 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFileInTheUsersFolderIsRead(): void {
-		$file = $this->createMock(originalClassName: File::class);
+		$file = $this->createMock(File::class);
 		$file->method('getContent')->willReturn(self::DELIVERY);
 
 		$records = $this->sourceOver($file)->read('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
@@ -386,7 +386,7 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonStringContentReadsAsAnEmptyFile(): void {
-		$file = $this->createMock(originalClassName: File::class);
+		$file = $this->createMock(File::class);
 		$file->method('getContent')->willReturn(false);
 
 		$counted = $this->sourceOver($file)->count('case', ['path' => '/in/delivery.csv', 'mapping' => $this->storedMapping()]);
@@ -418,7 +418,7 @@ class FileMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableFileIsLoggedAndRefused(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			'migration-source.file.unreadable',
 			['path' => '/in/delivery.csv', 'error' => 'disk on fire']
@@ -448,9 +448,9 @@ class FileMigrationSourceTest extends TestCase {
 	 */
 	public function testAPathWithoutASignedInUserIsRefused(): void {
 		$source = new FileMigrationSource(
-			$this->createMock(originalClassName: IRootFolder::class),
+			$this->createMock(IRootFolder::class),
 			new ColumnMappingValidator(),
-			$this->createMock(originalClassName: LoggerInterface::class)
+			$this->createMock(LoggerInterface::class)
 		);
 
 		$this->expectException(exception: InvalidArgumentException::class);

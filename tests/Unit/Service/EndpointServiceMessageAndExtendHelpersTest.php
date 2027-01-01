@@ -126,6 +126,8 @@ class EndpointServiceMessageAndExtendHelpersTest extends TestCase {
 	/**
 	 * Extend keys, as a list or as keys, become one nested tree.
 	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-extend-parameter-is-normalised
+	 *
 	 * @return void
 	 */
 	public function testExtendKeysBecomeANestedTree(): void {

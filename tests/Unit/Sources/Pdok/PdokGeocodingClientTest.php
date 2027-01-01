@@ -59,9 +59,9 @@ class PdokGeocodingClientTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->config = $this->createMock(originalClassName: IAppConfig::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->client = $this->createMock(originalClassName: AdapterGeocodingClient::class);
+		$this->config = $this->createMock(IAppConfig::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->client = $this->createMock(AdapterGeocodingClient::class);
 		$this->client->method('flavour')->willReturn('mock');
 	}//end setUp()
 

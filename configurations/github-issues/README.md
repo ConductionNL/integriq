@@ -163,3 +163,7 @@ One hook for the whole organisation needs the token's Organization permission "W
 ## Next step
 
 Open `github-issues-poll`, run it as a dry run and check the counts against the issues you expect.
+
+## Run-as user of the flows
+
+The package ships its triggers with an empty `runAs`. Importing it sets each empty `runAs` to the administrator doing the import, so `github-webhook` and the other flows can be published; the runs then act with that user's rights. Set `runAs` on a draft by hand to use another user, or after a command line import, which has no signed-in user.

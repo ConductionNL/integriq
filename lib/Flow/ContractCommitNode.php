@@ -176,20 +176,20 @@ class ContractCommitNode implements
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationContractServiceInterface $synchronizationContractService The contract store.
+	 * @param SynchronizationContractServiceInterface $contractStore The contract store.
 	 * @param FlowOwner $flowOwner Fail-closed run-owner resolution.
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
 	 */
 	public function __construct(
-		private readonly SynchronizationContractServiceInterface $synchronizationContractService,
+		private readonly SynchronizationContractServiceInterface $contractStore,
 		private readonly FlowOwner $flowOwner,
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
 	) {
-		$this->pageWriter = new ContractPageWriter(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
+		$this->pageWriter = new ContractPageWriter(contracts: $contractStore, l10n: $l10n, logger: $logger);
 		$this->recordFields = new ContractRecordFields(l10n: $l10n);
 
 	}//end __construct()

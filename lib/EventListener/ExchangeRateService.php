@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\EventListener;
 
 use DateTimeImmutable;
+use Exception;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 
@@ -172,8 +173,7 @@ class ExchangeRateService {
 			}
 		}
 
-		$parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $asOf);
-		if ($parsed === false || $parsed->format('Y-m-d') !== $asOf) {
+		if ($this->isCalendarDate(asOf: $asOf) === false) {
 			return sprintf('"%s" is not a date in the form YYYY-MM-DD.', $asOf);
 		}
 
@@ -183,6 +183,27 @@ class ExchangeRateService {
 
 		return null;
 	}//end invalidReason()
+
+	/**
+	 * Whether a string is a real calendar date written as YYYY-MM-DD.
+	 *
+	 * @param string $asOf The date.
+	 *
+	 * @return bool True for a date that reads back unchanged.
+	 */
+	private function isCalendarDate(string $asOf): bool {
+		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $asOf) !== 1) {
+			return false;
+		}
+
+		try {
+			$parsed = new DateTimeImmutable($asOf.' 00:00:00');
+		} catch (Exception) {
+			return false;
+		}
+
+		return $parsed->format('Y-m-d') === $asOf;
+	}//end isCalendarDate()
 
 	/**
 	 * The answer for a pair from one date's euro rates.

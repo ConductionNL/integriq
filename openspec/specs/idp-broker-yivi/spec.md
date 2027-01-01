@@ -19,6 +19,7 @@ Integriq MUST accept `yivi` as a provider on an `idpRegistration`, and MUST refu
 #### Scenario: an administrator adds Yivi for the municipality
 - **WHEN** an administrator adds a registration for provider `yivi`, kind `oidc-rp`, with the bridge's issuer and two attributes
 - **THEN** the registration is saved with `yiviTrust` `low`, and the screen lists it with its readiness
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpRegistrationAdminTest.php::testAnAdministratorAddsYiviAndSeesItAtLowWithItsReadiness` (phpunit); the overview lists a Yivi registration saved without a trust at `low` with its readiness, and a default of any other level fails it
 
 #### Scenario: Yivi over SAML is refused
 - **WHEN** an administrator saves a `yivi` registration with kind `saml-sp`
@@ -60,6 +61,7 @@ Integriq MUST keep the substantial floor of REQ-IDPC-006 for `digid`, `eherkenni
 #### Scenario: a Yivi login reaches a low-trust form
 - **WHEN** a Yivi login with `yiviTrust` `low` completes for a form that asks `low`
 - **THEN** the envelope carries `trust` `low`, and a DigiD login at Basis for the same organisation is still refused
+- @e2e exclude covered by `tests/Unit/Auth/Idp/YiviEnvelopeTest.php::testAYiviLoginReachesALowTrustForm` (phpunit); a yiviTrust low login for a start that asked low issues a code with trust low, and a DigiD Basis level stays below the floor
 
 #### Scenario: a low-trust Yivi login does not open a substantial form
 - **WHEN** a Yivi login with `yiviTrust` `low` completes for a start that asked `substantial`

@@ -158,6 +158,8 @@ class JobToFlowGeneratorCalendarTest extends TestCase {
 	 * Monday to Friday at 07:00 becomes `0 7 * * 1-5`, on the flow and on its trigger.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-a-weekday-calendar-becomes-a-cron
 	 */
 	public function testAWeekdayCalendarBecomesACron(): void {
 		$flow = $this->generator->generateFrom(job: self::job());
@@ -217,6 +219,8 @@ class JobToFlowGeneratorCalendarTest extends TestCase {
 	 * @param string $field    The field the refusal names.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-the-last-day-of-the-month-is-refused
 	 */
 	#[DataProvider('inexpressible')]
 	public function testInexpressibleCalendarsAreRefusedByName(array $calendar, string $field): void {
