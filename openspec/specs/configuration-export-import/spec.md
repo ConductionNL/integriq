@@ -452,6 +452,7 @@ Notes: This describes existing behaviour and changes none of REQ-001 to REQ-010.
 - THEN instance B holds the same Source, Mapping and Synchronization, linked by slug
 - AND no integriq code or app release was involved
 - AND the imported Source is listed under `credentialsNeedingReentry`
+- @e2e exclude covered by `tests/Unit/Service/ConfigurationConnectorFileRoundTripTest.php::testAPartnersConnectorMovesToAnotherInstanceAsAFile` (phpunit); exports a Source, Mapping and Synchronization from one instance, previews the file on an empty one (the Source is listed for credential re-entry) and imports it (the Synchronization names its Source and Mapping by slug); two instances cannot be set up in one browser run
 
 #### Scenario: A user without the import action cannot install a connector file
 @e2e exclude an HTTP contract (refusal of POST /api/configurations/import and /import/preview for a user not mapped to configuration.import) with no screen of its own; asserted by PHPUnit and Newman

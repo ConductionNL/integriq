@@ -240,8 +240,10 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	 */
 	private function exportMappingIds(array $syncArray, mixed $idToSlug): array {
 		unset($syncArray['targetSourceMapping']);
-		if (isset($syncArray['sourceTargetMapping']) === true && isset($idToSlug[(int)$syncArray['sourceTargetMapping']]) === true) {
-			$syncArray['sourceTargetMapping'] = $idToSlug[(int)$syncArray['sourceTargetMapping']];
+		// The mapping map is keyed by uuid; an (int) cast turned every uuid into a wrong or missing key.
+		$mapping = ($syncArray['sourceTargetMapping'] ?? null);
+		if (self::isLookupKey(value: $mapping) === true && isset($idToSlug[$mapping]) === true) {
+			$syncArray['sourceTargetMapping'] = $idToSlug[$mapping];
 		}
 
 		return $syncArray;
