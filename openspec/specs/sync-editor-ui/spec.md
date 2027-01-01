@@ -20,6 +20,7 @@ edits. It guards save when invalid and supports reset.
 - THEN `normalizeForDiff` recomputes and `dirty` becomes true
 
 #### Scenario: Conditions normalisation and serialisation
+@e2e tests/e2e/sync-detail-editor.spec.ts
 - WHEN conditions are loaded or edited
 - THEN `normaliseConditions`/`serializeConditions` round-trip between the stored value and the visual group editor
 
@@ -57,10 +58,12 @@ render the result; the reference list SHALL manage a multi-select of reference i
 with fetched options.
 
 #### Scenario: Selecting mappings
+@e2e tests/e2e/sync-detail-editor.spec.ts
 - WHEN the user picks a primary/reverse/hash mapping
 - THEN the selection resolves against fetched options and is emitted
 
 #### Scenario: Debounced preview
+@e2e tests/e2e/sync-detail-editor.spec.ts
 - WHEN the user changes the preview input
 - THEN `scheduleRun`/`runPreview` posts to the backend after the debounce and renders the result
 
@@ -90,12 +93,14 @@ through the slot's `confirm` binding so the index's own save path and list refre
 
 #### Scenario: cancelling discards every edit
 
+@e2e tests/e2e/sync-detail-edit-state.spec.ts
 - **WHEN** the user changes conditions, rules or mappings on an existing
   synchronization and cancels
 - **THEN** nothing is persisted and the stored record is unchanged
 
 #### Scenario: the dry run is only offered where it can be honest
 
+@e2e tests/e2e/sync-dry-run-honesty.spec.ts
 - **GIVEN** `POST /api/synchronizations/{id}/test` resolves the saved record by id
 - **WHEN** the modal is in create mode
 - **THEN** the Test button is absent
@@ -147,6 +152,7 @@ chosen table's id into `sourceConfig.tableId`/`targetConfig.tableId`.
 
 #### Scenario: nextcloud-table kind is hidden when Tables is unavailable
 
+@e2e tests/e2e/sync-editor-kind-availability.spec.ts
 - **GIVEN** the backend's available source/target types response does not
   include `nextcloud-table`
 - **WHEN** the source/target kind selector renders
@@ -154,6 +160,7 @@ chosen table's id into `sourceConfig.tableId`/`targetConfig.tableId`.
 
 #### Scenario: picking a Source populates the table list
 
+@e2e tests/e2e/sync-editor-table-form-pickers.spec.ts
 - **GIVEN** the `nextcloud-table` kind is selected and a `Source` is picked
 - **WHEN** the widget fetches tables for that Source
 - **THEN** the returned tables are presented in a picker, and choosing one
@@ -173,6 +180,7 @@ matching the coercion rules in `tables-bridge` REQ-003.
 
 #### Scenario: column-mapping helper lists columns with type hints
 
+@e2e tests/e2e/sync-editor-table-form-pickers.spec.ts
 - **GIVEN** a selected table with a `number` column titled "Amount" and a
   `selection` column titled "Status" with options `open`/`paid`/`overdue`
 - **WHEN** the column-mapping helper renders
@@ -181,6 +189,7 @@ matching the coercion rules in `tables-bridge` REQ-003.
 
 #### Scenario: saved mapping is stored by column title
 
+@e2e tests/e2e/sync-editor-table-form-pickers.spec.ts
 - **GIVEN** the user maps the "Amount" column to a mapping output field
 - **WHEN** the synchronization is saved
 - **THEN** `targetConfig.columnMapping` contains an entry keyed by the
@@ -202,6 +211,7 @@ into `sourceConfig.formId`.
 
 #### Scenario: nextcloud-form kind is hidden when Forms is unavailable
 
+@e2e tests/e2e/sync-editor-kind-availability.spec.ts
 - **GIVEN** the backend's available source-types response does not include
   `nextcloud-form`
 - **WHEN** the source-kind selector renders
@@ -209,6 +219,7 @@ into `sourceConfig.formId`.
 
 #### Scenario: nextcloud-form is never offered as a target kind
 
+@e2e tests/e2e/sync-editor-kind-availability.spec.ts
 - **GIVEN** the Forms app is enabled and `nextcloud-form` is present in the
   available source-types response
 - **WHEN** the target-kind selector renders
@@ -217,6 +228,7 @@ into `sourceConfig.formId`.
 
 #### Scenario: picking a Source populates the form list
 
+@e2e tests/e2e/sync-editor-table-form-pickers.spec.ts
 - **GIVEN** the `nextcloud-form` source kind is selected and a `Source` is
   picked
 - **WHEN** the widget fetches forms for that Source
@@ -239,6 +251,7 @@ single-valued question types.
 
 #### Scenario: field reference list shows question text, id, and type
 
+@e2e tests/e2e/sync-editor-table-form-pickers.spec.ts
 - **GIVEN** a selected form with a `short`-type question titled
   "Company name" (`id: 7`) and a `multiple`-type question titled
   "Interested in" (`id: 12`)
@@ -248,6 +261,7 @@ single-valued question types.
 
 #### Scenario: an ambiguous question text is flagged in the helper, not just at run time
 
+@e2e tests/e2e/sync-editor-table-form-pickers.spec.ts
 - **GIVEN** a selected form with two questions both titled "Comments"
 - **WHEN** the field-mapping helper renders
 - **THEN** both "Comments" entries are shown with their distinct `id`s and

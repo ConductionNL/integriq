@@ -29,12 +29,14 @@ leaf app.
 - @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceRegistryTest.php::testDeclaredProviderIsReturnedById` and `tests/Unit/PropertySource/PropertySourceResolverTest.php::testAResolvedValueCarriesItsProvenance` (phpunit); the declared provider is looked up by id and is the one asked to resolve
 
 #### Scenario: an unknown provider fails loudly
+@e2e tests/e2e/registry-backed-field-source.spec.ts
 - GIVEN a property declaring a provider id no binding answers to
 - WHEN the value is resolved
 - THEN the resolution fails with an error naming the provider id
 - AND no value is returned and none is invented
 
 #### Scenario: describe says what the provider keys on
+@e2e tests/e2e/registry-backed-field-source.spec.ts
 - GIVEN the `brp` provider
 - WHEN `describe()` is read
 - THEN it names the identifier it keys on and its staleness budget
@@ -47,6 +49,7 @@ staleness budget. Integriq MUST NOT answer a `resolve` with a `suggest`
 result, and MUST NOT treat a suggestion as an authoritative value.
 
 #### Scenario: an applicant types an address
+@e2e tests/e2e/registry-backed-field-source.spec.ts
 - GIVEN a form field declaring provider `bag`
 - WHEN three characters are typed
 - THEN suggestions are returned
@@ -113,6 +116,7 @@ an empty value, and MUST NOT return a stale value without saying that the
 source could not be reached.
 
 #### Scenario: the BRP is down during a resolve
+@e2e tests/e2e/registry-backed-field-source.spec.ts
 - GIVEN a `brp` provider whose source is unreachable and a last known value
 - WHEN the value is resolved
 - THEN the last known value is returned with its age and an unreachable state
@@ -151,6 +155,7 @@ on-demand resync from the administration screen, MUST report when the
 last resync ran, and MUST report what changed.
 
 #### Scenario: an administrator resyncs the classification plan
+@e2e tests/e2e/registry-backed-field-source.spec.ts
 - GIVEN a list-shaped provider with a last resync timestamp
 - WHEN an administrator resyncs it
 - THEN the list is refreshed and the change count is reported

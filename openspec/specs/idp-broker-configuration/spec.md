@@ -214,6 +214,7 @@ the relay state, and MUST NOT issue a code.
 
 #### Scenario: DigiD Midden is refused with a clear message
 
+@e2e tests/e2e/idp-assurance-floor.spec.ts
 - **GIVEN** a ready DigiD registration and a login started for trust `substantial`
 - **WHEN** the identity provider answers with an assertion at level Midden
 - **THEN** no code SHALL be issued
@@ -285,6 +286,7 @@ administrators and MUST NOT be a route in the app's router.
 
 #### Scenario: An administrator adds a SAML registration
 
+@e2e tests/e2e/idp-registration-settings.spec.ts
 - **GIVEN** an administrator on the admin settings page with no registrations
 - **WHEN** they choose "Add registration", pick organisation `gemeente-x`, provider DigiD, kind SAML, enter the metadata URL and pick the signing and salt credentials, and save
 - **THEN** the table SHALL show the registration with its metadata URL and a status
@@ -293,6 +295,7 @@ administrators and MUST NOT be a route in the app's router.
 
 #### Scenario: Test reports a missing credential by role
 
+@e2e tests/e2e/idp-registration-settings.spec.ts
 - **GIVEN** a registration whose salt credential is deleted from Keepiq
 - **WHEN** the administrator runs "Test"
 - **THEN** the result SHALL list the metadata check as passed and the `salt` credential as failed
@@ -301,6 +304,7 @@ administrators and MUST NOT be a route in the app's router.
 
 #### Scenario: Without Keepiq the screen says why nothing can be ready
 
+@e2e tests/e2e/idp-registration-settings.spec.ts
 - **GIVEN** Keepiq is disabled
 - **WHEN** the administrator opens the section
 - **THEN** a note SHALL say that identity provider keys live in Keepiq and that no registration can log anyone in until it is enabled

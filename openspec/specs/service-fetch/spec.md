@@ -11,6 +11,7 @@ TBD - created by archiving change forms-service-fetch-for-apps. Update Purpose a
 Integriq MUST store a service fetch as a `serviceFetch` object holding a source, a method, a path and query template, the declared inputs, an output mapping, the declared outputs and the apps allowed to call it. Only administrators MUST be able to read or change a `serviceFetch` object. Integriq MUST offer an admin page to list, create, edit, enable, disable and test fetches; the test MUST show the raw answer and the mapped outputs to the administrator only.
 
 #### Scenario: an administrator sets up the Kadaster ownership check
+@e2e tests/e2e/service-fetches.spec.ts
 - **WHEN** an administrator creates fetch `kadaster-eigenaar` with source `brk`, inputs `bsn` and `nummeraanduiding`, an output mapping to `isEigenaar`, and allowed app `portaliq`
 - **THEN** the fetch is stored and listed on *Beheer > Service fetches*
 - **AND** "Testen" with sample inputs shows the source's answer next to `{ "isEigenaar": true }`

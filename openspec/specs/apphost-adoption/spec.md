@@ -90,6 +90,7 @@ Integriq's admin settings panel (`Settings\IntegriqAdmin`) and its section (`Sec
 
 #### Scenario: Admin settings panel still renders
 
+@e2e tests/e2e/spec-coverage/action-authorization.spec.ts
 - **GIVEN** an admin user
 - **WHEN** the admin opens Settings → Administration → Integriq
 - **THEN** the settings panel MUST render through the generic admin settings stub in the existing (translated) section

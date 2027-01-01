@@ -35,6 +35,7 @@ go through the credential broker.
 - @e2e exclude covered by `tests/Unit/Settings/CourseMarketplaceSetsTest.php::testASecondRunDerivesTheSameIdsAndDifferentCoursesDoNot` (phpunit); a LinkedIn Learning course whose title changed at the provider maps to the same id with the new name, so the run updates it; a different course gets a different id
 
 #### Scenario: no deployment, no run
+@e2e tests/e2e/course-marketplace.spec.ts
 - GIVEN a Udemy Business source with no `lti_deployment`
 - WHEN the synchronization runs
 - THEN it writes nothing and its log names the missing deployment
@@ -61,6 +62,7 @@ courses that match it.
 - @e2e exclude covered by `tests/Unit/Settings/CourseMarketplaceSetsTest.php::testASelectionOfDutchAvgCoursesLetsOnlyThoseThrough` (phpunit); for every provider, the language nl plus text filter AVG selection from fixtures/course-marketplace/selections.json lets exactly the expected Dutch AVG courses through the engine's JsonLogic
 
 #### Scenario: the selection is filled on the synchronization form
+@e2e tests/e2e/course-marketplace.spec.ts
 - GIVEN a course marketplace synchronization
 - WHEN an administrator opens it in the synchronization editor
 - THEN the Conditions tab shows the fields Collections, Languages and Text filter

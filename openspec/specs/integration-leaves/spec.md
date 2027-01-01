@@ -22,6 +22,7 @@ The declaration SHALL be written as `configuration.linkedTypes` and SHALL carry 
 
 #### Scenario: the register declares files, deck and talk on source and calendar on synchronization
 
+@e2e tests/e2e/spec-coverage/integration-leaves.spec.ts
 - GIVEN the register has been imported on a running instance
 - WHEN the stored schemas are read back through OpenRegister's schema API
 - THEN `source` carries exactly `["deck", "files", "talk"]` in `configuration.linkedTypes`
@@ -52,6 +53,7 @@ exists.
 
 #### Scenario: SourceDetail renders the leaf widgets
 
+@e2e tests/e2e/spec-coverage/integration-leaves.spec.ts
 - GIVEN a seeded source, on an instance whose OpenRegister serves the shared
   integration registry
 - WHEN its detail page is opened
@@ -61,6 +63,7 @@ exists.
 
 #### Scenario: a source detail page exposes no credential and is unchanged by rendering
 
+@e2e tests/e2e/spec-coverage/integration-leaves.spec.ts
 - GIVEN a seeded source holding credential values
 - WHEN its detail page is opened
 - THEN no credential value appears anywhere in the rendered page

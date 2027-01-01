@@ -25,12 +25,14 @@ written. The log MUST filter by target, status and time, and MUST be readable
 only to a principal holding a named permission.
 
 #### Scenario: a failed StUF call is found without a container log
+@e2e tests/e2e/outbound-call-log.spec.ts
 - GIVEN a StUF call that returned a fault while its source had an open investigation window
 - WHEN an administrator filters the call log by failed status
 - THEN the call is listed, and opening it shows the request sent and the fault returned
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
 
 #### Scenario: a failure outside a window keeps no body
+@e2e tests/e2e/call-log-no-window-no-body.spec.ts
 - GIVEN a source without an open window
 - WHEN a call to it returns 500 with a body
 - THEN the record carries the status, the timing and the redacted headers, `bodyCaptured` is false, and neither the request body nor the response body is stored
@@ -74,6 +76,7 @@ the same way. The replay's answer MUST name the new row.
 - @e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testAReplayedDeliveryIsSignedLikeAFirstOne` (phpunit); replayMessage() of a failed push message re-delivers once, and the POST's X-OpenConnector-Signature (t=..,v1=..) verifies as HMAC-SHA256 of t.body under the subscription's current signingSecret
 
 #### Scenario: a dry run changes nothing
+@e2e tests/e2e/outbound-call-log.spec.ts
 - GIVEN a failed call
 - WHEN an administrator runs the dry run
 - THEN the request that would be sent is shown and no call is made and no record is written
@@ -113,12 +116,14 @@ written before the replay's row, and that row MUST carry `deadLettered` and
 dead-lettered again.
 
 #### Scenario: a Digikoppeling connection gets its own schedule
+@e2e tests/e2e/outbound-call-retry-policy.spec.ts
 - GIVEN a connection whose partner asks for six attempts over a day
 - WHEN an administrator sets the policy and a call fails
 - THEN the attempts follow that schedule and the record names the policy that governed them
 - e2e: `tests/e2e/outbound-call-retry-policy.spec.ts`
 
 #### Scenario: an exhausted call is dead-lettered, not lost
+@e2e tests/e2e/call-dead-letter.spec.ts
 - GIVEN a call that exhausts its configured retries
 - WHEN the last attempt fails
 - THEN the call appears in the dead-letter list and stays replayable
@@ -195,6 +200,7 @@ person needed. A principal who only holds the call-log read permission MUST
 NOT be able to open a window.
 
 #### Scenario: an administrator investigates a partner for a day
+@e2e tests/e2e/investigation-window-day.spec.ts
 - GIVEN the source `zgw-zaken` without a window, and an administrator
 - WHEN she opens a window of 24 hours with the reason "melding 4711: verkeerde zaaktypen"
 - THEN calls to `zgw-zaken` in the next 24 hours store their request and response bodies, the record says `bodyCaptured: true`, and the source's audit trail names her and the reason
@@ -238,6 +244,7 @@ the request it sent as `replayRequest`, and a successful one carries none.
 - @e2e exclude a background job; covered by PHPUnit `LogCleanUpTaskTest::testExpiredBodiesAreStrippedAndTheRecordKept`
 
 #### Scenario: a failed delivery can still be replayed
+@e2e tests/e2e/outbound-call-log.spec.ts
 - GIVEN a failed call outside any window
 - WHEN an administrator with the replay permission replays it
 - THEN the original request is sent again, and after the replay succeeds its row holds no `replayRequest`
@@ -283,6 +290,7 @@ Integriq MUST mask the values of declared personal data fields in every request 
 - @e2e exclude covered by `tests/Unit/Service/CallServicePersonalDataMaskingTest.php::testAStufCallIsLoggedWithoutItsBsnAndSurname` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator adds a field
+@e2e tests/e2e/personal-data-field-added.spec.ts
 - GIVEN an administrator who adds `kenteken` to the personal data list
 - WHEN a call with a `kenteken` field is logged
 - THEN its value is masked in the record
@@ -351,12 +359,14 @@ captured SHALL say "No body stored: no investigation window was open". A user wi
 administrator permission SHALL NOT see the open button.
 
 #### Scenario: an administrator investigates a partner for a day from the page
+@e2e tests/e2e/outbound-call-log.spec.ts
 - GIVEN the source `zgw-zaken` without a window, and an administrator on its detail page
 - WHEN she opens a window of 24 hours with the reason "melding 4711: verkeerde zaaktypen"
 - THEN the page shows "Bodies are stored until" with the end time and a stop button, and a call made in that window shows its bodies in the call log detail
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
 
 #### Scenario: a record without a window says why it has no body
+@e2e tests/e2e/outbound-call-log.spec.ts
 - GIVEN a call log record made while no window was open
 - WHEN an administrator opens its detail
 - THEN the detail says "No body stored: no investigation window was open"

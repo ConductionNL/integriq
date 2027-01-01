@@ -25,6 +25,7 @@ string naming what the claim rests on. The catalogue MUST filter by standard.
 A claim MUST NOT be rendered as a certification.
 
 #### Scenario: the catalogue answers which laws the instance reaches
+@e2e tests/e2e/statutory-gateways-catalogue.spec.ts
 - GIVEN the Digikoppeling, StUF, CORV and Wmebv gateway entries
 - WHEN an administrator filters the catalogue by standard
 - THEN each entry shows its standard, its claim level and the evidence behind it
@@ -37,6 +38,7 @@ A claim MUST NOT be rendered as a certification.
 - @e2e exclude covered by `tests/Unit/Gateway/GatewayRegistryTest.php::testAGatewayWithoutAStandardIsRefusedAtRegistration` (phpunit); a GatewayRegistry built from an entry without `standard` throws, and the message names the entry (corv) and the field (standard)
 
 #### Scenario: a claim is not a certificate
+@e2e tests/e2e/statutory-gateways-catalogue.spec.ts
 - GIVEN a `conformant` claim on the Archiefregeling
 - WHEN the entry is rendered
 - THEN the wording states that it is a claim and names its evidence, and no certification mark is shown
@@ -90,6 +92,7 @@ obligations that route met at the moment of receipt. An obligation handed to
 the consumer MUST be named, so a consumer can be asked for it.
 
 #### Scenario: a route states what it meets and what it hands on
+@e2e tests/e2e/statutory-gateways-catalogue.spec.ts
 - GIVEN the Berichtenbox route declaring the obligations it meets and handing the confirmation of receipt to its consumer
 - WHEN an administrator reads the gateway entry
 - THEN both lists are shown and the handed obligation names its consumer duty
@@ -135,6 +138,7 @@ unreachable registry MUST fail at configuration test time, not at first use.
 - THEN the answer has the same shape it has on OpenRegister, and the consumer is unchanged
 
 #### Scenario: an unreachable binding fails at test time
+@e2e tests/e2e/statutory-gateways-registry-binding.spec.ts
 - GIVEN a binding with a wrong base URL
 - WHEN the administrator tests the configuration
 - THEN the test fails naming the unreachable endpoint, and the binding is not marked usable
@@ -149,11 +153,13 @@ administration surface, and MUST appear in the call log like any other
 transport. Integriq MUST NOT require an inbound firewall opening.
 
 #### Scenario: a call reaches a system with no public endpoint
+@e2e tests/e2e/statutory-gateways-bridge.spec.ts
 - GIVEN a registered bridge and a gateway configured to use it
 - WHEN a call is made to a system with no public endpoint
 - THEN the call travels over the bridge and is recorded with the bridge as its transport
 
 #### Scenario: a revoked bridge stops answering
+@e2e tests/e2e/statutory-gateways-bridge.spec.ts
 - GIVEN a bridge an administrator revokes
 - WHEN a gateway configured to use it makes a call
 - THEN the call fails naming the revoked bridge, and no traffic passes
@@ -168,6 +174,7 @@ configuration files. An undeclared jurisdiction MUST render as `unknown` and
 MUST NOT render as a default.
 
 #### Scenario: an administrator reads where data goes
+@e2e tests/e2e/statutory-gateways-catalogue.spec.ts
 - GIVEN four configured gateways with declared jurisdictions
 - WHEN the administrator opens the gateway overview
 - THEN each row shows its jurisdiction and the list can be exported

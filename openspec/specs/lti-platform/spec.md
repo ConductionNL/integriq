@@ -615,6 +615,7 @@ On success it MUST answer with an auto-submitting form posting a signed
 check and MUST NOT post anything.
 
 #### Scenario: the tool receives an id_token it accepts
+@e2e tests/e2e/lti-platform-launch.spec.ts
 - GIVEN a learner whose browser the tool redirected to the authorization endpoint with its nonce and state
 - WHEN the endpoint runs
 - THEN the browser posts an id_token carrying that nonce, the placement as resource link and the learner role, with the tool's state, to the tool's redirect URI
@@ -622,6 +623,7 @@ check and MUST NOT post anything.
 - @e2e exclude covered by `tests/Unit/Service/Lti/LtiPlatformLaunchTest.php::testAuthorizePostsIdTokenWithToolNonceAndState` (phpunit); the auto-post form carries an id_token with the tool's nonce, the placement as resource link and the Learner role, and the tool's state, to the registered redirect URI
 
 #### Scenario: another user's hint is refused
+@e2e tests/e2e/lti-platform-launch.spec.ts
 - GIVEN a hint issued for one learner
 - WHEN a different signed-in user's browser presents it
 - THEN the endpoint shows an error naming the user mismatch and posts nothing
@@ -656,6 +658,7 @@ show the issuer, client id, deployment ids, authorization URL, token URL and
 key set URL a tool's administrator enters on their side.
 
 #### Scenario: an administrator registers a tool at the vendor
+@e2e tests/e2e/lti-platform-launch.spec.ts
 - GIVEN an administrator on an LTI tool registration
 - WHEN they open its detail view
 - THEN they read the six values to paste into the tool's platform registration, each with a copy action

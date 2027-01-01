@@ -37,6 +37,7 @@ browse, create, edit, enable/disable, and manually trigger background jobs.
 
 #### Scenario: job logs sub-page mounts
 
+@e2e tests/e2e/spec-coverage/job-management.spec.ts
 - GIVEN an authenticated admin
 - WHEN they navigate to the Job logs page at `/apps/integriq/jobs/logs`
 - THEN the page mounts and renders the main content area

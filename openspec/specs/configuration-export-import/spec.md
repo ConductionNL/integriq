@@ -327,6 +327,7 @@ The system SHALL expose the existing `ConfigurationService::exportConfiguration(
 Notes: This requirement adds reachability only; it does not change REQ-001–REQ-005's export, slug-translation, or redaction behaviour, including the documented substring-match redaction gap (REQ-005 Notes) and the O(all entities) cost note (REQ-001 Notes).
 
 #### Scenario: Exporting a configuration from the UI produces a redacted downloadable file
+@e2e tests/e2e/spec-coverage/configuration-import-export-ui.spec.ts
 - GIVEN a configuration group containing a Source with `apikey = "live_xyz"`
 - WHEN an operator with the `configuration.export` action permission clicks "Export" on that configuration in the UI
 - THEN the browser downloads a JSON file
@@ -350,12 +351,14 @@ Notes: This requirement adds reachability only; it does not change REQ-001–REQ
 The system SHALL expose a non-mutating `POST /api/configurations/import/preview` endpoint that, given an OAS document, computes and returns the same creates/updates/collisions classification that `importConfiguration()` (REQ-003) would perform, plus the set of unresolved slug references (REQ-004's "left verbatim" case) that would result, WITHOUT calling `saveObject()` on any entity. The preview SHALL mirror the existing import pipeline's slug-resolution semantics — the same per-schema slug maps `ConfigurationService::buildSchemaSlugMaps()` builds over the target environment, and the handlers' reference-field vocabulary (top-level `source_id`/`target_id`, endpoint `targetId`/`inputMapping`/`outputMapping`/`rules[]`, and the nested-configuration `<type>`/`<type>Id` key convention) — rather than inventing new resolution rules. (Adjusted at apply time: the handlers expose no dry-run mode and `resetMappings()` is private, so the preview lives in a dedicated read-only `ConfigurationImportPreviewService` that replicates the maps via the same OR `findAll` reads instead of calling the mutating `import()` path.)
 
 #### Scenario: Preview classifies creates, updates and collisions
+@e2e tests/e2e/spec-coverage/configuration-import-export-ui.spec.ts
 - GIVEN an OAS document containing one Source whose slug exists in the target environment and one Source whose slug does not
 - WHEN `POST /api/configurations/import/preview` is called with that document
 - THEN the response lists the existing-slug Source under `updates` and the new-slug Source under `creates`
 - AND no Source object is created or modified by the preview call
 
 #### Scenario: Preview surfaces an unresolvable slug reference as a blocking warning
+@e2e tests/e2e/spec-coverage/configuration-import-export-ui.spec.ts
 - GIVEN an OAS document containing a Rule whose nested configuration references a Source slug that does not exist in the target environment (the REQ-004 "unresolvable slug is left verbatim" case)
 - WHEN the import is previewed
 - THEN the response's `unresolvedReferences` array contains that Rule's slug and the unresolved field
@@ -373,6 +376,7 @@ The system SHALL require a `confirmed: true` flag on `POST /api/configurations/i
 - @e2e exclude raw-HTTP 400 guard (the UI always previews first, so this path has no browser surface) — covered by PHPUnit `ConfigurationControllerTest::testImportWithoutConfirmationReturns400` / `testImportWithConfirmedFalseReturns400`
 
 #### Scenario: Confirmed import proceeds and reuses the existing import pipeline unchanged
+@e2e tests/e2e/spec-coverage/configuration-import-export-ui.spec.ts
 - GIVEN a valid OAS document and `confirmed: true`
 - WHEN `POST /api/configurations/import` is called
 - THEN the system delegates to the existing `ConfigurationService::importConfiguration()` (REQ-003) unmodified
@@ -383,6 +387,7 @@ The system SHALL require a `confirmed: true` flag on `POST /api/configurations/i
 The system SHALL, in both the preview and post-import response, list every imported Source object whose credential fields were stripped by REQ-005's redaction (i.e. every Source in the import document, since export always redacts) under `credentialsNeedingReentry`, naming the fields that require operator re-entry, so the UI can direct the operator to the Source's edit form after import completes.
 
 #### Scenario: A newly created Source from import is flagged for credential re-entry
+@e2e tests/e2e/spec-coverage/configuration-import-export-ui.spec.ts
 - GIVEN an OAS document containing a Source with no `apikey`/`secret`/`username`/`password` fields (because REQ-005 stripped them on export)
 - WHEN the import is confirmed and the Source is created
 - THEN the response's `credentialsNeedingReentry` array contains that Source's slug and the list of credential field names it is missing

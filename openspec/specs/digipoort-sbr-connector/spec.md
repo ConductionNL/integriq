@@ -52,6 +52,7 @@ Integriq MUST poll the processing status of every filing that has not reached a 
 Integriq MUST list the Digipoort connector in its catalogue under the category `Tax filing`, and MUST show a filings log page to administrators with each filing's recipient, type, delivery reference, status history and errors.
 
 #### Scenario: an administrator checks a filing
+@e2e tests/e2e/digipoort-filings.spec.ts
 - GIVEN the seeded filing for Adviesbureau Kade B.V.
 - WHEN an administrator opens the Digipoort filings page
 - THEN the filing shows the statuses delivered and accepted with their times

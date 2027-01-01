@@ -49,6 +49,7 @@ mapping MUST be editable on the mapping detail page without code, and a
 re-import of the seed MUST NOT overwrite an administrator's edit.
 
 #### Scenario: an administrator changes where the official title comes from
+@e2e tests/e2e/woo-index-mapping.spec.ts
 - GIVEN an administrator on the detail page of `woo-index-publication`
 - WHEN they change the `officieleTitel` rule to read the publication's `summary` and save
 - THEN the mapping test with a sample publication returns the summary as `officieleTitel`

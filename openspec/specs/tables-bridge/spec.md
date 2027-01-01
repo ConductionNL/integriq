@@ -148,6 +148,7 @@ attempting any HTTP call to a Tables endpoint.
 
 #### Scenario: Tables app absent hides the type in the editor
 
+@e2e tests/e2e/spec-coverage/sync-editor-bridge-types.spec.ts
 - **GIVEN** the Tables app is not installed on this Nextcloud instance
 - **WHEN** the synchronization editor requests the list of available
   source/target types

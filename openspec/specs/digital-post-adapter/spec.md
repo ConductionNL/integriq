@@ -15,6 +15,7 @@ binding. The Berichtenbox binding MUST refuse activation without a
 PKIoverheid certificate and a sender OIN and MUST say which is missing.
 
 #### Scenario: A source without a certificate cannot activate Berichtenbox
+@e2e tests/e2e/digital-post-source.spec.ts
 - GIVEN a digital post source with `providerId = berichtenbox` and no certificate
 - WHEN an operator activates it
 - THEN activation is refused with a message naming the certificate
@@ -109,6 +110,7 @@ the instance.
 - @e2e exclude covered by `tests/Unit/Adapters/AdaptersBindingsRegistrationTest.php::testAFlaggedClientFollowsItsFlag` (phpunit); the berichtenbox client factory resolves BerichtenboxClientMock for flag 0/false and BerichtenboxClientHttp for 1/TRUE, and BerichtenboxProviderTest::testAMockBackedSendSaysSimulated asserts the mock-backed send is reported as simulated
 
 #### Scenario: Flag set and credentials missing is a refusal, not a simulation
+@e2e tests/e2e/digital-post-source.spec.ts
 - GIVEN the flag is `1` and no PKIoverheid certificate reference is configured
 - WHEN an operator sends a letter
 - THEN the send is refused with a message naming the missing certificate
@@ -127,6 +129,7 @@ The `berichtenbox` binding MUST be implemented over the existing `lib/Adapters/B
 - @e2e exclude covered by `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testTheBindingUsesTheShippedClient` (phpunit); the provider takes the BerichtenboxClient contract, sends through it, and a scan of lib/ finds no second Berichtenbox client class
 
 #### Scenario: The catalog entry names the product and its credentials
+@e2e tests/e2e/digital-post-source.spec.ts
 - GIVEN an operator reads the connector catalog
 - WHEN they open the Berichtenbox descriptor
 - THEN it names MijnOverheid Berichtenbox, Digikoppeling ebMS and WUS, the PKIoverheid certificate and the ebMS adapter

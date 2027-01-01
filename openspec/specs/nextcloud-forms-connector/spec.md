@@ -19,6 +19,7 @@ attempting any HTTP call to a Forms endpoint.
 
 #### Scenario: Forms app absent hides the source type in the editor
 
+@e2e tests/e2e/spec-coverage/sync-editor-bridge-types.spec.ts
 - **GIVEN** the Forms app is not installed on this Nextcloud instance
 - **WHEN** the synchronization editor requests the list of available source
   types
@@ -89,6 +90,7 @@ submissions into Forms is out of scope for this capability).
 
 #### Scenario: nextcloud-form is never selectable as a target type
 
+@e2e tests/e2e/spec-coverage/sync-editor-bridge-types.spec.ts
 - **GIVEN** the synchronization editor's target-type selector
 - **WHEN** it renders, regardless of whether the Forms app is enabled
 - **THEN** `nextcloud-form` is not offered as a target-type option

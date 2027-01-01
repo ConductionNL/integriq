@@ -25,29 +25,35 @@ closed two-value select rather than free text. It SHALL take its conditions norm
 from the shared `views/Rule/ruleDraft.js` rather than carrying its own copy.
 
 #### Scenario: Editing a field marks the page dirty
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user changes a rule field via `updateField`
 - THEN the local copy is updated AND the `dirty` computed flag becomes true
 
 #### Scenario: Discard is unavailable with no unsaved edits
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the page is not dirty
 - THEN the Discard action is disabled AND `resetEdits` is a no-op
 
 #### Scenario: Discard restores the last persisted version
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user discards while the page is dirty
 - THEN the local copy is replaced by the pristine snapshot AND any raw-conditions
   JSON input is re-rendered from the restored condition tree
 
 #### Scenario: Conditions are normalised on input
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user types raw conditions JSON
 - THEN `normaliseConditions` parses string/array/object/`and`/`or` shapes into the
   canonical condition tree, and an empty value yields an empty condition set
 
 #### Scenario: Load failure offers retry
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the initial `load()` fails
 - THEN an error message is shown AND `onRetry` re-issues the fetch
 
 #### Scenario: The required action field is editable
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user opens a rule on the detail page
 - THEN `action` is offered as a select over the four request methods, and saving persists
   the picked value
@@ -63,15 +69,18 @@ removing children. Leaf nodes resolve the active operator's argument schema
 structured update patches to the parent.
 
 #### Scenario: Adding a child to a group
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user invokes `addLeaf` or `addGroup` on a condition group
 - THEN a new child node is appended and an update is emitted to the parent
 
 #### Scenario: Operator change reshapes leaf arguments
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user picks a different operator on a leaf via `onOperatorPick`
 - THEN `argsForKind` rebuilds the argument slots for the new operator kind, carrying
   forward the prior var/value where compatible, and `emitUpdate` propagates the patch
 
 #### Scenario: Invalid JSON slot input is rejected gracefully
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user enters non-array/non-JSON text into a JSON slot
 - THEN the malformed value is not committed to the condition tree
 
@@ -98,24 +107,28 @@ Rules index modal.
 
 #### Scenario: Selecting an action type swaps the form
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user picks an action type via `onTypePick`
 - THEN `formComponent` resolves to the matching action form and the action config is
   reset/seeded for that type
 
 #### Scenario: The picked type reaches the property the engine reads
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user picks an action type on the rule detail page and saves
 - THEN the persisted rule carries that value at its top-level `type`, and invoking the
   rule dispatches the matching handler instead of throwing `Unsupported rule type:`
 
 #### Scenario: A legacy rule's type populates the picker
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - GIVEN a rule with a top-level `type` and no `configuration.type`
 - WHEN the detail page renders the action panel
 - THEN the picker shows that type as selected
 
 #### Scenario: A form edits only its own configuration shape
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user edits a field in an action form
 - THEN the form emits an update carrying only that action's configuration keys
 
@@ -146,10 +159,12 @@ object API. Success and failure are surfaced via toast notifications; the dialog
 guards save when nothing is selected or the endpoint id is missing.
 
 #### Scenario: Save attaches selected rules to the endpoint
+@e2e tests/e2e/rule-editor-modal.spec.ts
 - WHEN the user confirms a selection and an endpoint id is present
 - THEN the endpoint object is updated with the chosen rule ids and a success toast shows
 
 #### Scenario: Save is guarded
+@e2e tests/e2e/rule-editor-modal.spec.ts
 - WHEN no rule is selected or the endpoint id is missing
 - THEN `onSave` is a no-op
 
@@ -186,12 +201,14 @@ existing `@e2e` anchors stay valid. A rule is edited afterwards on the rule deta
 
 #### Scenario: Closed vocabularies are offered as selects
 
+@e2e tests/e2e/rule-editor-vocabularies.spec.ts
 - WHEN the modal renders
 - THEN `timing` offers exactly `before` and `after`, `action` offers the four request
   methods, and `type` offers the authorable action types — none of them as a text input
 
 #### Scenario: A stored type with no option is preserved, not rewritten
 
+@e2e tests/e2e/rule-stored-type.spec.ts
 - GIVEN a rule whose `type` is one the picker does not list (e.g. `audit_trail`)
 - WHEN the user opens the modal and saves without touching the Type field
 - THEN the stored `type` is unchanged AND the select displays it rather than reading as
@@ -199,6 +216,7 @@ existing `@e2e` anchors stay valid. A rule is edited afterwards on the rule deta
 
 #### Scenario: Cancelling leaves nothing behind
 
+@e2e tests/e2e/rule-editor-modal.spec.ts
 - WHEN the user edits fields in the new-rule modal and cancels, then presses "New rule" again
 - THEN the draft starts empty, carrying none of the abandoned edits, AND no rule was created
 
@@ -216,6 +234,7 @@ schema — distinct from the `synchronization` schema, which types the field as
 
 #### Scenario: Raw JSON round-trips through the visual builder
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user pastes `{"and": [{"==": [{"var": "status"}, "active"]}, {">=": [{"var": "age"}, 18]}]}`
   into the raw editor and toggles to the visual builder
 - THEN the builder renders an AND group with two leaves, AND toggling back shows
@@ -223,11 +242,13 @@ schema — distinct from the `synchronization` schema, which types the field as
 
 #### Scenario: Invalid JSON blocks the save
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the raw conditions editor holds text that does not parse
 - THEN an error is shown AND the save action is unavailable
 
 #### Scenario: Legacy condition shapes normalise on load
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - GIVEN a rule whose stored `conditions` is a JSON string, a bare leaf object, or an
   array (all shapes the pre-manifest raw editor wrote)
 - WHEN either editing surface loads it
@@ -236,6 +257,7 @@ schema — distinct from the `synchronization` schema, which types the field as
 
 #### Scenario: An empty condition set is stored as an empty object
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - WHEN the user clears the conditions editor and saves
 - THEN `conditions` is persisted as `{}`, not as an empty operator or an array
 
@@ -253,18 +275,21 @@ SHALL NOT gain a `configuration.error` bag by passing through the modal.
 
 #### Scenario: Error fields appear only for the error type
 
+@e2e tests/e2e/rule-editor-vocabularies.spec.ts
 - WHEN the user selects type `error`
 - THEN the four error fields render, pre-filled
 - AND WHEN the user selects any other type, they disappear
 
 #### Scenario: A non-error rule gains no error configuration
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - GIVEN a rule of type `mapping` with no `configuration.error`
 - WHEN the user edits its name in the modal and saves
 - THEN the persisted `configuration` still has no `error` key
 
 #### Scenario: Sibling configuration keys survive an edit
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - GIVEN a rule whose `configuration` holds keys for other action types (including
   `configuration.authentication.keys`, which carries live credentials per the rule
   lockdown overlay)
@@ -279,6 +304,7 @@ The rule editor's Save and Cancel actions MUST render their labels through `t('i
 
 #### Scenario: A non-English locale shows translated Save and Cancel
 
+@e2e tests/e2e/rule-editor-modal.spec.ts
 - GIVEN a user whose Nextcloud language is Dutch
 - WHEN the user opens a rule in the rule editor
 - THEN the Save and Cancel buttons read `Opslaan` and `Annuleren`, not `Save` and `Cancel`
@@ -289,6 +315,7 @@ Each icon-only remove button in the `extend_input` and `extend_external_input` p
 
 #### Scenario: A screen reader announces the remove button's purpose
 
+@e2e tests/e2e/rule-detail-editor.spec.ts
 - GIVEN the rule editor shows an `extend_input` or `extend_external_input` form with property rows
 - WHEN a screen reader reaches a row's remove button
 - THEN the button's accessible name is `Remove row` (`Rij verwijderen` in Dutch), one per row

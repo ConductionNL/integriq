@@ -215,6 +215,7 @@ breaks the component's internal accessibility wiring).
 
 #### Scenario: abonnementen list page mounts and shows content
 
+@e2e tests/e2e/notificaties-abonnementen-page.spec.ts
 - GIVEN an authenticated admin visits the integriq app
 - WHEN they navigate to the Abonnementen section via the sidebar nav or direct URL
   `/apps/integriq/notificaties/abonnementen`
@@ -222,6 +223,7 @@ breaks the component's internal accessibility wiring).
 
 #### Scenario: add abonnement button opens the creation modal with a labeled kanalen select
 
+@e2e tests/e2e/notificaties-abonnementen-page.spec.ts
 - GIVEN the Abonnementen index page is loaded
 - WHEN the user clicks the "Add Item" button
 - THEN a modal opens containing the abonnement creation form

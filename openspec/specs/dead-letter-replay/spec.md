@@ -17,6 +17,7 @@ or `@NoCSRFRequired`.
 
 #### Scenario: default listing returns failed and abandoned messages only
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** messages in states `pending`, `delivered`, `failed`, `abandoned`,
   and `discarded`
 - **WHEN** an admin calls `GET /api/events/dead-letter`
@@ -26,6 +27,7 @@ or `@NoCSRFRequired`.
 
 #### Scenario: filtering by subscription narrows the list
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** abandoned messages for subscriptions `S1` and `S2`
 - **WHEN** an admin calls `GET /api/events/dead-letter?subscriptionId=S1`
 - **THEN** only `S1` messages SHALL be returned
@@ -33,6 +35,7 @@ or `@NoCSRFRequired`.
 
 #### Scenario: a non-admin user is rejected
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** an authenticated non-admin user
 - **WHEN** they call any `/api/events/dead-letter*` endpoint
 - **THEN** the request SHALL be rejected by NC's admin requirement (no
@@ -48,6 +51,7 @@ return 404 when the message does not exist.
 
 #### Scenario: the detail view explains why a message died
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** an `abandoned` message whose `attempts[]` records four HTTP 503
   entries and one timeout
 - **WHEN** an admin fetches its detail
@@ -71,6 +75,7 @@ REQ-002/REQ-009).
 
 #### Scenario: replaying an abandoned message after sink recovery delivers it
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** an `abandoned` message (`action.kind` absent ⇒ webhook) and a sink that is now healthy
 - **WHEN** an admin replays it
 - **THEN** the message SHALL be persisted with `replayedBy` = the admin's uid
@@ -81,6 +86,7 @@ REQ-002/REQ-009).
 
 #### Scenario: replaying a delivered message is rejected
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** a message with `status='delivered'`
 - **WHEN** an admin calls replay on it
 - **THEN** the response SHALL be HTTP 409 and the message SHALL be unchanged
@@ -108,6 +114,7 @@ endpoint, and MUST NOT be hard-deleted by the discard verb. Discard on
 
 #### Scenario: a discarded message never delivers and shows its decider
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** an `abandoned` message discarded by admin `alice`
 - **WHEN** subsequent retry sweeps run AND the message detail is fetched with
   `status=discarded`
@@ -129,6 +136,7 @@ filter-predicate form ("replay everything matching X").
 
 #### Scenario: bulk replay reports mixed outcomes
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** ids `[A (abandoned), B (delivered), C (nonexistent)]`
 - **WHEN** an admin posts them to bulk replay
 - **THEN** the response SHALL report `A: ok`, `B: invalid-state`,
@@ -148,6 +156,7 @@ feedback MUST be present.
 
 #### Scenario: operator inspects and replays a dead letter from the UI
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** an admin on the Event deliveries view with one abandoned message
 - **WHEN** they open the message's detail modal and confirm "Replay"
 - **THEN** the modal SHALL show the attempt timeline before the action
@@ -156,6 +165,7 @@ feedback MUST be present.
 
 #### Scenario: bulk discard requires confirmation
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** an admin who selected three abandoned messages
 - **WHEN** they trigger the bulk Discard action
 - **THEN** a confirmation step SHALL be shown before any request is sent
@@ -163,6 +173,7 @@ feedback MUST be present.
 
 #### Scenario: empty dead-letter queue shows an empty state
 
+@e2e tests/e2e/regression/dead-letter-replay.spec.ts
 - **GIVEN** no failed or abandoned messages exist
 - **WHEN** an admin opens the Event deliveries view
 - **THEN** an empty state SHALL be rendered instead of an empty table
@@ -185,6 +196,7 @@ to narrow the list to Nextcloud-native events using this `source`-based marker.
 
 #### Scenario: the dead-letter list shows the action kind per row
 
+@e2e tests/e2e/spec-coverage/dead-letters-ui.spec.ts
 - **GIVEN** three dead-lettered messages with `action.kind` of `webhook`, `synchronization`, and `job`
   respectively
 - **WHEN** an admin opens the Event deliveries view
@@ -192,6 +204,7 @@ to narrow the list to Nextcloud-native events using this `source`-based marker.
 
 #### Scenario: an admin filters the dead-letter list to Nextcloud-native events only
 
+@e2e tests/e2e/spec-coverage/dead-letters-ui.spec.ts
 - **GIVEN** a mix of messages whose underlying `event.source` is `/nextcloud/files` and messages whose
   `event.source` is `/objects/person` (an OR-object event, `type = 'com.nextcloud.openregister.object.created'`)
 - **WHEN** an admin applies the "Nextcloud event" provenance filter
@@ -210,6 +223,7 @@ and a truncated `error` preview. The endpoint MUST NOT carry
 
 #### Scenario: default listing returns failed items only
 
+@e2e tests/e2e/spec-coverage/dead-letters-ui.spec.ts
 - **GIVEN** `sync_item_dead_letter` entries in states `failed`, `replayed`,
   and `discarded`
 - **WHEN** an admin calls `GET /api/sync-dead-letter`
@@ -218,6 +232,7 @@ and a truncated `error` preview. The endpoint MUST NOT carry
 
 #### Scenario: filtering by synchronization narrows the list
 
+@e2e tests/e2e/spec-coverage/dead-letters-ui.spec.ts
 - **GIVEN** failed entries for synchronizations `S1` and `S2`
 - **WHEN** an admin calls `GET /api/sync-dead-letter?synchronizationId=S1`
 - **THEN** only `S1` entries SHALL be returned
@@ -248,6 +263,7 @@ source, target). It SHALL return 404 when the entry does not exist.
 
 #### Scenario: the detail view explains why an item died
 
+@e2e tests/e2e/spec-coverage/dead-letters-ui.spec.ts
 - **GIVEN** a `failed` entry whose `error` records a mapping exception
   message
 - **WHEN** an admin fetches its detail
@@ -306,6 +322,7 @@ already-`discarded` entry SHALL return 409.
 
 #### Scenario: a discarded item is excluded from the default listing
 
+@e2e tests/e2e/spec-coverage/dead-letters-ui.spec.ts
 - **GIVEN** a `failed` entry discarded by admin `alice`
 - **WHEN** the default dead-letter listing is fetched
 - **THEN** the discarded entry SHALL NOT appear
@@ -344,6 +361,7 @@ for `event_message` dead letters (REQ-DLR-006).
 
 #### Scenario: operator inspects and replays a dead-lettered sync item
 
+@e2e tests/e2e/spec-coverage/dead-letters-ui.spec.ts
 - **GIVEN** an admin on the Sync dead letters view with one failed entry
 - **WHEN** they open the entry's detail modal and confirm "Replay"
 - **THEN** the modal SHALL show the payload and prior attempts before the
@@ -353,6 +371,7 @@ for `event_message` dead letters (REQ-DLR-006).
 
 #### Scenario: empty sync dead-letter queue shows an empty state
 
+@e2e tests/e2e/spec-coverage/dead-letters-ui.spec.ts
 - **GIVEN** no failed sync-item entries exist
 - **WHEN** an admin opens the Sync dead letters view
 - **THEN** an empty state SHALL be rendered instead of an empty table

@@ -243,6 +243,7 @@ A send through any binding MUST write an `sms_message` naming the provider
 and the source.
 
 #### Scenario: a sibling app sends a reminder through MessageBird
+@e2e tests/e2e/sms-providers.spec.ts
 - GIVEN an enabled SMS source with provider `messagebird` and a brokered access key
 - WHEN pipelinq posts a message to `/api/notifynl/messages` naming that source
 - THEN MessageBird receives the message, and the SMS page lists it as sent through `messagebird` with its source
@@ -261,6 +262,7 @@ fail and the stored `sms_message` MUST say which value was unknown. A source
 with no provider value MUST keep using the log binding.
 
 #### Scenario: a mistyped provider shows as a failure, not a success
+@e2e tests/e2e/sms-providers.spec.ts
 - GIVEN an SMS source whose provider is `twillio`
 - WHEN a message is sent
 - THEN the message is stored as `failed` naming `twillio`, and no message reports `sent`
@@ -295,6 +297,7 @@ unchanged. Polling MUST read the vendor's status where the vendor offers a
 status read.
 
 #### Scenario: a Twilio delivery receipt marks the message delivered
+@e2e tests/e2e/sms-providers.spec.ts
 - GIVEN a message sent through Twilio and a callback signed with the source's signing key
 - WHEN Twilio posts the delivered status to the source's callback URL
 - THEN the message shows `delivered` on the SMS page
@@ -315,6 +318,7 @@ outbound message log on channel `notifynl` with NotifyNL's id as reference.
 NotifyNL's delivery callback and status read MUST update that record.
 
 #### Scenario: a case worker's app sends a NotifyNL mail
+@e2e tests/e2e/sms-providers.spec.ts
 - GIVEN an enabled NotifyNL source with a mail template mapped as `ontvangstbevestiging`
 - WHEN dossiq posts an e-mail for that template and an address
 - THEN NotifyNL receives it, and the outbound message log shows it handed over with NotifyNL's reference

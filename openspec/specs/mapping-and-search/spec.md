@@ -36,6 +36,7 @@ re-specified.
 
 #### Scenario: Mapping detail page renders for an existing mapping
 
+@e2e tests/e2e/spec-coverage/mapping-and-search.spec.ts
 - GIVEN at least one mapping exists in the system
 - WHEN the user clicks on a mapping row or card in the Mappings list
 - THEN the mapping detail view renders without error
@@ -290,6 +291,7 @@ break MUST stay one field. The synchronization settings MUST offer the format
 as a select of `json`, `jsonl`, `xml` and `csv`.
 
 #### Scenario: a municipal code list served as CSV
+@e2e tests/e2e/mapping-formats-and-lookups.spec.ts
 - GIVEN a source answering `code;naam` with two rows, and a synchronization with format `csv` and delimiter `;`
 - WHEN an integration engineer runs the synchronization test
 - THEN two objects reach the mapping with keys `code` and `naam`
@@ -310,6 +312,7 @@ conventions of `xml-response`. The mapping test MUST return the rendered text
 next to the array, and the mapping detail page MUST show it.
 
 #### Scenario: an engineer previews XML output
+@e2e tests/e2e/mapping-formats-and-lookups.spec.ts
 - GIVEN the mapping `person-to-xml` with root element `persoon`
 - WHEN an integration engineer enters a sample input on the mapping detail page
 - THEN the preview shows an XML document with root `persoon` next to the mapped array
@@ -344,6 +347,7 @@ schema not on the lookup allowlist, and MUST NOT make an outbound HTTP call.
 Results MUST be cached for the duration of one mapping run.
 
 #### Scenario: a gemeentecode becomes a name
+@e2e tests/e2e/mapping-formats-and-lookups.spec.ts
 - GIVEN `codelijsten/gemeenten` on the lookup allowlist holding an object with `code` `0363` and `naam` `Amsterdam`
 - WHEN a mapping rule `{{ lookup('codelijsten/gemeenten', {'code': gemeente}, 'naam', '') }}` runs on input `gemeente: 0363`
 - THEN the output value is `Amsterdam`
@@ -368,6 +372,7 @@ allowlist, through `/api/admin/mapping-lookups`, and every change MUST be
 recorded with the administrator and the time.
 
 #### Scenario: an administrator allows a code list
+@e2e tests/e2e/mapping-formats-and-lookups.spec.ts
 - GIVEN an administrator on the integriq admin page
 - WHEN they add `codelijsten/gemeenten` to the lookup allowlist
 - THEN it is listed and the change is recorded with their user id

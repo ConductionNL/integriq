@@ -18,10 +18,12 @@ and persist the endpoint through the store. It supports closing and re-deriving
 options on update.
 
 #### Scenario: Editing an endpoint
+@e2e tests/e2e/endpoint-edit-modal.spec.ts
 - WHEN the user fills the modal and saves
 - THEN `editEndpoint` persists the endpoint and the modal closes
 
 #### Scenario: Register selection derives schema options
+@e2e tests/e2e/endpoint-edit-modal.spec.ts
 - WHEN a register is selected
 - THEN `setSchemaOptions` populates the schema selector for that register
 - @e2e exclude covered by `tests/vitest/endpointFormFieldsRender.spec.js` "reads both halves of the stored target and offers only the register's schemas" and 'clears the target on a new register and composes it from the picked schema' (vitest); a register that lists schemas offers only those (10, 11), a register that lists none offers every schema (10, 11, 12), and picking one writes the composed target; component behaviour with no separate browser surface
@@ -141,6 +143,7 @@ The test-source modal SHALL issue a test call against the configured source, pre
 the JSON response for display, surface errors, and close.
 
 #### Scenario: Testing a source
+@e2e tests/e2e/source-test-connection.spec.ts
 - WHEN the user confirms the test-source modal
 - THEN `testSource` invokes the backend test call and `prettifyJson` formats the response
 

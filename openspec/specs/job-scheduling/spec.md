@@ -614,6 +614,7 @@ to 31), one or more times of day, an IANA time zone and an optional list of
 dates to skip. A job without `schedule` MUST behave as `type: interval`.
 
 #### Scenario: a pull runs at seven on working days
+@e2e tests/e2e/job-calendar-schedule.spec.ts
 - GIVEN an administrator on the Jobs page editing a synchronization job
 - WHEN they choose "On a calendar", tick Monday to Friday, set 07:00 and time zone Europe/Amsterdam, and save
 - THEN the job's next run is the next weekday at 07:00 Amsterdam time
@@ -664,6 +665,7 @@ through `POST /api/jobs/schedule-preview`. The route MUST require the action
 `job.schedule-preview`.
 
 #### Scenario: the preview answers "which days"
+@e2e tests/e2e/job-calendar-schedule.spec.ts
 - GIVEN an administrator editing a calendar with `dayOfMonth: first` at 06:00
 - WHEN they change the rule to `firstWorkingDay`
 - THEN the preview lists the next five first working days at 06:00

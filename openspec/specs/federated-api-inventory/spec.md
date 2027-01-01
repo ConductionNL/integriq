@@ -15,6 +15,7 @@ The APIs running on other vendors' gateways are listed next to integriq's own, r
 Integriq MUST keep an inventory of APIs found on other gateways, each with its gateway, vendor, name, version, base URL, environment and the time it was last seen, and MUST show them on one page together with integriq's own API products, filterable by gateway.
 
 #### Scenario: an architect finds every API in one place
+@e2e tests/e2e/api-inventory.spec.ts
 - GIVEN integriq's own products and APIs discovered on Kong and Azure API Management
 - WHEN the administrator opens the API inventory and filters on Azure
 - THEN only the Azure APIs are listed, each with its version and when it was last seen
@@ -35,6 +36,7 @@ Integriq MUST ship dormant discovery connectors for Kong, Azure API Management a
 For a discovered API with an OpenAPI description, integriq MUST offer to start the OpenAPI import with that description, so its operations become integriq endpoints.
 
 #### Scenario: an Azure API moves behind integriq
+@e2e tests/e2e/api-inventory.spec.ts
 - GIVEN a discovered Azure API with a stored OpenAPI description
 - WHEN the administrator chooses bring behind integriq on its row
 - THEN the import preview opens listing that API's operations

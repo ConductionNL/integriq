@@ -39,6 +39,7 @@ configuration does not allow MUST answer 404 and MUST NOT fall back to
 another version.
 
 #### Scenario: a consumer reads the objecttype it registered against
+@e2e tests/e2e/objecten-api-facade.spec.ts
 - GIVEN a configured objecttype with versions 1 and 2 allowed
 - WHEN a consumer reads `/api/v2/objecttypes/{uuid}/versions/1`
 - THEN the response carries the `jsonSchema` of schema version 1
@@ -67,12 +68,14 @@ carry the standard's record shape (`record.data`, `record.startAt`,
 MUST NOT leak an OpenRegister field name a VNG consumer does not expect.
 
 #### Scenario: a consumer lists objects of one objecttype
+@e2e tests/e2e/objecten-api-facade.spec.ts
 - GIVEN three objects of a configured objecttype and two of another
 - WHEN a consumer lists with `type` set to the first objecttype
 - THEN three records are returned in the standard's shape
 - e2e: `tests/e2e/objecten-api-facade.spec.ts`
 
 #### Scenario: a consumer names the objecttype by its URL
+@e2e tests/e2e/objecten-api-facade.spec.ts
 - GIVEN a configured objecttype with uuid `aaa` and a token that may read it
 - WHEN a consumer sends `type` as the objecttype URL the standard uses, `{base}/api/v2/objecttypes/aaa`, with or without a trailing slash
 - THEN it is answered exactly as if it had sent `aaa`, for reads and writes alike
@@ -99,6 +102,7 @@ apply unchanged, and MUST announce the change on the `objecten` kanaal
 through `notificaties-api-connector` in the standard notification body.
 
 #### Scenario: a create is validated by the schema
+@e2e tests/e2e/objecten-api-facade.spec.ts
 - GIVEN an objecttype whose schema requires a `straatnaam`
 - WHEN a consumer posts a record without one
 - THEN the response is a validation refusal and no object is created
@@ -126,6 +130,7 @@ session, and after the token check OpenRegister's own RBAC, multitenancy
 and field-level rules MUST still apply.
 
 #### Scenario: a token scoped to one objecttype is refused on a second
+@e2e tests/e2e/objecten-api-facade.spec.ts
 - GIVEN a token with read on objecttype A only
 - WHEN it reads objecttype B
 - THEN the response is 403 and no object is returned

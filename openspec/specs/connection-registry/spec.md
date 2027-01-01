@@ -302,12 +302,14 @@ Integriq SHALL render an admin-only `index` page at `/connections` over `integri
 
 #### Scenario: the overview lists connection rows with their app
 
+@e2e tests/e2e/spec-coverage/connection-registry.spec.ts
 - GIVEN integriq holds connection rows
 - WHEN an admin opens App connections from the Connections group
 - THEN the table shows the app, connection, status, status message, last checked and settings columns
 
 #### Scenario: the overview offers no free-form row
 
+@e2e tests/e2e/spec-coverage/connection-registry.spec.ts
 - WHEN an admin opens App connections
 - THEN no Add button is shown
 
@@ -317,12 +319,14 @@ The overview SHALL offer "Add integration", which opens `LinkSourceDialog`. The 
 
 #### Scenario: Add integration opens the dialog
 
+@e2e tests/e2e/spec-coverage/connection-registry.spec.ts
 - WHEN an admin chooses Add integration on App connections
 - THEN the link a source dialog opens
 - AND it offers no field to type a new connection key
 
 #### Scenario: the link query opens the dialog pre-filtered
 
+@e2e tests/e2e/spec-coverage/connection-registry.spec.ts
 - WHEN an admin opens `/apps/integriq/connections?app=dossiq&link=1`
 - THEN the link a source dialog opens
 - AND its app filter is dossiq

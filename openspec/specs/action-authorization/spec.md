@@ -112,6 +112,7 @@ Editing the matrix is the only supported way to broaden an action.
 
 #### Scenario: An administrator sees the action matrix in settings
 
+@e2e tests/e2e/spec-coverage/action-authorization.spec.ts
 - **GIVEN** an authenticated administrator
 - **WHEN** they open Administration settings → Integriq
 - **THEN** the Action authorization panel MUST render, listing the declared
@@ -184,6 +185,7 @@ its default, a label and an area. A unit test MUST fail, naming the action,
 when an enforced action is missing from the seed.
 
 #### Scenario: an adapter action can be delegated
+@e2e tests/e2e/action-rights-coverage.spec.ts
 - GIVEN an administrator on the action authorization screen
 - WHEN they look for `sms.send`
 - THEN it is listed under its area with a label and can be granted to a group
@@ -202,6 +204,7 @@ with its label and its name, and a checkbox per group, and MUST save all
 sections with one save.
 
 #### Scenario: an administrator delegates adapter pushes
+@e2e tests/e2e/action-rights-coverage.spec.ts
 - GIVEN an administrator on the screen
 - WHEN they open the "Adapters" section, tick group `integratie-beheer` for `stuf-zkn.push` and save
 - THEN a member of `integratie-beheer` can push through the StUF-ZKN bridge and a non-member gets 403
@@ -221,6 +224,7 @@ signed-in user MUST be written out as `authenticated`, because OpenRegister
 reads a verb missing from a block as admin only.
 
 #### Scenario: a team edits mappings but not sources
+@e2e tests/e2e/action-rights-coverage.spec.ts
 - GIVEN an administrator who grants `object.mapping.update` to `integratie-beheer` and leaves `object.source.update` at admin
 - WHEN a member of `integratie-beheer` edits a mapping and then a source through the OpenRegister object API
 - THEN the mapping edit is saved and the source edit is refused, and a non-member can still read the mapping but not edit it

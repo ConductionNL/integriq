@@ -41,6 +41,7 @@ enforced on save and would make existing rows unsaveable.
 
 #### Scenario: consumers list page mounts and shows content
 
+@e2e tests/e2e/spec-coverage/consumer-management.spec.ts
 - GIVEN an authenticated admin visits the integriq app
 - WHEN they navigate to the Consumers section via the sidebar nav or direct URL `/apps/integriq/consumers`
 - THEN the Consumers index page renders inside the main content area with content visible
@@ -48,6 +49,7 @@ enforced on save and would make existing rows unsaveable.
 
 #### Scenario: add consumer button opens the creation modal
 
+@e2e tests/e2e/spec-coverage/consumer-management.spec.ts
 - GIVEN the Consumers index page is loaded
 - WHEN the user clicks the "Add Item" button
 - THEN a modal or dialog opens containing the consumer creation form
@@ -55,6 +57,7 @@ enforced on save and would make existing rows unsaveable.
 
 #### Scenario: every authorable property is on the form
 
+@e2e tests/e2e/consumer-editor-form.spec.ts
 - WHEN the user opens "+ Add" on the Consumers index
 - THEN the form renders name, description, allowed domains, allowed IPs, authorization type,
   authorization configuration, rate limit and quota — in that order, taken from the schema's
@@ -63,6 +66,7 @@ enforced on save and would make existing rows unsaveable.
 
 #### Scenario: a consumer created without an allowlist is unrestricted
 
+@e2e tests/e2e/consumer-editor-form.spec.ts
 - GIVEN the create form, with both allowlist inputs left empty
 - WHEN the operator saves
 - THEN the persisted consumer has NO `domains` and NO `ips` value — not an empty array
@@ -71,6 +75,7 @@ enforced on save and would make existing rows unsaveable.
 
 #### Scenario: removing the last allowlist entry stops restricting rather than denying all
 
+@e2e tests/e2e/consumer-allowlist-edit.spec.ts
 - GIVEN a consumer with one allowed domain
 - WHEN the operator removes that entry and saves
 - THEN the save sends `domains: null` (an edit saves only the keys that changed, so leaving the key out would keep the stored list) and the persisted `domains` is empty, so the consumer becomes unrestricted
@@ -79,6 +84,7 @@ enforced on save and would make existing rows unsaveable.
 
 #### Scenario: allowlist entries persist as an array, not a joined string
 
+@e2e tests/e2e/consumer-editor-form.spec.ts
 - GIVEN the create form
 - WHEN the operator enters two domains as separate entries and saves
 - THEN `domains` persists as a two-element array of strings, which is the shape
@@ -95,6 +101,7 @@ enforced on save and would make existing rows unsaveable.
 
 #### Scenario: the type select preserves an off-list value
 
+@e2e tests/e2e/consumer-editor-form.spec.ts
 - WHEN a consumer holds an authorization type the picker does not offer
 - THEN the select displays that stored value instead of reading as unset, and saving the
   consumer does not silently replace it
@@ -107,6 +114,7 @@ browse, create, edit, and delete webhook consumers.
 
 #### Scenario: webhooks list page mounts and shows content
 
+@e2e tests/e2e/spec-coverage/consumer-management.spec.ts
 - GIVEN an authenticated admin visits the integriq app
 - WHEN they navigate to the Webhooks section via the sidebar nav or direct URL `/apps/integriq/webhooks`
 - THEN the Webhooks index page renders inside the main content area with content visible
@@ -114,6 +122,7 @@ browse, create, edit, and delete webhook consumers.
 
 #### Scenario: add webhook button opens the creation modal
 
+@e2e tests/e2e/spec-coverage/consumer-management.spec.ts
 - GIVEN the Webhooks index page is loaded
 - WHEN the user clicks the "Add Item" button
 - THEN a modal or dialog opens containing the webhook/consumer creation form
@@ -432,6 +441,7 @@ explicit null, which is what removes it on update.
 
 #### Scenario: an operator sets a rate limit on a consumer
 
+@e2e tests/e2e/consumer-editor-limits-credential.spec.ts
 - **GIVEN** the Consumer editor for an existing consumer
 - **WHEN** the operator enters a requests-per-window and window-seconds value and saves
 - **THEN** the consumer's `rateLimit` SHALL be persisted and enforced on subsequent inbound calls
@@ -439,6 +449,7 @@ explicit null, which is what removes it on update.
 
 #### Scenario: a half-filled rate limit persists as unlimited
 
+@e2e tests/e2e/consumer-editor-form.spec.ts
 - GIVEN the Consumer editor with a requests-per-window value but no window-seconds value
 - WHEN the operator saves
 - THEN `rateLimit` SHALL persist as null, and no request SHALL be throttled on rate-limit grounds
@@ -446,6 +457,7 @@ explicit null, which is what removes it on update.
 
 #### Scenario: clearing a configured limiter removes it
 
+@e2e tests/e2e/consumer-editor-form.spec.ts
 - GIVEN a consumer with a configured `rateLimit`
 - WHEN the operator empties both inputs and saves
 - THEN `rateLimit` SHALL persist as null and the consumer SHALL become unlimited again
@@ -493,6 +505,7 @@ only; subscription creation/approval happens on the API Products pages
 
 #### Scenario: an operator sees a consumer's active and pending subscriptions
 
+@e2e tests/e2e/consumer-subscriptions.spec.ts
 - GIVEN a Consumer with one `active` subscription to "WOO Publications API" at tier `free` and one `pending_approval` subscription to "KVK Lookup API" at tier `gold`
 - WHEN the operator opens that Consumer's detail view
 - THEN both subscriptions are listed with their product name, tier, and status
@@ -500,6 +513,7 @@ only; subscription creation/approval happens on the API Products pages
 
 #### Scenario: a consumer with no subscriptions shows an empty state
 
+@e2e tests/e2e/consumer-subscriptions.spec.ts
 - GIVEN a Consumer with no `api_product_subscription` rows
 - WHEN the operator opens that Consumer's detail view
 - THEN the subscriptions section renders an empty state, not an error
@@ -551,6 +565,7 @@ retired rather than left unreachable at rest.
 
 #### Scenario: editing an unrelated field keeps the stored credential
 
+@e2e tests/e2e/consumer-editor-form.spec.ts
 - GIVEN a consumer with a stored `authorizationConfiguration.apiKey`
 - WHEN the operator edits only its description and saves
 - THEN the payload OMITS `authorizationConfiguration`
@@ -559,6 +574,7 @@ retired rather than left unreachable at rest.
 
 #### Scenario: the credential field opens empty on edit
 
+@e2e tests/e2e/consumer-editor-credential.spec.ts
 - GIVEN a consumer with a stored credential
 - WHEN the operator opens it for editing
 - THEN the credential editor is empty, and its help text states that this is the write-only
@@ -574,6 +590,7 @@ retired rather than left unreachable at rest.
 
 #### Scenario: switching to a credential-less type retires the credential
 
+@e2e tests/e2e/consumer-editor-limits-credential.spec.ts
 - GIVEN a consumer with `authorizationType: apiKey` and a stored key
 - WHEN the operator changes the type to `none` and saves
 - THEN the credential editor is no longer shown
@@ -583,6 +600,7 @@ retired rather than left unreachable at rest.
 
 #### Scenario: invalid credential JSON blocks the save
 
+@e2e tests/e2e/consumer-editor-form.spec.ts
 - GIVEN the credential editor containing text that is not a JSON object
 - WHEN the operator attempts to save
 - THEN the save is refused with an inline parse error, rather than persisting a value the engine
@@ -634,6 +652,7 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 
 #### Scenario: One consumer per webhook
 
+@e2e tests/e2e/consumer-webhook-single.spec.ts
 - GIVEN a `peppol-webhook` consumer
 - WHEN an administrator saves a second `peppol-webhook` consumer
 - THEN the save is refused with an error saying only one Peppol connection is allowed
@@ -645,6 +664,7 @@ The integriq admin settings MUST list every webhook in `WebhookProfiles`, with w
 
 #### Scenario: The settings list every webhook without its secret
 
+@e2e tests/e2e/webhook-connections-secret.spec.ts
 - GIVEN webhook consumers with secrets
 - WHEN an administrator opens the webhook connections section
 - THEN every webhook is listed with its account state
@@ -722,6 +742,7 @@ Integriq MUST store a consumer's credentials as a list, each with an id, a label
 Integriq MUST generate API keys on the server. The key MUST be returned only in the response that creates it, and MUST NOT be readable through any later request.
 
 #### Scenario: an administrator hands a new key to a partner
+@e2e tests/e2e/consumer-credentials.spec.ts
 - GIVEN an administrator on a consumer's page
 - WHEN they choose generate key and give it a label
 - THEN a dialog shows the key with a copy button and says it cannot be shown again, and after closing it the page shows only the label and the first six characters
@@ -732,6 +753,7 @@ Integriq MUST generate API keys on the server. The key MUST be returned only in 
 Integriq MUST accept every unrevoked, unexpired credential of a consumer. It MUST record when each credential was last used, and MUST let an administrator revoke one credential without touching the others.
 
 #### Scenario: a partner moves to a new key
+@e2e tests/e2e/consumer-credentials.spec.ts
 - GIVEN a consumer with an old key and a new key
 - WHEN the partner has switched to the new key and the administrator sees the old key was last used two days ago
 - THEN the administrator revokes the old key, and calls with the new key keep passing
@@ -748,6 +770,7 @@ Integriq MUST store a list of scopes on a consumer and MUST let an endpoint rule
 - @e2e exclude covered by `tests/Unit/Service/EndpointServiceRequiredScopesTest.php::testAReadOnlyConsumerCannotWrite` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator sees who a new requirement locks out
+@e2e tests/e2e/endpoint-required-scopes.spec.ts
 - GIVEN an administrator adding `zaken:write` to an endpoint's POST rule
 - WHEN they open the save dialog
 - THEN the dialog lists the consumers that call this endpoint and lack the scope

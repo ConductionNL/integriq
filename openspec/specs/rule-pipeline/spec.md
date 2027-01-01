@@ -42,6 +42,7 @@ browse, create, edit, and configure rule objects that are referenced by endpoint
 
 #### Scenario: Rule detail page renders for an existing rule
 
+@e2e tests/e2e/spec-coverage/rule-pipeline.spec.ts
 - GIVEN at least one rule exists in the system
 - WHEN the user clicks on a rule row or card in the Rules list
 - THEN the rule detail view renders without error

@@ -171,6 +171,7 @@ presented with an approval token the server verifies was minted for a human appr
 distinct from the acting agent, unexpired, and bound to that exact staged batch.
 
 #### Scenario: the canonical nightly-triage chat flow
+@e2e tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts
 - **GIVEN** last night's synchronization dead-lettered 14 items
 - **WHEN** an agent triages via the derived log reads and `listDeadLetters`, stages `replayDeadLetters` for the 14 ids, and an admin reviews and approves the batch in Hermiq
 - **THEN** phase 2 replays each id through the audited replay path

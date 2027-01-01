@@ -357,6 +357,7 @@ place and unmarked, and SHALL be counted as `unclaimed` on the run.
 Integriq MUST ship SFTP and FTPS adapters in the data infrastructure category with list, fetch, deliver, move and delete. An SFTP source MUST pin the server's host key fingerprint and MUST refuse a connection when the key differs. Paths MUST stay inside the source's root path. Credentials MUST come from the credential broker.
 
 #### Scenario: an administrator pins a partner's server
+@e2e tests/e2e/sftp-source.spec.ts
 - GIVEN an administrator creating an SFTP source for `sftp.example.nl`
 - WHEN they test it for the first time
 - THEN the server's SHA-256 fingerprint is shown, and after they confirm it the source is saved with the pin
@@ -389,6 +390,7 @@ Integriq MUST let a synchronization pick up new files matching a pattern from a 
 Integriq MUST ship a database adapter in the data infrastructure category that connects to PostgreSQL, MySQL, MariaDB and Microsoft SQL Server through Doctrine DBAL, with the password taken from the credential broker. It MUST run only statements declared on the source, MUST bind parameters by name, MUST apply a timeout and a row cap, and MUST list tables, views and columns for schema discovery. A driver whose PHP extension is missing MUST be reported as unavailable.
 
 #### Scenario: an administrator connects a back-office database
+@e2e tests/e2e/database-source.spec.ts
 - GIVEN an administrator creating a source of type database for a PostgreSQL server with a read-only account
 - WHEN they declare the read statement `zaken-sinds` and press test
 - THEN the first page of rows and the duration are shown
@@ -421,6 +423,7 @@ a listener on `NodeCreatedEvent` and `NodeWrittenEvent`, which only queues a
 `ScheduledWorkflow`.
 
 #### Scenario: a file dropped in the folder becomes a draft publication
+@e2e tests/e2e/watched-folder.spec.ts
 - GIVEN a synchronization watching `Woo/inkomend` of user `woo-intake`, with `target: mapping` onto opencatalogi's `publication` schema and `after: move`
 - WHEN the officer saves `besluit-2026-114.pdf` into `Woo/inkomend`
 - THEN one publication object exists with the title mapped from the file name, no publication date and the PDF attached, and the file has moved to `Woo/inkomend/processed`

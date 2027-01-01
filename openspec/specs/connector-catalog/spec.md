@@ -10,6 +10,7 @@ The Marketplace: one card per adapter integriq ships, per seeded source and per 
 The system MUST provide a Catalog page listing every registered `catalog_item` object, grouped by `kind` (`adapter`, `source-template`, `configuration-template`), each rendered as a card showing name, category, standards, and a live status badge (`available` or `dormant`). The page MUST support free-text search and a category facet filter, and MUST NOT require a bespoke `type: "custom"` manifest page to do so — the manifest-v2 `type: "index"` page with `config.viewMode: "cards"` MUST be used (see `openconnector-app-manifest` delta).
 
 #### Scenario: Catalog lists built-in adapters and seeded source templates by category
+@e2e tests/e2e/spec-coverage/connector-catalog.spec.ts
 - GIVEN the `catalog_item` register contains entries for the PDOK WMS adapter (category "Geo / Maps"), the BRP HaalCentraal seeded source (category "Government registers"), and the S3 data-infra adapter (category "Data infrastructure")
 - WHEN an operator opens the Catalog page
 - THEN all three items are rendered as cards
@@ -17,18 +18,21 @@ The system MUST provide a Catalog page listing every registered `catalog_item` o
 - @e2e exclude covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testCollectAssemblesFromAllThreeSources` and `tests/vitest/catalogStore.spec.js` 'category filter narrows to only matching items' (phpunit, vitest); the registry assembles the entries and the store narrows the grid by category
 
 #### Scenario: Status badge reflects a flag-gated dormant item
+@e2e tests/e2e/spec-coverage/connector-catalog.spec.ts
 - GIVEN the PDOK WMS catalog item has `mechanism: "flag-gated"` and the `pdok.feature_flag` app-config value is unset (default off)
 - WHEN the Catalog page renders the PDOK WMS card
 - THEN its status badge reads "dormant"
 - @e2e exclude covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testResolveStatusFlagGated` (phpunit); an unset or `0` flag resolves dormant, `1` resolves available
 
 #### Scenario: Status badge reflects a mock-seeded available item
+@e2e tests/e2e/spec-coverage/connector-catalog.spec.ts
 - GIVEN the BRP HaalCentraal catalog item has `mechanism: "mock-seeded"` and its underlying Source object has `isEnabled: true` and `configuration.mock: true`
 - WHEN the Catalog page renders the BRP HaalCentraal card
 - THEN its status badge reads "available" (mock mode is not treated as dormant — the source is reachable, just returning canned data)
 - @e2e exclude covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testResolveStatusMockSeededReadsLiveSource` (phpunit); an enabled Source in mock mode resolves available
 
 #### Scenario: Search narrows the catalog grid
+@e2e tests/e2e/spec-coverage/connector-catalog.spec.ts
 - GIVEN the Catalog page is open with no filters applied
 - WHEN an operator types "brp" into the search field
 - THEN only catalog items whose name or description matches "brp" remain visible
@@ -39,6 +43,7 @@ The system MUST provide a Catalog page listing every registered `catalog_item` o
 The system MUST provide a detail modal for each catalog item, opened from its card, showing the item's full description and standards, plus a primary action: "Enable" for a `flag-gated` item, or "Instantiate" for a `mock-seeded` or `always-available` item. The action MUST be gated at the action layer by Integriq's existing ADR-023 implementation — `ActionAuthService::requireAction()` (`lib/Service/ActionAuthService.php`) against a new `catalog.instantiate` action key seeded `["admin"]` in the existing `lib/actions.seed.json` (following its established `<domain>.<verb>` naming, e.g. `source.test`, `job.run`) — and MUST still pass through the underlying OpenRegister data-layer authorization for the object being created or updated (e.g. the `source` schema's admin-only lock). The catalog action MUST NOT introduce a new authorization service or a bypass of existing data-layer authorization.
 
 #### Scenario: Enable action flips a feature flag for a flag-gated item
+@e2e tests/e2e/spec-coverage/connector-catalog.spec.ts
 - GIVEN an operator with the `catalog.instantiate` action permission opens the PDOK WMS detail modal while it is dormant
 - WHEN the operator clicks "Enable"
 - THEN the system sets the `pdok.feature_flag` app-config value to enabled
@@ -46,6 +51,7 @@ The system MUST provide a detail modal for each catalog item, opened from its ca
 - @e2e exclude covered by `tests/Unit/Controller/CatalogControllerTest.php::testInstantiateFlagGatedFlipsFlag` (phpunit); the instantiate route sets the flag key to enabled
 
 #### Scenario: Instantiate action creates a Source from a seeded template
+@e2e tests/e2e/spec-coverage/connector-catalog.spec.ts
 - GIVEN an operator with the `catalog.instantiate` action permission opens a seeded source-template catalog item that has not yet been instantiated as a live Source
 - WHEN the operator clicks "Instantiate"
 - THEN a new Source object is created in the `openconnector` register from the template
@@ -89,12 +95,14 @@ MUST NOT create a `source` object for any of them. Instantiating a template
 from the Marketplace MUST create one `source` from that template's payload.
 
 #### Scenario: a fresh install has no template sources
+@e2e tests/e2e/connector-catalogue.spec.ts
 - GIVEN a fresh install with the template library present
 - WHEN an administrator opens the Sources page
 - THEN no source from the library is listed, and the Marketplace shows the library's cards
 - e2e: `tests/e2e/connector-catalogue.spec.ts`
 
 #### Scenario: an administrator instantiates a Salesforce template
+@e2e tests/e2e/connector-catalogue.spec.ts
 - GIVEN the Salesforce card in the Marketplace
 - WHEN an administrator chooses Instantiate
 - THEN one Salesforce source exists with the template's base URL and auth scheme, and no secret
@@ -108,6 +116,7 @@ Every system named in the Stein tender requirements MUST end with either a
 curated template or a recorded reason in the back-office README.
 
 #### Scenario: a buyer finds the GWS connector and its standard
+@e2e tests/e2e/connector-catalogue.spec.ts
 - GIVEN a municipality evaluating integriq against the Stein requirements
 - WHEN an administrator searches the Marketplace for GWS
 - THEN either a card names Centric GWS with the standard it is reached over, or the back-office README states why no template exists
@@ -128,6 +137,7 @@ APIs.guru OpenAPI directory, only for entries on
 NOT carry a credential. The Marketplace card MUST say the template is generated.
 
 #### Scenario: Google Sheets, Salesforce and Slack are in the Store
+@e2e tests/e2e/connector-catalogue.spec.ts
 - GIVEN the first allow-list
 - WHEN an administrator opens the Marketplace
 - THEN Google Sheets and Slack are listed, each marked generated with its snapshot date, and Salesforce is listed as a checked template, because the directory's only Salesforce entry is Einstein Vision and Language, not the CRM API
@@ -147,6 +157,7 @@ adapter. Every card MUST carry its tier, and the Marketplace MUST offer a filter
 template tier, so the count per tier is the filtered count.
 
 #### Scenario: placeholders are gone from the count
+@e2e tests/e2e/connector-catalogue.spec.ts
 - GIVEN a fresh install
 - WHEN an administrator opens the Marketplace
 - THEN no card names `environment-local-source` or `environment-acceptance-source`, and SmartDocuments and Xential appear once each

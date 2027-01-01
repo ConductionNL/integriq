@@ -23,6 +23,7 @@ the teacher inactive in Untis on its end date, and MUST NOT delete the
 teacher. Every Untis call MUST go through the credential broker.
 
 #### Scenario: a new teacher is on the timetable the day they start
+@e2e tests/e2e/staff-to-untis.spec.ts
 - GIVEN a humaniq administrator who adds an employee with an assignment at a school starting on 1 August
 - WHEN the employee is saved
 - THEN the teacher exists in Untis with name, short code and e-mail, and the run log shows the push
@@ -42,6 +43,7 @@ request that moves from approved to rejected, or is deleted, MUST remove the
 absence. A draft or submitted request MUST NOT reach Untis.
 
 #### Scenario: approved leave blocks the timetable
+@e2e tests/e2e/staff-to-untis.spec.ts
 - GIVEN a teacher's leave request for 3 to 7 March
 - WHEN the manager approves it in humaniq
 - THEN Untis shows a teacher absence for 3 to 7 March with a neutral reason, and no leave type or note

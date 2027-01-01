@@ -23,6 +23,7 @@ schemas page MUST let an administrator create, edit and delete one, and MUST
 refuse to save a document that does not parse for its kind.
 
 #### Scenario: an administrator stores a partner's XSD
+@e2e tests/e2e/message-schema-validation.spec.ts
 - GIVEN an administrator on the message schemas page
 - WHEN they create a message schema of kind `xsd` with a partner's XSD and save
 - THEN it is listed with its kind and version

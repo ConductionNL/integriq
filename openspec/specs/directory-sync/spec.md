@@ -18,12 +18,14 @@ MUST be removed. Integriq MUST NOT create a user store of its own and MUST
 NOT hold a password.
 
 #### Scenario: a membership that ended in the directory ends here
+@e2e tests/e2e/directory-sync.spec.ts
 - GIVEN a user in the `behandelaars` group and a directory that no longer lists them in it
 - WHEN the sync runs
 - THEN the Nextcloud membership is removed and the removal is recorded with its run id
 - e2e: `tests/e2e/directory-sync.spec.ts`
 
 #### Scenario: a new member arrives without a manual step
+@e2e tests/e2e/directory-sync.spec.ts
 - GIVEN a directory group that gains a member
 - WHEN the scheduled run executes
 - THEN the member is in the mapped Nextcloud group and no administrator acted
@@ -44,6 +46,7 @@ naming it, according to a declared setting, and MUST NOT silently drop the
 membership.
 
 #### Scenario: an administrator maps two directory groups onto one Nextcloud group
+@e2e tests/e2e/directory-sync.spec.ts
 - GIVEN `OU=Vergunningen` and `OU=Toezicht` mapped onto `behandelaars`
 - WHEN the sync runs
 - THEN members of both are in `behandelaars` and the mapping is readable on the connection
@@ -114,6 +117,7 @@ report MUST be visible on the run and MUST name the consumer that answered.
 Integriq MUST NOT reassign anything.
 
 #### Scenario: a leaver with a live case list is named
+@e2e tests/e2e/directory-sync.spec.ts
 - GIVEN a deactivated account that dossiq reports as holding open cases
 - WHEN the run finishes
 - THEN the run report names the account, the count and the consumer that answered
@@ -133,6 +137,7 @@ exceed the configured deletion ratio MUST stop before writing and report why,
 per REQ-010. A stopped run MUST be resumable after an explicit confirmation.
 
 #### Scenario: an administrator sees the changes before they happen
+@e2e tests/e2e/directory-sync.spec.ts
 - GIVEN a directory whose groups changed
 - WHEN a test run executes
 - THEN the additions and removals are listed and no membership changed
@@ -152,6 +157,7 @@ engine isolated under `synchronization-engine` REQ-008. A failed item MUST
 NOT abort the run, and MUST be readable afterwards with its reason.
 
 #### Scenario: an administrator reads yesterday's run
+@e2e tests/e2e/directory-sync.spec.ts
 - GIVEN a completed run with two failed items
 - WHEN the run is opened
 - THEN its counts and both failures with their reasons are shown

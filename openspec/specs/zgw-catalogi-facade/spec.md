@@ -73,6 +73,7 @@ report how many it created and skipped, and SHALL refuse with
 `tooi-scheme-missing` when the scheme cannot be read.
 
 #### Scenario: the Woo categories become document types
+@e2e tests/e2e/zgw-catalogi-served.spec.ts
 - GIVEN a bound schema with one type in category "besluiten" and the TOOI scheme with 17 Woo categories
 - WHEN an administrator runs the starter set
 - THEN 16 types are created, 1 is skipped, and listing informatieobjecttypen returns 17 types each with a Woo category

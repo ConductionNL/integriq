@@ -16,6 +16,7 @@ Every column declared on such a page MUST name a property the schema declares. A
 
 #### Scenario: no administrator-authored schema is invisible to the product
 
+@e2e tests/e2e/app-chrome.spec.ts
 - GIVEN the repository at this change's completion
 - WHEN each administrator-authored schema above is searched for across `src/`
 - THEN each is named by at least one manifest page or component
@@ -24,6 +25,7 @@ Every column declared on such a page MUST name a property the schema declares. A
 
 #### Scenario: a write-only secret is accepted and never shown
 
+@e2e tests/e2e/lti-platform-secret-writeonly.spec.ts
 - GIVEN `register.d/99-lti-platform-secrets-writeonly.json` marks a field write-only
 - WHEN the LTI platform detail form renders for a record that has that secret set
 - THEN the field accepts a new value

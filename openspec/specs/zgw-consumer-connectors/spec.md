@@ -35,12 +35,14 @@ set's pulls to write into it and its write-backs to read from it, and refuse a s
 schema already bound, naming the set that holds it.
 
 #### Scenario: An operator binds zaken to the case schema
+@e2e tests/e2e/zgw-set-install.spec.ts
 - GIVEN the installer and a target schema
 - WHEN the operator installs `zgw-zaken` against it
 - THEN the synchronization targets that schema and the source page shows the binding
 - e2e: `tests/e2e/zgw-set-install.spec.ts`
 
 #### Scenario: A second set on the same schema is refused
+@e2e tests/e2e/zgw-set-install.spec.ts
 - GIVEN `zgw-zaken` bound to a schema
 - WHEN the operator installs `zgw-objecten` against the same schema
 - THEN the installer refuses and names `zgw-zaken`

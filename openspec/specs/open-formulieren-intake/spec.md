@@ -149,6 +149,7 @@ The integriq admin settings MUST hold an Open Formulieren connection section tha
 
 #### Scenario: Choosing a valid account
 
+@e2e tests/e2e/openformulieren-connection-settings.spec.ts
 - GIVEN an administrator in the Open Formulieren connection section
 - WHEN they choose an account that holds the rights and save
 - THEN the consumer stores that account
@@ -156,6 +157,7 @@ The integriq admin settings MUST hold an Open Formulieren connection section tha
 
 #### Scenario: An account without rights is refused
 
+@e2e tests/e2e/openformulieren-connection-settings.spec.ts
 - GIVEN an administrator in the Open Formulieren connection section
 - WHEN they choose an account that does not exist, is disabled or cannot create in an enabled mapping's destination schema
 - THEN the save is refused with a field error naming the account
@@ -163,6 +165,7 @@ The integriq admin settings MUST hold an Open Formulieren connection section tha
 
 #### Scenario: No account set is shown plainly
 
+@e2e tests/e2e/openformulieren-connection-settings.spec.ts
 - GIVEN an `open-formulieren` consumer without an account
 - WHEN an administrator opens the section
 - THEN it reads "No account set: Open Formulieren submissions are refused with 503"
