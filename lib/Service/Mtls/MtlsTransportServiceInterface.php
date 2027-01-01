@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Mtls;
 
 use GuzzleHttp\Client;
+use OCA\Integriq\Exception\EgressRefusedException;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -42,6 +43,7 @@ interface MtlsTransportServiceInterface {
 	 *
 	 * @return ResponseInterface The Guzzle response.
 	 *
+	 * @throws EgressRefusedException When the egress rules do not allow the URL; nothing is sent.
 	 * @throws MtlsHandshakeException When the wrapped dispatch fails for any reason.
 	 *
 	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#scenario-a-handshake-failure-raises-a-typed-exception-not-a-silent-fallback
