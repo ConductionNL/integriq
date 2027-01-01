@@ -70,10 +70,11 @@ final class ChannelNames
     {
         $kanalen = [];
         foreach ($names as $name) {
-            $clean = is_string($name) === true ? trim($name) : '';
-            if ($clean !== '') {
-                $kanalen[] = ['naam' => $clean, 'filters' => []];
+            if (is_string($name) === false || trim($name) === '') {
+                continue;
             }
+
+            $kanalen[] = ['naam' => trim($name), 'filters' => []];
         }
 
         return $kanalen;
