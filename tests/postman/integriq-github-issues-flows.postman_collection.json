@@ -2131,7 +2131,7 @@
 								"type": "text/javascript",
 								"exec": [
 									"// Give a flow that should not run the same moment N.71 gives the one that should.",
-									"setTimeout(() => {}, 3000);"
+									"const until = Date.now() + 5000; while (Date.now() < until) { /* a real wait: setTimeout does not delay the next request in a script */ }"
 								]
 							}
 						},
@@ -2363,7 +2363,7 @@
 								"type": "text/javascript",
 								"exec": [
 									"// Let a flow that should not write have the moment one that should would need.",
-									"setTimeout(() => {}, 3000);"
+									"const until = Date.now() + 5000; while (Date.now() < until) { /* a real wait: setTimeout does not delay the next request in a script */ }"
 								]
 							}
 						},
@@ -2470,8 +2470,8 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"// Give the run the bot's delivery started the same time N.77 gives the human one.",
-									"setTimeout(() => {}, 3000);"
+									"// Wait for real until the worker's next pass has run the bot's delivery, as N.77 does for the human one.",
+									"const until = Date.now() + 75000; while (Date.now() < until) { /* the webhook run is queued until the flow worker's next pass (a 60 second timed job); setTimeout does not delay the next request in a script */ }"
 								]
 							}
 						},
@@ -2517,7 +2517,7 @@
 								"type": "text/javascript",
 								"exec": [
 									"// Let a flow that should not write have the moment one that should would need.",
-									"setTimeout(() => {}, 3000);"
+									"const until = Date.now() + 75000; while (Date.now() < until) { /* the webhook run is queued until the flow worker's next pass (a 60 second timed job); setTimeout does not delay the next request in a script */ }"
 								]
 							}
 						},
