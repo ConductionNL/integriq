@@ -174,6 +174,44 @@ class MessagingSourceTemplatesTest extends TestCase {
 	}//end testTwilioNamesItsBasicPairByCredentialReference()
 
 	/**
+	 * The five templates that used to ask for a secret in a header or query name a broker credential instead.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/connector-catalog/spec.md
+	 */
+	public function testTemplatesNameABrokerCredentialAndCarryNoInlineSecret(): void {
+		$expected = [
+			'company/opencorporates'       => 'opencorporates-api-token',
+			'messaging/cmcom-sms'          => 'cmcom-sms-product-token',
+			'messaging/messagebird-sms'    => 'messagebird-sms-access-key',
+			'messaging/whatsapp-bsp'       => 'whatsapp-bsp-product-token',
+			'messaging/whatsapp-cloud-api' => 'whatsapp-cloud-api-token',
+		];
+		$secretSlots = ['authorization', 'x-cm-producttoken', 'api_token'];
+
+		foreach ($expected as $path => $credentialName) {
+			$file = dirname(path: __DIR__, levels: 3) . '/lib/Settings/connector-templates/' . $path . '.json';
+			$configuration = json_decode(json: (string)file_get_contents(filename: $file), associative: true, flags: JSON_THROW_ON_ERROR)['source']['configuration'];
+
+			$this->assertSame(
+				expected: $credentialName,
+				actual: $configuration['authentication']['credentialRef']['credentialName'] ?? null,
+				message: $path . ' names its broker credential.'
+			);
+
+			$slots = array_merge(array_keys($configuration['headers'] ?? []), array_keys($configuration['query'] ?? []));
+			foreach ($slots as $slot) {
+				$this->assertNotContains(
+					needle: strtolower((string)$slot),
+					haystack: $secretSlots,
+					message: $path . ' asks for no secret in ' . $slot . '.'
+				);
+			}
+		}
+	}//end testTemplatesNameABrokerCredentialAndCarryNoInlineSecret()
+
+	/**
 	 * The register no longer seeds the source (REQ-CTS-001).
 	 *
 	 * @param string $slug The template slug.

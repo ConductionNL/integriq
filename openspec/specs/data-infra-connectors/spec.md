@@ -282,6 +282,7 @@ document/CMS, SaaS, and data-infra).
   credentials resolve through the shared OR credential broker
 
 #### Scenario: Adapter credential resolution never hardcodes secrets
+@e2e exclude covered by tests/Unit/Service/Adapter/AbstractCategoryAdapterProviderTest.php::testBrokeredRequestDelegatesToBrokerWithResolvedCredential (phpunit), which asserts the adapter hands the broker only the configured credential id and the call, and testAuthRequirementsDescribeCredentialBroker; backend behaviour with no browser surface. Not asserted: that no adapter reads a secret from a config file, which holds only because the base class offers no such read
 
 - **GIVEN** any adapter extending `AbstractCategoryAdapterProvider`
 - **WHEN** the adapter needs a credential (API key, access key, OAuth token)
