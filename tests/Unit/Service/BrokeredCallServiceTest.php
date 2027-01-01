@@ -589,6 +589,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#scenario-two-colleagues-each-see-their-own-calendar
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-two-colleagues-each-see-their-own-calendar
 	 */
 	public function testPerUserRefResolvesEachUsersOwnCredential(): void {
 		$rows = [
