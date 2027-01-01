@@ -47,156 +47,11 @@
 				}}
 			</p>
 
-			<!-- Endpoint picker -->
-			<section class="apiProductDetail__section">
-				<h3>{{ t('integriq', 'Endpoints') }}</h3>
-				<ul class="apiProductDetail__list">
-					<li v-for="id in productEndpoints" :key="id">
-						{{ endpointLabel(id) }}
-						<NcButton
-							variant="tertiary"
-							:aria-label="t('integriq', 'Remove endpoint')"
-							@click="removeEndpoint(id)">
-							{{ t('integriq', 'Remove') }}
-						</NcButton>
-					</li>
-					<li
-						v-if="productEndpoints.length === 0"
-						class="apiProductDetail__empty">
-						{{ t('integriq', 'No endpoints attached yet.') }}
-					</li>
-				</ul>
-				<label :for="'apiProductDetail-endpoint-select-' + uid">
-					{{ t('integriq', 'Add endpoints') }}
-				</label>
-				<NcSelect
-					:id="'apiProductDetail-endpoint-select-' + uid"
-					v-model="selectedEndpoints"
-					:inputId="'apiProductDetail-endpoint-select-input-' + uid"
-					:inputLabel="t('integriq', 'Add endpoints')"
-					:aria-label-combobox="t('integriq', 'Add endpoints')"
-					:options="availableEndpointOptions"
-					:loading="loadingEndpoints"
-					:multiple="true"
-					:clearable="true"
-					:placeholder="t('integriq', 'Pick one or more endpoints')" />
-				<NcButton
-					variant="primary"
-					:disabled="selectedEndpoints.length === 0 || saving"
-					@click="addSelectedEndpoints">
-					{{ t('integriq', 'Add') }}
-				</NcButton>
-			</section>
+			<!-- Endpoint picker: a registered widget the declared detail page mounts too -->
+			<ApiProductEndpointsWidget :productId="String(productId || '')" />
 
-			<!-- Tier editor -->
-			<section class="apiProductDetail__section">
-				<h3>{{ t('integriq', 'Tiers') }}</h3>
-				<table class="apiProductDetail__table">
-					<thead>
-						<tr>
-							<th scope="col">{{ t('integriq', 'Name') }}</th>
-							<th scope="col">
-								{{ t('integriq', 'Requests / window') }}
-							</th>
-							<th scope="col">
-								{{ t('integriq', 'Window (s)') }}
-							</th>
-							<th scope="col">
-								{{ t('integriq', 'Requires approval') }}
-							</th>
-							<th scope="col">
-								{{ t('integriq', 'Approver group') }}
-							</th>
-							<th />
-						</tr>
-					</thead>
-					<tbody>
-						<tr v-for="(tier, name) in productTiers" :key="name">
-							<td>{{ name }}</td>
-							<td>
-								{{
-									(tier.rateLimit
-										&& tier.rateLimit.requestsPerWindow)
-									|| '—'
-								}}
-							</td>
-							<td>
-								{{
-									(tier.rateLimit && tier.rateLimit.windowSeconds)
-									|| '—'
-								}}
-							</td>
-							<td>
-								{{
-									tier.requiresApproval
-										? t('integriq', 'Yes')
-										: t('integriq', 'No')
-								}}
-							</td>
-							<td>{{ tier.approverGroup || '—' }}</td>
-							<td>
-								<NcButton
-									variant="tertiary"
-									:aria-label="t('integriq', 'Remove tier')"
-									@click="removeTier(name)">
-									{{ t('integriq', 'Remove') }}
-								</NcButton>
-							</td>
-						</tr>
-					</tbody>
-				</table>
-
-				<form class="apiProductDetail__tierForm" @submit.prevent="addTier">
-					<label :for="'apiProductDetail-tier-name-' + uid">{{
-						t('integriq', 'Tier name')
-					}}</label>
-					<input
-						:id="'apiProductDetail-tier-name-' + uid"
-						v-model="newTier.name"
-						type="text" />
-
-					<label :for="'apiProductDetail-tier-rpw-' + uid">{{
-						t('integriq', 'Requests / window')
-					}}</label>
-					<input
-						:id="'apiProductDetail-tier-rpw-' + uid"
-						v-model.number="newTier.requestsPerWindow"
-						type="number"
-						min="1" />
-
-					<label :for="'apiProductDetail-tier-window-' + uid">{{
-						t('integriq', 'Window (seconds)')
-					}}</label>
-					<input
-						:id="'apiProductDetail-tier-window-' + uid"
-						v-model.number="newTier.windowSeconds"
-						type="number"
-						min="1" />
-
-					<label :for="'apiProductDetail-tier-approval-' + uid">
-						<input
-							:id="'apiProductDetail-tier-approval-' + uid"
-							v-model="newTier.requiresApproval"
-							type="checkbox" />
-						{{ t('integriq', 'Requires approval') }}
-					</label>
-
-					<label :for="'apiProductDetail-tier-group-' + uid">{{
-						t('integriq', 'Approver group')
-					}}</label>
-					<input
-						:id="'apiProductDetail-tier-group-' + uid"
-						v-model="newTier.approverGroup"
-						type="text" />
-
-					<NcButton
-						variant="primary"
-						type="submit"
-						:disabled="!newTier.name || saving">
-						{{ t('integriq', 'Add tier') }}
-					</NcButton>
-				</form>
-			</section>
+			<!-- Tier editor: a registered widget the declared detail page mounts too -->
+			<ApiProductTiersWidget :productId="String(productId || '')" />
 
 			<section
 				class="apiProductDetail__section"
@@ -338,13 +193,15 @@
 <script>
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translatePlural as n, translate as t } from '@nextcloud/l10n'
+import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ApiDesignFindingsPanel from '../../components/ApiDesignFindingsPanel.vue'
 import ApiProductAnalyticsWidget from './ApiProductAnalyticsWidget.vue'
+import ApiProductEndpointsWidget from './ApiProductEndpointsWidget.vue'
 import ApiProductSubscriptionsWidget from './ApiProductSubscriptionsWidget.vue'
+import ApiProductTiersWidget from './ApiProductTiersWidget.vue'
 import ProductChangeNotices from './ProductChangeNotices.vue'
 import {
 	channelsOf,
@@ -361,11 +218,12 @@ export default {
 	components: {
 		ApiDesignFindingsPanel,
 		ApiProductAnalyticsWidget,
+		ApiProductEndpointsWidget,
 		ApiProductSubscriptionsWidget,
+		ApiProductTiersWidget,
 		NcButton,
 		NcEmptyContent,
 		NcLoadingIcon,
-		NcSelect,
 		AlertCircleOutline,
 		ProductChangeNotices,
 	},
@@ -376,19 +234,9 @@ export default {
 			product: null,
 			loading: false,
 			saving: false,
-			endpoints: [],
-			loadingEndpoints: false,
-			selectedEndpoints: [],
 			newChannel: draftOf(null),
 			editingChannel: '',
 			channelError: '',
-			newTier: {
-				name: '',
-				requestsPerWindow: null,
-				windowSeconds: null,
-				requiresApproval: false,
-				approverGroup: '',
-			},
 		}
 	},
 
@@ -396,13 +244,6 @@ export default {
 		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002 */
 		productId() {
 			return this.$route?.params?.id
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-product-groups-endpoints-into-a-named-versioned-bundle-req-apg-001 */
-		productEndpoints() {
-			return Array.isArray(this.product?.endpoints)
-				? this.product.endpoints
-				: []
 		},
 
 		/** @spec openspec/changes/archive/2026-11-20-events-async-api-products/specs/api-product-gateway/spec.md#requirement-an-api-product-can-declare-event-channels-req-aapi-001 */
@@ -416,24 +257,6 @@ export default {
 				`/apps/integriq/api/products/${encodeURIComponent(this.product?.productSlug || '')}/asyncapi.json`,
 			)
 		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-product-groups-endpoints-into-a-named-versioned-bundle-req-apg-001 */
-		productTiers() {
-			return this.product?.tiers && typeof this.product.tiers === 'object'
-				? this.product.tiers
-				: {}
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002 */
-		availableEndpointOptions() {
-			const attached = new Set(this.productEndpoints)
-			return this.endpoints
-				.filter((e) => !attached.has(String(e.id || e.uuid)))
-				.map((e) => ({
-					id: String(e.id || e.uuid),
-					label: e.name || e.endpoint || e.id,
-				}))
-		},
 	},
 
 	/**
@@ -446,30 +269,13 @@ export default {
 	 */
 	mounted() {
 		this.load()
-		this.loadEndpoints()
 	},
 
 	methods: {
-		n,
 		t,
 		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002 */
 		goBack() {
 			this.$router.push('/products')
-		},
-
-		/**
-		 * Resolve an attached endpoint reference to a human-readable label.
-		 *
-		 * @param {string|number} id Endpoint id or uuid as stored on the product's `endpoints` array.
-		 * @return {string|number} The endpoint's name or path, falling back to the raw id when it is not in the loaded list.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
-		 */
-		endpointLabel(id) {
-			const match = this.endpoints.find(
-				(e) => String(e.id || e.uuid) === String(id),
-			)
-			return match ? match.name || match.endpoint || id : id
 		},
 
 		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-product-groups-endpoints-into-a-named-versioned-bundle-req-apg-001 */
@@ -486,30 +292,6 @@ export default {
 				this.product = null
 			} finally {
 				this.loading = false
-			}
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002 */
-		async loadEndpoints() {
-			this.loadingEndpoints = true
-			try {
-				const res = await axios.get(
-					generateUrl('/apps/openregister/api/objects/integriq/endpoint'),
-					// `_limit`, not `limit` — an unprefixed param is a PROPERTY
-					// FILTER in OpenRegister and silently returns `total: 0`
-					// under HTTP 200. See requestCollection() in src/views/Rule/actionForms/shared.js.
-					{ params: { _limit: 500 } },
-				)
-				const data = res.data
-				this.endpoints = Array.isArray(data?.results)
-					? data.results
-					: Array.isArray(data)
-						? data
-						: []
-			} catch (err) {
-				this.endpoints = []
-			} finally {
-				this.loadingEndpoints = false
 			}
 		},
 
@@ -543,61 +325,6 @@ export default {
 			} finally {
 				this.saving = false
 			}
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002 */
-		async addSelectedEndpoints() {
-			const merged = Array.from(
-				new Set([
-					...this.productEndpoints,
-					...this.selectedEndpoints.map((e) => e.id),
-				]),
-			)
-			const added = this.selectedEndpoints.length
-			await this.saveProductField('endpoints', merged)
-			this.selectedEndpoints = []
-			showSuccess(
-				n('integriq', '%n endpoint added', '%n endpoints added', added),
-			)
-		},
-
-		/**
-		 * Detach one endpoint from the product by persisting the remaining ids.
-		 *
-		 * @param {string|number} id Endpoint id or uuid to remove; compared as a string because the stored ids are mixed-type.
-		 * @return {Promise<void>} Resolves once the product has been saved and reloaded.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
-		 */
-		async removeEndpoint(id) {
-			const remaining = this.productEndpoints.filter(
-				(e) => String(e) !== String(id),
-			)
-			await this.saveProductField('endpoints', remaining)
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002 */
-		async addTier() {
-			if (!this.newTier.name) return
-			const tiers = { ...this.productTiers }
-			tiers[this.newTier.name] = {
-				rateLimit: {
-					requestsPerWindow: this.newTier.requestsPerWindow || undefined,
-					windowSeconds: this.newTier.windowSeconds || undefined,
-				},
-
-				requiresApproval: !!this.newTier.requiresApproval,
-				approverGroup: this.newTier.approverGroup || undefined,
-			}
-			await this.saveProductField('tiers', tiers)
-			this.newTier = {
-				name: '',
-				requestsPerWindow: null,
-				windowSeconds: null,
-				requiresApproval: false,
-				approverGroup: '',
-			}
-			showSuccess(t('integriq', 'Tier added'))
 		},
 
 		/**
@@ -672,20 +399,6 @@ export default {
 			this.newChannel = draftOf(null)
 			this.editingChannel = ''
 			this.channelError = ''
-		},
-
-		/**
-		 * Delete one subscription tier and persist the remaining tiers.
-		 *
-		 * @param {string} name Tier name — the key under which it is stored in the product's `tiers` object.
-		 * @return {Promise<void>} Resolves once the product has been saved and reloaded.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-api-products-management-ui-req-apg-002
-		 */
-		async removeTier(name) {
-			const tiers = { ...this.productTiers }
-			delete tiers[name]
-			await this.saveProductField('tiers', tiers)
 		},
 	},
 }
