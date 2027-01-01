@@ -90,10 +90,10 @@ final class SourceDestroyedControllerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 
 		// The public route: no session user.
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn(null);
-		$beheerder = $this->createMock(originalClassName: IUser::class);
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$beheerder = $this->createMock(IUser::class);
+		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturnCallback(
 			static function (string $uid) use ($beheerder): ?IUser {
 				if ($uid === 'beheerder') {
@@ -169,6 +169,8 @@ final class SourceDestroyedControllerTest extends TestCase {
 	 * A forged call is refused before the body is read, and nothing is deleted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-forged-destruction-call-is-refused
 	 */
 	public function testAForgedCallIsRefusedBeforeTheBodyIsRead(): void {
 		$request = $this->request((new WebhookSignatureService($this->createMock(LoggerInterface::class)))->sign(self::BODY, 'not-the-secret'));
@@ -223,11 +225,11 @@ final class SourceDestroyedControllerTest extends TestCase {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
 	public function testASignedCallForASynchronizationWithoutAnOwnerIsForbidden(): void {
-		$signer = new WebhookSignatureService(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$signer = new WebhookSignatureService(logger: $this->createMock(LoggerInterface::class));
 		$request = $this->request(signature: $signer->sign(self::BODY, self::SECRET));
 		$request->method('getParams')->willReturn(['id' => 'sync-1', 'originId' => 'doc-2']);
 
-		$engine = $this->createMock(originalClassName: SynchronizationService::class);
+		$engine = $this->createMock(SynchronizationService::class);
 		$engine->expects($this->never())->method('applySourceDestruction');
 
 		$response = $this->makeController(request: $request, engine: $engine, rawBody: self::BODY, owner: '')->destroyed('sync-1');
@@ -242,11 +244,11 @@ final class SourceDestroyedControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testARecordWithoutAContractIsNotFound(): void {
-		$signer = new WebhookSignatureService(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$signer = new WebhookSignatureService(logger: $this->createMock(LoggerInterface::class));
 		$request = $this->request(signature: $signer->sign(self::BODY, self::SECRET));
 		$request->method('getParams')->willReturn(['id' => 'sync-1', 'originId' => 'doc-2']);
 
-		$engine = $this->createMock(originalClassName: SynchronizationService::class);
+		$engine = $this->createMock(SynchronizationService::class);
 		$engine->expects($this->once())->method('applySourceDestruction')->willReturn(
 			['outcome' => \OCA\Integriq\Service\SynchronizationServiceInterface::DESTRUCTION_NO_CONTRACT, 'synchronizationId' => 'sync-1', 'originId' => 'doc-2']
 		);

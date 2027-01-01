@@ -25,6 +25,7 @@ use OCA\Integriq\Exception\FscDirectoryException;
 use OCA\Integriq\Service\Fsc\FscDirectoryClient;
 use OCA\Integriq\Service\Fsc\LogFscConnectivityProvider;
 use OCA\Integriq\Service\FscCallService;
+use OCA\Integriq\Service\Fsc\FscConnectivityProviderInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -229,6 +230,30 @@ class FscCallServiceTest extends TestCase {
 	}//end testResolveProviderSelectsRest()
 
 	/**
+	 * A transport registered with its own id is selected by that id; an unknown id falls back to log.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function testARegisteredTransportIsSelectedByItsProviderId(): void {
+		$outway = $this->createStub(FscConnectivityProviderInterface::class);
+		$outway->method('getProviderId')->willReturn('outway');
+		$service = new FscCallService(
+			$this->objectService,
+			$this->logProvider,
+			$this->restProvider,
+			new RawSourceResolver($this->objectService, $this->createStub(LoggerInterface::class)),
+			[$outway]
+		);
+
+		$this->assertSame($outway, $service->resolveProvider(['provider' => 'outway']));
+		$this->assertSame($this->restProvider, $service->resolveProvider(['provider' => 'rest']));
+		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
+
+	}//end testARegisteredTransportIsSelectedByItsProviderId()
+
+	/**
 	 * resolveActiveSource() throws when no active source is configured.
 	 *
 	 * @return void
@@ -245,6 +270,7 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-no-active-source-produces-a-clean-not-configured-failure
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-no-active-source-produces-a-clean-not-configured-failure
 	 */
 	public function testCallServiceThrowsWhenNoSourceConfigured(): void {
 		$this->expectException(FscConnectivityException::class);
@@ -258,6 +284,7 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-successful-call-persists-a-sent-record-and-caches-the-resolution
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-a-successful-call-persists-a-sent-record-and-caches-the-resolution
 	 */
 	public function testCallServicePersistsSentRecordAndCachesResolutionOnSuccess(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -289,6 +316,7 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-repeated-resolution-of-the-same-organisationservice-updates-one-cache-row
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-repeated-resolution-of-the-same-organisation-service-updates-one-cache-row
 	 */
 	public function testRepeatedResolutionUpsertsSameCacheRow(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -317,6 +345,7 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-failed-transport-call-persists-a-failed-record-and-rethrows
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-a-failed-transport-call-persists-a-failed-record-and-rethrows
 	 */
 	public function testCallServicePersistsFailedRecordAndRethrows(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
@@ -365,6 +394,8 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-one-calls-failure-does-not-affect-an-independent-second-call
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-every-call-attempt-produces-its-own-fsc-call-record
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-one-calls-failure-does-not-affect-an-independent-second-call
 	 */
 	public function testOneCallsFailureDoesNotAffectIndependentSecondCall(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
@@ -418,6 +449,7 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-returns-the-current-cache
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-listing-services-returns-the-current-cache
 	 */
 	public function testListResolvableServicesReturnsCache(): void {
 		$this->sources[] = $this->sourceEntity();

@@ -98,6 +98,13 @@ class ConsumerKeySourceJwtTest extends TestCase {
 	private ?IUser $actedAs = null;
 
 	/**
+	 * A key set to publish in place of the generated one, or null.
+	 *
+	 * @var array|null
+	 */
+	private ?array $publishedSet = null;
+
+	/**
 	 * Reset state.
 	 *
 	 * @return void
@@ -107,6 +114,7 @@ class ConsumerKeySourceJwtTest extends TestCase {
 		$this->fetched = [];
 		$this->published = ['k1' => 'RS256'];
 		$this->actedAs = null;
+		$this->publishedSet = null;
 	}//end setUp()
 
 	/**
@@ -159,6 +167,10 @@ class ConsumerKeySourceJwtTest extends TestCase {
 	 * @return array<string,mixed> The document.
 	 */
 	private function jwks(): array {
+		if ($this->publishedSet !== null) {
+			return $this->publishedSet;
+		}
+
 		$keys = [];
 		foreach ($this->published as $kid => $alg) {
 			$rsa = openssl_pkey_get_details(self::key(kid: $kid))['rsa'];
@@ -305,6 +317,21 @@ class ConsumerKeySourceJwtTest extends TestCase {
 	}//end testAnHmacTokenAgainstAPublishedKeySetIsRefused()
 
 	/**
+	 * A published RSA key with an empty modulus or exponent is refused before it is loaded.
+	 *
+	 * @return void
+	 */
+	public function testAPublishedKeyWithAnEmptyModulusOrExponentIsRefused(): void {
+		$this->consumer(name: 'zs', configuration: ['keySource' => 'jwks', 'issuer' => self::ISSUER, 'jwksUri' => 'https://keys.example.nl/jwks.json']);
+
+		foreach ([['n' => '', 'e' => 'AQAB'], ['n' => 'sXch', 'e' => '']] as $numbers) {
+			$this->publishedSet = ['keys' => [['kty' => 'RSA', 'kid' => 'k1', 'use' => 'sig', 'alg' => 'RS256'] + $numbers]];
+			$this->assertSame('The published key could not be read', self::outcome(bridge: $this->bridge(), authorization: self::bearer(claims: [])));
+			$this->assertNull($this->actedAs);
+		}
+	}//end testAPublishedKeyWithAnEmptyModulusOrExponentIsRefused()
+
+	/**
 	 * An unknown kid, or a key published for another algorithm, is refused.
 	 *
 	 * @return void
@@ -326,6 +353,8 @@ class ConsumerKeySourceJwtTest extends TestCase {
 
 	/**
 	 * An OIDC consumer reads the discovery document; the right audience passes, another is refused.
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#requirement-a-consumer-can-accept-tokens-from-an-outside-openid-connect-provider-req-tokv-002
 	 *
 	 * @return void
 	 */

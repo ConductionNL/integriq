@@ -70,11 +70,11 @@ class ZgwRegistryBindingTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
-		$this->client    = $this->createMock(originalClassName: IClient::class);
-		$clientService   = $this->createMock(originalClassName: IClientService::class);
+		$this->appConfig = $this->createMock(IAppConfig::class);
+		$this->client    = $this->createMock(IClient::class);
+		$clientService   = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn(value: $this->client);
-		$this->logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger  = $this->createMock(LoggerInterface::class);
 		$this->binding = new ZgwRegistryBinding(appConfig: $this->appConfig, clientService: $clientService, logger: $this->logger);
 	}//end setUp()
 
@@ -99,7 +99,7 @@ class ZgwRegistryBindingTest extends TestCase {
 	 * @return IResponse
 	 */
 	private function response(int $status): IResponse {
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(IResponse::class);
 		$response->method('getStatusCode')->willReturn(value: $status);
 
 		return $response;
@@ -290,7 +290,7 @@ class ZgwRegistryBindingTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnInternalRegistryIsRefusedWithoutARequest(): void {
-		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn(value: $this->client);
 		$binding = new ZgwRegistryBinding(
 			appConfig: $this->appConfig,

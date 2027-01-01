@@ -49,6 +49,7 @@ OC.L10N.register(
         "_{on} of %n is in the menu_::_{on} of %n are in the menu_": ["{on} of %n is in the menu","{on} of %n are in the menu"],
         "_%n feature_::_%n features_": ["%n feature","%n features"],
         "_within %n day_::_within %n days_": ["within %n day","within %n days"],
+        "_%n action completed._::_%n actions completed._": ["%n action completed.","%n actions completed."],
         "_%n other_::_%n others_": ["%n other","%n others"],
         "_{names} has no location, so it is not on the map._::_{names} have no location, so they are not on the map._": ["{names} has no location, so it is not on the map.","{names} have no location, so they are not on the map."],
         "_in %n day_::_in %n days_": ["in %n day","in %n days"],

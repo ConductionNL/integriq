@@ -505,10 +505,9 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 	 * @return string The redirect URL.
 	 */
 	private function launchRedirectUrl(string $launchTargetUrl, string $launchReference): string {
+		$separator = '?';
 		if (str_contains($launchTargetUrl, '?') === true) {
 			$separator = '&';
-		} else {
-			$separator = '?';
 		}
 
 		return $launchTargetUrl . $separator . 'lti_launch=' . $launchReference;
@@ -1003,7 +1002,7 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 		$verifier = new JWSVerifier($algorithmManager);
 		$jwkSet = new JWKSet([$jwk]);
 
-		if ($verifier->verifyWithKeySet(jws: $run->jws, jwkset: $jwkSet, signatureIndex: 0) === false) {
+		if ($verifier->verify(jws: $run->jws, keys: $jwkSet, signatureIndex: 0)->isVerified() === false) {
 			throw new LtiValidationException(message: 'id_token signature verification failed', details: [], httpStatus: 401);
 		}
 
@@ -1141,7 +1140,6 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 		$header = ['alg' => $algorithm, 'typ' => 'JWT', 'kid' => $kid];
 
 		$jws = $jwsBuilder
-			->create()
 			->withPayload(json_encode($payload))
 			->addSignature($jwk, $header)
 			->build();

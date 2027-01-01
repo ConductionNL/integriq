@@ -31,7 +31,7 @@ trait SyncStateDoubles {
 	 * @return IssueSyncState
 	 */
 	private function syncState(array &$values=[], array &$audits=[]): IssueSyncState {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default='') use (&$values): string {
 				return ($values[$key] ?? $default);
@@ -43,7 +43,7 @@ trait SyncStateDoubles {
 				return true;
 			}
 		);
-		$audit = $this->createMock(originalClassName: ObjectActivityAuditInterface::class);
+		$audit = $this->createMock(ObjectActivityAuditInterface::class);
 		$audit->method('record')->willReturnCallback(
 			function (string $objectUuid, string $action, array $context=[]) use (&$audits): void {
 				$audits[] = ['objectUuid' => $objectUuid, 'action' => $action, 'context' => $context];

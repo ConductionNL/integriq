@@ -169,9 +169,9 @@ disconnected trace for the same logical execution.
 or persisted side-effect for the replayed execution: for a `sync`-entryPoint
 trace it MUST invoke `SynchronizationService::replaySynchronizationItem()`
 with `isTest: true` (reusing `synchronization-engine` REQ-011's existing
-no-write guarantee); for a `job`-entryPoint trace it MUST invoke
-`JobService::executeJob()`'s existing test mode (`job-management`
-REQ-JOB-002); for an `event`-entryPoint trace of `action.kind: webhook` it
+no-write guarantee); a `job`-entryPoint trace has no side-effect-free mode,
+so a dry-run replay of it MUST be refused (HTTP 409) before any trace is
+opened and `JobService::executeJob()` MUST NOT be invoked; for an `event`-entryPoint trace of `action.kind: webhook` it
 MUST resolve and return the request that would be dispatched WITHOUT
 invoking the network call; for an `endpoint`-entryPoint trace it MUST run
 `processRules()` with `dryRun: true` (`rule-pipeline` REQ-RULE-011),
@@ -212,6 +212,15 @@ trace.
 - **AND** the `save_object` rule does NOT persist an object; its step is
   recorded with `status: 'skipped_dry_run'`
 - @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunDoesNotSuppressMappingRule` and `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunSuppressesSaveObjectWrite` (phpunit); under a dry-run endpoint pipeline the mapping rule runs for real with a real step, and the save_object rule never resolves OpenRegister's object service and records status skipped_dry_run
+
+#### Scenario: a dry-run replay of a job-entryPoint trace is refused
+
+- **GIVEN** an `execution_trace` with `entryPoint: 'job'`
+- **WHEN** an admin calls replay without `force`
+- **THEN** `JobService::executeJob()` is not invoked and no `job_log` or new `execution_trace` is written
+- **AND** the replay is refused with HTTP 409 saying a job trace can only be replayed with `force: true`
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceCoverageTest.php::testADryRunReplayOfAJobTraceIsRefusedWithoutRunningTheJob` and `tests/Unit/Controller/ExecutionTracesControllerGoldenTest.php::testReplayRefusedAnswersConflict` (phpunit)
+
 
 ### Requirement: Forced replay reuses the original entry point's real dispatch path (REQ-006)
 
@@ -315,6 +324,7 @@ no bespoke `MetricsController` code.
 - **THEN** the output includes `integriq_traces_total{status="success"}
   7`, `integriq_traces_total{status="failed"} 2`, and
   `integriq_traces_total{status="running"} 1`
+- test: `tests/Unit/Observability/ExecutionTraceMetricDescriptorTest.php` (phpunit) pins the manifest counter that produces these lines
 
 ### Requirement: Retention-bounded trace persistence (REQ-009)
 

@@ -87,24 +87,28 @@ The private helpers MUST behave as:
 - **GIVEN** an IRequest with method `POST` and `Content-Type: multipart/form-data`, `$_POST = { title: 'Report' }` and `$_FILES` holding one received upload `attachment` and one failed upload
 - **WHEN** `setRequestOriginal($request)` is called
 - **THEN** `parameters` carries `title: 'Report'` and `attachment` set to the uploaded file's contents, and nothing for the failed upload
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenRequestBodyTest.php::testMultipartBodyMergesFieldsAndFileContents` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: array argument is stored verbatim
 
 - **GIVEN** `$arr = ['method' => 'GET', 'parameters' => ['x' => 1]]`
 - **WHEN** `setRequestOriginal($arr)` is called
 - **THEN** `getRequestOriginal()` returns `$arr` byte-for-byte
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenSnapshotsTest.php::testAnArrayRequestIsStoredVerbatim` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: JSON body shadows query-string params
 
 - **GIVEN** a request with `?x=fromQuery` AND body `{ "x": "fromBody" }`
 - **WHEN** the request is normalised
 - **THEN** the stored `parameters.x` is `'fromBody'` (`array_merge` favours the later argument)
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenBodyAndResponseTest.php::testAJsonBodyIsMergedOverTheParameters` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: XML body is converted via simplexml then json round-trip
 
 - **GIVEN** a request with `Content-Type: application/xml` and body `<root><a>1</a></root>`
 - **WHEN** `parseContent($request)` is called
 - **THEN** the return is `[ 'a' => '1' ]` (SimpleXML stringifies leaf values)
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenBodyAndResponseTest.php::testAnXmlBodyIsConvertedToAnArray` (phpunit); backend behaviour with no browser surface
 
 #### Notes
 
@@ -160,12 +164,14 @@ stored array.
 - **GIVEN** a `Response` subclass whose `getData()` returns `['ok' => true]`, status `200`, headers `['Content-Type' => 'application/json']`
 - **WHEN** `setResponseOriginal($response)` is called
 - **THEN** the stored shape is `{ data: { ok: true }, headers: { Content-Type: application/json }, status: 200, cookies: [] }`
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenBodyAndResponseTest.php::testAResponseWithDataIsCaptured` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a Response without getData yields an empty data array
 
 - **GIVEN** a `Response` whose class does NOT define `getData`
 - **WHEN** `setResponseOriginal($response)` is called
 - **THEN** the stored `data` is `[]`
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenBodyAndResponseTest.php::testAResponseWithoutDataIsCapturedWithEmptyData` (phpunit); backend behaviour with no browser surface
 
 #### Notes
 
@@ -187,6 +193,7 @@ No normalisation, no validation, no type coercion.
 
 - **WHEN** `setSyncInputOriginal(['records' => [1, 2, 3]])` is called
 - **THEN** `getSyncInputOriginal()` returns `['records' => [1, 2, 3]]`
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenSnapshotsTest.php::testSyncOriginalsAreStoredVerbatim` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: setSyncOutputOriginal allows empty array
 
@@ -194,6 +201,7 @@ No normalisation, no validation, no type coercion.
 - **THEN** `getSyncOutputOriginal()` returns `[]`
 
 ---
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenSnapshotsTest.php::testSyncOriginalsAreStoredVerbatim` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Amended-snapshot pass-through accessors (REQ-004)
 
@@ -214,6 +222,7 @@ the constructor seed as the starting state.
 - **GIVEN** `new FlowToken(requestOriginal: $reqArr)`
 - **WHEN** no setter has been called
 - **THEN** `getRequestAmended() === $reqArr`
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenSnapshotsTest.php::testEachAmendedSnapshotStartsAsItsOriginal` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: re-setting original does NOT re-seed amended
 
@@ -221,6 +230,7 @@ the constructor seed as the starting state.
 - **WHEN** `setRequestOriginal(['c' => 3])` is called
 - **THEN** `getRequestOriginal()` returns `['c' => 3]`
 - **AND** `getRequestAmended()` still returns `['b' => 2]`
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenSnapshotsTest.php::testResettingTheOriginalDoesNotReseedTheAmended` (phpunit); backend behaviour with no browser surface
 
 #### Notes
 
@@ -259,6 +269,7 @@ The shape is the contract for both PHP's native `serialize()` flow
 - **GIVEN** a FlowToken with all 4 slots populated
 - **WHEN** `__serialize()` is called
 - **THEN** the result is an associative array with exactly 8 keys in the order documented above
+- @e2e exclude covered by `tests/Unit/Service/Helper/FlowTokenSnapshotsTest.php::testSerialisingWritesEverySnapshotByName` (phpunit); backend behaviour with no browser surface
 
 #### Notes
 

@@ -53,16 +53,14 @@ async function browserAs(browser: Browser, userId: string): Promise<BrowserConte
 }
 
 test.describe('DSO applications page', () => {
-	// The handler leaves the group again, so a later spec that needs dso-behandelaars empty finds it so.
-	test.afterEach(async ({ request }) => {
-		await request.delete(
-			`/ocs/v2.php/cloud/users/${HANDLER}/groups?format=json`,
-			{
-				failOnStatusCode: false,
-				headers: OCS,
-				form: { groupid: HANDLER_GROUP },
-			},
-		)
+	// The handler account leaves with the test. A handler left in
+	// dso-behandelaars is state other specs read: intake-handler-group-warning
+	// asserts the group starts empty.
+	test.afterAll(async ({ request }) => {
+		await request.delete(`/ocs/v2.php/cloud/users/${HANDLER}?format=json`, {
+			failOnStatusCode: false,
+			headers: OCS,
+		})
 	})
 
 	// @e2e dso-omgevingsloket::a-failed-application-shows-with-its-error

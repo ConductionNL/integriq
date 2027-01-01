@@ -126,6 +126,9 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	 * The brp-haalcentraal source is imported once, with OAuth, at the HaalCentraal Personen v2.0 base URL.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-brp-haalcentraal-source-materialises-on-install
+	 * @spec openspec/specs/source-management/spec.md#scenario-brp-seed-re-import-is-idempotent
 	 */
 	public function testTheBrpHaalCentraalSourceMaterialisesOnce(): void {
 		$this->assertSeeded(slug: 'brp-haalcentraal', location: 'https://api.haalcentraal.nl/brp/v2.0', auth: 'oauth');
@@ -135,6 +138,9 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	 * The kvk and opencorporates sources are imported once each, with an API key, at their production base URLs.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-kvk-and-opencorporates-sources-materialise-on-install
+	 * @spec openspec/specs/source-management/spec.md#scenario-kvk-and-opencorporates-seed-re-import-is-idempotent
 	 */
 	public function testTheKvkAndOpencorporatesSourcesMaterialiseOnce(): void {
 		$this->assertSeeded(slug: 'kvk', location: 'https://api.kvk.nl/api/v2', auth: 'apikey');
@@ -145,6 +151,9 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	 * The five messaging sources are imported once each, with an API key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-messaging-sources-materialise-on-install
+	 * @spec openspec/specs/source-management/spec.md#scenario-messaging-seed-re-import-is-idempotent
 	 */
 	public function testTheMessagingSourcesMaterialiseOnce(): void {
 		foreach (['cmcom-sms', 'messagebird-sms', 'twilio-sms', 'whatsapp-cloud-api', 'whatsapp-bsp'] as $slug) {
@@ -156,6 +165,9 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	 * The xwiki source is imported once, dormant, without auth, with a placeholder base URL.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-xwiki-source-materialises-on-install
+	 * @spec openspec/specs/source-management/spec.md#scenario-xwiki-seed-re-import-is-idempotent
 	 */
 	public function testTheXwikiSourceMaterialisesOnceAndDormant(): void {
 		$this->assertSeeded(slug: 'xwiki', location: '', auth: 'none');
@@ -166,6 +178,8 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	 * The public endoflife.date source is imported once by slug, live and keyless.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-seed-re-import-is-idempotent
 	 */
 	public function testTheEndoflifeDateSourceMaterialisesOnceAndLive(): void {
 		$source = $this->seeded(slug: 'endoflife-date');
@@ -179,6 +193,12 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	 * No seeded source slug is carried by two objects, so no re-import duplicates one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-seed-re-import-is-idempotent
+	 * @spec openspec/specs/source-management/spec.md#scenario-xwiki-seed-re-import-is-idempotent
+	 * @spec openspec/specs/source-management/spec.md#scenario-messaging-seed-re-import-is-idempotent
+	 * @spec openspec/specs/source-management/spec.md#scenario-kvk-and-opencorporates-seed-re-import-is-idempotent
+	 * @spec openspec/specs/source-management/spec.md#scenario-brp-seed-re-import-is-idempotent
 	 */
 	public function testNoSeededSourceSlugIsDeclaredTwice(): void {
 		$twice = array_keys(array_filter(self::sourcesBySlug(), static fn (array $objects): bool => count($objects) > 1));

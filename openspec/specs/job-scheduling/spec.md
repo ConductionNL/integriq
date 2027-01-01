@@ -463,7 +463,7 @@ _validation: false)`.
 record was closed**. A sweep that closes nothing logs nothing.
 
 #### Scenario: an abandoned run is closed as failed
-@e2e exclude a background job (StaleRunSweepJob closing a running synchronization_run idle 30+ minutes as failed) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/BackgroundJob/StaleRunSweepJobTest.php::testAStaleRunIsClosedAsFailed` (phpunit); StaleRunSweepJob closing a running synchronization_run idle 30+ minutes as failed; a background job with no screen of its own
 
 - **GIVEN** a `synchronization_run` with `status: running` whose `updatedAt` is
   45 minutes old
@@ -474,7 +474,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** an `info` line reports `closed 1 abandoned synchronization run(s).`
 
 #### Scenario: a recently-updated run is left alone
-@e2e exclude a background job (StaleRunSweepJob leaving a recently-updated running record alone) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/BackgroundJob/StaleRunSweepJobTest.php::testARecentRunIsNotClosed` (phpunit); StaleRunSweepJob leaving a recently-updated running record alone; a background job with no screen of its own
 
 - **GIVEN** a `running` record whose `updatedAt` is 60 seconds old
 - **WHEN** `run()` is invoked
@@ -490,7 +490,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** the record is closed as `failed`
 
 #### Scenario: a record whose age cannot be established is not closed
-@e2e exclude a background job (StaleRunSweepJob skipping a record with no parseable timestamp) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/BackgroundJob/StaleRunSweepJobTest.php::testARunWithNoUsableTimestampIsNotClosed` (phpunit); StaleRunSweepJob skipping a record with no parseable timestamp; a background job with no screen of its own
 
 - **GIVEN** a `running` record with no parseable `updatedAt`, `startedAt` or
   `created`
@@ -508,7 +508,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** the `info` line reports `closed 2`
 
 #### Scenario: a failed query aborts the tick without touching anything
-@e2e exclude a background job (StaleRunSweepJob returning when its findAll query throws) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/BackgroundJob/StaleRunSweepJobTest.php::testAReadFailureIsSwallowedAndLogged` (phpunit); StaleRunSweepJob returning when its findAll query throws; a background job with no screen of its own
 
 - **GIVEN** `findAll` throws
 - **WHEN** `run()` is invoked
@@ -622,7 +622,7 @@ dates to skip. A job without `schedule` MUST behave as `type: interval`.
 - e2e: tests/e2e/job-calendar-schedule.spec.ts
 
 #### Scenario: an existing interval job is unchanged
-@e2e exclude a background job (a job with interval 3600 and no schedule getting nextRun one hour later on the cron loop) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background job (a job with interval 3600 and no schedule getting nextRun one hour later on the cron loop) with no screen of its own; covered by `tests/Unit/Service/JobServiceCalendarTest.php::testAnIntervalJobWithoutAScheduleIsUnchanged` (phpunit)
 - GIVEN a job saved before this change with `interval` 3600 and no `schedule`
 - WHEN it runs
 - THEN its next run is one hour later, as before
@@ -635,19 +635,19 @@ calendar job with no `nextRun`, or whose schedule changed since `nextRun` was
 computed, MUST get its next run computed and MUST NOT run on that tick.
 
 #### Scenario: the last working day of the month
-@e2e exclude a pure computation (the calendar calculator resolving lastWorkingDay to Friday 30 October 2026) with no screen of its own; asserted by PHPUnit
+@e2e exclude a pure computation (the calendar calculator resolving lastWorkingDay to Friday 30 October 2026) with no screen of its own; covered by `tests/Unit/Service/JobCalendarScheduleTest.php::testLastWorkingDayOfTheMonth` (phpunit)
 - GIVEN a job with `dayOfMonth: lastWorkingDay` at 18:00 and 31 October 2026 falling on a Saturday
 - WHEN the calculator computes the next run from 1 October 2026
 - THEN the result is Friday 30 October 2026 at 18:00
 
 #### Scenario: a skipped date is skipped
-@e2e exclude a pure computation (the calendar calculator skipping a date in the skipped-dates list) with no screen of its own; asserted by PHPUnit
+@e2e exclude a pure computation (the calendar calculator skipping a date in the skipped-dates list) with no screen of its own; covered by `tests/Unit/Service/JobCalendarScheduleTest.php::testASkippedDateIsSkipped` (phpunit)
 - GIVEN a working-day job at 07:00 with 25 December 2026 in its skipped dates
 - WHEN the calculator computes the next run from 24 December 2026 at 08:00
 - THEN the result is Monday 28 December 2026 at 07:00
 
 #### Scenario: a failure waits for the next slot
-@e2e exclude a background job (JobService advancing a failed calendar job to its next slot) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background job (JobService advancing a failed calendar job to its next slot) with no screen of its own; covered by `tests/Unit/Service/JobServiceCalendarTest.php::testAFailedCalendarRunWaitsForTheNextSlot` (phpunit)
 - GIVEN a calendar job at 07:00 on working days whose run fails on Tuesday
 - WHEN `JobService` advances the timeline
 - THEN the next run is Wednesday at 07:00, not the next tick
@@ -656,7 +656,7 @@ computed, MUST get its next run computed and MUST NOT run on that tick.
 - GIVEN a calendar job whose next run is Monday at 07:00
 - WHEN an administrator changes its time to 09:00
 - THEN on the next tick the next run becomes Monday at 09:00 and the job does not run early
-- @e2e exclude a cron tick; covered by PHPUnit on JobService::run
+- @e2e exclude a cron tick; covered by `tests/Unit/Service/JobServiceCalendarTest.php::testAnEditedCalendarIsRescheduledNotRun` (phpunit) on JobService::run
 
 ### Requirement: The job form previews the next five run times (REQ-JCAL-003)
 
@@ -679,13 +679,13 @@ per time of day. It MUST refuse any other calendar with a reason that names the
 field a cron cannot express, and MUST NOT round or drop it.
 
 #### Scenario: a weekday calendar becomes a cron
-@e2e exclude an OCC command (integriq:job-to-flow rendering a weekday calendar as cron 0 7 * * 1-5); no screen exists yet for the job to flow generator; asserted by PHPUnit
+@e2e exclude an OCC command (integriq:job-to-flow rendering a weekday calendar as cron 0 7 * * 1-5); no screen exists yet for the job to flow generator; covered by `tests/Unit/Service/JobToFlowGeneratorCalendarTest.php::testAWeekdayCalendarBecomesACron` (phpunit)
 - GIVEN a job at 07:00 on Monday to Friday
 - WHEN the generator runs
 - THEN the generated flow's cron is `0 7 * * 1-5`
 
 #### Scenario: the last day of the month is refused
-@e2e exclude an OCC command (integriq:job-to-flow refusing dayOfMonth last with a reason naming the field); no screen exists yet for the job to flow generator; asserted by PHPUnit
+@e2e exclude an OCC command (integriq:job-to-flow refusing dayOfMonth last with a reason naming the field); no screen exists yet for the job to flow generator; covered by `tests/Unit/Service/JobToFlowGeneratorCalendarTest.php::testInexpressibleCalendarsAreRefusedByName` (phpunit, the `last day of the month` case)
 - GIVEN a job with `dayOfMonth: last`
 - WHEN the generator runs
 - THEN it refuses with a reason naming `dayOfMonth`, and no flow document is produced

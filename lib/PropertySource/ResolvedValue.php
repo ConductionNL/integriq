@@ -51,6 +51,8 @@ final class ResolvedValue {
 	 * @param string $origin One of the ORIGIN_* constants.
 	 * @param int|null $cacheAgeSeconds Age of the cache entry, null when not served from cache.
 	 * @param bool $unreachable Whether the source could not be reached on this read.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $unreachable is stored state of the value, not a branch.
 	 */
 	public function __construct(
 		private readonly ?array $value,

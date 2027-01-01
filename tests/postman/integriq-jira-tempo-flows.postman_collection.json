@@ -14,7 +14,7 @@
 			},
 			{
 				"key": "password",
-				"value": "{{admin_password}}",
+				"value": "{{admin_token}}",
 				"type": "string"
 			}
 		]
@@ -27,9 +27,81 @@
 		{
 			"key": "orBase",
 			"value": "{{base_url}}/index.php/apps/openregister/api"
+		},
+		{
+			"key": "admin_token",
+			"value": ""
 		}
 	],
 	"item": [
+		{
+			"name": "app password for the admin",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test(\"an app password is issued for the admin\", function () {",
+							"    pm.response.to.have.status(200);",
+							"    const pw = pm.response.json().ocs.data.apppassword;",
+							"    pm.expect(pw).to.be.a(\"string\").and.not.empty;",
+							"    pm.collectionVariables.set(\"admin_token\", pw);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"ocs",
+						"v2.php",
+						"core",
+						"getapppassword"
+					],
+					"query": [
+						{
+							"key": "format",
+							"value": "json"
+						}
+					]
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				}
+			}
+		},
 		{
 			"name": "0. Setup",
 			"item": [
@@ -240,7 +312,7 @@
 								"exec": [
 									"pm.test('flows listed', () => pm.expect(pm.response.code).to.equal(200));",
 									"const body = pm.response.json(); const flows = body.results || body;",
-									"const wanted = [\"jira-issues-poll\", \"jira-issue-upsert\", \"jira-issue-children\", \"jira-issue-relations\", \"tempo-worklogs-poll\", \"tempo-worklog-upsert\", \"tempo-leave\"];",
+									"const wanted = [\"jira-issues-poll\", \"jira-issue-upsert\", \"jira-issue-children\", \"jira-issue-relations\", \"tempo-worklogs-poll\", \"tempo-worklog-upsert\", \"tempo-leave\", \"jira-webhook\", \"tempo-webhook\"];",
 									"wanted.forEach((name) => {",
 									"  const flow = flows.find((f) => f.name === name && (f.app || '') === 'integriq');",
 									"  pm.test(name + ' was imported', () => pm.expect(flow, name).to.be.an('object'));",
@@ -441,6 +513,84 @@
 									"// A second run of the collection finds it published already (409, reason not-a-draft).",
 									"const body = pm.response.json();",
 									"pm.test('tempo-leave is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "J.4f1 publish jira-webhook (its runAs is the importing user, integriq#5461)",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_jira-webhook}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a poll only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('jira-webhook is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "J.4f2 publish tempo-webhook (its runAs is the importing user, integriq#5461)",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_tempo-webhook}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a poll only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('tempo-webhook is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
 								]
 							}
 						}
@@ -1781,6 +1931,71 @@
 					]
 				}
 			]
+		},
+		{
+			"name": "revoke the app password of the admin",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test(\"answers 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/core/apppassword?format=json",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"ocs",
+						"v2.php",
+						"core",
+						"apppassword"
+					],
+					"query": [
+						{
+							"key": "format",
+							"value": "json"
+						}
+					]
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_token}}",
+							"type": "string"
+						}
+					]
+				}
+			}
 		}
 	]
 }

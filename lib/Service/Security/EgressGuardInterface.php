@@ -28,6 +28,14 @@ use OCA\Integriq\Exception\EgressRefusedException;
  * Public operations of {@see EgressGuard} that other components call.
  */
 interface EgressGuardInterface {
+
+	/**
+	 * App config key holding the comma-separated list of allowed internal hosts.
+	 *
+	 * @var string
+	 */
+	public const ALLOWED_HOSTS_KEY = 'egress_allowed_hosts';
+
 	/**
 	 * Refuse an outbound URL that may not be called.
 	 *

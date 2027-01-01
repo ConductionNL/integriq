@@ -44,12 +44,25 @@ class MappingContractRuntime implements RuntimeExtensionInterface {
 	public const FUNCTIONS = ['contractLinks', 'contractExternalId', 'contractObjectId'];
 
 	/**
+	 * The synchronization ids already resolved, by the reference a template named.
+	 *
+	 * @var array<string, list<string>>
+	 */
+	private array $resolved = [];
+
+	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationContractServiceInterface $contracts Reads contracts in system context.
+	 * A contract stores its synchronization by uuid, while a template names it by
+	 * slug (`'github-issues'`), so a slug is resolved to the uuid before contracts
+	 * are read. The resolver is called once per reference, only when needed.
+	 *
+	 * @param SynchronizationContractServiceInterface $contracts       Reads contracts in system context.
+	 * @param (\Closure(string): string)|null         $synchronization The uuid of the synchronization a slug or id names, '' when none.
 	 */
 	public function __construct(
 		private readonly SynchronizationContractServiceInterface $contracts,
+		private readonly ?\Closure $synchronization = null,
 	) {
 	}//end __construct()
 
@@ -90,7 +103,10 @@ class MappingContractRuntime implements RuntimeExtensionInterface {
 	 * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-github-cases-hold-no-github-ids
 	 */
 	public function contractExternalId(string $objectId, string $synchronizationId): string {
-		return $this->counterpart(id: $objectId, synchronizationId: $synchronizationId, sides: [['targetId', 'originId'], ['originId', 'targetId']]);
+		return $this->counterpart(
+			lookup: ['id' => $objectId, 'synchronizationId' => $synchronizationId],
+			sides: ['targetId' => 'originId', 'originId' => 'targetId']
+		);
 	}//end contractExternalId()
 
 	/**
@@ -107,36 +123,98 @@ class MappingContractRuntime implements RuntimeExtensionInterface {
 	 * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-github-cases-hold-no-github-ids
 	 */
 	public function contractObjectId(string $externalId, string $synchronizationId): string {
-		return $this->counterpart(id: $externalId, synchronizationId: $synchronizationId, sides: [['originId', 'targetId'], ['targetId', 'originId']]);
+		return $this->counterpart(
+			lookup: ['id' => $externalId, 'synchronizationId' => $synchronizationId],
+			sides: ['originId' => 'targetId', 'targetId' => 'originId']
+		);
 	}//end contractObjectId()
 
 	/**
 	 * The first non-empty value on the other side of a contract that holds the id, trying each side in turn.
 	 *
-	 * @param string                    $id                The id to look up.
-	 * @param string                    $synchronizationId The synchronization's slug.
-	 * @param list<array{string, string}> $sides           Pairs of the field holding the id and the field read back.
+	 * @param array{id: string, synchronizationId: string} $lookup The id to look up and the synchronization's slug.
+	 * @param array<string, string>                        $sides  The field holding the id, mapped to the field read back.
 	 *
 	 * @return string The value, '' when none.
 	 */
-	private function counterpart(string $id, string $synchronizationId, array $sides): string {
-		$id = trim($id);
-		if ($id === '' || trim($synchronizationId) === '') {
+	private function counterpart(array $lookup, array $sides): string {
+		$id = trim($lookup['id']);
+		if ($id === '' || trim($lookup['synchronizationId']) === '') {
 			return '';
 		}
 
-		foreach ($sides as [$held, $read]) {
-			foreach ($this->contracts->findAllObjects(filters: [$held => $id, 'synchronizationId' => $synchronizationId]) as $contract) {
-				$data  = $contract->jsonSerialize();
-				$value = trim((string)($data[$read] ?? ''));
-				if ($value !== '' && (string)($data['synchronizationId'] ?? '') === $synchronizationId) {
-					return $value;
-				}
+		foreach ($this->synchronizationIds(reference: trim($lookup['synchronizationId'])) as $synchronizationId) {
+			$value = $this->firstSide(lookup: ['id' => $id, 'synchronizationId' => $synchronizationId], sides: $sides);
+			if ($value !== '') {
+				return $value;
 			}
 		}
 
 		return '';
 	}//end counterpart()
+
+	/**
+	 * The first non-empty value on the other side of a contract of one synchronization, trying each side in turn.
+	 *
+	 * @param array{id: string, synchronizationId: string} $lookup The id to look up and the synchronization id a contract stores.
+	 * @param array<string, string>                        $sides  The field holding the id, mapped to the field read back.
+	 *
+	 * @return string The value, '' when none.
+	 */
+	private function firstSide(array $lookup, array $sides): string {
+		foreach ($sides as $held => $read) {
+			$value = $this->readBack(filters: [$held => $lookup['id'], 'synchronizationId' => $lookup['synchronizationId']], read: $read);
+			if ($value !== '') {
+				return $value;
+			}
+		}
+
+		return '';
+	}//end firstSide()
+
+	/**
+	 * The ids a contract may store for the synchronization a template names: the reference itself, then its uuid.
+	 *
+	 * @param string $reference The synchronization's slug or uuid, as the template wrote it.
+	 *
+	 * @return list<string> The reference, followed by the uuid it resolves to when that differs.
+	 */
+	private function synchronizationIds(string $reference): array {
+		if (isset($this->resolved[$reference]) === true) {
+			return $this->resolved[$reference];
+		}
+
+		$ids = [$reference];
+		if ($this->synchronization !== null) {
+			$uuid = trim(($this->synchronization)($reference));
+			if ($uuid !== '' && $uuid !== $reference) {
+				$ids[] = $uuid;
+			}
+		}
+
+		$this->resolved[$reference] = $ids;
+		return $ids;
+	}//end synchronizationIds()
+
+	/**
+	 * The first non-empty value of one field on the contracts the filters find in their synchronization.
+	 *
+	 * @param array<string, string> $filters The contract filters, with `synchronizationId`.
+	 * @param string                $read    The field read back.
+	 *
+	 * @return string The value, '' when none.
+	 */
+	private function readBack(array $filters, string $read): string {
+		foreach ($this->contracts->findAllObjects(filters: $filters) as $contract) {
+			$data  = $contract->jsonSerialize();
+			$value = trim((string)($data[$read] ?? ''));
+			if ($value !== '' && (string)($data['synchronizationId'] ?? '') === $filters['synchronizationId']) {
+				return $value;
+			}
+		}
+
+		return '';
+	}//end readBack()
 
 	/**
 	 * The link one contract gives.

@@ -967,13 +967,12 @@ test.describe('The decomposed synchronization — generated, run, re-run', () =>
 		await expectRouteMatched(page, `/flows/${flowId}`)
 		await dismissLeftoverOverlays(page)
 
+		// The page heading carries the loaded flow's name (board look, full
+		// canvas: there is no app sidebar to read it from).
 		await expect(
-			page
-				.locator('.cn-flow-sidebar')
-				.getByText(String(generated!.name))
-				.first(),
+			page.getByTestId('flow-board-title'),
 			'the canvas must mount bound to THIS flow, not an empty new-flow shell',
-		).toBeVisible({ timeout: 30_000 })
+		).toHaveText(String(generated!.name), { timeout: 30_000 })
 
 		// Each step type, identified by its per-type modifier class rather than
 		// by a total: a count of ten is satisfied by ten copies of the

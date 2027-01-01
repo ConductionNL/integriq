@@ -58,8 +58,9 @@ label, e.g. `"3.14"`), `releaseDate` (string, format date), `eol` (string
 — an ISO date, or an empty string when no EOL date has been scheduled
 upstream), `support` (string — same date-or-empty-string shape), `latest`
 (string, the latest patch release in this cycle), `latestReleaseDate`
-(string, format date), `lts` (boolean or string, per upstream's own mixed
-`false`/date shape), and `discontinued` (string — same date-or-empty-string
+(string, format date), `lts` (string: `"true"`, an ISO date, or an empty
+string; an explicit `type`, because OpenRegister's import gives an untyped
+property `type: string` and then rejects upstream's boolean), and `discontinued` (string — same date-or-empty-string
 shape as `eol`/`support`).
 
 #### Scenario: eol_product and eol_cycle schemas are present after install
@@ -135,8 +136,10 @@ unchanged:
   `targetType: "register/schema"`, `targetId: "integriq/eol_cycle"`,
   and `sourceTargetMapping` set to that product's seeded `mapping` slug.
 - The `mapping` object SHALL map each fetched cycle's `cycle`,
-  `releaseDate`, `eol`, `support`, `latest`, `latestReleaseDate`, and `lts`
-  fields by direct dot-path copy, SHALL set `product` to a literal string
+  `releaseDate`, `eol`, `support`, `latest`, and `latestReleaseDate`
+  fields by direct dot-path copy, SHALL map `lts` through a Twig template
+  to `"true"` (upstream `true`), the ISO date upstream sends, or an empty
+  string (upstream `false` or absent), SHALL set `product` to a literal string
   equal to the product's slug (e.g. `"python"` — a plain literal renders
   verbatim through the mapping engine's Twig step since it contains no
   `{{ }}` markers), and SHALL cast `eol`, `support`, and `discontinued` to
@@ -179,7 +182,7 @@ different products' same-labelled cycles onto the same target object.
   uses a distinct `synchronizationId`, so their `SynchronizationContract`s
   (keyed on `(synchronizationId, originId)`) never collide
 - AND neither product's cycle data overwrites the other's
-- @e2e exclude covered by `tests/Integration/EndoflifeDateLiveSyncTest.php`, which reaches the real endoflife.date API and self-skips without network. A browser session neither runs the scheduled job nor reaches that API
+- @e2e exclude covered by `tests/Unit/Service/EndoflifeDateSyncTest.php::testTwoProductsSharingACycleLabelNeverCollide` (phpunit); two products sharing a cycle label keep separate contracts and objects. A browser session neither runs the scheduled job nor reaches the source API
 
 ### Requirement: repeated syncs upsert idempotently and garbage-collect soft-deleted cycles
 
@@ -217,7 +220,7 @@ default 10% guard and block correct cleanup.
 - THEN the now-absent cycle's `eol_cycle` object is deleted (25% is within
   the raised `0.5` threshold, so the deletion-ratio guard does not block
   it — whereas the engine's unmodified `0.10` default would have)
-- @e2e exclude covered by `tests/Integration/EndoflifeDateLiveSyncTest.php`, which reaches the real endoflife.date API and self-skips without network. A browser session neither runs the scheduled job nor reaches that API
+- @e2e exclude covered by `tests/Unit/Service/EndoflifeDateSyncTest.php::testRetiredCycleIsGarbageCollectedWithinRaisedDeletionRatioGuard` (phpunit); 4 contracts, 1 cycle gone from a complete fetch (25%): its object is deleted under the 0.5 threshold. A browser session neither runs the scheduled job nor reaches the source API
 
 #### Scenario: an incomplete fetch never triggers deletion
 
@@ -226,7 +229,7 @@ default 10% guard and block correct cleanup.
 - WHEN `deleteInvalidObjects()` would otherwise run
 - THEN no `eol_cycle` object is deleted for that run, unchanged
   `synchronization-engine` REQ-010 behaviour
-- @e2e exclude covered by `tests/Integration/EndoflifeDateLiveSyncTest.php`, which reaches the real endoflife.date API and self-skips without network. A browser session neither runs the scheduled job nor reaches that API
+- @e2e exclude covered by `tests/Unit/Service/EndoflifeDateSyncTest.php::testIncompleteFetchNeverTriggersDeletion` (phpunit); a fetch marked incomplete deletes nothing. A browser session neither runs the scheduled job nor reaches the source API
 
 ### Requirement: the preset is automatically visible on the Catalog page
 

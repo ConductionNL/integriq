@@ -13,6 +13,7 @@ import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import formatters, { optOutScope } from '../../src/formatters.js'
 
 const root = join(__dirname, '..', '..')
 
@@ -30,11 +31,37 @@ const optOuts = merged.pages.find((page) => page.id === 'RecipientOptOuts')
 describe('sender identity manifest fragment', () => {
 	it('adds the identities and the opt-outs pages', () => {
 		expect(identities.config.schema).toBe('sender_identity')
-		// The opt-outs live in integriq's own table, so the page is the custom
-		// component that reads GET /api/outbound/opt-outs, not a schema page.
-		expect(optOuts.type).toBe('custom')
-		expect(optOuts.component).toBe('RecipientOptOutsPage')
-		expect(optOuts.config?.schema).toBeUndefined()
+		// The opt-outs live in integriq's own table, so the page is an index
+		// over the endpoint entity source (GET /api/outbound/opt-outs), not a
+		// schema page and no longer a custom page.
+		expect(optOuts.type).toBe('index')
+		expect(optOuts.component).toBeUndefined()
+		expect(optOuts.config.entitySource).toBe('endpoint')
+		expect(optOuts.config.sourceConfig.url).toBe(
+			'/apps/integriq/api/outbound/opt-outs',
+		)
+		expect(optOuts.config.readOnly).toBe(true)
+		expect(optOuts.config.schema).toBeUndefined()
+	})
+
+	it('asks for the endpoint maximum and says what a refusal means', () => {
+		// The endpoint answers one page of 50 by default and caps it at 500;
+		// every sourceConfig key the source does not read is sent as a query
+		// parameter, so this limit reaches the endpoint.
+		expect(optOuts.config.sourceConfig.limit).toBe(500)
+		expect(optOuts.config.sourceConfig.refusedText).toBe(
+			'Only administrators can see the opt-outs.',
+		)
+	})
+
+	it('lists the opt-out columns the old page showed', () => {
+		expect(optOuts.config.columns.map((column) => column.key)).toEqual([
+			'createdAt',
+			'address',
+			'scope',
+			'caseRef',
+			'source',
+		])
 	})
 
 	it('never puts key material in a column', () => {
@@ -51,12 +78,19 @@ describe('sender identity manifest fragment', () => {
 		expect(keys).toContain('holdWindowSeconds')
 	})
 
-	it('registers the opt-out page component', () => {
+	it('no longer registers a custom opt-out page component', () => {
 		const registry = readFileSync(join(root, 'src/registry.js'), 'utf8')
 
-		expect(registry).toMatch(
-			/RecipientOptOutsPage: \{ kind: 'page', component: RecipientOptOutsPage \}/,
-		)
+		expect(registry).not.toContain('RecipientOptOutsPage')
+	})
+
+	it('names an opt-out\'s scope as the list always did, through an app formatter', () => {
+		const scope = optOuts.config.columns.find((column) => column.key === 'scope')
+		expect(scope.formatter).toBe('optOutScope')
+		expect(formatters.optOutScope).toBe(optOutScope)
+		expect(optOutScope('case')).toBe('This case')
+		expect(optOutScope('instance')).toBe('Everything')
+		expect(optOutScope('channel')).toBe('Everything')
 	})
 
 	it('keeps the three quoting levels the schema declares', () => {

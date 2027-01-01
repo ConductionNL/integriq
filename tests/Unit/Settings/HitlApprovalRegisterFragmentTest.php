@@ -196,9 +196,12 @@ class HitlApprovalRegisterFragmentTest extends TestCase {
 	 * `x-openregister-notifications` `created` rule. Its recipient is the
 	 * settable alert group (ConnectionAlertRecipientResolver, `admin` until an
 	 * administrator names another), which replaced the `openconnector-ops`
-	 * group that exists on no instance (Ruben, 29 Sep 2026).
+	 * group that exists on no instance (Ruben, 29 Sep 2026). The notice is
+	 * passive: the rule declares no actions.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-ops-group-receives-a-passive-visibility-notification
 	 */
 	public function testDeclarativeOpsVisibilityNotificationTellsTheAlertGroup(): void {
 		$schema = $this->fragment()['components']['schemas']['approval_request'];
@@ -216,6 +219,7 @@ class HitlApprovalRegisterFragmentTest extends TestCase {
 
 		$this->assertArrayHasKey('nl', $rule['subject'] ?? []);
 		$this->assertArrayHasKey('en', $rule['subject'] ?? []);
+		$this->assertArrayNotHasKey('actions', $rule, 'the visibility notice is passive: it offers no interactive actions');
 
 	}//end testDeclarativeOpsVisibilityNotificationTellsTheAlertGroup()
 

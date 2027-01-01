@@ -27,8 +27,10 @@ use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Opis\JsonSchema\Validator;
 use Twig\Loader\ArrayLoader;
 
 /**
@@ -82,36 +84,25 @@ class EndoflifeDateMappingTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * Build the exact `mapping` array seeded for one curated product's
-	 * cycles mapping (mirrors
-	 * lib/Settings/register.d/endoflife-date-source-cycles.json's
-	 * per-product mapping shape, generated for the given slug).
+	 * The `mapping` object seeded for one curated product, read from
+	 * lib/Settings/register.d/endoflife-date-source-cycles.json so the test
+	 * exercises the recipe that ships.
 	 *
 	 * @param string $productSlug The curated product's slug (the mapping's literal `product` value).
 	 *
 	 * @return array The mapping recipe array, in the shape `executeMapping()` accepts directly.
 	 */
 	private function buildProductMapping(string $productSlug): array {
-		return [
-			'name' => "endoflife.date {$productSlug} cycles mapping",
-			'mapping' => [
-				'product' => $productSlug,
-				'cycle' => 'cycle',
-				'releaseDate' => 'releaseDate',
-				'eol' => 'eol',
-				'support' => 'support',
-				'latest' => 'latest',
-				'latestReleaseDate' => 'latestReleaseDate',
-				'lts' => 'lts',
-				'discontinued' => "{{ discontinued|default('') }}",
-			],
-			'cast' => [
-				'eol' => 'string',
-				'support' => 'string',
-				'discontinued' => 'string',
-			],
-			'passThrough' => false,
-		];
+		$path = __DIR__ . '/../../../lib/Settings/register.d/endoflife-date-source-cycles.json';
+		$fragment = json_decode((string)file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+
+		foreach ($fragment['components']['objects'] as $object) {
+			if (($object['@self']['slug'] ?? null) === "endoflife-date-{$productSlug}-cycles-mapping") {
+				return $object;
+			}
+		}
+
+		$this->fail("No seeded mapping for product '{$productSlug}'.");
 
 	}//end buildProductMapping()
 
@@ -145,7 +136,7 @@ class EndoflifeDateMappingTest extends TestCase {
 		$this->assertSame('2026-06-10', $result['latestReleaseDate']);
 		$this->assertSame('2030-10-31', $result['eol']);
 		$this->assertSame('2027-10-01', $result['support']);
-		$this->assertFalse($result['lts'], 'lts is left uncast per design.md Decision 6');
+		$this->assertSame('', $result['lts'], 'lts false maps to an empty string (design.md Decision 6)');
 
 	}//end testPythonMappingCopiesFieldsAndSetsLiteralProduct()
 
@@ -273,9 +264,8 @@ class EndoflifeDateMappingTest extends TestCase {
 	 * seeded nodejs mapping recipe THEN every entry maps cleanly, including
 	 * the mixed lts (boolean-or-date) and eol (boolean-or-date, including
 	 * the historical `eol: true` shape on fully-retired Node.js 1-3)
-	 * upstream shapes — proving lts is correctly left uncast and eol/
-	 * support/discontinued never crash the cast step regardless of which
-	 * of upstream's shapes is present.
+	 * upstream shapes: lts always lands as a string (the date, or empty
+	 * for false) and eol/support/discontinued never crash the cast step.
 	 *
 	 * @return void
 	 */
@@ -299,10 +289,13 @@ class EndoflifeDateMappingTest extends TestCase {
 			$this->assertSame($cycle['cycle'], $result['cycle']);
 			$this->assertIsString($result['eol']);
 
-			if (is_bool($result['lts']) === true) {
+			$this->assertIsString($result['lts'], 'lts always lands as a string, whatever shape upstream sends.');
+			if ($cycle['lts'] === false) {
 				$sawBooleanLts = true;
-			} elseif (is_string($result['lts']) === true) {
+				$this->assertSame('', $result['lts']);
+			} elseif (is_string($cycle['lts']) === true) {
 				$sawStringLts = true;
+				$this->assertSame($cycle['lts'], $result['lts']);
 			}
 		}
 
@@ -310,4 +303,71 @@ class EndoflifeDateMappingTest extends TestCase {
 		$this->assertTrue($sawStringLts, 'The live nodejs fixture is expected to contain at least one ISO-date lts value (an LTS cycle).');
 
 	}//end testRealCapturedNodejsFixtureHandlesMixedLtsAndEolShapes()
+
+	/**
+	 * GIVEN each shape endoflife.date sends for `lts` WHEN mapped through a
+	 * seeded mapping and validated against the shipped `eol_cycle` schema
+	 * THEN `lts` is one string shape and the object validates (integriq#5958:
+	 * a boolean `lts` against a string-typed property was rejected).
+	 *
+	 * @param mixed  $upstream The `lts` value upstream sends, or null when absent.
+	 * @param string $expected The mapped `lts`.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('ltsShapes')]
+	public function testEveryUpstreamLtsShapeMapsToAValidCycle(mixed $upstream, string $expected): void {
+		$input = [
+			'cycle' => '22',
+			'releaseDate' => '2024-04-24',
+			'eol' => '2027-04-30',
+			'support' => '2025-10-21',
+			'latest' => '22.12.0',
+			'latestReleaseDate' => '2024-12-03',
+		];
+		if ($upstream !== null) {
+			$input['lts'] = $upstream;
+		}
+
+		$result = $this->service->executeMapping($this->buildProductMapping('nodejs'), $input);
+
+		$this->assertSame($expected, $result['lts']);
+
+		$validation = (new Validator())->validate(
+			json_decode((string)json_encode($result), false, flags: JSON_THROW_ON_ERROR),
+			json_decode((string)json_encode($this->eolCycleSchema()), false, flags: JSON_THROW_ON_ERROR)
+		);
+		$this->assertTrue($validation->isValid(), 'The mapped cycle must validate against the shipped eol_cycle schema.');
+
+	}//end testEveryUpstreamLtsShapeMapsToAValidCycle()
+
+	/**
+	 * The `lts` shapes endoflife.date sends, with what the mapping makes of them.
+	 *
+	 * @return array<string, array{0: mixed, 1: string}>
+	 */
+	public static function ltsShapes(): array {
+		return [
+			'false' => [false, ''],
+			'true' => [true, 'true'],
+			'ISO date' => ['2024-11-01', '2024-11-01'],
+			'absent' => [null, ''],
+		];
+
+	}//end ltsShapes()
+
+	/**
+	 * The `eol_cycle` schema as the fragment ships it, its properties and
+	 * required list only (the parts a JSON-schema validator reads).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function eolCycleSchema(): array {
+		$path = __DIR__ . '/../../../lib/Settings/register.d/endoflife-date-source.json';
+		$fragment = json_decode((string)file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+		$schema = $fragment['components']['schemas']['eol_cycle'];
+
+		return ['type' => 'object', 'required' => $schema['required'], 'properties' => $schema['properties']];
+
+	}//end eolCycleSchema()
 }//end class

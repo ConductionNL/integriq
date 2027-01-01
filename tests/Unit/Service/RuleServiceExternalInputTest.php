@@ -24,7 +24,6 @@ use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RuleService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\AppFramework\Http\JSONResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -73,15 +72,13 @@ class RuleServiceExternalInputTest extends TestCase {
 
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
 		$this->callService = $this->createMock(CallService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->service = new RuleService(
 			$this->createMock(ObjectService::class),
-			$this->createMock(RegisterMapper::class),
 			$this->createMock(SchemaMapper::class),
 			$this->callService,
 			$this->orObjectService,
 			$this->createMock(EndpointRulePluginRegistryInterface::class),
-			null,
 			$this->logger,
 		);
 

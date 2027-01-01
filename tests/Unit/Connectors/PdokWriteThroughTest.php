@@ -117,16 +117,23 @@ class PdokWriteThroughTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * A first lookup of a pdokId creates one object in integriq/addresses.
+	 * A first lookup of a pdokId creates one object in integriq/addresses, stamped with the time it was fetched.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-first-lookup-creates-an-or-address-object
 	 *
 	 * @return void
 	 */
 	public function testFirstLookupCreatesTheObject(): void {
 		$this->logger->expects($this->never())->method('warning');
 
+		$before = time();
 		$this->makeConnector()->writeThrough(doc: ['pdokId' => 'adr-1', 'straat' => 'Lauriergracht']);
 
 		$this->assertCount(1, $this->stored);
+		$object = array_values($this->stored)[0]->getObject();
+		$this->assertSame('adr-1', $object['pdokId']);
+		$this->assertGreaterThanOrEqual($before, strtotime($object['fetchedAt']));
+		$this->assertLessThanOrEqual(time(), strtotime($object['fetchedAt']));
 		$this->assertSame(
 			[['uuid' => null, 'register' => 'integriq', 'schema' => 'addresses', 'rbac' => false, 'multitenancy' => true]],
 			$this->saves

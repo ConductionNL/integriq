@@ -117,7 +117,7 @@ final class DeadLetterActionsGoldenTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('controllers')]
-	public function testSingleActionsAnswerTheUpdatedObject(string $class, string $service, string $property): void {
+	public function testSingleActionsAnswerTheUpdatedObject(string $class, string $service, string $property, mixed ...$providerRest): void {
 		$updated = new ObjectEntity();
 		$updated->setObject(['status' => 'replayed']);
 		$double = $this->createMock($service);
@@ -143,7 +143,7 @@ final class DeadLetterActionsGoldenTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('controllers')]
-	public function testSingleActionsRefuse(string $class, string $service, string $property, string $notFound): void {
+	public function testSingleActionsRefuse(string $class, string $service, string $property, string $notFound, mixed ...$providerRest): void {
 		$double = $this->createMock($service);
 		$double->method('replayMessage')->willThrowException(new DoesNotExistException('gone'));
 		$double->method('discardMessage')->willThrowException(new InvalidMessageStateException('already discarded'));
@@ -191,9 +191,11 @@ final class DeadLetterActionsGoldenTest extends TestCase {
 	 * @param string       $property The service property.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-bulk-replay-reports-mixed-outcomes
 	 */
 	#[DataProvider('controllers')]
-	public function testBulkReportsEachOutcome(string $class, string $service, string $property): void {
+	public function testBulkReportsEachOutcome(string $class, string $service, string $property, mixed ...$providerRest): void {
 		$user = $this->createMock(IUser::class);
 		$user->expects($this->exactly(2))->method('getUID')->willReturn('bob');
 		$double = $this->createMock($service);

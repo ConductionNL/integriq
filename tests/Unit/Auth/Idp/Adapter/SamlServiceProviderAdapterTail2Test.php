@@ -74,17 +74,17 @@ class SamlServiceProviderAdapterTail2Test extends TestCase {
 	 * @return SamlServiceProviderAdapter
 	 */
 	private function adapter(string $metadata, string $entityId = self::ENTITY_ID, bool $decrypt = false): SamlServiceProviderAdapter {
-		$seam = $this->createMock(originalClassName: IdpSecretSeam::class);
+		$seam = $this->createMock(IdpSecretSeam::class);
 		$seam->method('read')->willReturnCallback(
 			static fn (string $registration, string $organisation, string $role, string $reference): string => $role === 'decryption'
 				? self::idp()->spDecryptionCredential()
 				: self::idp()->spSigningCredential()
 		);
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(IResponse::class);
 		$response->method('getBody')->willReturn($metadata);
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(IClient::class);
 		$client->method('get')->willReturn($response);
-		$http = $this->createMock(originalClassName: IClientService::class);
+		$http = $this->createMock(IClientService::class);
 		$http->method('newClient')->willReturn($client);
 
 		$credentials = ['signing' => 'cred-signing'];

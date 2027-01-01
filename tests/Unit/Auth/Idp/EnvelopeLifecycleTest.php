@@ -27,6 +27,7 @@ use OCA\Integriq\Auth\Idp\IdpBrokerConfig;
 use OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver;
 use OCA\Integriq\Auth\Idp\SubjectEnvelope;
 use OCA\Integriq\Auth\Idp\SubjectEnvelopeService;
+use OCA\Integriq\Auth\Idp\SubjectPseudonymService;
 use OCA\Integriq\Exception\IdpAssertionException;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
@@ -147,10 +148,43 @@ class EnvelopeLifecycleTest extends TestCase {
 	}//end testAMintedEnvelopeVerifiesAndCarriesItsClaims()
 
 	/**
+	 * A subject derived from a BSN is a pseudonym in the envelope: the claim
+	 * set carries the pseudonym as `sub`, `bsn-pseudonym` as `subType`, and the
+	 * raw BSN in no claim and nowhere in the signed token.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-digid-login-never-exposes-the-bsn-downstream
+	 */
+	public function testAnEnvelopeNeverCarriesTheBsnItsSubjectWasDerivedFrom(): void {
+		$bsn = '123456782';
+		$pseudonym = (new SubjectPseudonymService())->pseudonymFor($bsn, 'gemeente-x', 'gemeente-x-salt-0123456789abcdef0123456789abcdef');
+		$envelope = new SubjectEnvelope(
+			subject: $pseudonym,
+			subType: 'bsn-pseudonym',
+			provider: 'digid',
+			audience: 'portaliq',
+			organisation: 'gemeente-x',
+			trust: 'substantial'
+		);
+		$service = new SubjectEnvelopeService(replayGuard: new EnvelopeReplayGuard($this->cacheFactory(new FakeMemcache())));
+
+		$token = $service->mint(envelope: $envelope, signingKey: self::SIGNING_KEY);
+		$claims = json_decode((string)base64_decode(strtr(explode('.', $token)[1], '-_', '+/'), false), true);
+
+		$this->assertSame($pseudonym, $claims['sub']);
+		$this->assertSame('bsn-pseudonym', $claims['subType']);
+		$this->assertStringNotContainsString($bsn, (string)json_encode($claims));
+		$this->assertStringNotContainsString($bsn, $token);
+	}//end testAnEnvelopeNeverCarriesTheBsnItsSubjectWasDerivedFrom()
+
+	/**
 	 * An envelope verifies once. The second verification burns on the same
 	 * jti and is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-jti-is-burnt-on-first-verification
 	 */
 	public function testAnEnvelopeVerifiesExactlyOnce(): void {
 		$guard = new EnvelopeReplayGuard($this->cacheFactory(new FakeMemcache()));
@@ -169,6 +203,8 @@ class EnvelopeLifecycleTest extends TestCase {
 	 * An expired envelope is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-expired-envelope-artefacts-are-rejected
 	 */
 	public function testAnExpiredEnvelopeIsRefused(): void {
 		$guard = new EnvelopeReplayGuard($this->cacheFactory(new FakeMemcache()));
@@ -270,6 +306,8 @@ class EnvelopeLifecycleTest extends TestCase {
 	 * A code redeems exactly once.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-code-redeems-exactly-once
 	 */
 	public function testACodeRedeemsExactlyOnce(): void {
 		$store = new EnvelopeCodeStore($this->cacheFactory(new FakeMemcache()));
@@ -438,6 +476,8 @@ class EnvelopeLifecycleTest extends TestCase {
 	 * With the feature flag off nothing is issued and nothing is redeemed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-feature-flag-off-means-the-broker-refuses
 	 */
 	public function testTheFlagOffRefusesEverything(): void {
 		$cache = new FakeMemcache();

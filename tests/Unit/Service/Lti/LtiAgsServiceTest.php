@@ -75,7 +75,7 @@ class LtiAgsServiceTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->toolKey = JWKFactory::createRSAKey(2048, ['kid' => 'tool-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
+		$this->toolKey = (new JWKFactory())->rsa(2048, ['kid' => 'tool-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
 
 	}//end setUp()
 
@@ -185,7 +185,7 @@ class LtiAgsServiceTest extends TestCase {
 		$algorithmManager = new AlgorithmManager([new RS256()]);
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 		$serializer = new CompactSerializer();
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode($claims))
 			->addSignature($this->toolKey, ['alg' => 'RS256', 'typ' => 'JWT', 'kid' => 'tool-kid-1'])
 			->build();
@@ -228,6 +228,8 @@ class LtiAgsServiceTest extends TestCase {
 	 * A valid client assertion is exchanged for a deployment-scoped access token.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-valid-client-assertion-is-exchanged-for-a-deployment-scoped-access-token
 	 */
 	public function testValidAssertionIssuesDeploymentScopedToken(): void {
 		$fixtures = $this->makeFixtures();
@@ -367,6 +369,8 @@ class LtiAgsServiceTest extends TestCase {
 	 * A token issued for deployment A is rejected when presented against deployment B (cross-deployment 403).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-access-token-scoped-to-one-deployment-cannot-read-another-deployments-line-items
 	 */
 	public function testCrossDeploymentAccessRejected(): void {
 		$fixtures = $this->makeFixtures();
@@ -397,6 +401,7 @@ class LtiAgsServiceTest extends TestCase {
 	 * and payload — never a direct write to gradeSink.
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-quiz-tools-score-reaches-the-placements-event
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-received-score-is-published-as-a-cloudevent-not-written-directly
 	 *
 	 * @return void
 	 */
@@ -441,6 +446,8 @@ class LtiAgsServiceTest extends TestCase {
 	 * it is simply undelivered until the consuming app subscribes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti-deployment-without-a-matching-event-subscription-still-records-the-score-undelivered
 	 */
 	public function testScoreReceivedSucceedsWithZeroSubscribers(): void {
 		$fixtures = $this->makeFixtures();
@@ -495,6 +502,8 @@ class LtiAgsServiceTest extends TestCase {
 	 * publishScore() reuses fetchOAuthTokens() with the jwt-bearer client-assertion type.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-score-publish-reuses-the-existing-jwt-bearer-client-credentials-grant
 	 */
 	public function testPublishScoreReusesJwtBearerGrant(): void {
 		$platform = new ObjectEntity();

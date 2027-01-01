@@ -48,6 +48,23 @@ final class RegisterSave {
 		Schema|string|int|null $schema,
 		?string $uuid = null,
 	): ObjectSaveOptions {
-		return new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $uuid);
+		return (new self())->saveOptions(register: $register, schema: $schema, uuid: $uuid);
 	}//end options()
+
+	/**
+	 * The same save options, for a caller that holds an instance instead of calling statically.
+	 *
+	 * @param Register|string|int|null $register The register.
+	 * @param Schema|string|int|null   $schema   The schema.
+	 * @param string|null              $uuid     The object's uuid, or null for a new object.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	public function saveOptions(
+		Register|string|int|null $register,
+		Schema|string|int|null $schema,
+		?string $uuid = null,
+	): ObjectSaveOptions {
+		return new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $uuid);
+	}//end saveOptions()
 }//end class

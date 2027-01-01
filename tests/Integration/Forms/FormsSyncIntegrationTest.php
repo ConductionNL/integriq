@@ -201,6 +201,8 @@ class FormsSyncIntegrationTest extends TestCase {
 	 * (nextcloud-forms-connector REQ-002, synchronization-engine REQ-020).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-nextcloud-form-is-not-a-recognised-target-type
 	 */
 	public function testTargetTypeNextcloudFormStillThrowsUnsupported(): void {
 		$sync = ObjectServiceMockBuilder::objectEntity(

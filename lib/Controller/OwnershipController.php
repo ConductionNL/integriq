@@ -21,14 +21,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use InvalidArgumentException;
-use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Ownership\DisappearancePolicy;
 use OCA\Integriq\Service\Ownership\LocalDeleteGuardInterface;
+use OCA\Integriq\Service\Ownership\OwnedObjectStore;
 use OCA\Integriq\Service\Ownership\RecordOwnershipServiceInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -53,7 +49,7 @@ class OwnershipController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param RecordOwnershipServiceInterface $ownership The ownership read.
 	 * @param LocalDeleteGuardInterface $deleteGuard The delete guard.
-	 * @param OrObjectService $objectService OpenRegister's object-service facade.
+	 * @param OwnedObjectStore $objects The OpenRegister object behind the ownership answer.
 	 * @param IUserSession $userSession The current session.
 	 */
 	public function __construct(
@@ -61,7 +57,7 @@ class OwnershipController extends Controller {
 		IRequest $request,
 		private readonly RecordOwnershipServiceInterface $ownership,
 		private readonly LocalDeleteGuardInterface $deleteGuard,
-		private readonly OrObjectService $objectService,
+		private readonly OwnedObjectStore $objects,
 		private readonly IUserSession $userSession,
 	) {
 		parent::__construct(appName: $appName, request: $request);
@@ -153,16 +149,7 @@ class OwnershipController extends Controller {
 		}
 
 		try {
-			if ($override !== null) {
-				// Written onto the object before it goes, so the statement
-				// survives in the audit trail rather than only in a log line.
-				$this->objectService->saveObject(
-					object: [LocalDeleteGuardInterface::OVERRIDE_KEY => $override] + $this->readObject(id: $id, register: $register, schema: $schema),
-					options: RegisterSave::options(register: $register, schema: $schema, uuid: $id)
-				);
-			}
-
-			$this->objectService->deleteObject(new ObjectDeletion(uuid: $id, target: new ObjectFindTarget(register: $register, schema: $schema)));
+			$this->objects->delete(id: $id, register: $register, schema: $schema, override: $override);
 		} catch (Throwable $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
@@ -227,22 +214,6 @@ class OwnershipController extends Controller {
 	 * @return array<string,mixed> The object's data.
 	 */
 	private function readObject(string $id, string $register, string $schema): array {
-		try {
-			$entity = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: $register, schema: $schema));
-		} catch (Throwable $e) {
-			return [];
-		}
-
-		if ($entity === null) {
-			return [];
-		}
-
-		$data = $entity->getObject();
-
-		if (is_array($data) === true) {
-			return $data;
-		}
-
-		return [];
+		return $this->objects->read(id: $id, register: $register, schema: $schema);
 	}//end readObject()
 }//end class

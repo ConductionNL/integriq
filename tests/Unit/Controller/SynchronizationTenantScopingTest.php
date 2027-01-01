@@ -72,16 +72,16 @@ class SynchronizationTenantScopingTest extends TestCase {
 		parent::setUp();
 
 		$foreign = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'organisation-b'], 'uuid-b');
-		$this->objects = $this->createMock(originalClassName: OrObjectService::class);
+		$this->objects = $this->createMock(OrObjectService::class);
 		$this->objects->method('find')->willReturnCallback(ForeignOrganisation::find($foreign));
 		$this->objects->expects($this->never())->method('saveObject');
 		$this->objects->expects($this->never())->method('deleteObject');
 
-		$this->l = $this->createMock(originalClassName: IL10N::class);
+		$this->l = $this->createMock(IL10N::class);
 		$this->l->method('t')->willReturnArgument(0);
 
-		$this->session = $this->createMock(originalClassName: IUserSession::class);
-		$user = $this->createMock(originalClassName: IUser::class);
+		$this->session = $this->createMock(IUserSession::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('tester');
 		$this->session->method('getUser')->willReturn($user);
 	}//end setUp()
@@ -91,20 +91,22 @@ class SynchronizationTenantScopingTest extends TestCase {
 	 * organisation's synchronization answers 404 and runs nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-scoping/spec.md#scenario-a-user-of-organisation-a-cannot-run-or-change-organisation-bs-synchronisation
 	 */
 	public function testSynchronizationOfAnotherOrganisationIsRefused(): void {
-		$service = $this->createMock(originalClassName: SynchronizationService::class);
+		$service = $this->createMock(SynchronizationService::class);
 		$service->expects($this->never())->method('synchronize');
 
 		$controller = new SynchronizationsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			orObjectService: $this->objects,
 			synchronizationService: $service,
 			l: $this->l,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			userSession: $this->session,
-			actionAuth: $this->createMock(originalClassName: ActionAuthService::class)
+			actionAuth: $this->createMock(ActionAuthService::class)
 		);
 
 		$this->assertSame(expected: 404, actual: $controller->test('uuid-b')->getStatus());
@@ -122,11 +124,11 @@ class SynchronizationTenantScopingTest extends TestCase {
 	public function testContractOfAnotherOrganisationIsRefused(): void {
 		$controller = new SynchronizationContractsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			orObjectService: $this->objects,
 			l: $this->l,
 			userSession: $this->session,
-			actionAuth: $this->createMock(originalClassName: ActionAuthService::class)
+			actionAuth: $this->createMock(ActionAuthService::class)
 		);
 
 		$this->assertSame(expected: 404, actual: $controller->activate('uuid-b')->getStatus());
@@ -138,13 +140,15 @@ class SynchronizationTenantScopingTest extends TestCase {
 	 * Opening another organisation's dead letter answers 404.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-scoping/spec.md#scenario-logs-and-events-stay-within-the-organisation
 	 */
 	public function testDeadLetterOfAnotherOrganisationIsRefused(): void {
 		$controller = new SyncDeadLetterController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			orObjectService: $this->objects,
-			syncItemDeadLetterService: $this->createMock(originalClassName: SyncItemDeadLetterService::class),
+			syncItemDeadLetterService: $this->createMock(SyncItemDeadLetterService::class),
 			l: $this->l,
 			userSession: $this->session
 		);
@@ -162,17 +166,17 @@ class SynchronizationTenantScopingTest extends TestCase {
 	 * @return void
 	 */
 	public function testReplayingAnotherOrganisationsDeadLetterIs404AndNothingRuns(): void {
-		$container = $this->createMock(originalClassName: \Psr\Container\ContainerInterface::class);
+		$container = $this->createMock(\Psr\Container\ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 
 		$controller = new SyncDeadLetterController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			orObjectService: $this->objects,
 			syncItemDeadLetterService: new SyncItemDeadLetterService(
 				objectService: $this->objects,
 				containerInterface: $container,
-				logger: $this->createMock(originalClassName: LoggerInterface::class)
+				logger: $this->createMock(LoggerInterface::class)
 			),
 			l: $this->l,
 			userSession: $this->session
@@ -188,17 +192,17 @@ class SynchronizationTenantScopingTest extends TestCase {
 	 * @return void
 	 */
 	public function testJobOfAnotherOrganisationIsRefused(): void {
-		$jobs = $this->createMock(originalClassName: JobService::class);
+		$jobs = $this->createMock(JobService::class);
 		$jobs->expects($this->never())->method('executeJob');
 
 		$controller = new JobsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			orObjectService: $this->objects,
 			jobService: $jobs,
 			l: $this->l,
 			userSession: $this->session,
-			actionAuth: $this->createMock(originalClassName: ActionAuthService::class)
+			actionAuth: $this->createMock(ActionAuthService::class)
 		);
 
 		$this->assertSame(expected: 404, actual: $controller->run('uuid-b')->getStatus());

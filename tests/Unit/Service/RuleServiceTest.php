@@ -26,7 +26,6 @@ use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RuleService;
 use OCA\Integriq\Service\SoftwareCatalogueService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
-use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use PHPUnit\Framework\TestCase;
@@ -65,12 +64,11 @@ class RuleServiceTest extends TestCase {
 
 		$objectService = $this->createMock(ObjectService::class);
 		$catalogueService = $this->createMock(SoftwareCatalogueService::class);
-		$registerMapper = $this->createMock(RegisterMapper::class);
 		$schemaMapper = $this->createMock(SchemaMapper::class);
 		$callService = $this->createMock(CallService::class);
 
 		// RuleService constructor signature (no $logger):
-		//   objectService, registerMapper, schemaMapper, callService,
+		//   objectService, schemaMapper, callService,
 		//   orObjectService, pluginRegistry.
 		// The previous version prepended $this->logger which pushed every
 		// dependency one slot to the right (objectService got the logger
@@ -79,7 +77,6 @@ class RuleServiceTest extends TestCase {
 		unset($this->logger);
 		$this->service = new RuleService(
 			$objectService,
-			$registerMapper,
 			$schemaMapper,
 			$callService,
 			$this->orObjectService,

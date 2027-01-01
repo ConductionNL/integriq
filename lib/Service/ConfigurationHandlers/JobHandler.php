@@ -40,6 +40,8 @@ use OCP\AppFramework\Db\Entity;
  * @SuppressWarnings(PHPMD.UnusedFormalParameter)
  */
 class JobHandler implements ConfigurationHandlerInterface {
+	use ReadsEntityFields;
+
 	/**
 	 * The job argument that references another entity, and that entity's type.
 	 *
@@ -67,7 +69,7 @@ class JobHandler implements ConfigurationHandlerInterface {
 	/**
 	 * Export a job entity to its serialised configuration form.
 	 *
-	 * @param Entity $entity The job entity to export.
+	 * @param Entity|ObjectEntity $entity The job entity to export.
 	 * @param array<string,array{idToSlug:array<string,string>,slugToId:array<string,string>}> $mappings The global mappings for ID/slug conversion.
 	 * @param array<int, int|string> $mappingIds Collected mapping ids (out param).
 	 *
@@ -75,12 +77,8 @@ class JobHandler implements ConfigurationHandlerInterface {
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
 	 */
-	public function export(Entity $entity, array $mappings, array &$mappingIds = []): array {
-		if ($entity instanceof ObjectEntity) {
-			$jobArray = $entity->getObject();
-		} else {
-			$jobArray = $entity->jsonSerialize();
-		}
+	public function export(Entity|ObjectEntity $entity, array $mappings, array &$mappingIds = []): array {
+		$jobArray = $this->entityFields(entity: $entity);
 
 		unset($jobArray['id'], $jobArray['uuid']);
 

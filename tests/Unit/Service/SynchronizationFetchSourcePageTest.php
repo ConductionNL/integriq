@@ -531,6 +531,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-key-reads-its-own-watermark
 	 */
 	public function testACursorKeyReadsItsOwnWatermark(): void {
 		$this->pages = [
@@ -591,7 +592,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 		$users->method('get')->willReturn($owner);
 
 		return new SourcePaginateNode(
-			synchronizationService: $this->service,
+			syncService: $this->service,
 			flowOwner: new FlowOwner(userManager: $users, userSession: $this->createMock(IUserSession::class), l10n: $l10n),
 			l10n: $l10n,
 			urlGenerator: $this->createMock(IURLGenerator::class),

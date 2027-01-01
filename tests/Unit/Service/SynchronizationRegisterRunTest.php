@@ -192,6 +192,9 @@ class SynchronizationRegisterRunTest extends TestCase {
 	 * A ready object is pushed; a delivered one is skipped and NOT withdrawn, though the flag is set.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-object-saved-before-the-synchronization-existed-goes-out-on-run
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-delivered-object-is-left-alone
 	 */
 	public function testReadyObjectsArePushedAndDeliveredOnesAreLeftAlone(): void {
 		$this->objects   = [

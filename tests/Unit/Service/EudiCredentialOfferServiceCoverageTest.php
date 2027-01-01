@@ -255,11 +255,11 @@ class EudiCredentialOfferServiceCoverageTest extends TestCase {
 	 * @return string
 	 */
 	private function buildProofJwt(string $nonce, ?array $embeddedJwk = null): string {
-		$walletKey = JWKFactory::createECKey('P-256', ['alg' => 'ES256', 'use' => 'sig']);
+		$walletKey = (new JWKFactory())->ec('P-256', ['alg' => 'ES256', 'use' => 'sig']);
 		$publicJwk = ($embeddedJwk ?? $walletKey->toPublic()->jsonSerialize());
 
 		$jwsBuilder = new JWSBuilder(new AlgorithmManager([new ES256()]));
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode(['nonce' => $nonce, 'iat' => time()], JSON_UNESCAPED_SLASHES))
 			->addSignature($walletKey, ['alg' => 'ES256', 'typ' => 'openid4vci-proof+jwt', 'jwk' => $publicJwk])
 			->build();
@@ -556,7 +556,7 @@ class EudiCredentialOfferServiceCoverageTest extends TestCase {
 		$flow = $this->offerWithToken($service);
 		$token = $flow['token']['access_token'];
 		$nonce = $flow['token']['c_nonce'];
-		$otherKey = JWKFactory::createECKey('P-256', ['alg' => 'ES256'])->toPublic()->jsonSerialize();
+		$otherKey = (new JWKFactory())->ec('P-256', ['alg' => 'ES256'])->toPublic()->jsonSerialize();
 
 		$cases = [
 			'Malformed proof.jwt' => 'not-a-jwt',

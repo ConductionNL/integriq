@@ -145,6 +145,8 @@ class ServiceDeskConnectorsTest extends TestCase {
 	 * The sources ship dormant, with a placeholder host and only broker references.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-desk-connectors/spec.md#scenario-an-administrator-links-topdesk-for-stackiq
 	 */
 	public function testSourcesAreDormantAndHoldNoSecret(): void {
 		$sources = $this->objectsOf(schema: 'source');

@@ -256,17 +256,6 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'issueTrackerSettings#update', 'url' => '/api/issue-tracker/settings', 'verb' => 'PUT'],
 		// Publish a reviewed case as a new issue (case-publish-to-github, REQ-ITS-010), admin only.
 		['name' => 'issueTrackerPublish#publish', 'url' => '/api/issue-tracker/publish', 'verb' => 'POST'],
-		// The connection test of a GitHub App connection (openspec/changes/archive/2026-12-20-github-app-connection, REQ-GHA-002). Admin only.
-		['name' => 'gitHubAppConnection#test', 'url' => '/api/github-app/connections/test', 'verb' => 'POST'],
-		// Disconnect the GitHub App (openspec/changes/github-app-manifest-flow, REQ-GHA-010). Admin only.
-		['name' => 'gitHubAppConnection#disconnect', 'url' => '/api/github-app/connection', 'verb' => 'DELETE'],
-		// One-click GitHub App creation (openspec/changes/github-app-manifest-flow, REQ-GHA-005..007). Admin only;
-		// the two callbacks are where GitHub sends the browser, so they are integriq routes, never the instance root.
-		['name' => 'gitHubAppManifest#show', 'url' => '/api/github-app/connection', 'verb' => 'GET'],
-		['name' => 'gitHubAppManifest#start', 'url' => '/api/github-app/manifest', 'verb' => 'POST'],
-		['name' => 'gitHubAppManifest#callback', 'url' => '/api/github-app/manifest/callback', 'verb' => 'GET'],
-		['name' => 'gitHubAppManifest#installed', 'url' => '/api/github-app/manifest/installed', 'verb' => 'GET'],
-		['name' => 'gitHubAppManifest#manual', 'url' => '/api/github-app/connections/manual', 'verb' => 'POST'],
 		// A NotifyNL e-mail (REQ-SMSP-005), behind the notifynl.email action.
 		['name' => 'notifyNl#sendEmail', 'url' => '/api/notifynl/emails', 'verb' => 'POST'],
 
@@ -538,6 +527,8 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// Create and connect a provider app from a source's registration (provider-app-registration, REQ-PAR-001).
 		['name' => 'appRegistration#start', 'url' => '/api/sources/{id}/app-registration/start', 'verb' => 'POST'],
 		['name' => 'appRegistration#callback', 'url' => '/api/sources/{id}/app-registration/callback', 'verb' => 'GET'],
+		['name' => 'appRegistration#disconnect', 'url' => '/api/sources/{id}/app-registration', 'verb' => 'DELETE'],
+		['name' => 'appRegistration#manual', 'url' => '/api/sources/{id}/app-registration/manual', 'verb' => 'POST'],
 		// sources-sftp-adapter: show the host key an SFTP source's server presents, and pin it once confirmed.
 		['name' => 'sourceHostKey#show', 'url' => '/api/sources/{id}/host-key', 'verb' => 'GET'],
 		['name' => 'sourceHostKey#pin', 'url' => '/api/sources/{id}/host-key', 'verb' => 'POST'],

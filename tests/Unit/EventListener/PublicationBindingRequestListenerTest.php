@@ -173,7 +173,7 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingReadIsRefusedAsFailed(): void {
-		$table = $this->createMock(originalClassName: PublicationBindingTable::class);
+		$table = $this->createMock(PublicationBindingTable::class);
 		$table->method('categoryFor')->willThrowException(new \RuntimeException('store down'));
 		$event = new MappingExecutionRequestedEvent(mappingSlug: 'publication-category', input: ['schema' => 'decision'], sourceApp: 'decidiq');
 
@@ -188,7 +188,7 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheMappingListenerLeavesAnAnsweredRequest(): void {
-		$mappings = $this->createMock(originalClassName: MappingServiceInterface::class);
+		$mappings = $this->createMock(MappingServiceInterface::class);
 		$mappings->expects($this->never())->method('findMapping');
 		$listener = new MappingExecutionRequestedListener(mappingService: $mappings, logger: new NullLogger());
 

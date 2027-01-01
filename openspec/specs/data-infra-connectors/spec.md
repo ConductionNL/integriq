@@ -282,6 +282,7 @@ document/CMS, SaaS, and data-infra).
   credentials resolve through the shared OR credential broker
 
 #### Scenario: Adapter credential resolution never hardcodes secrets
+@e2e exclude covered by tests/Unit/Service/Adapter/AbstractCategoryAdapterProviderTest.php::testBrokeredRequestDelegatesToBrokerWithResolvedCredential (phpunit), which asserts the adapter hands the broker only the configured credential id and the call, and testAuthRequirementsDescribeCredentialBroker; backend behaviour with no browser surface. Not asserted: that no adapter reads a secret from a config file, which holds only because the base class offers no such read
 
 - **GIVEN** any adapter extending `AbstractCategoryAdapterProvider`
 - **WHEN** the adapter needs a credential (API key, access key, OAuth token)
@@ -472,3 +473,4 @@ failed save SHALL move the file to `failedPath`, or tag it
 - GIVEN a synchronization whose target schema does not resolve
 - WHEN the sweep runs
 - THEN the run stops with "target schema not found" before any file is read, and every file stays where it was
+- @e2e exclude covered by `tests/Unit/Service/WatchedFolder/WatchedFolderSweepTest.php::testATargetSchemaThatDoesNotExistStopsBeforeAnyFile` and `tests/Unit/Service/Job/WatchedFolderSweepActionTest.php` (phpunit); a synchronization targeting `opencatalogi/publication` whose schema does not resolve is stopped before its folder is listed and queues no file, the next synchronization still runs, and the job log names it after "Stopped, target schema not found". `WatchedFolderTargetCheckTest` proves the lookup itself; backend behaviour with no browser surface

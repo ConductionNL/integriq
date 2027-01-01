@@ -225,6 +225,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * The owning app allows: records are mapped, dispatched, and the job succeeds.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-owning-app-allows-the-job
 	 */
 	public function testTheOwningAppAllowsTheJob(): void {
 		$this->givenJob(['exchangeMapping' => 'learniq-bron-rod-export-learner']);
@@ -260,6 +262,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * The owning app refuses: nothing reaches the handler, the job is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-owning-app-refuses
 	 */
 	public function testTheOwningAppRefuses(): void {
 		$this->givenJob();
@@ -281,6 +285,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * A target without an adapter fails before the gate is asked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-target-without-an-adapter
 	 */
 	public function testATargetWithoutAnAdapter(): void {
 		$this->givenJob(['exchangeTarget' => 'surfconext', 'exchangeDirection' => 'sync']);
@@ -299,6 +305,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * The mapping slug does not exist: failed before the gate.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-mapping-slug-does-not-exist
 	 */
 	public function testTheMappingSlugDoesNotExist(): void {
 		$this->givenJob(['exchangeMapping' => 'learniq-nonexistent']);
@@ -317,6 +325,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * One record fails mapping and one fails at the adapter: partial, two rejections.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/swv-handoff/spec.md#scenario-a-failed-hand-off-is-kept
 	 */
 	public function testAPartialRunRecordsItsRejections(): void {
 		$this->givenJob(['exchangeMapping' => 'learniq-leerplicht-export-melding', 'exchangeTarget' => 'leerplicht']);
@@ -405,6 +415,83 @@ class ExchangeJobRunnerTest extends TestCase {
 	}//end testOnlyAQueuedExchangeJobRuns()
 
 	/**
+	 * A daily job whose run died more than a day ago runs again, and the dead run is recorded as failed first.
+	 *
+	 * @return void
+	 */
+	public function testADailyRunThatDiedRunsAgain(): void {
+		$this->givenJob(
+			[
+				'exchangeScope' => ['recurrence' => 'daily'],
+				'singleRun' => false,
+				'exchangeStatus' => 'running',
+				'startedAt' => (new \DateTimeImmutable('-2 days'))->format('c'),
+			]
+		);
+		$this->dispatcher->method('supports')->willReturn(true);
+		$this->gate->expects($this->once())->method('ask')->willReturn($this->decision('refuse'));
+
+		$this->runner->run('job-1');
+
+		$this->assertSame('failed', $this->saves[0]['exchangeStatus']);
+		$this->assertStringContainsString('did not finish', $this->saves[0]['exchangeError']);
+		$this->assertSame('running', $this->saves[1]['exchangeStatus']);
+		$this->assertArrayNotHasKey('exchangeError', $this->saves[1]);
+
+	}//end testADailyRunThatDiedRunsAgain()
+
+	/**
+	 * A daily run that started an hour ago is still going: no second run starts.
+	 *
+	 * @return void
+	 */
+	public function testADailyRunStillGoingIsNotStartedTwice(): void {
+		$this->givenJob(
+			[
+				'exchangeScope' => ['recurrence' => 'daily'],
+				'singleRun' => false,
+				'exchangeStatus' => 'running',
+				'startedAt' => (new \DateTimeImmutable('-1 hour'))->format('c'),
+			]
+		);
+		$this->gate->expects($this->never())->method('ask');
+
+		$this->assertSame('WARNING', $this->runner->run('job-1')['level']);
+		$this->assertSame([], $this->saves);
+
+	}//end testADailyRunStillGoingIsNotStartedTwice()
+
+	/**
+	 * A rerun that succeeds no longer carries the old error.
+	 *
+	 * @return void
+	 */
+	public function testASuccessfulRerunClearsTheOldError(): void {
+		$this->givenJob(
+			[
+				'exchangeScope' => ['recurrence' => 'daily'],
+				'singleRun' => false,
+				'exchangeStatus' => 'failed',
+				'exchangeError' => 'The earlier run failed.',
+				'exchangeMapping' => 'learniq-bron-rod-export-learner',
+			]
+		);
+		$this->dispatcher->method('supports')->willReturn(true);
+		$this->jobs->method('findMapping')->willReturn($this->job(data: ['mapping' => ['voornamen' => 'givenName']], uuid: 'm-1'));
+		$this->gate->method('ask')->willReturn(
+			$this->decision('allow', [['recordId' => 'a', 'sourceKind' => 'learner-profile', 'data' => ['givenName' => 'Sanne']]])
+		);
+		$this->mappings->method('executeMapping')->willReturn(['voornamen' => 'Sanne']);
+		$this->dispatcher->method('dispatch')->willReturn(['accepted' => ['a'], 'rejected' => [], 'refusal' => null]);
+
+		$this->runner->run('job-1');
+
+		$this->assertSame('succeeded', $this->lastSave()['exchangeStatus']);
+		$this->assertArrayNotHasKey('exchangeError', $this->lastSave());
+
+	}//end testASuccessfulRerunClearsTheOldError()
+
+	/**
 	 * The action passes the job id from JobService's `_jobId`.
 	 *
 	 * @return void
@@ -429,6 +516,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * @param string $expected The JSON snapshot taken on the code before the split.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-partial-run-concludes
 	 */
 	#[DataProvider('goldenScenarios')]
 	public function testGoldenRunPinsEveryPath(string $scenario, string $expected): void {

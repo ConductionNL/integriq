@@ -42,6 +42,7 @@ use OCP\Http\Client\IClientService;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -84,13 +85,20 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	private array $dispatched = [];
 
 	/**
+	 * When true, every callback post fails as an unreachable URL would.
+	 *
+	 * @var bool
+	 */
+	private bool $callbacksFail = false;
+
+	/**
 	 * Build a fully-wired EudiCredentialOfferService against in-memory fakes.
 	 *
 	 * @param IEventDispatcher|null $dispatcher The dispatcher, or null for one that records.
 	 *
 	 * @return EudiCredentialOfferService
 	 */
-	private function makeService(?IEventDispatcher $dispatcher=null): EudiCredentialOfferService {
+	private function makeService(?IEventDispatcher $dispatcher=null, ?LoggerInterface $logger=null): EudiCredentialOfferService {
 		$objectService = $this->createMock(ObjectService::class);
 
 		$objectService->method('find')->willReturnCallback(
@@ -186,6 +194,10 @@ class EudiCredentialOfferServiceTest extends TestCase {
 		$client->method('post')->willReturnCallback(
 			function (string $uri, array $options = []) {
 				$this->sentRequests[] = ['uri' => $uri, 'options' => $options];
+				if ($this->callbacksFail === true) {
+					throw new \RuntimeException('Connection refused');
+				}
+
 				return $this->createMock(\OCP\Http\Client\IResponse::class);
 			}
 		);
@@ -213,7 +225,7 @@ class EudiCredentialOfferServiceTest extends TestCase {
 			$organisationBridge,
 			$clientService,
 			$cacheFactory,
-			new NullLogger(),
+			($logger ?? new NullLogger()),
 			($dispatcher ?? $this->dispatcher())
 		);
 
@@ -237,6 +249,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 
 	/**
 	 * Issuing the credential reports the claim: one event and one signed callback (REQ-EUDI-010).
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-claimed-offer-is-reported-to-its-consumer
 	 *
 	 * @return void
 	 */
@@ -302,6 +316,50 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	}//end testAFailingClaimListenerDoesNotWithholdTheCredential()
 
 	/**
+	 * A callback URL that does not answer never withholds the credential: the
+	 * wallet still receives it and the failed delivery is logged (REQ-EUDI-010).
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-failing-callback-does-not-withhold-the-credential
+	 *
+	 * @return void
+	 */
+	public function testAnUnansweredCallbackDoesNotWithholdTheCredentialAndIsLogged(): void {
+		$this->callbacksFail = true;
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('warning')
+			->with(
+				'EudiCredentialOfferService: status callback delivery failed',
+				['exception' => 'Connection refused']
+			);
+
+		$service = $this->makeService(logger: $logger);
+		$offer = $service->createOffer(
+			[
+				'format' => 'jwt_vc_json',
+				'subjectId' => 'learner-1',
+				'credentialPayload' => 'abc',
+				'callbackUrl' => 'https://unreachable.example.test/eudi-callback',
+			],
+			'consumer-1'
+		);
+		$token = $service->exchangeToken(
+			[
+				'grant_type' => 'urn:ietf:params:oauth:grant-type:pre-authorized_code',
+				'pre-authorized_code' => $offer['offerCode'],
+			]
+		);
+
+		$result = $service->issueCredential($token['access_token'], ['proof' => ['jwt' => $this->buildProofJwt($token['c_nonce'])]]);
+
+		$this->assertSame('abc', $result['credential']);
+		$this->assertCount(1, $this->sentRequests, 'the callback was attempted once');
+		$this->assertSame('https://unreachable.example.test/eudi-callback', $this->sentRequests[0]['uri']);
+		$this->assertCount(1, $this->dispatched, 'the claim event is still dispatched');
+
+	}//end testAnUnansweredCallbackDoesNotWithholdTheCredentialAndIsLogged()
+
+	/**
 	 * A missing required field is rejected with 400 and persists nothing.
 	 *
 	 * @return void
@@ -324,6 +382,7 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * A valid offer is created; the pre-authorized_code is persisted only as a hash.
 	 *
 	 * @return void
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-correctly-authenticated-consumer-creates-an-offer
 	 */
 	public function testCreateOfferPersistsOnlyTheCodeHash(): void {
 		$service = $this->makeService();
@@ -351,6 +410,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * A fresh offer resolves exactly once — the second fetch is unresolvable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-fresh-offer-resolves-exactly-once
 	 */
 	public function testOfferResolvesExactlyOnce(): void {
 		$service = $this->makeService();
@@ -372,6 +433,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * An expired (never-fetched) offer is unresolvable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-an-expired-offer-is-unresolvable-even-if-never-fetched
 	 */
 	public function testExpiredOfferIsUnresolvableEvenIfNeverFetched(): void {
 		$service = $this->makeService();
@@ -467,13 +530,13 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * @return string The compact-serialized proof JWT.
 	 */
 	private function buildProofJwt(string $cNonce): string {
-		$walletKey = JWKFactory::createECKey('P-256', ['alg' => 'ES256', 'use' => 'sig']);
+		$walletKey = (new JWKFactory())->ec('P-256', ['alg' => 'ES256', 'use' => 'sig']);
 		$publicJwk = $walletKey->toPublic()->jsonSerialize();
 
 		$algorithmManager = new AlgorithmManager([new ES256()]);
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode(['nonce' => $cNonce, 'iat' => time()], JSON_UNESCAPED_SLASHES))
 			->addSignature($walletKey, ['alg' => 'ES256', 'typ' => 'openid4vci-proof+jwt', 'jwk' => $publicJwk])
 			->build();
@@ -486,6 +549,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * offer creation — never re-signed (design.md D-SIGN).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-jwt-vc-json-is-returned-verbatim-never-re-signed
 	 */
 	public function testJwtVcJsonIsReturnedVerbatim(): void {
 		$service = $this->makeService();
@@ -514,6 +579,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * `dc+sd-jwt` is minted and signed with the issuer's own active key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-dc-sd-jwt-is-minted-and-signed-with-the-issuer-s-active-key
 	 */
 	public function testDcSdJwtIsMintedAndSignedWithIssuerKey(): void {
 		$service = $this->makeService();
@@ -551,6 +618,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * issues no second credential.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-replayed-proof-is-rejected
 	 */
 	public function testReplayedProofIsRejected(): void {
 		$service = $this->makeService();
@@ -580,6 +649,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	/**
 	 * Revocation flips the assigned status-list bit and fires a signed callback.
 	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-revocation-flips-the-bit-and-delivers-a-signed-callback
+	 *
 	 * @return void
 	 */
 	public function testRevokeFlipsBitAndFiresSignedCallback(): void {
@@ -608,10 +679,20 @@ class EudiCredentialOfferServiceTest extends TestCase {
 			$this->sentRequests[0]['options']['headers']['X-OpenConnector-Signature']
 		);
 
+		// The signature verifies against the offer's own signing secret and not against another one.
+		$verifier = new WebhookSignatureService(new NullLogger());
+		$body = $this->sentRequests[0]['options']['body'];
+		$header = $this->sentRequests[0]['options']['headers']['X-OpenConnector-Signature'];
+		$secret = $this->rows[$offer['uuid']]['callbackSigningSecret'];
+		$this->assertTrue($verifier->verify($body, $header, ['secret' => $secret]));
+		$this->assertFalse($verifier->verify($body, $header, ['secret' => $verifier->generateSecret()]));
+
 	}//end testRevokeFlipsBitAndFiresSignedCallback()
 
 	/**
 	 * Revoking an already-revoked offer is idempotent (no double-toggle, no error).
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-revoking-twice-is-idempotent
 	 *
 	 * @return void
 	 */
@@ -635,6 +716,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 
 	/**
 	 * A consumer cannot revoke another consumer's offer (403, bit unchanged).
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-consumer-cannot-revoke-another-consumers-offer
 	 *
 	 * @return void
 	 */

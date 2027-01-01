@@ -69,7 +69,7 @@ class MicrosecondColumnsFitTest extends TestCase {
 
 					$label = basename($file) . ' ' . $schemaName . '.' . $name;
 					$checked[] = $label;
-					$this->assertGreaterThan(expected: self::INT32_MAX, actual: ($property['maximum'] ?? 0), message: $label . ' needs a maximum above 32 bits');
+					$this->assertGreaterThan(minimum: self::INT32_MAX, actual: ($property['maximum'] ?? 0), message: $label . ' needs a maximum above 32 bits');
 				}
 			}
 		}

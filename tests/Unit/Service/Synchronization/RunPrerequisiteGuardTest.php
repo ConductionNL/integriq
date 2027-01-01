@@ -124,7 +124,7 @@ class RunPrerequisiteGuardTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('marketplaceSynchronizations')]
-	public function testWithTheDeploymentSetTheSynchronizationRuns(string $slug, string $provider): void {
+	public function testWithTheDeploymentSetTheSynchronizationRuns(string $slug, string $provider, mixed ...$providerRest): void {
 		$this->seeds['mapping']['course-marketplace-' . $provider . '-placement']['mapping']['openconnectorDeploymentId'] = 'deployment-uuid-1';
 
 		$this->assertNull($this->guard()->missing(sourceConfig: $this->seeds['synchronization'][$slug]['sourceConfig']));

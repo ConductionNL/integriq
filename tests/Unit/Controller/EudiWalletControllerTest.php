@@ -128,6 +128,7 @@ class EudiWalletControllerTest extends TestCase {
 	 * service is ever called.
 	 *
 	 * @return void
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-an-unauthenticated-caller-cannot-create-an-offer
 	 */
 	public function testCreateOfferWithoutBearerTokenIs401(): void {
 		$this->request->method('getHeader')->with('Authorization')->willReturn('');
@@ -163,6 +164,7 @@ class EudiWalletControllerTest extends TestCase {
 	 * `{offerUrl, credentialOfferUri, qrPayload}`.
 	 *
 	 * @return void
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-correctly-authenticated-consumer-creates-an-offer
 	 */
 	public function testCreateOfferSuccessReturnsOfferUrls(): void {
 		$this->request->method('getHeader')->with('Authorization')->willReturn('Bearer valid.jwt.token');
@@ -357,13 +359,15 @@ class EudiWalletControllerTest extends TestCase {
 	 * credential endpoint dispatches on (REQ-EUDI-007).
 	 *
 	 * @return void
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-metadata-lists-every-configured-credential-configuration
 	 */
 	public function testIssuerMetadataPublishesBothSupportedCredentialConfigurations(): void {
 		$this->offerService->method('resolveOrganisationId')->willReturn('org-1');
-		$this->keyService->method('getJwks')->willReturn(['keys' => []]);
+		$this->keyService->method('getJwks')->willReturn(['keys' => [['kty' => 'EC', 'kid' => 'k-1']]]);
 
-		$configurations = $this->controller->issuerMetadata()
-			->getData()['credential_configurations_supported'];
+		$metadata = $this->controller->issuerMetadata()->getData();
+		$configurations = $metadata['credential_configurations_supported'];
+		$this->assertSame(expected: [['kty' => 'EC', 'kid' => 'k-1']], actual: $metadata['jwks']['keys']);
 
 		$this->assertArrayHasKey('edci-diploma', $configurations);
 		$this->assertSame('jwt_vc_json', $configurations['edci-diploma']['format']);
@@ -440,6 +444,7 @@ class EudiWalletControllerTest extends TestCase {
 	 * A verified token that resolves no consumer is still a 401, and no offer is made.
 	 *
 	 * @return void
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-an-unauthenticated-caller-cannot-create-an-offer
 	 */
 	public function testCreateOfferWithoutResolvedConsumerIs401(): void {
 		$this->request->method('getHeader')->with('Authorization')->willReturn('Bearer valid.jwt.token');

@@ -1,0 +1,26 @@
+{
+    "@context": {
+        "schema": "http://schema.org",
+        "register": "decidesk"
+    },
+    "@type": "mapping",
+    "@id": "https://openconnector.app/mappings/openbesluitvorming-agenda-item-to-decidesk-agendaitem",
+    "reference": "https://openconnector.app/mappings/openbesluitvorming-agenda-item-to-decidesk-agendaitem",
+    "name": "OpenBesluitvorming Agenda Item to decidesk AgendaItem",
+    "description": "Maps one entry of a meeting's `agenda` array (GET /api/entities/{meetingId}) onto decidesk's AgendaItem schema. Every entry has id, title and order; Notubiz adds number and is_heading, GemeenteOplossingen has number and an empty description, iBabs has no number. No source states which items are for decision, so every item is imported as informational and the clerk sets the type.",
+    "version": "0.0.1",
+    "mapping": {
+        "title": "{{ values.title ?? '' }}",
+        "itemType": "informational",
+        "orderNumber": "{{ values.order ?? values.number ?? 0 }}",
+        "description": "{{ values.description ?? '' }}"
+    },
+    "unset": [
+        ""
+    ],
+    "cast": {
+        "title": "unsetIfValue==",
+        "description": "unsetIfValue=="
+    },
+    "passThrough": false
+}
