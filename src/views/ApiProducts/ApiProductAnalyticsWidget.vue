@@ -101,6 +101,7 @@ import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcLoadingIcon } from '@nextcloud/vue'
+import productSection from '../../mixins/productSection.js'
 import { usageLabel, usageSplits } from './productUsage.js'
 
 export default {
@@ -108,22 +109,7 @@ export default {
 
 	components: { NcLoadingIcon },
 
-	inject: {
-		cnSectionContext: {
-			from: 'cnSectionContext',
-			default: () => ({ value: { objectId: null, object: null } }),
-		},
-	},
-
-	props: {
-		/**
-		 * The API product's id. When empty, the id comes from the detail page's section context.
-		 */
-		productId: {
-			type: String,
-			default: '',
-		},
-	},
+	mixins: [productSection],
 
 	data() {
 		return {
@@ -133,26 +119,6 @@ export default {
 	},
 
 	computed: {
-		/**
-		 * The product id from the prop, else from the section context.
-		 *
-		 * @return {string}
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-gateway-analytics-per-api-product-req-apg-007
-		 */
-		resolvedId() {
-			if (this.productId) return String(this.productId)
-			const ctx = this.cnSectionContext
-			const value = ctx && ctx.value !== undefined ? ctx.value : ctx
-			const product = (value && value.object) || {}
-			return String(
-				(value && value.objectId)
-					|| product['@self']?.id
-					|| product.uuid
-					|| product.id
-					|| '',
-			)
-		},
-
 		/**
 		 * The per-consumer and per-endpoint usage tables.
 		 *
@@ -167,6 +133,13 @@ export default {
 	watch: {
 		resolvedId: {
 			immediate: true,
+			/**
+			 * Load for the product once its id is known, and again when it changes.
+			 *
+			 * @param {string} id The resolved product id.
+			 * @return {void}
+			 * @spec openspec/specs/api-product-gateway/spec.md#requirement-gateway-analytics-per-api-product-req-apg-007
+			 */
 			handler(id) {
 				if (id) this.loadAnalytics()
 			},
@@ -174,14 +147,13 @@ export default {
 	},
 
 	methods: {
-		t,
-
 		/**
 		 * The row label of one usage entry.
 		 *
 		 * @param {object} entry A `byConsumer` or `byEndpoint` entry.
 		 * @param {string} key `consumer` or `endpoint`.
 		 * @return {string} The entry's name, id, or "Anonymous".
+		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-gateway-analytics-per-api-product-req-apg-007
 		 */
 		entryLabel(entry, key) {
 			return usageLabel(entry, key, t)
@@ -192,6 +164,7 @@ export default {
 		 *
 		 * @param {number|undefined} value The ratio.
 		 * @return {string} Percentage with two decimals, or an em dash.
+		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-gateway-analytics-per-api-product-req-apg-007
 		 */
 		formatPercent(value) {
 			if (typeof value !== 'number') return '—'
@@ -203,6 +176,7 @@ export default {
 		 *
 		 * @param {number|undefined} value Latency in milliseconds.
 		 * @return {string} Rounded value with `ms`, or an em dash.
+		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-gateway-analytics-per-api-product-req-apg-007
 		 */
 		formatMs(value) {
 			if (typeof value !== 'number') return '—'
