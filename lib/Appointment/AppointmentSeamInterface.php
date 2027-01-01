@@ -34,7 +34,8 @@ interface AppointmentSeamInterface {
 	/**
 	 * Read a JSON document from the backend.
 	 *
-	 * @param array{apiUrl: string, path: string, query?: array<string, string>, headers?: array<string, string>, vendor?: string} $request The backend (apiUrl, headers, vendor), the path below the base address with a leading slash, and the query parameters.
+	 * @param array<string, mixed> $request The backend (apiUrl, headers, vendor), the path below the base address
+	 *                                      with a leading slash, and the query parameters.
 	 *
 	 * @return mixed The decoded body, or [] when the body is not JSON or the call failed.
 	 *
