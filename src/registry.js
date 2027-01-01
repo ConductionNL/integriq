@@ -160,6 +160,10 @@ const ApiProductAnalyticsWidget = lazyComponent(
 	() => import('./views/ApiProducts/ApiProductAnalyticsWidget.vue'),
 	'ApiProductAnalyticsWidget',
 )
+const ApiProductChannelsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductChannelsWidget.vue'),
+	'ApiProductChannelsWidget',
+)
 const ApiProductEndpointsWidget = lazyComponent(
 	() => import('./views/ApiProducts/ApiProductEndpointsWidget.vue'),
 	'ApiProductEndpointsWidget',
@@ -220,9 +224,13 @@ const SynchronizationEditorModal = lazyComponent(
 	() => import('./modals/v2/SynchronizationEditorModal.vue'),
 	'SynchronizationEditorModal',
 )
-const ApiProductDetail = lazyComponent(
-	() => import('./views/ApiProducts/ApiProductDetail.vue'),
-	'ApiProductDetail',
+const ApiDesignFindingsPanel = lazyComponent(
+	() => import('./components/ApiDesignFindingsPanel.vue'),
+	'ApiDesignFindingsPanel',
+)
+const ProductChangeNotices = lazyComponent(
+	() => import('./views/ApiProducts/ProductChangeNotices.vue'),
+	'ProductChangeNotices',
 )
 const ApprovalChangeSet = lazyComponent(
 	() => import('./components/Approvals/ApprovalChangeSet.vue'),
@@ -407,6 +415,9 @@ export default {
 	// API product detail widget: the endpoints the product bundles, with
 	// Remove and a picker that adds existing endpoints. REQ-APG-002.
 	ApiProductEndpointsWidget,
+	// API product detail widget: the product's event channels with their
+	// AsyncAPI link, edit and remove, and a form that adds one. REQ-AAPI-001.
+	ApiProductChannelsWidget,
 	// API product detail widget: the product's subscriptions with Approve and
 	// Reject on pending ones, through the approval gate. REQ-APG-004.
 	ApiProductSubscriptionsWidget,
@@ -554,11 +565,13 @@ export default {
 	// access-developer-portal-and-subscriptions.
 	DeveloperPortalPage,
 
-	// API Products gateway detail (custom page): endpoint picker, tier
-	// editor, gateway analytics panel, and pending-subscription approve/
-	// reject actions for one api_product. Not expressible as a generic
-	// CnIndexPage/detail page. See api-product-gateway.
-	ApiProductDetail,
+	// API product detail body sections that take the product id as a prop
+	// (`@objectId` in the manifest): the API design findings with the check
+	// and waive actions (gateway-api-design-rules-check), and the product's
+	// change notices. ApiProductDetail is a declared detail page since
+	// integriq#6271.
+	ApiDesignFindingsPanel,
+	ProductChangeNotices,
 
 	// Sync-item dead-letter operations view (custom page): a filtered
 	// sync_item_dead_letter surface backed by the admin-only
@@ -616,7 +629,7 @@ export default {
 // alone left CnAppRoot with zero resolvable pages and the shell rendered blank.
 //
 // Every entry below corresponds 1:1 to a manifest `type:"custom"` page's
-// `component` key (11 pages: ApiProductDetail, NotificatiesAbonnementen,
+// `component` key (10 pages: NotificatiesAbonnementen,
 // MappingDetail, RuleDetail, SynchronizationDetail, EventDeliveries, Approvals,
 // SyncDeadLetters, FlowDetail, ApprovalDetail, TraceDetail). The `page` kind
 // requires no metadata beyond `component`.
@@ -630,7 +643,6 @@ export default {
 // still applies to them. Only `type:"custom"` PAGES need the kind-tagged
 // registry, so only they are listed here.
 export const registry = {
-	ApiProductDetail: { kind: 'page', component: ApiProductDetail },
 	NotificatiesAbonnementenPage: {
 		kind: 'page',
 		component: NotificatiesAbonnementenPage,
