@@ -9826,7 +9826,9 @@ OC.L10N.register(
         "Details": "Details",
         "{from} to {to} of {total}": "{from} tot {to} van {total}",
         "Previous": "Vorige",
-        "Next": "Volgende"
+        "Next": "Volgende",
+        "Dead letter": "Niet afleverbaar",
+        "Resolved by": "Afgehandeld door"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -5577,7 +5577,8 @@
         "Details": "Details",
         "{from} to {to} of {total}": "{from} to {to} of {total}",
         "Previous": "Previous",
-        "Next": "Next"
+        "Next": "Next",
+        "Resolved by": "Resolved by"
     },
     "plurals": {}
 }
