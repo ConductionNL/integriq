@@ -236,10 +236,6 @@ const TraceDetailPage = lazyComponent(
 	() => import('./views/ExecutionTrace/TraceDetailPage.vue'),
 	'TraceDetailPage',
 )
-const NotificatiesAbonnementenPage = lazyComponent(
-	() => import('./views/NotificatiesAbonnement/NotificatiesAbonnementenPage.vue'),
-	'NotificatiesAbonnementenPage',
-)
 const DeadLettersPage = lazyComponent(
 	() => import('./views/Operations/DeadLettersPage.vue'),
 	'DeadLettersPage',
@@ -577,14 +573,6 @@ export default {
 	// see until when bodies are stored, stop early (REQ-OCD-011).
 	BodyCaptureWindow,
 
-	// ZGW Notificaties API Abonnementen (custom page): abonnement CRUD
-	// backed by the dedicated NotificatiesSubscriberController endpoints
-	// (create/update/delete also register/update/delete against the remote
-	// Notificaties API and provision/cascade-delete a companion consumer) —
-	// not the generic OR object CRUD a CnIndexPage drives. See
-	// notificaties-api-subscriber REQ-008.
-	NotificatiesAbonnementenPage,
-
 	// Execution trace detail (custom page): step-timeline + dry-run/forced
 	// Replay over one execution_trace, backed by the
 	// ExecutionTracesController REST surface. The list itself uses the
@@ -602,7 +590,7 @@ export default {
 // alone left CnAppRoot with zero resolvable pages and the shell rendered blank.
 //
 // Every entry below corresponds 1:1 to a manifest `type:"custom"` page's
-// `component` key (11 pages: ApiProductDetail, NotificatiesAbonnementen,
+// `component` key (10 pages: ApiProductDetail,
 // MappingDetail, RuleDetail, SynchronizationDetail, EventDeliveries, Approvals,
 // SyncDeadLetters, FlowDetail, ApprovalDetail, TraceDetail). The `page` kind
 // requires no metadata beyond `component`.
@@ -617,10 +605,6 @@ export default {
 // registry, so only they are listed here.
 export const registry = {
 	ApiProductDetail: { kind: 'page', component: ApiProductDetail },
-	NotificatiesAbonnementenPage: {
-		kind: 'page',
-		component: NotificatiesAbonnementenPage,
-	},
 	MappingDetailPage: { kind: 'page', component: MappingDetailPage },
 	RuleDetailPage: { kind: 'page', component: RuleDetailPage },
 	SynchronizationDetailPage: {

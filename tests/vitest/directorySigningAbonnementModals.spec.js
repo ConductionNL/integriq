@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * DirectoryRunModal, SubscriptionSigningModal and NotificatiesAbonnementForm:
+ * DirectoryRunModal and SubscriptionSigningModal:
  * the request each sends, how each answer and failure is shown, and what
  * opening resets.
  */
@@ -69,9 +69,6 @@ const DirectoryRunModal = (await import('@/modals/Directory/DirectoryRunModal.vu
 	.default
 const SubscriptionSigningModal = (
 	await import('@/modals/Subscription/SubscriptionSigningModal.vue')
-).default
-const NotificatiesAbonnementForm = (
-	await import('@/modals/NotificatiesAbonnement/NotificatiesAbonnementForm.vue')
 ).default
 
 const STUBS = {
@@ -279,144 +276,5 @@ describe('SubscriptionSigningModal', () => {
 		expect(unsigned.vm.statusText).toBe(
 			'This webhook delivers unsigned. Nobody recorded why.',
 		)
-	})
-})
-
-describe('NotificatiesAbonnementForm', () => {
-	const SOURCES = { data: { results: [{ id: 1, name: 'ZRC' }, { uuid: 'u2' }] } }
-
-	it('loads the sources once and seeds an empty model for a new abonnement', async () => {
-		http.get.mockResolvedValue(SOURCES)
-		const wrapper = await opened(NotificatiesAbonnementForm, {
-			abonnement: null,
-		})
-
-		expect(http.get).toHaveBeenCalledWith(
-			'/index.php/apps/openregister/api/objects/integriq/source',
-			{ params: { _limit: 500 } },
-		)
-		expect(wrapper.vm.sourceOptions).toEqual([
-			{ id: '1', label: 'ZRC' },
-			{ id: 'u2', label: undefined },
-		])
-		expect(wrapper.vm.model).toEqual({
-			name: '',
-			sourceId: '',
-			authHeaderName: 'Authorization',
-			authScheme: '',
-		})
-		expect(wrapper.vm.isEdit).toBe(false)
-
-		await wrapper.setProps({ open: false })
-		await wrapper.setProps({ open: true })
-		expect(http.get).toHaveBeenCalledTimes(1)
-	})
-
-	it('seeds from an existing abonnement and shows an unknown source by its id', async () => {
-		http.get.mockResolvedValue({ data: [] })
-		const wrapper = await opened(NotificatiesAbonnementForm, {
-			abonnement: {
-				id: 'a1',
-				name: 'Zaken',
-				sourceId: 'gone',
-				authScheme: 'Bearer',
-				kanalen: [{ naam: 'zaken' }, { naam: '' }, {}],
-			},
-		})
-
-		expect(wrapper.vm.isEdit).toBe(true)
-		expect(wrapper.vm.model).toEqual({
-			name: 'Zaken',
-			sourceId: 'gone',
-			authHeaderName: 'Authorization',
-			authScheme: 'Bearer',
-		})
-		expect(wrapper.vm.kanaalNames).toEqual(['zaken'])
-		expect(wrapper.vm.selectedSource).toEqual({ id: 'gone', label: 'gone' })
-	})
-
-	it('refuses a save without a name or a kanaal', async () => {
-		http.get.mockResolvedValue({ data: [] })
-		const wrapper = await opened(NotificatiesAbonnementForm, {
-			abonnement: null,
-		})
-
-		await wrapper.vm.save()
-
-		expect(wrapper.vm.errors).toEqual({
-			name: 'Name is required',
-			kanalen: 'At least one kanaal is required',
-		})
-		expect(http.post).not.toHaveBeenCalled()
-		expect(wrapper.emitted('saved')).toBeUndefined()
-	})
-
-	it('creates a new abonnement from the picked source and kanalen', async () => {
-		http.get.mockResolvedValue(SOURCES)
-		http.post.mockResolvedValueOnce({ data: {} })
-		const wrapper = await opened(NotificatiesAbonnementForm, {
-			abonnement: null,
-		})
-		wrapper.vm.model.name = 'Zaken'
-		wrapper.vm.model.authHeaderName = ''
-		wrapper.vm.onSourcePick({ id: '1' })
-		expect(wrapper.vm.selectedSource).toEqual({ id: '1', label: 'ZRC' })
-		wrapper.vm.onKanalenChange(['zaken', 'documenten'])
-
-		await wrapper.vm.save()
-
-		expect(http.post).toHaveBeenCalledWith(
-			'/index.php/apps/integriq/api/notificaties/abonnementen',
-			{
-				name: 'Zaken',
-				sourceId: '1',
-				kanalen: [
-					{ naam: 'zaken', filters: {} },
-					{ naam: 'documenten', filters: {} },
-				],
-				authHeaderName: 'Authorization',
-				authScheme: '',
-			},
-		)
-		expect(toasts).toEqual([['success', 'Abonnement created']])
-		expect(wrapper.emitted('saved')).toHaveLength(1)
-	})
-
-	it('updates an existing abonnement and reports a failed save', async () => {
-		http.get.mockResolvedValue({ data: [] })
-		const wrapper = await opened(NotificatiesAbonnementForm, {
-			abonnement: { uuid: 'a2', name: 'X', kanalen: [{ naam: 'zaken' }] },
-		})
-
-		http.put.mockResolvedValueOnce({ data: {} })
-		await wrapper.vm.save()
-		expect(http.put.mock.calls[0][0]).toBe(
-			'/index.php/apps/integriq/api/notificaties/abonnementen/a2',
-		)
-		expect(toasts).toEqual([['success', 'Abonnement updated']])
-
-		http.put.mockRejectedValueOnce({ message: 'timeout' })
-		await wrapper.vm.save()
-		expect(toasts.at(-1)).toEqual([
-			'error',
-			'Failed to save abonnement: timeout',
-		])
-		expect(wrapper.emitted('saved')).toHaveLength(1)
-		expect(wrapper.vm.busy).toBe(false)
-	})
-
-	it('clears the source and kanalen on odd input, and survives a failed source load', async () => {
-		http.get.mockRejectedValueOnce(new Error('down'))
-		const wrapper = await opened(NotificatiesAbonnementForm, {
-			abonnement: null,
-		})
-		expect(wrapper.vm.sourceOptions).toEqual([])
-		expect(wrapper.vm.sourcesLoading).toBe(false)
-
-		wrapper.vm.onSourcePick(null)
-		expect(wrapper.vm.model.sourceId).toBe('')
-		expect(wrapper.vm.selectedSource).toBeNull()
-		wrapper.vm.onKanalenChange('zaken')
-		expect(wrapper.vm.kanaalNames).toEqual([])
 	})
 })
