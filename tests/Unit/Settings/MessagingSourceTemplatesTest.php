@@ -192,7 +192,8 @@ class MessagingSourceTemplatesTest extends TestCase {
 
 		foreach ($expected as $path => $credentialName) {
 			$file = dirname(path: __DIR__, levels: 3) . '/lib/Settings/connector-templates/' . $path . '.json';
-			$configuration = json_decode(json: (string)file_get_contents(filename: $file), associative: true, flags: JSON_THROW_ON_ERROR)['source']['configuration'];
+			$template      = json_decode(json: (string)file_get_contents(filename: $file), associative: true, flags: JSON_THROW_ON_ERROR);
+			$configuration = $template['source']['configuration'];
 
 			$this->assertSame(
 				expected: $credentialName,
