@@ -644,9 +644,11 @@ export const registry = {
 		component: SynchronizationDetailPage,
 	},
 	EventDeliveriesPage: { kind: 'page', component: EventDeliveriesPage },
+	// @custom-widget-ratchet exclude replaces the custom page DeveloperPortalPage (integriq#6268), so custom surfaces stay level
 	DeveloperPortalApplicationsWidget: {
 		kind: 'widget',
 		component: DeveloperPortalApplicationsWidget,
+		_note: 'A developer holds no register rights, so the applications, their subscriptions, the request-access form and the API keys read the group-checked /api/portal routes; no built-in widget reads those routes or posts the access request.',
 	},
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
 	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
