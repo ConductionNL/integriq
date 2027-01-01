@@ -129,7 +129,7 @@ final class RestAppointmentProviderTest extends TestCase {
 	 */
 	public function testFetchFailureAndNonJsonAnswerEmpty(): void {
 		$this->assertSame([], $this->provider(null)->fetch(self::TARGET + ['path' => '/timeslots']));
-		$this->assertSame(['JCC API error: down'], $this->errors);
+		$this->assertSame(['JCC API error: RuntimeException'], $this->errors);
 		$this->assertSame([], $this->provider('not json')->fetch(self::TARGET + ['path' => '/timeslots']));
 	}//end testFetchFailureAndNonJsonAnswerEmpty()
 
@@ -156,8 +156,8 @@ final class RestAppointmentProviderTest extends TestCase {
 	public function testBookFailureAnswersTheError(): void {
 		$answer = $this->provider(null)->book(self::TARGET, []);
 
-		$this->assertSame(['error' => 'down'], $answer);
-		$this->assertSame(['JCC booking error: down'], $this->errors);
+		$this->assertSame(['error' => 'The appointment backend did not accept the booking.'], $answer);
+		$this->assertSame(['JCC booking error: RuntimeException'], $this->errors);
 	}//end testBookFailureAnswersTheError()
 
 	/**
@@ -170,6 +170,28 @@ final class RestAppointmentProviderTest extends TestCase {
 		$this->assertSame([['delete', 'https://api/appointments/x9', ['headers' => ['Authorization' => 'Bearer k']]]], $this->calls);
 
 		$this->assertFalse($this->provider(null)->cancel(['apiUrl' => 'https://api'], 'x9'));
-		$this->assertSame(['REST cancel error: down'], $this->errors);
+		$this->assertSame(['REST cancel error: RuntimeException'], $this->errors);
 	}//end testCancelDeletesAndReportsFailure()
+
+	/**
+	 * An id with a slash, a question mark or a hash stays one path segment.
+	 *
+	 * @return void
+	 */
+	public function testCancelEncodesTheExternalId(): void {
+		$this->provider('')->cancel(self::TARGET, '../admin?x=1#f');
+
+		$this->assertSame('https://api/appointments/..%2Fadmin%3Fx%3D1%23f', $this->calls[0][1]);
+	}//end testCancelEncodesTheExternalId()
+
+	/**
+	 * A JSON answer that is not an array (a bare number) is a failed call, never a thrown error.
+	 *
+	 * @return void
+	 */
+	public function testANonArrayAnswerNeverThrows(): void {
+		$this->assertSame(['error' => 'The appointment backend did not accept the booking.'], $this->provider('5')->book(self::TARGET, []));
+		$this->assertSame([], $this->provider('5')->fetch(self::TARGET + ['path' => '/timeslots']));
+		$this->assertSame(['JCC booking error: TypeError'], $this->errors);
+	}//end testANonArrayAnswerNeverThrows()
 }//end class
