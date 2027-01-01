@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Integriq KanaalNames.
+ * Integriq ChannelNames.
  *
  * Converts between an abonnement's kanalen (`[{naam, filters}]`) and the plain
- * list of kanaal names a form edits, so the subscriptions page can be a
+ * list of channel names a form edits, so the subscriptions page can be a
  * manifest index page with a tags field instead of a hand-written form.
  *
  * @category Service
@@ -27,30 +27,30 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 /**
- * Maps kanaal names to kanalen and back.
+ * Maps channel names to kanalen and back.
  */
-final class KanaalNames
+final class ChannelNames
 {
     /**
-     * Fill `kanalen` from `kanaalNames` when the input carries names only.
+     * Fill `kanalen` from `channelNames` when the input carries names only.
      *
      * An input that already has `kanalen` keeps it, so the filters a caller
-     * set are never dropped. `kanaalNames` is removed either way.
+     * set are never dropped. `channelNames` is removed either way.
      *
      * @param array $data The request body.
      *
-     * @return array The body with `kanalen` and without `kanaalNames`.
+     * @return array The body with `kanalen` and without `channelNames`.
      *
      * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnementen-config-ui-req-008
      */
     public function intoKanalen(array $data): array
     {
-        if (array_key_exists('kanaalNames', $data) === false) {
+        if (array_key_exists('channelNames', $data) === false) {
             return $data;
         }
 
-        $names = $data['kanaalNames'];
-        unset($data['kanaalNames']);
+        $names = $data['channelNames'];
+        unset($data['channelNames']);
         if (array_key_exists('kanalen', $data) === true || is_array($names) === false) {
             return $data;
         }
@@ -67,24 +67,24 @@ final class KanaalNames
     }//end intoKanalen()
 
     /**
-     * Add `kanaalNames` to an abonnement, read from its kanalen.
+     * Add `channelNames` to an abonnement, read from its kanalen.
      *
      * @param array $abonnement The abonnement object.
      *
-     * @return array The abonnement with `kanaalNames`.
+     * @return array The abonnement with `channelNames`.
      *
      * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnementen-config-ui-req-008
      */
     public function withNames(array $abonnement): array
     {
         $names = [];
-        foreach ((array)($abonnement['kanalen'] ?? []) as $kanaal) {
-            if (is_array($kanaal) === true && is_string($kanaal['naam'] ?? null) === true && $kanaal['naam'] !== '') {
-                $names[] = $kanaal['naam'];
+        foreach ((array)($abonnement['kanalen'] ?? []) as $channel) {
+            if (is_array($channel) === true && is_string($channel['naam'] ?? null) === true && $channel['naam'] !== '') {
+                $names[] = $channel['naam'];
             }
         }
 
-        $abonnement['kanaalNames'] = $names;
+        $abonnement['channelNames'] = $names;
         return $abonnement;
     }//end withNames()
 }//end class

@@ -32,7 +32,7 @@ namespace OCA\Integriq\Controller;
 use OCA\Integriq\Exception\AuthenticationException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridgeInterface;
-use OCA\Integriq\Service\KanaalNames;
+use OCA\Integriq\Service\ChannelNames;
 use OCA\Integriq\Service\NotificatiesSubscriberServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -71,7 +71,7 @@ class NotificatiesSubscriberController extends Controller {
 	 * @param IUserSession $userSession The user session (CRUD endpoints only).
 	 * @param IL10N $l The localization service.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
-	 * @param KanaalNames $kanaalNames Converts between the form's kanaal names and the stored kanalen.
+	 * @param ChannelNames $channelNames Converts between the form's channel names and the stored kanalen.
 	 */
 	public function __construct(
 		string $appName,
@@ -83,7 +83,7 @@ class NotificatiesSubscriberController extends Controller {
 		private readonly IUserSession $userSession,
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
-		private readonly KanaalNames $kanaalNames=new KanaalNames(),
+		private readonly ChannelNames $channelNames=new ChannelNames(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -118,7 +118,7 @@ class NotificatiesSubscriberController extends Controller {
 		);
 		$results = ($matches['results'] ?? $matches);
 
-		return new JSONResponse(['results' => array_map(fn ($abonnement) => $this->kanaalNames->withNames($abonnement->getObject()), $results)]);
+		return new JSONResponse(['results' => array_map(fn ($abonnement) => $this->channelNames->withNames($abonnement->getObject()), $results)]);
 	}//end index()
 
 	/**
@@ -149,7 +149,7 @@ class NotificatiesSubscriberController extends Controller {
 		}
 
 		try {
-			$abonnement = $this->subscriberService->createAbonnement(config: $this->kanaalNames->intoKanalen($data));
+			$abonnement = $this->subscriberService->createAbonnement(config: $this->channelNames->intoKanalen($data));
 
 			return new JSONResponse($abonnement->getObject());
 		} catch (Throwable $e) {
@@ -188,7 +188,7 @@ class NotificatiesSubscriberController extends Controller {
 		}
 
 		try {
-			$abonnement = $this->subscriberService->updateAbonnement(id: $id, config: $this->kanaalNames->intoKanalen($data));
+			$abonnement = $this->subscriberService->updateAbonnement(id: $id, config: $this->channelNames->intoKanalen($data));
 
 			return new JSONResponse($abonnement->getObject());
 		} catch (DoesNotExistException $e) {

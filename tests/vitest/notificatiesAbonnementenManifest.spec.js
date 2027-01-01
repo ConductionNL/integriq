@@ -36,17 +36,17 @@ describe('notificaties abonnementen manifest page', () => {
 		expect(save.create).toBe(BASE)
 		expect(save.update).toBe(`${BASE}/{id}`)
 		expect(save.updateMethod).toBe('PUT')
-		expect(save.fields).toContain('kanaalNames')
+		expect(save.fields).toContain('channelNames')
 		expect(save.fields).not.toContain('kanalen')
 	})
 
-	it('edits kanaal names as tags and requires a name, a source and a kanaal', () => {
+	it('edits channel names as tags and requires a name, a source and a kanaal', () => {
 		const fields = Object.fromEntries(
 			page.config.form.fields.map((field) => [field.key, field]),
 		)
 
-		expect(fields.kanaalNames.widget).toBe('tags')
-		expect(fields.kanaalNames.required).toBe(true)
+		expect(fields.channelNames.widget).toBe('tags')
+		expect(fields.channelNames.required).toBe(true)
 		expect(fields.name.required).toBe(true)
 		expect(fields.sourceId.optionsFrom.schema).toBe('source')
 	})

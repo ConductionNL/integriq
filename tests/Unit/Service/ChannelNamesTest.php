@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests for KanaalNames.
+ * Tests for ChannelNames.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service
@@ -20,13 +20,13 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
-use OCA\Integriq\Service\KanaalNames;
+use OCA\Integriq\Service\ChannelNames;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the mapping between kanaal names and kanalen.
+ * Tests the mapping between channel names and kanalen.
  */
-class KanaalNamesTest extends TestCase
+class ChannelNamesTest extends TestCase
 {
     /**
      * Names become kanalen with empty filters, blanks are dropped.
@@ -35,7 +35,7 @@ class KanaalNamesTest extends TestCase
      */
     public function testNamesBecomeKanalen(): void
     {
-        $result = (new KanaalNames())->intoKanalen(['name' => 'A', 'kanaalNames' => ['zaken', ' documenten ', '', 7]]);
+        $result = (new ChannelNames())->intoKanalen(['name' => 'A', 'channelNames' => ['zaken', ' documenten ', '', 7]]);
 
         $this->assertSame(
             ['name' => 'A', 'kanalen' => [['naam' => 'zaken', 'filters' => []], ['naam' => 'documenten', 'filters' => []]]],
@@ -51,7 +51,7 @@ class KanaalNamesTest extends TestCase
     public function testExplicitKanalenAreKept(): void
     {
         $kanalen = [['naam' => 'zaken', 'filters' => ['bron' => 'x']]];
-        $result  = (new KanaalNames())->intoKanalen(['kanalen' => $kanalen, 'kanaalNames' => ['other']]);
+        $result  = (new ChannelNames())->intoKanalen(['kanalen' => $kanalen, 'channelNames' => ['other']]);
 
         $this->assertSame(['kanalen' => $kanalen], $result);
     }//end testExplicitKanalenAreKept()
@@ -63,7 +63,7 @@ class KanaalNamesTest extends TestCase
      */
     public function testBodyWithoutNamesIsUnchanged(): void
     {
-        $this->assertSame(['name' => 'A'], (new KanaalNames())->intoKanalen(['name' => 'A']));
+        $this->assertSame(['name' => 'A'], (new ChannelNames())->intoKanalen(['name' => 'A']));
     }//end testBodyWithoutNamesIsUnchanged()
 
     /**
@@ -73,9 +73,9 @@ class KanaalNamesTest extends TestCase
      */
     public function testWithNamesReadsKanalen(): void
     {
-        $result = (new KanaalNames())->withNames(['kanalen' => [['naam' => 'zaken'], ['filters' => []], 'bad']]);
+        $result = (new ChannelNames())->withNames(['kanalen' => [['naam' => 'zaken'], ['filters' => []], 'bad']]);
 
-        $this->assertSame(['zaken'], $result['kanaalNames']);
-        $this->assertSame([], (new KanaalNames())->withNames([])['kanaalNames']);
+        $this->assertSame(['zaken'], $result['channelNames']);
+        $this->assertSame([], (new ChannelNames())->withNames([])['channelNames']);
     }//end testWithNamesReadsKanalen()
 }//end class

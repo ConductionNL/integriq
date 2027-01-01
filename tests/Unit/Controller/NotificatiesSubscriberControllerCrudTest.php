@@ -133,7 +133,7 @@ final class NotificatiesSubscriberControllerCrudTest extends TestCase {
 
 		$response = $this->controller()->index();
 
-		$this->assertSame(['results' => [['channel' => 'zaken', 'kanaalNames' => []]]], $response->getData());
+		$this->assertSame(['results' => [['channel' => 'zaken', 'channelNames' => []]]], $response->getData());
 	}//end testIndexListsTheAbonnementenOfOnePage()
 
 	/**
@@ -145,7 +145,7 @@ final class NotificatiesSubscriberControllerCrudTest extends TestCase {
 		$this->request->method('getParam')->willReturnArgument(1);
 		$this->objects->method('findAll')->willReturn([ObjectServiceMockBuilder::objectEntity($this, ['channel' => 'besluiten'])]);
 
-		$this->assertSame(['results' => [['channel' => 'besluiten', 'kanaalNames' => []]]], $this->controller()->index()->getData());
+		$this->assertSame(['results' => [['channel' => 'besluiten', 'channelNames' => []]]], $this->controller()->index()->getData());
 	}//end testIndexReadsAPlainList()
 
 	/**
