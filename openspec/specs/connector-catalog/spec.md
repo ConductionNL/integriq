@@ -14,21 +14,25 @@ The system MUST provide a Catalog page listing every registered `catalog_item` o
 - WHEN an operator opens the Catalog page
 - THEN all three items are rendered as cards
 - AND selecting the "Government registers" category filter narrows the grid to only the BRP HaalCentraal card
+- @e2e exclude covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testCollectAssemblesFromAllThreeSources` and `tests/vitest/catalogStore.spec.js` 'category filter narrows to only matching items' (phpunit, vitest); the registry assembles the entries and the store narrows the grid by category
 
 #### Scenario: Status badge reflects a flag-gated dormant item
 - GIVEN the PDOK WMS catalog item has `mechanism: "flag-gated"` and the `pdok.feature_flag` app-config value is unset (default off)
 - WHEN the Catalog page renders the PDOK WMS card
 - THEN its status badge reads "dormant"
+- @e2e exclude covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testResolveStatusFlagGated` (phpunit); an unset or `0` flag resolves dormant, `1` resolves available
 
 #### Scenario: Status badge reflects a mock-seeded available item
 - GIVEN the BRP HaalCentraal catalog item has `mechanism: "mock-seeded"` and its underlying Source object has `isEnabled: true` and `configuration.mock: true`
 - WHEN the Catalog page renders the BRP HaalCentraal card
 - THEN its status badge reads "available" (mock mode is not treated as dormant — the source is reachable, just returning canned data)
+- @e2e exclude covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testResolveStatusMockSeededReadsLiveSource` (phpunit); an enabled Source in mock mode resolves available
 
 #### Scenario: Search narrows the catalog grid
 - GIVEN the Catalog page is open with no filters applied
 - WHEN an operator types "brp" into the search field
 - THEN only catalog items whose name or description matches "brp" remain visible
+- @e2e exclude covered by `tests/vitest/catalogStore.spec.js` 'search matches name case-insensitively' and 'search also matches the description field' (vitest); the store filters the grid, no further browser surface
 
 ### Requirement: Catalog detail modal offers an authorized Enable or Instantiate action (REQ-002)
 
@@ -39,12 +43,14 @@ The system MUST provide a detail modal for each catalog item, opened from its ca
 - WHEN the operator clicks "Enable"
 - THEN the system sets the `pdok.feature_flag` app-config value to enabled
 - AND the catalog item's status badge updates to "available" on next status check
+- @e2e exclude covered by `tests/Unit/Controller/CatalogControllerTest.php::testInstantiateFlagGatedFlipsFlag` (phpunit); the instantiate route sets the flag key to enabled
 
 #### Scenario: Instantiate action creates a Source from a seeded template
 - GIVEN an operator with the `catalog.instantiate` action permission opens a seeded source-template catalog item that has not yet been instantiated as a live Source
 - WHEN the operator clicks "Instantiate"
 - THEN a new Source object is created in the `openconnector` register from the template
 - AND the response indicates the created Source's id
+- @e2e exclude covered by `tests/Unit/Controller/CatalogControllerTest.php::testInstantiateMockSeededCreatesFromSeedTemplate` (phpunit) and `tests/vitest/catalogStore.spec.js` 'instantiate POSTs to the instantiate endpoint and refreshes status' (vitest); a Source is created from the template and its id returned
 
 #### Scenario: A user without the catalog.instantiate action permission cannot enable or instantiate
 - GIVEN a non-admin user whose groups are not mapped to the `catalog.instantiate` action in the admin-configured matrix (admins always pass `ActionAuthService::requireAction()` — documented break-glass behaviour)

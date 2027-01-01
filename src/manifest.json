@@ -3579,6 +3579,10 @@
               ]
             }
           }
+        ],
+        "layout": [
+          { "id": "1", "widgetId": "facts", "gridX": 0, "gridY": 0, "gridWidth": 8, "gridHeight": 5 },
+          { "id": "2", "widgetId": "audit", "gridX": 8, "gridY": 0, "gridWidth": 4, "gridHeight": 5 }
         ]
       }
     },
