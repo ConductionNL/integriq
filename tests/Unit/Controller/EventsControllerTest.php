@@ -116,6 +116,8 @@ class EventsControllerTest extends TestCase {
 	 * REQ-DLR-001: the default listing returns only failed and abandoned rows.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-default-listing-returns-failed-and-abandoned-messages-only
 	 */
 	public function testDeadLetterIndexDefaultsToFailedAndAbandoned(): void {
 		$rows = [
@@ -137,6 +139,42 @@ class EventsControllerTest extends TestCase {
 		$this->assertContains('abandoned', $statuses);
 		$this->assertNotContains('discarded', $statuses);
 	}//end testDeadLetterIndexDefaultsToFailedAndAbandoned()
+
+	/**
+	 * The `subscriptionId` request parameter narrows the query to that subscription's
+	 * messages; a message of another subscription is not asked for.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-filtering-by-subscription-narrows-the-list
+	 */
+	public function testDeadLetterIndexFiltersBySubscription(): void {
+		$this->request->method('getParam')->willReturnCallback(
+			static fn ($key, $default = null) => ($key === 'subscriptionId') ? 'S1' : $default
+		);
+
+		$captured = null;
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			function (array $config) use (&$captured) {
+				$captured = $config;
+				return [
+					'results' => [ObjectServiceMockBuilder::objectEntity($this, ['status' => 'abandoned', 'subscription' => 'S1'], 'm-s1')],
+					'total' => 1,
+				];
+			}
+		);
+
+		$this->orObjectService->method('find')->willReturn(
+			ObjectServiceMockBuilder::objectEntity($this, [], 'S1')
+		);
+
+		$data = $this->controller->deadLetterIndex()->getData();
+
+		$this->assertSame('S1', $captured['filters']['subscription']);
+		$this->assertSame(['failed', 'abandoned'], $captured['filters']['status']);
+		$this->assertSame(1, $data['total']);
+		$this->assertSame('S1', $data['results'][0]['subscription']);
+	}//end testDeadLetterIndexFiltersBySubscription()
 
 	/**
 	 * REQ-DLR-003: replay maps an invalid-state to HTTP 409.

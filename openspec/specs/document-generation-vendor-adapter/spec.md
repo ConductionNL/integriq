@@ -66,6 +66,7 @@ job object or the source page.
 - GIVEN a source with a `credentialRef`
 - WHEN a render runs
 - THEN the material is resolved inside integriq and no key appears in any call argument or log line
+- @e2e exclude covered by `tests/Unit/Service/DocumentGeneration/RenderCredentialReferenceTest.php::testARenderCarriesTheReferenceAndNoKeyInCallOrLog` (phpunit: a render through the Xential and SmartDocuments bindings, answered and unreachable, hands the broker the credential reference and the render body only, sets no Authorization header, and leaves no credential material in any call argument or log line); the broker's own resolution of the material is covered by its tests, not here
 
 ### Requirement: Templates are listed from the vendor, not copied (REQ-DGV-004)
 
