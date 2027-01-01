@@ -228,6 +228,8 @@ class PdokControllerTest extends TestCase {
 	/**
 	 * A lookup PDOK could not answer, with nothing cached, is a 503.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-pdok-unreachable-and-no-cache--returns-503
+	 *
 	 * @return void
 	 */
 	public function testLookupWhenPdokIsUnavailableReturns503(): void {

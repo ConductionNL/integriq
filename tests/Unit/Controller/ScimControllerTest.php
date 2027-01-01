@@ -604,6 +604,52 @@ class ScimControllerTest extends TestCase {
 	}//end testACallThatNamesNoConsumerIsRefused()
 
 	/**
+	 * An accepted call is made as the consumer its credential resolved to: the
+	 * route hands that consumer to the service that writes, which logs it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 */
+	public function testAnAcceptedCallNamesItsConsumerToTheService(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->request->method('getParams')->willReturn(['userName' => 'jan']);
+		$this->provisioningService->expects($this->once())
+			->method('upsertUser')
+			->with(['userName' => 'jan'], 'consumer-1')
+			->willReturn(['userName' => 'jan']);
+
+		$response = $this->controller()->createUser();
+
+		$this->assertSame(Http::STATUS_CREATED, $response->getStatus());
+
+	}//end testAnAcceptedCallNamesItsConsumerToTheService()
+
+	/**
+	 * The log line of a refused user write names the consumer that made the call,
+	 * and the response body does not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 */
+	public function testARefusedUserWriteLogNamesTheConsumerButTheBodyDoesNot(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->request->method('getParams')->willReturn([]);
+		$this->provisioningService->method('upsertUser')->willThrowException(
+			new DirectorySyncRefusalException(message: 'the account is privileged', context: ['detail' => 'This account cannot be managed over SCIM.'])
+		);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->stringContains('for consumer consumer-1'));
+
+		$response = $this->controller($logger)->createUser();
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertStringNotContainsString('consumer-1', (string)json_encode($response->getData()));
+
+	}//end testARefusedUserWriteLogNamesTheConsumerButTheBodyDoesNot()
+
+	/**
 	 * A refused group write answers 403, distinct from the 404 that means the
 	 * group does not exist.
 	 *

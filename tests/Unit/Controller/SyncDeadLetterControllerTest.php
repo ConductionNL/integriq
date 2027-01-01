@@ -92,6 +92,8 @@ class SyncDeadLetterControllerTest extends TestCase {
 	/**
 	 * REQ-DLR-007 — the default listing returns only `failed` rows.
 	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-default-listing-returns-failed-items-only
+	 *
 	 * @return void
 	 */
 	public function testIndexDefaultsToFailedOnly(): void {
@@ -137,6 +139,91 @@ class SyncDeadLetterControllerTest extends TestCase {
 		$this->assertSame('Ubuntu cycles', $data['results'][0]['synchronizationName']);
 		$this->assertSame(63210, $data['total']);
 	}//end testIndexNamesTheSynchronizationAndReportsTheFullTotal()
+
+	/**
+	 * Asking for one synchronization puts it in the register filters, so only its entries are listed.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-filtering-by-synchronization-narrows-the-list
+	 *
+	 * @return void
+	 */
+	public function testIndexFiltersBySynchronization(): void {
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key, $default = null) {
+				return ($key === 'synchronizationId' ? 'S1' : $default);
+			}
+		);
+		$captured = [];
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			function (...$args) use (&$captured) {
+				$captured = ($args['config'] ?? $args[0]);
+				return ['results' => [], 'total' => 0];
+			}
+		);
+
+		$this->controller->index();
+
+		$this->assertSame(expected: 'S1', actual: $captured['filters']['synchronization']);
+		$this->assertSame(expected: ['failed'], actual: $captured['filters']['status']);
+		$this->assertSame(expected: 'sync_item_dead_letter', actual: $captured['filters']['schema']);
+	}//end testIndexFiltersBySynchronization()
+
+	/**
+	 * The detail of an entry carries its payload, error and phase, and names the synchronization with its source and target.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-the-detail-view-explains-why-an-item-died
+	 *
+	 * @return void
+	 */
+	public function testShowExplainsWhyTheItemDied(): void {
+		$entry = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['status' => 'failed', 'synchronization' => 'sync-1', 'payload' => ['id' => 7], 'error' => 'mapping failed: no such field', 'phase' => 'mapping'],
+			'e1'
+		);
+		$sync = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Ubuntu cycles', 'sourceId' => 'src-1', 'targetId' => 'tgt-1'], 'sync-1');
+		$this->orObjectService->method('find')->willReturnCallback(
+			static function (...$args) use ($entry, $sync) {
+				return (($args['id'] ?? $args[0]) === 'e1' ? $entry : $sync);
+			}
+		);
+
+		$response = $this->controller->show('e1');
+		$data = $response->getData();
+
+		$this->assertSame(expected: ['id' => 7], actual: $data['entry']['payload']);
+		$this->assertSame(expected: 'mapping failed: no such field', actual: $data['entry']['error']);
+		$this->assertSame(expected: 'mapping', actual: $data['entry']['phase']);
+		$this->assertSame(expected: ['name' => 'Ubuntu cycles', 'sourceId' => 'src-1', 'targetId' => 'tgt-1'], actual: $data['synchronization']);
+	}//end testShowExplainsWhyTheItemDied()
+
+	/**
+	 * A discarded entry is left out of the default listing and its detail says who discarded it and when.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-a-discarded-item-is-excluded-from-the-default-listing
+	 *
+	 * @return void
+	 */
+	public function testADiscardedEntryIsNotListedButItsDetailNamesWhoDiscardedIt(): void {
+		$discarded = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['status' => 'discarded', 'discardedBy' => 'alice', 'discardedAt' => '2026-12-30T10:00:00Z'],
+			'e9'
+		);
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key, $default = null) {
+				return $default;
+			}
+		);
+		$this->orObjectService->method('findAll')->willReturn(['results' => [$discarded], 'total' => 1]);
+		$this->orObjectService->method('find')->willReturn($discarded);
+
+		$this->assertSame(expected: [], actual: $this->controller->index()->getData()['results']);
+
+		$detail = $this->controller->show('e9')->getData()['entry'];
+		$this->assertSame(expected: 'alice', actual: $detail['discardedBy']);
+		$this->assertSame(expected: '2026-12-30T10:00:00Z', actual: $detail['discardedAt']);
+	}//end testADiscardedEntryIsNotListedButItsDetailNamesWhoDiscardedIt()
 
 	/**
 	 * REQ-DLR-009 — replay maps an invalid-state exception to HTTP 409.

@@ -258,6 +258,7 @@ class EventsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-a-push-subscription-is-signed-unless-somebody-says-otherwise-req-sow-001
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-secret-is-shown-exactly-once
 	 */
 	public function testSubscribeRevealsTheGeneratedSecretOnce(): void {
 		$this->request->method('getParams')->willReturn(['style' => 'push', 'sink' => 'https://ontvanger.example.nl/hook']);
@@ -326,6 +327,46 @@ class EventsControllerTest extends TestCase {
 		$this->assertArrayNotHasKey('unsigned', $written['protocolSettings']);
 		$this->assertArrayHasKey('signingSecret', $written['protocolSettings']);
 	}//end testGeneratingASecretEndsAnUnsignedDecision()
+
+	/**
+	 * Generating a secret answers with the full value once, and the subscription beside it carries the redaction marker.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-secret-is-shown-exactly-once
+	 */
+	public function testGeneratingASecretShowsItOnceAndTheSubscriptionIsRedacted(): void {
+		$stored = ObjectServiceMockBuilder::objectEntity($this, ['style' => 'push', 'sink' => 'https://ontvanger.example.nl/hook'], 'sub-uuid');
+		$this->orObjectService->method('find')->willReturn($stored);
+		$this->orObjectService->method('saveObject')->willReturnCallback(
+			function (...$args) {
+				$args = LegacyObjectArgs::flatten(args: $args);
+				return ObjectServiceMockBuilder::objectEntity($this, ($args['object'] ?? $args[0]), 'sub-uuid');
+			}
+		);
+
+		$signatures = $this->createMock(WebhookSignatureService::class);
+		$signatures->method('generateSecret')->willReturn('whsec_freshlygenerated');
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$controller = new EventsController(
+			'integriq',
+			$this->request,
+			$this->orObjectService,
+			$this->eventService,
+			$l,
+			$this->userSession,
+			$this->actionAuth,
+			new SubscriptionSigningPolicy(signatures: $signatures),
+			new EgressGuard(),
+		);
+
+		$data = $controller->generateSigningSecret('sub-uuid')->getData();
+
+		$this->assertSame(expected: 'whsec_freshlygenerated', actual: $data['signingSecret']);
+		$this->assertStringNotContainsString(needle: $data['signingSecret'], haystack: (string)json_encode($data['subscription']));
+		$this->assertNotSame(expected: $data['signingSecret'], actual: $data['subscription']['protocolSettings']['signingSecret']);
+	}//end testGeneratingASecretShowsItOnceAndTheSubscriptionIsRedacted()
 
 	/**
 	 * TC-11 / REQ-005 regression: subscribing to ONLY a non-NC-native
