@@ -44,12 +44,25 @@ class MappingContractRuntime implements RuntimeExtensionInterface {
 	public const FUNCTIONS = ['contractLinks', 'contractExternalId', 'contractObjectId'];
 
 	/**
+	 * The synchronization ids already resolved, by the reference a template named.
+	 *
+	 * @var array<string, list<string>>
+	 */
+	private array $resolved = [];
+
+	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationContractServiceInterface $contracts Reads contracts in system context.
+	 * A contract stores its synchronization by uuid, while a template names it by
+	 * slug (`'github-issues'`), so a slug is resolved to the uuid before contracts
+	 * are read. The resolver is called once per reference, only when needed.
+	 *
+	 * @param SynchronizationContractServiceInterface $contracts       Reads contracts in system context.
+	 * @param (\Closure(string): string)|null         $synchronization The uuid of the synchronization a slug or id names, '' when none.
 	 */
 	public function __construct(
 		private readonly SynchronizationContractServiceInterface $contracts,
+		private readonly ?\Closure $synchronization = null,
 	) {
 	}//end __construct()
 
@@ -130,8 +143,8 @@ class MappingContractRuntime implements RuntimeExtensionInterface {
 			return '';
 		}
 
-		foreach ($sides as $held => $read) {
-			$value = $this->readBack(filters: [$held => $id, 'synchronizationId' => $lookup['synchronizationId']], read: $read);
+		foreach ($this->synchronizationIds(reference: trim($lookup['synchronizationId'])) as $synchronizationId) {
+			$value = $this->firstSide(lookup: ['id' => $id, 'synchronizationId' => $synchronizationId], sides: $sides);
 			if ($value !== '') {
 				return $value;
 			}
@@ -139,6 +152,49 @@ class MappingContractRuntime implements RuntimeExtensionInterface {
 
 		return '';
 	}//end counterpart()
+
+	/**
+	 * The first non-empty value on the other side of a contract of one synchronization, trying each side in turn.
+	 *
+	 * @param array{id: string, synchronizationId: string} $lookup The id to look up and the synchronization id a contract stores.
+	 * @param array<string, string>                        $sides  The field holding the id, mapped to the field read back.
+	 *
+	 * @return string The value, '' when none.
+	 */
+	private function firstSide(array $lookup, array $sides): string {
+		foreach ($sides as $held => $read) {
+			$value = $this->readBack(filters: [$held => $lookup['id'], 'synchronizationId' => $lookup['synchronizationId']], read: $read);
+			if ($value !== '') {
+				return $value;
+			}
+		}
+
+		return '';
+	}//end firstSide()
+
+	/**
+	 * The ids a contract may store for the synchronization a template names: the reference itself, then its uuid.
+	 *
+	 * @param string $reference The synchronization's slug or uuid, as the template wrote it.
+	 *
+	 * @return list<string> The reference, followed by the uuid it resolves to when that differs.
+	 */
+	private function synchronizationIds(string $reference): array {
+		if (isset($this->resolved[$reference]) === true) {
+			return $this->resolved[$reference];
+		}
+
+		$ids = [$reference];
+		if ($this->synchronization !== null) {
+			$uuid = trim(($this->synchronization)($reference));
+			if ($uuid !== '' && $uuid !== $reference) {
+				$ids[] = $uuid;
+			}
+		}
+
+		$this->resolved[$reference] = $ids;
+		return $ids;
+	}//end synchronizationIds()
 
 	/**
 	 * The first non-empty value of one field on the contracts the filters find in their synchronization.

@@ -74,12 +74,14 @@ REQ-002/REQ-009).
   and re-enter delivery via `deliverMessage`
 - **AND** it SHALL reach `status='delivered'` with its prior failure
   `attempts[]` entries still present
+- @e2e exclude partly covered by `tests/Unit/Service/EventServiceTest.php::testReplayMessageResetsAndStamps` and `::testAReplayedDeliveryIsSignedLikeAFirstOne` (phpunit): the replay resets the message to pending with replayedBy alice and keeps its prior attempt, and it re-enters delivery once, signed like a first delivery. Reaching delivered against a recovered sink is the delivery machine's own path, not driven here
 
 #### Scenario: replaying a delivered message is rejected
 
 - **GIVEN** a message with `status='delivered'`
 - **WHEN** an admin calls replay on it
 - **THEN** the response SHALL be HTTP 409 and the message SHALL be unchanged
+- @e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testReplayMessageRejectsDeliveredState` (phpunit) and `tests/Unit/Controller/DeadLetterActionsGoldenTest.php::testSingleActionsRefuse` (phpunit); the service refuses a delivered message and the controller answers the refusal; backend behaviour with no browser surface
 
 #### Scenario: replaying an abandoned synchronization-action message re-runs the synchronization, not an HTTP call
 
@@ -108,6 +110,7 @@ endpoint, and MUST NOT be hard-deleted by the discard verb. Discard on
   `status=discarded`
 - **THEN** no delivery SHALL be attempted
 - **AND** the detail SHALL show `discardedBy='alice'` and `discardedAt`
+- @e2e exclude partly covered by `tests/Unit/Service/EventServiceTest.php::testDiscardMessageMarksDiscarded` (phpunit): the message is stored discarded with no next attempt, discardedBy bob and discardedAt, so no sweep picks it up. The retry sweep itself is not run here
 
 ### Requirement: Bulk replay and discard with per-item outcomes (REQ-DLR-005)
 
@@ -128,6 +131,7 @@ filter-predicate form ("replay everything matching X").
 - **THEN** the response SHALL report `A: ok`, `B: invalid-state`,
   `C: not-found`
 - **AND** message `A` SHALL be replayed despite B and C failing
+- @e2e exclude covered by `tests/Unit/Controller/DeadLetterActionsGoldenTest.php::testBulkReportsEachOutcome` (phpunit), events case; every id gets its own outcome and one failure does not stop the others; backend behaviour with no browser surface
 
 ### Requirement: Dead-letter UI in the Events section (REQ-DLR-006)
 
@@ -207,12 +211,22 @@ and a truncated `error` preview. The endpoint MUST NOT carry
   and `discarded`
 - **WHEN** an admin calls `GET /api/sync-dead-letter`
 - **THEN** the response SHALL contain only the `failed` entries
+- @e2e exclude covered by `tests/Unit/Controller/SyncDeadLetterControllerTest.php::testIndexDefaultsToFailedOnly` (phpunit); of a failed, a replayed and a discarded entry only the failed one is listed; backend behaviour with no browser surface
 
 #### Scenario: filtering by synchronization narrows the list
 
 - **GIVEN** failed entries for synchronizations `S1` and `S2`
 - **WHEN** an admin calls `GET /api/sync-dead-letter?synchronizationId=S1`
 - **THEN** only `S1` entries SHALL be returned
+- @e2e exclude covered by `tests/Unit/Controller/SyncDeadLetterControllerListingFiltersTest.php::testSynchronizationIdNarrowsTheQuery` (phpunit); the listing query carries the synchronization filter, and the filter is absent by default (`::testNoSynchronizationFilterByDefault`); backend behaviour with no browser surface
+
+#### Scenario: every dead letter is reachable and names its synchronization
+@e2e exclude covered by `tests/Unit/Controller/SyncDeadLetterControllerTest.php::testIndexNamesTheSynchronizationAndReportsTheFullTotal` (phpunit) and `tests/vitest/deadLetterListPaging.spec.js` (vitest)
+
+- **GIVEN** 63,210 failed sync dead letters
+- **WHEN** the dead-letter page lists them
+- **THEN** the listing SHALL report the full total, the page SHALL show 50 rows with Previous and Next, and each row SHALL carry the synchronization's name and its created time
+- **AND** the detail view SHALL link the synchronization, show attempt times in the reader's locale and show the error without the PHP class and file prefix
 
 #### Scenario: A non-admin user is rejected from sync-item dead letters
 
@@ -236,6 +250,7 @@ source, target). It SHALL return 404 when the entry does not exist.
 - **WHEN** an admin fetches its detail
 - **THEN** the response SHALL include the `payload`, `error`, `phase`, and
   the synchronization's name and source/target identifiers
+- @e2e exclude partly covered by `tests/Unit/Controller/SyncDeadLetterControllerDetailTest.php::testShowIncludesTheSynchronization` (phpunit): the detail returns the stored entry as it is and the synchronization's name, source and target; the payload, error and phase are not asserted one by one. Backend behaviour with no browser surface
 
 ### Requirement: Audited manual replay of a dead-lettered sync item (REQ-DLR-009)
 
@@ -292,6 +307,7 @@ already-`discarded` entry SHALL return 409.
 - **WHEN** the default dead-letter listing is fetched
 - **THEN** the discarded entry SHALL NOT appear
 - **AND** its detail SHALL show `discardedBy='alice'` and `discardedAt`
+- @e2e exclude partly covered by `tests/Unit/Controller/SyncDeadLetterControllerTest.php::testIndexDefaultsToFailedOnly` (phpunit): a discarded entry is not in the default listing; and `tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testDiscardMarksEntryDiscarded` (phpunit): the entry is stored with discardedBy bob and a discardedAt stamp. The detail response itself is not asserted for the discard fields here
 
 ### Requirement: Bulk replay and discard for sync-item dead letters (REQ-DLR-011)
 

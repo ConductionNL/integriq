@@ -168,6 +168,8 @@ class MappingLookupTest extends TestCase {
 	 * A schema off the allowlist fails naming it, and nothing is read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-a-schema-off-the-allowlist-is-refused
 	 */
 	public function testASchemaOffTheAllowlistIsRefused(): void {
 		$lookup = $this->lookup(gemeenten: [['code' => '0363', 'naam' => 'Amsterdam']]);
@@ -186,6 +188,8 @@ class MappingLookupTest extends TestCase {
 	 * Two matches give the default and a warning naming the filters.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-two-matches-do-not-pick-one
 	 */
 	public function testTwoMatchesDoNotPickOne(): void {
 		$lookup = $this->lookup(gemeenten: [['code' => '0363', 'naam' => 'Amsterdam'], ['code' => '0363', 'naam' => 'Amsterdam (oud)']]);
@@ -336,7 +340,7 @@ class MappingLookupTest extends TestCase {
 			'callService' => $this->createMock(CallServiceInterface::class),
 			'fileService' => $this->createMock(FileService::class),
 			'objectService' => $this->createMock(SourceMappingServiceInterface::class),
-			'synchronizationContractService' => $this->createMock(SynchronizationContractServiceInterface::class),
+			'contractService' => $this->createMock(SynchronizationContractServiceInterface::class),
 		];
 
 		$runtime = new MappingRuntime(...$args, lookup: $this->lookup(gemeenten: [['code' => '0363', 'naam' => 'Amsterdam']]));

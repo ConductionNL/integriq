@@ -153,6 +153,8 @@ class ApiPathAliasesTest extends TestCase {
 	 * path reaches it, or an alias that already answered the original path first.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#scenario-the-versioned-path-answers-the-same-request
 	 */
 	public function testEveryDeprecatedRouteHasAReachableTwin(): void {
 		$routes = self::shippedRoutes();
@@ -185,7 +187,7 @@ class ApiPathAliasesTest extends TestCase {
 			$twins++;
 		}
 
-		$this->assertGreaterThan(expected: 0, actual: $twins);
+		$this->assertGreaterThan(minimum: 0, actual: $twins);
 		$this->assertSame(expected: count($names), actual: count(array_unique($names)), message: 'a route name is registered twice');
 	}//end testEveryDeprecatedRouteHasAReachableTwin()
 

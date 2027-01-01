@@ -50,7 +50,7 @@ class GatewayBindingsTest extends TestCase {
 	 */
 	public function testEveryInterfaceIsBoundToItsImplementation(): void {
 		$aliases = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(IRegistrationContext::class);
 		$context->method('registerServiceAlias')->willReturnCallback(
 			callback: static function (string $alias, string $target) use (&$aliases): void {
 				$aliases[$alias] = $target;
@@ -78,7 +78,7 @@ class GatewayBindingsTest extends TestCase {
 	 */
 	public function testTheRegistryIsBuiltFromTheCatalogue(): void {
 		$factories = [];
-		$context   = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context   = $this->createMock(IRegistrationContext::class);
 		$context->expects($this->once())->method('registerService')->willReturnCallback(
 			callback: static function (string $name, callable $factory) use (&$factories): void {
 				$factories[$name] = $factory;

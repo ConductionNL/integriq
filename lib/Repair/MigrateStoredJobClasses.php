@@ -92,9 +92,10 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Repair;
 
-use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\SystemWrite;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -430,12 +431,8 @@ class MigrateStoredJobClasses implements IRepairStep {
 				return null;
 			}
 
-			$orObjectService->saveObject(
-				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $item->getUuid()),
-				// Occ and repair steps run without a user (99-engine-config-lockdown).
-				_rbac: false
-			);
+			// Occ and repair steps run without a user (99-engine-config-lockdown).
+			$orObjectService->saveObject(object: $data, options: $this->saveOptionsFor(item: $item), _rbac: false);
 
 			return true;
 		} catch (Throwable $e) {
@@ -446,6 +443,17 @@ class MigrateStoredJobClasses implements IRepairStep {
 			return false;
 		}//end try
 	}//end migrateOne()
+
+	/**
+	 * The save options that write a job object back in place.
+	 *
+	 * @param ObjectEntity $item The stored job
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function saveOptionsFor(ObjectEntity $item): ObjectSaveOptions {
+		return new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA), uuid: $item->getUuid());
+	}//end saveOptionsFor()
 
 	/**
 	 * The object data with its stored class renamed, or null when nothing changes.

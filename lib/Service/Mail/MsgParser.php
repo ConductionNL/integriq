@@ -38,6 +38,19 @@ use OCA\Integriq\Service\Helper\QuietCall;
 class MsgParser {
 
 	/**
+	 * Constructor.
+	 *
+	 * @param MailHeaders   $mailHeaders   Reads and unfolds header blocks.
+	 * @param HtmlSanitizer $htmlSanitizer Strips executable constructs from an HTML body.
+	 */
+	public function __construct(
+		private readonly MailHeaders $mailHeaders = new MailHeaders(),
+		private readonly HtmlSanitizer $htmlSanitizer = new HtmlSanitizer(),
+	) {
+
+	}//end __construct()
+
+	/**
 	 * Prefix of every MAPI property stream.
 	 *
 	 * @var string
@@ -72,9 +85,9 @@ class MsgParser {
 			$this->senderOf(properties: $properties, headers: $headers),
 			$this->recipients(displayTo: $this->property(properties: $properties, propertyId: '0E04'), headers: $headers),
 			$this->firstProperty(properties: $properties, propertyIds: ['0037', '0E1D']),
-			MailHeaders::date(header: (string)($headers['date'] ?? '')),
+			$this->mailHeaders->date(header: (string)($headers['date'] ?? '')),
 			$this->property(properties: $properties, propertyId: '1000'),
-			HtmlSanitizer::sanitize($this->property(properties: $properties, propertyId: '1013')),
+			$this->htmlSanitizer->sanitize($this->property(properties: $properties, propertyId: '1013')),
 			$this->readAttachments(reader: $reader),
 		);
 
@@ -340,7 +353,7 @@ class MsgParser {
 			return [];
 		}
 
-		return MailHeaders::parse(headerBlock: str_replace(["\r\n", "\r"], "\n", $block));
+		return $this->mailHeaders->parse(headerBlock: str_replace(["\r\n", "\r"], "\n", $block));
 
 	}//end parseTransportHeaders()
 

@@ -66,16 +66,26 @@ class FormsOcsClient implements FormsClientInterface {
 	private const BASE_PATH = '/index.php/apps/forms/api/v3';
 
 	/**
+	 * Reads an OCS body as an array.
+	 *
+	 * @var OcsPayload
+	 */
+	private readonly OcsPayload $payloads;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param CallServiceInterface $callService The shared HTTP dispatcher (CallLog, rate-limit,
 	 *                                 brokered-credential resolution — all inherited).
 	 * @param LoggerInterface $logger Logger for upstream-failure diagnostics.
+	 * @param OcsPayload|null $payloads Reads an OCS body as an array; a new one when omitted.
 	 */
 	public function __construct(
 		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
+		?OcsPayload $payloads=null,
 	) {
+		$this->payloads = ($payloads ?? new OcsPayload());
 	}//end __construct()
 
 	/**
@@ -96,7 +106,7 @@ class FormsOcsClient implements FormsClientInterface {
 	public function getForm(ObjectEntity $source, int $formId): array {
 		$body = $this->dispatch(source: $source, endpoint: self::BASE_PATH . "/forms/{$formId}", method: 'GET');
 
-		return $this->normaliseForm(form: OcsPayload::asArray(value: $body));
+		return $this->normaliseForm(form: $this->payloads->asArray(value: $body));
 	}//end getForm()
 
 	/**
@@ -122,7 +132,7 @@ class FormsOcsClient implements FormsClientInterface {
 			method: 'GET'
 		);
 
-		return $this->normaliseSubmission(submission: OcsPayload::asArray(value: $body), fallbackFormId: $formId);
+		return $this->normaliseSubmission(submission: $this->payloads->asArray(value: $body), fallbackFormId: $formId);
 	}//end getSubmission()
 
 	/**
@@ -156,13 +166,13 @@ class FormsOcsClient implements FormsClientInterface {
 			]
 		);
 
-		$submissionsPayload = OcsPayload::asArray(value: $body);
+		$submissionsPayload = $this->payloads->asArray(value: $body);
 		// The Forms `FormsSubmissions` response shape wraps the list under a
 		// `submissions` key alongside form metadata; tolerate a bare list too.
 		$rawSubmissions = $submissionsPayload['submissions'] ?? $submissionsPayload;
 
 		$submissions = [];
-		foreach (OcsPayload::asArray(value: $rawSubmissions) as $submission) {
+		foreach ($this->payloads->asArray(value: $rawSubmissions) as $submission) {
 			if (is_array($submission) === false) {
 				continue;
 			}
@@ -188,7 +198,7 @@ class FormsOcsClient implements FormsClientInterface {
 		$body = $this->dispatch(source: $source, endpoint: self::BASE_PATH . '/forms', method: 'GET');
 
 		$forms = [];
-		foreach (OcsPayload::asArray(value: $body) as $form) {
+		foreach ($this->payloads->asArray(value: $body) as $form) {
 			if (is_array($form) === false) {
 				continue;
 			}
@@ -235,7 +245,7 @@ class FormsOcsClient implements FormsClientInterface {
 	 */
 	private function normaliseForm(array $form): array {
 		$questions = [];
-		foreach (OcsPayload::asArray(value: ($form['questions'] ?? null)) as $question) {
+		foreach ($this->payloads->asArray(value: ($form['questions'] ?? null)) as $question) {
 			if (is_array($question) === false) {
 				continue;
 			}
@@ -274,7 +284,7 @@ class FormsOcsClient implements FormsClientInterface {
 	 */
 	private function normaliseSubmission(array $submission, int $fallbackFormId): array {
 		$answers = [];
-		foreach (OcsPayload::asArray(value: ($submission['answers'] ?? null)) as $answer) {
+		foreach ($this->payloads->asArray(value: ($submission['answers'] ?? null)) as $answer) {
 			if (is_array($answer) === false) {
 				continue;
 			}

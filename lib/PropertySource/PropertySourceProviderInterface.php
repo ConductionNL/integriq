@@ -35,7 +35,7 @@ interface PropertySourceProviderInterface {
 	 *
 	 * @return string Stable provider id, for example `bag`.
 	 */
-	public function id(): string;
+	public function sourceId(): string;
 
 	/**
 	 * Type-ahead over a partial query. May answer from cache.

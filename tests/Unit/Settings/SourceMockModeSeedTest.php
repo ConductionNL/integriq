@@ -92,6 +92,7 @@ class SourceMockModeSeedTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/source-management/spec.md#scenario-smswhatsapp-sources-return-a-canned-send-success-in-mock-mode
+	 * @spec openspec/specs/source-management/spec.md#scenario-sms-whatsapp-sources-return-a-canned-send-success-in-mock-mode
 	 */
 	public function testMessagingSourcesShipACannedSendSuccessInMockMode(): void {
 		$slugs = ['cmcom-sms', 'messagebird-sms', 'twilio-sms', 'whatsapp-cloud-api', 'whatsapp-bsp'];
@@ -108,4 +109,42 @@ class SourceMockModeSeedTest extends TestCase {
 		}
 
 	}//end testMessagingSourcesShipACannedSendSuccessInMockMode()
+
+	/**
+	 * The five sources that used to ask for a secret in a header or query name a broker credential instead.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/connector-catalog/spec.md
+	 */
+	public function testSourcesNameABrokerCredentialAndCarryNoInlineSecret(): void {
+		$expected = [
+			'opencorporates' => 'opencorporates-api-token',
+			'cmcom-sms' => 'cmcom-sms-product-token',
+			'messagebird-sms' => 'messagebird-sms-access-key',
+			'whatsapp-bsp' => 'whatsapp-bsp-product-token',
+			'whatsapp-cloud-api' => 'whatsapp-cloud-api-token',
+		];
+		$secretSlots = ['authorization', 'x-cm-producttoken', 'api_token'];
+
+		foreach ($expected as $slug => $credentialName) {
+			$configuration = $this->configuration(slug: $slug);
+
+			$this->assertSame(
+				expected: $credentialName,
+				actual: $configuration['authentication']['credentialRef']['credentialName'] ?? null,
+				message: $slug . ' names its broker credential.'
+			);
+
+			$slots = array_merge(array_keys($configuration['headers'] ?? []), array_keys($configuration['query'] ?? []));
+			foreach ($slots as $slot) {
+				$this->assertNotContains(
+					needle: strtolower((string)$slot),
+					haystack: $secretSlots,
+					message: $slug . ' asks for no secret in ' . $slot . '.'
+				);
+			}
+		}
+
+	}//end testSourcesNameABrokerCredentialAndCarryNoInlineSecret()
 }//end class

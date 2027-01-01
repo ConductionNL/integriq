@@ -104,7 +104,7 @@ final class PortalKeysControllerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		$counter = 0;
-		$random  = $this->createMock(originalClassName: ISecureRandom::class);
+		$random  = $this->createMock(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(
 			static function (int $length) use (&$counter): string {
 				$counter++;
@@ -293,24 +293,24 @@ final class PortalKeysControllerTest extends TestCase {
 	 * @return PortalKeysController The controller.
 	 */
 	private function controller(?string $uid='developer-a', bool $isDeveloper=true): PortalKeysController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(fn (string $key, mixed $default=null): mixed => ($this->params[$key] ?? $default));
 
 		$user = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('isInGroup')->willReturnCallback(
 			static fn (string $member, string $group): bool => $isDeveloper === true && $group === 'integriq-developers'
 		);
 
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters=[]): string => vsprintf(str_replace('%1$s', '%s', $text), $parameters)
 		);
@@ -330,7 +330,7 @@ final class PortalKeysControllerTest extends TestCase {
 	 * @return IAppConfig The config.
 	 */
 	private function defaultConfig(): IAppConfig {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(static fn (string $app, string $key, string $default=''): string => $default);
 
 		return $config;
@@ -342,7 +342,7 @@ final class PortalKeysControllerTest extends TestCase {
 	 * @return ObjectService The service.
 	 */
 	private function objects(): ObjectService {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('find')->willReturnCallback(
 			function ($id, ?ObjectFindOptions $options=null): ObjectEntity {
 				$this->assertSame(expected: ['integriq', 'consumer'], actual: [$options?->register, $options?->schema]);

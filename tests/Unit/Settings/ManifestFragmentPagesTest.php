@@ -87,7 +87,7 @@ class ManifestFragmentPagesTest extends TestCase {
 		}
 
 		$this->assertGreaterThan(
-			expected: 50,
+			minimum: 50,
 			actual: count($declaredIn),
 			message: 'the manifest files must declare pages for this check to mean anything'
 		);

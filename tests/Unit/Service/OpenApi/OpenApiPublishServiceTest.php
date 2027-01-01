@@ -32,6 +32,7 @@ use OCA\Integriq\Service\Endpoint\UpstreamPathTemplate;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
+use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use Opis\JsonSchema\Errors\ErrorFormatter;
@@ -200,7 +201,7 @@ class OpenApiPublishServiceTest extends TestCase {
 		$registers = $this->createMock(RegisterMapper::class);
 		$registers->method('find')->willReturn($register);
 
-		$schema = new class {
+		$schema = new class extends Schema {
 			/**
 			 * The schema id.
 			 *
@@ -248,6 +249,7 @@ class OpenApiPublishServiceTest extends TestCase {
 		};
 		$schemas = $this->createMock(SchemaMapper::class);
 		$schemas->method('find')->willReturn($schema);
+		$schemas->method('findBySlugInIds')->willReturn($schema);
 
 		$logger = $this->createMock(LoggerInterface::class);
 		foreach (['info', 'warning'] as $level) {

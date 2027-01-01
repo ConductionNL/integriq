@@ -51,7 +51,7 @@ class MigrationSourcesControllerTest extends TestCase {
 	 */
 	private function controller(bool $signedIn = true, bool $allowed = true): MigrationSourcesController {
 		$adapter = $this->createMock(MigrationSourceAdapterInterface::class);
-		$adapter->method('id')->willReturn('redmine');
+		$adapter->method('sourceId')->willReturn('redmine');
 		$adapter->method('describe')->willReturn(
 			[
 				'id' => 'redmine',

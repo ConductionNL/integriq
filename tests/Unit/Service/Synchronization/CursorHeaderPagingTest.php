@@ -21,12 +21,12 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
 
 use OCA\Integriq\Service\Synchronization\CursorHeaderPaging;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Synchronization\CursorHeaderPaging
- * @uses   \OCA\Integriq\Service\Call\PaceHeaders
- */
+#[CoversClass(\OCA\Integriq\Service\Synchronization\CursorHeaderPaging::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\PaceHeaders::class)]
 class CursorHeaderPagingTest extends TestCase {
 
 	/**

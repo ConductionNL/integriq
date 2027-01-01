@@ -40,7 +40,7 @@ class SessionCallLogTest extends TestCase {
 	 */
 	public function testItSavesTheLoginAsAnOutboundRow(): void {
 		$saved = [];
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(ObjectService::class);
 		$objectService->expects($this->once())->method('saveObject')->willReturnCallback(
 			function (...$arguments) use (&$saved): ObjectEntity {
 				$saved = $arguments;

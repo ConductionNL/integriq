@@ -56,7 +56,7 @@ class AdminSettingsTemplateTest extends TestCase {
 
 		$this->assertNotFalse(condition: $style, message: 'the admin page links css/nextcloud-vue.css');
 		$this->assertNotFalse(condition: $script, message: 'the admin page loads the admin bundle');
-		$this->assertLessThan(expected: $script, actual: $style, message: 'the stylesheet is linked before the bundle runs');
+		$this->assertLessThan(maximum: $script, actual: $style, message: 'the stylesheet is linked before the bundle runs');
 	}//end testAdminTemplateLinksTheLibraryStylesheet()
 
 	/**

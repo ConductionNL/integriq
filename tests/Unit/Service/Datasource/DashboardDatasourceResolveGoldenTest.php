@@ -173,7 +173,7 @@ class DashboardDatasourceResolveGoldenTest extends TestCase {
 			cacheFactory: $factory,
 			logger: $logger,
 			rateLimitPerWindow: 2,
-			rateLimitWindowSeconds: 3600,
+			rateLimitWindow: 3600,
 		);
 
 	}//end service()

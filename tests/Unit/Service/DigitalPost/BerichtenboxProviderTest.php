@@ -197,6 +197,44 @@ class BerichtenboxProviderTest extends TestCase {
 	}//end testASubscribedLetterIsCheckedThenDelivered()
 
 	/**
+	 * The binding sends through the shipped BerichtenboxClient contract, and no second Berichtenbox client class exists.
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-the-binding-uses-the-shipped-client
+	 *
+	 * @return void
+	 */
+	public function testTheBindingUsesTheShippedClient(): void {
+		$parameter = (new \ReflectionClass(BerichtenboxProvider::class))->getConstructor()->getParameters()[0];
+		$this->assertSame(BerichtenboxClient::class, $parameter->getType()->getName());
+
+		$client = new RecordingBerichtenboxClient();
+		$client->subscriptions = [self::BSN => true];
+		$this->provider($client)->send($this->letter(), $this->config());
+		$this->assertSame(['checkSubscriptions', 'deliver'], $client->callNames());
+
+		$declared = [];
+		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(dirname(__DIR__, 4) . '/lib', \FilesystemIterator::SKIP_DOTS));
+		foreach ($files as $file) {
+			if ($file->getExtension() !== 'php') {
+				continue;
+			}
+
+			$matched = preg_match_all('/^(?:abstract |final )?class\s+(\w*Berichtenbox\w*Client\w*)/m', (string)file_get_contents($file->getPathname()), $names);
+			if ($matched > 0) {
+				array_push($declared, ...$names[1]);
+			}
+		}
+
+		sort($declared);
+		$this->assertSame(
+			['BerichtenboxClient', 'BerichtenboxClientHttp', 'BerichtenboxClientMock', 'BerichtenboxValidatieClient'],
+			$declared
+		);
+		$this->assertTrue(is_subclass_of(BerichtenboxClientHttp::class, BerichtenboxClient::class));
+		$this->assertTrue(is_subclass_of(BerichtenboxClientMock::class, BerichtenboxClient::class));
+	}//end testTheBindingUsesTheShippedClient()
+
+	/**
 	 * A citizen who is not subscribed is refused before anything is delivered.
 	 *
 	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-citizen-who-is-not-subscribed-is-refused-before-sending

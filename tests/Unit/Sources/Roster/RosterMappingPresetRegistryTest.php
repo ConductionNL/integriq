@@ -40,6 +40,8 @@ class RosterMappingPresetRegistryTest extends TestCase {
 	 * Every rostering source has a planninq preset naming the required fields.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-every-source-has-a-preset
 	 */
 	public function testEveryRosteringSourceHasAPlanninqPreset(): void {
 		$registry = new RosterMappingPresetRegistry();
@@ -80,6 +82,8 @@ class RosterMappingPresetRegistryTest extends TestCase {
 	 * An unknown source is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-an-unknown-source-is-refused
 	 */
 	public function testUnknownSourceIsRefused(): void {
 		$registry = new RosterMappingPresetRegistry();
@@ -96,6 +100,7 @@ class RosterMappingPresetRegistryTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/rostering-planninq-target/spec.md#requirement-the-mapper-turns-a-vendor-lesson-into-a-planninq-session-req-002
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-a-zermelo-appointment-becomes-a-planninq-session
 	 */
 	public function testZermeloAppointmentBecomesAPlanninqSession(): void {
 		$preset = (new RosterMappingPresetRegistry())->get('roster-zermelo');

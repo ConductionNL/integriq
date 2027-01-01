@@ -87,7 +87,7 @@ final class IssueWriteBackTest extends TestCase {
 	 * @return IssueSyncSettings
 	 */
 	private function settings(string $json): IssueSyncSettings {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn($json);
 
 		return new IssueSyncSettings(appConfig: $appConfig);
@@ -113,7 +113,7 @@ final class IssueWriteBackTest extends TestCase {
 	 * @return IssueNoteComment
 	 */
 	private function noComments(): IssueNoteComment {
-		return new IssueNoteComment(cases: $this->createMock(originalClassName: IssueCaseStore::class), notes: $this->createMock(originalClassName: NoteReaderInterface::class), detector: new CaseChangeDetector());
+		return new IssueNoteComment(cases: $this->createMock(IssueCaseStore::class), notes: $this->createMock(NoteReaderInterface::class), detector: new CaseChangeDetector());
 	}//end noComments()
 
 	/**
@@ -125,9 +125,9 @@ final class IssueWriteBackTest extends TestCase {
 	 * @return IssueNoteComment
 	 */
 	private function comments(?string $reference, string $message): IssueNoteComment {
-		$cases = $this->createMock(originalClassName: IssueCaseStore::class);
+		$cases = $this->createMock(IssueCaseStore::class);
 		$cases->method('referenceOf')->willReturnCallback(static fn (string $caseId): ?string => ($caseId === 'case-1' ? $reference : null));
-		$notes = $this->createMock(originalClassName: NoteReaderInterface::class);
+		$notes = $this->createMock(NoteReaderInterface::class);
 		$notes->method('getNote')->with(7)->willReturn(['id' => 7, 'message' => $message]);
 
 		return new IssueNoteComment(cases: $cases, notes: $notes, detector: new CaseChangeDetector());
@@ -180,10 +180,10 @@ final class IssueWriteBackTest extends TestCase {
 				return $this->secret;
 			}//end resolveInjectable()
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($broker);
 		$sent = [];
-		$http = $this->createMock(originalClassName: \GuzzleHttp\ClientInterface::class);
+		$http = $this->createMock(\GuzzleHttp\ClientInterface::class);
 		$http->method('request')->willReturnCallback(
 			static function (string $method, string $url, array $options) use (&$sent): \GuzzleHttp\Psr7\Response {
 				if (str_ends_with($url, '/access_tokens') === true) {
@@ -194,7 +194,7 @@ final class IssueWriteBackTest extends TestCase {
 				return new \GuzzleHttp\Psr7\Response(status: 200, body: '{}');
 			}
 		);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$runner = new IssueWriteBackRunner(
 			settings: $this->settings(json: self::CONFIG),
 			adapters: new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $container), logger: $logger),
@@ -285,9 +285,9 @@ final class IssueWriteBackTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRunnerWritesNothingWithoutAnAdapter(): void {
-		$logger   = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger   = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with($this->stringContains('no GitHub App credential'));
-		$adapters = new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger);
+		$adapters = new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->createMock(ContainerInterface::class)), logger: $logger);
 		$change   = ['repository' => 'example-org/example-repo', 'number' => 42, 'changed' => ['title' => 'T']];
 
 		$none = new IssueWriteBackRunner(settings: $this->settings(json: '{}'), adapters: $adapters, outbound: new OutboundIssueSync(logger: $logger, state: $this->syncState()), comments: $this->noComments());
@@ -302,19 +302,19 @@ final class IssueWriteBackTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheJobRunsEveryEntryAndLogsAFailure(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->expects($this->exactly(2))->method('getValueString')->willReturnOnConsecutiveCalls($this->throwException(new RuntimeException(message: 'secret detail')), '{}');
-		$adapters = new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $this->createMock(originalClassName: LoggerInterface::class));
-		$runner   = new IssueWriteBackRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, outbound: new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->syncState()), comments: $this->noComments());
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$adapters = new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->createMock(ContainerInterface::class)), logger: $this->createMock(LoggerInterface::class));
+		$runner   = new IssueWriteBackRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, outbound: new OutboundIssueSync(logger: $this->createMock(LoggerInterface::class), state: $this->syncState()), comments: $this->noComments());
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with('Issue-tracker sync write-back failed (RuntimeException).');
-		$forwarded = $this->createMock(originalClassName: ActorForwardedRunInterface::class);
+		$forwarded = $this->createMock(ActorForwardedRunInterface::class);
 		$forwarded->expects($this->once())->method('runForwarded')->willReturnCallback(
 			static function (mixed $argument, string $job, callable $work): void {
 				$work([['a' => 1], ['b' => 2]]);
 			}
 		);
-		$job = new IssueWriteBackJob(time: $this->createMock(originalClassName: ITimeFactory::class), forwarded: $forwarded, runner: $runner, logger: $logger);
+		$job = new IssueWriteBackJob(time: $this->createMock(ITimeFactory::class), forwarded: $forwarded, runner: $runner, logger: $logger);
 
 		(new ReflectionMethod(objectOrMethod: $job, method: 'run'))->invoke($job, ['entries' => []]);
 	}//end testTheJobRunsEveryEntryAndLogsAFailure()

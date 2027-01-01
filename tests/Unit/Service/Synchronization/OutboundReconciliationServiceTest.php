@@ -93,10 +93,10 @@ class OutboundReconciliationServiceTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->engine = $this->createMock(originalClassName: SynchronizationServiceInterface::class);
-		$this->contracts = $this->createMock(originalClassName: SynchronizationContractServiceInterface::class);
-		$this->logs = $this->createMock(originalClassName: SynchronizationLogServiceInterface::class);
-		$this->objects = $this->createMock(originalClassName: ObjectService::class);
+		$this->engine = $this->createMock(SynchronizationServiceInterface::class);
+		$this->contracts = $this->createMock(SynchronizationContractServiceInterface::class);
+		$this->logs = $this->createMock(SynchronizationLogServiceInterface::class);
+		$this->objects = $this->createMock(ObjectService::class);
 
 		$this->logs->method('createFromArray')->willReturnCallback(
 			fn (array $object): SynchronizationRunLog => (new SynchronizationRunLog())->hydrate(object: $object + ['id' => 'log-1'])
@@ -246,6 +246,8 @@ class OutboundReconciliationServiceTest extends TestCase {
 	 * A read that stopped halfway writes nothing and says so in the run log.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/staff-timetable-sync/spec.md#scenario-an-interrupted-read-changes-nothing
 	 */
 	public function testAnIncompleteReadChangesNothing(): void {
 		$this->targetLists(items: [['id' => 't-1', 'externKey' => 'ann']], complete: false);
@@ -375,7 +377,7 @@ class OutboundReconciliationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedPushIsReportedAndTheRunGoesOn(): void {
-		$engine = $this->createMock(originalClassName: SynchronizationServiceInterface::class);
+		$engine = $this->createMock(SynchronizationServiceInterface::class);
 		$engine->method('getAllObjectsFromApi')->willReturnCallback(
 			function (array $synchronization, ?bool $isTest = false, ?array $data = null, ?array &$fetchInfo = null): array {
 				$fetchInfo = ['complete' => true];
@@ -410,7 +412,7 @@ class OutboundReconciliationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testARunLogThatCannotBeStoredIsReported(): void {
-		$logs = $this->createMock(originalClassName: SynchronizationLogServiceInterface::class);
+		$logs = $this->createMock(SynchronizationLogServiceInterface::class);
 		$logs->method('createFromArray')->willReturn(new SynchronizationRunLog());
 		$logs->method('persist')->willThrowException(new RuntimeException(message: 'append-only'));
 		$this->logs = $logs;

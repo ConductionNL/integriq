@@ -142,6 +142,8 @@ final class RecordProvenanceServiceTest extends TestCase {
 	 * A case written by a synchronization names its source, origin id and five newest log entries.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synced-from-tab/spec.md#scenario-a-case-synchronized-from-the-case-system
 	 */
 	public function testASynchronizedRecordNamesItsSource(): void {
 		$this->store['source'] = [ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Zaaksysteem Centric (StUF-ZKN)'], 'src-1')];

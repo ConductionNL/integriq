@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
+use OCA\Integriq\Exception\ReplayRefusedException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\ExecutionTraceServiceInterface;
 use OCP\AppFramework\Controller;
@@ -65,7 +66,7 @@ class ExecutionTracesController extends Controller {
 	 *
 	 * @param string $appName The application name.
 	 * @param IRequest $request The request interface.
-	 * @param ExecutionTraceServiceInterface $executionTraceService Trace assembly/persistence/replay service.
+	 * @param ExecutionTraceServiceInterface $traceService Trace assembly/persistence/replay service.
 	 * @param IL10N $l The localization service.
 	 * @param IUserSession $userSession The user session.
 	 * @param ActionAuthServiceInterface $actionAuth The ADR-023 action authorization service.
@@ -73,7 +74,7 @@ class ExecutionTracesController extends Controller {
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private readonly ExecutionTraceServiceInterface $executionTraceService,
+		private readonly ExecutionTraceServiceInterface $traceService,
 		private readonly IL10N $l,
 		private readonly IUserSession $userSession,
 		private readonly ActionAuthServiceInterface $actionAuth,
@@ -124,7 +125,7 @@ class ExecutionTracesController extends Controller {
 			static fn (?string $value): bool => $value !== null
 		);
 
-		$matches = $this->executionTraceService->list(filters: $filters, limit: $limit, offset: $offset);
+		$matches = $this->traceService->list(filters: $filters, limit: $limit, offset: $offset);
 
 		return new JSONResponse(
 			[
@@ -200,7 +201,7 @@ class ExecutionTracesController extends Controller {
 		// `find()` returns null for a miss and propagates everything else, so
 		// a broken OpenRegister does not arrive here dressed as a 404.
 		try {
-			$trace = $this->executionTraceService->find($id);
+			$trace = $this->traceService->find($id);
 		} catch (DoesNotExistException $e) {
 			$trace = null;
 		}
@@ -238,9 +239,11 @@ class ExecutionTracesController extends Controller {
 		$force = filter_var($this->request->getParam('force', false), FILTER_VALIDATE_BOOLEAN);
 
 		try {
-			$replayed = $this->executionTraceService->replay(traceId: $id, actorUid: $user->getUID(), force: $force);
+			$replayed = $this->traceService->replay(traceId: $id, actorUid: $user->getUID(), force: $force);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Trace not found')], 404);
+		} catch (ReplayRefusedException $e) {
+			return new JSONResponse(['error' => $this->l->t('A job trace can only be replayed with force: true')], 409);
 		}
 
 		return new JSONResponse($replayed->getObject());

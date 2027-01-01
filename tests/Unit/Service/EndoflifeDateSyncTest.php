@@ -456,6 +456,8 @@ class EndoflifeDateSyncTest extends TestCase {
 	 * objects, fully independent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-two-curated-products-never-collide-on-cycle-identity
 	 */
 	public function testTwoProductsSharingACycleLabelNeverCollide(): void {
 		$this->endpointFixtures['/python.json'] = [
@@ -492,6 +494,8 @@ class EndoflifeDateSyncTest extends TestCase {
 	 * eol_cycle objects or contracts.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-re-running-the-same-sync-produces-no-duplicate-objects
 	 */
 	public function testRepeatedSyncIsIdempotent(): void {
 		$this->endpointFixtures['/python.json'] = [
@@ -553,6 +557,8 @@ class EndoflifeDateSyncTest extends TestCase {
 	 * engine's unmodified `0.10` default would have blocked it).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-a-retired-cycle-is-garbage-collected-within-the-raised-deletion-ratio-guard
 	 */
 	public function testRetiredCycleIsGarbageCollectedWithinRaisedDeletionRatioGuard(): void {
 		$targetIds = $this->seedPythonContracts(4);
@@ -585,6 +591,8 @@ class EndoflifeDateSyncTest extends TestCase {
 	 * it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-an-incomplete-fetch-never-triggers-deletion
 	 */
 	public function testIncompleteFetchNeverTriggersDeletion(): void {
 		$this->seedPythonContracts(4);

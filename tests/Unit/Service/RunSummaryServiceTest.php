@@ -166,6 +166,8 @@ final class RunSummaryServiceTest extends TestCase {
 	 * A window longer than 31 days is refused, naming the limit.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-run-monitoring/spec.md#scenario-a-window-longer-than-31-days-is-refused
 	 */
 	public function testAWindowLongerThanThirtyOneDaysIsRefused(): void {
 		$this->expectException(InvalidArgumentException::class);

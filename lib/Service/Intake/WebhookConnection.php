@@ -41,7 +41,6 @@ namespace OCA\Integriq\Service\Intake;
 use OCA\Integriq\Exception\DsoConnectionUnavailableException;
 use OCA\Integriq\Exception\DsoSignatureException;
 use OCA\Integriq\Service\Dso\DsoAccountRights;
-use OCA\Integriq\Service\SessionlessCredentials;
 use OCA\Integriq\Service\Dso\DsoConnection;
 use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\WebhookSignatureService;
@@ -59,11 +58,11 @@ class WebhookConnection implements WebhookConnectionInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param DsoConnection           $consumers        The raw consumer read and runAs(), shared with DSO.
-	 * @param WebhookSignatureService $signatureService Verifies a delivery against the consumer's trust.
-	 * @param IUserManager            $userManager      Resolves the consumer's account.
-	 * @param DsoAccountRights        $rights           Checks the account's rights on the profile's schema.
-	 * @param SessionlessCredentials|null $sessionless  Verifies a signature against a broker credential.
+	 * @param DsoConnection             $consumers        The raw consumer read and runAs(), shared with DSO.
+	 * @param WebhookSignatureService   $signatureService Verifies a delivery against the consumer's trust.
+	 * @param IUserManager              $userManager      Resolves the consumer's account.
+	 * @param DsoAccountRights          $rights           Checks the account's rights on the profile's schema.
+	 * @param BrokerSignatureCheck|null $brokerCheck      Checks a signature against a broker-held secret; without it only the stored secret is used.
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
@@ -72,7 +71,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 		private readonly WebhookSignatureService $signatureService,
 		private readonly IUserManager $userManager,
 		private readonly DsoAccountRights $rights,
-		private readonly ?SessionlessCredentials $sessionless = null,
+		private readonly ?BrokerSignatureCheck $brokerCheck = null,
 	) {
 
 	}//end __construct()
@@ -121,10 +120,10 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
 	 */
 	private function signatureVerified(string $rawBody, array $check): bool {
-		if ($this->sessionless !== null && $this->brokerVerifies(check: $check) === true) {
-			$delivery = ['payload' => $rawBody, 'signature' => (string)$check['headerValue']];
+		if ($this->brokerCheck !== null && $this->brokerVerifies(check: $check) === true) {
+			$delivery = ['scheme' => 'github', 'body' => $rawBody, 'headers' => ['X-Hub-Signature-256' => (string)$check['headerValue']]];
 
-			return $this->sessionless->verifyGitHub(credentialId: (string)$check['credentialRef'], delivery: $delivery);
+			return $this->brokerCheck->matches(credentialId: (string)$check['credentialRef'], delivery: $delivery);
 		}
 
 		$config = array_diff_key($check, ['headerValue' => true, 'credentialRef' => true]);
@@ -148,7 +147,7 @@ class WebhookConnection implements WebhookConnectionInterface {
 			return false;
 		}
 
-		return ($check['secret'] ?? '') === '' || $this->sessionless?->unavailableReason() === null;
+		return ($check['secret'] ?? '') === '' || $this->brokerCheck?->unavailableReason() === null;
 
 	}//end brokerVerifies()
 

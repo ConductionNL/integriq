@@ -310,6 +310,8 @@ class SynchronizationServiceIncrementalCursorTest extends TestCase {
 	 * `cursorField` value across all fetched records is persisted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-watermark-advances-after-a-complete-fetch
 	 */
 	public function testWatermarkAdvancesAfterCompleteFetch(): void {
 		$this->stubSourceFind();
@@ -347,6 +349,8 @@ class SynchronizationServiceIncrementalCursorTest extends TestCase {
 	 * the next run retries from the same watermark.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-watermark-does-not-advance-after-a-page-failure-mid-fetch
 	 */
 	public function testWatermarkDoesNotAdvanceAfterIncompleteFetch(): void {
 		$this->stubSourceFind();
@@ -406,6 +410,8 @@ class SynchronizationServiceIncrementalCursorTest extends TestCase {
 	 * caller still receives the TooManyRequestsHttpException.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-watermark-does-not-advance-after-a-429-rate-limit
 	 */
 	public function testWatermarkDoesNotAdvanceAfterRateLimit(): void {
 		$this->stubSourceFind();
@@ -448,6 +454,8 @@ class SynchronizationServiceIncrementalCursorTest extends TestCase {
 	 * fetch is complete (REQ-011 parity).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-watermark-does-not-advance-for-a-test-run-even-when-the-fetch-is-complete
 	 */
 	public function testWatermarkDoesNotAdvanceForTestRun(): void {
 		$this->stubSourceFind();

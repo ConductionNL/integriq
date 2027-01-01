@@ -277,6 +277,8 @@ class UwlrEduVServiceTest extends TestCase {
 	 * receiveReturn() dispatches UwlrEduVAcknowledgementReceivedEvent with accepted true.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-an-accepted-acknowledgement-dispatches-the-event-as-accepted
 	 */
 	public function testReceiveReturnDispatchesAcceptedEvent(): void {
 		$xml = file_get_contents(__DIR__ . '/../../fixtures/uwlr-eduv/retour-accepted.xml');

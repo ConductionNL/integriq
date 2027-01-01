@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseSourceException;
-use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
+use OCA\Integriq\Service\Adapter\DataInfra\DatabaseSourceInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -64,17 +64,17 @@ class DatabaseSourceController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param string          $appName       The app name.
-	 * @param IRequest        $request       The request.
-	 * @param ORObjectService $objectService OpenRegister's object service.
-	 * @param DatabaseAdapter $adapter       The database adapter.
-	 * @param LoggerInterface $logger        Logger.
+	 * @param string                  $appName       The app name.
+	 * @param IRequest                $request       The request.
+	 * @param ORObjectService         $objectService OpenRegister's object service.
+	 * @param DatabaseSourceInterface $adapter       The database adapter.
+	 * @param LoggerInterface         $logger        Logger.
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
 		private readonly ORObjectService $objectService,
-		private readonly DatabaseAdapter $adapter,
+		private readonly DatabaseSourceInterface $adapter,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(appName: $appName, request: $request);
@@ -149,7 +149,7 @@ class DatabaseSourceController extends Controller {
 		}
 
 		$source = $entity->getObject();
-		if ((string) ($source['type'] ?? '') !== DatabaseAdapter::SOURCE_TYPE) {
+		if ((string) ($source['type'] ?? '') !== DatabaseSourceInterface::SOURCE_TYPE) {
 			return new JSONResponse(['error' => 'This source is not a database source.'], Http::STATUS_BAD_REQUEST);
 		}
 

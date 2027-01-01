@@ -97,7 +97,7 @@ class SubjectEnvelopeServiceTest extends TestCase {
 	 */
 	private function forge(string $payload, string $key = self::KEY): string {
 		$jwk = new JWK(['kty' => 'oct', 'k' => rtrim(strtr(base64_encode($key), '+/', '-_'), '=')]);
-		$jws = (new JWSBuilder(new AlgorithmManager([new HS256()])))->create()
+		$jws = (new JWSBuilder(new AlgorithmManager([new HS256()])))
 			->withPayload($payload)
 			->addSignature($jwk, ['alg' => 'HS256', 'typ' => 'JWT'])
 			->build();

@@ -47,7 +47,7 @@ class SettingsBindingsTest extends TestCase {
 	 */
 	public function testTheAdminFormIsBuiltPinnedToTheIntegriqSection(): void {
 		$factories = [];
-		$context   = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context   = $this->createMock(IRegistrationContext::class);
 		$context->expects($this->once())->method('registerService')->willReturnCallback(
 			callback: static function (string $name, callable $factory) use (&$factories): void {
 				$factories[$name] = $factory;
@@ -58,11 +58,11 @@ class SettingsBindingsTest extends TestCase {
 		$this->assertSame(expected: [IntegriqAdmin::class], actual: array_keys($factories));
 
 		$requested = [];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			callback: function (string $id) use (&$requested) {
 				$requested[] = $id;
-				return $this->createMock(originalClassName: $id);
+				return $this->createMock($id);
 			}
 		);
 
