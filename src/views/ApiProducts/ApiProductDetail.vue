@@ -316,34 +316,8 @@
 				class="apiProductDetail__section"
 				:productId="String(productId)" />
 
-			<!-- Subscriptions -->
-			<section class="apiProductDetail__section">
-				<h3>{{ t('integriq', 'Subscriptions') }}</h3>
-				<ul class="apiProductDetail__list">
-					<li v-for="sub in subscriptions" :key="sub.id || sub.uuid">
-						{{ sub.consumer }} — {{ sub.tier }} — {{ sub.status }}
-						<template v-if="sub.status === 'pending_approval'">
-							<NcButton
-								variant="primary"
-								:disabled="busy"
-								@click="approveSubscription(sub)">
-								{{ t('integriq', 'Approve') }}
-							</NcButton>
-							<NcButton
-								variant="error"
-								:disabled="busy"
-								@click="rejectSubscription(sub)">
-								{{ t('integriq', 'Reject') }}
-							</NcButton>
-						</template>
-					</li>
-					<li
-						v-if="subscriptions.length === 0"
-						class="apiProductDetail__empty">
-						{{ t('integriq', 'No subscriptions yet.') }}
-					</li>
-				</ul>
-			</section>
+			<!-- Subscriptions: a registered widget the declared detail page mounts too -->
+			<ApiProductSubscriptionsWidget :productId="String(productId || '')" />
 
 			<ProductChangeNotices
 				:productId="productId"
@@ -370,6 +344,7 @@ import { NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vu
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ApiDesignFindingsPanel from '../../components/ApiDesignFindingsPanel.vue'
 import ApiProductAnalyticsWidget from './ApiProductAnalyticsWidget.vue'
+import ApiProductSubscriptionsWidget from './ApiProductSubscriptionsWidget.vue'
 import ProductChangeNotices from './ProductChangeNotices.vue'
 import {
 	channelsOf,
@@ -386,6 +361,7 @@ export default {
 	components: {
 		ApiDesignFindingsPanel,
 		ApiProductAnalyticsWidget,
+		ApiProductSubscriptionsWidget,
 		NcButton,
 		NcEmptyContent,
 		NcLoadingIcon,
@@ -400,11 +376,9 @@ export default {
 			product: null,
 			loading: false,
 			saving: false,
-			busy: false,
 			endpoints: [],
 			loadingEndpoints: false,
 			selectedEndpoints: [],
-			subscriptions: [],
 			newChannel: draftOf(null),
 			editingChannel: '',
 			channelError: '',
@@ -473,7 +447,6 @@ export default {
 	mounted() {
 		this.load()
 		this.loadEndpoints()
-		this.loadSubscriptions()
 	},
 
 	methods: {
@@ -537,30 +510,6 @@ export default {
 				this.endpoints = []
 			} finally {
 				this.loadingEndpoints = false
-			}
-		},
-
-		/** @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004 */
-		async loadSubscriptions() {
-			try {
-				const res = await axios.get(
-					generateUrl(
-						'/apps/openregister/api/objects/integriq/api_product_subscription',
-					),
-					// `product` IS meant to be a property filter; `_limit` is a
-					// CONTROL param and needs the underscore. Written as `limit`
-					// it became a second property filter and this list was
-					// always empty. See requestCollection() in src/views/Rule/actionForms/shared.js.
-					{ params: { product: this.productId, _limit: 100 } },
-				)
-				const data = res.data
-				this.subscriptions = Array.isArray(data?.results)
-					? data.results
-					: Array.isArray(data)
-						? data
-						: []
-			} catch (err) {
-				this.subscriptions = []
 			}
 		},
 
@@ -737,65 +686,6 @@ export default {
 			const tiers = { ...this.productTiers }
 			delete tiers[name]
 			await this.saveProductField('tiers', tiers)
-		},
-
-		/**
-		 * Approve a pending subscription through the HITL approval gate and
-		 * refresh the list so its status changes.
-		 *
-		 * @param {{id: (string|number|undefined), uuid: (string|undefined), consumer: string, tier: string, status: string}} sub Subscription row from the list; its `id` (or `uuid`) identifies the approval.
-		 * @return {Promise<void>} Resolves once the approval call and the reload have settled.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004
-		 */
-		async approveSubscription(sub) {
-			this.busy = true
-			try {
-				await axios.post(
-					generateUrl(
-						`/apps/integriq/api/products/subscriptions/${sub.id || sub.uuid}/approve`,
-					),
-				)
-				showSuccess(t('integriq', 'Subscription approved'))
-				await this.loadSubscriptions()
-			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				showError(
-					t('integriq', 'Approve failed') + (detail ? `: ${detail}` : ''),
-				)
-			} finally {
-				this.busy = false
-			}
-		},
-
-		/**
-		 * Reject a pending subscription through the HITL approval gate,
-		 * recording a fixed comment, and refresh the list.
-		 *
-		 * @param {{id: (string|number|undefined), uuid: (string|undefined), consumer: string, tier: string, status: string}} sub Subscription row from the list; its `id` (or `uuid`) identifies the approval.
-		 * @return {Promise<void>} Resolves once the rejection call and the reload have settled.
-		 *
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-subscription-approval-gate-reuses-the-hitl-approvalservice-req-apg-004
-		 */
-		async rejectSubscription(sub) {
-			this.busy = true
-			try {
-				await axios.post(
-					generateUrl(
-						`/apps/integriq/api/products/subscriptions/${sub.id || sub.uuid}/reject`,
-					),
-					{ comment: t('integriq', 'Rejected from API Products UI') },
-				)
-				showSuccess(t('integriq', 'Subscription rejected'))
-				await this.loadSubscriptions()
-			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				showError(
-					t('integriq', 'Reject failed') + (detail ? `: ${detail}` : ''),
-				)
-			} finally {
-				this.busy = false
-			}
 		},
 	},
 }

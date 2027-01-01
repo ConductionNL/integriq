@@ -160,6 +160,10 @@ const ApiProductAnalyticsWidget = lazyComponent(
 	() => import('./views/ApiProducts/ApiProductAnalyticsWidget.vue'),
 	'ApiProductAnalyticsWidget',
 )
+const ApiProductSubscriptionsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductSubscriptionsWidget.vue'),
+	'ApiProductSubscriptionsWidget',
+)
 const SourceRunSummaryWidget = lazyComponent(
 	() => import('./components/SourceRunSummaryWidget.vue'),
 	'SourceRunSummaryWidget',
@@ -392,6 +396,9 @@ export default {
 	// The first of the ApiProductDetail panels that the declared detail page
 	// mounts (integriq#6271). api-product-gateway REQ-APG-007.
 	ApiProductAnalyticsWidget,
+	// API product detail widget: the product's subscriptions with Approve and
+	// Reject on pending ones, through the approval gate. REQ-APG-004.
+	ApiProductSubscriptionsWidget,
 
 	// LtiToolDetail body widget: the six values a tool's administrator enters
 	// at the vendor, each with a copy action. Reads ltiPlatformDetails#show.
