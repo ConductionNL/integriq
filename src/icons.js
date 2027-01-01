@@ -47,6 +47,7 @@ import CheckDecagramOutline from 'vue-material-design-icons/CheckDecagramOutline
 import ClipboardCheckOutline from 'vue-material-design-icons/ClipboardCheckOutline.vue'
 import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
 import ClockTimeFour from 'vue-material-design-icons/ClockTimeFour.vue'
+import CloseCircleOutline from 'vue-material-design-icons/CloseCircleOutline.vue'
 import Cloud from 'vue-material-design-icons/Cloud.vue'
 import CloudDownloadOutline from 'vue-material-design-icons/CloudDownloadOutline.vue'
 import CloudSearchOutline from 'vue-material-design-icons/CloudSearchOutline.vue'
@@ -182,6 +183,7 @@ export default {
 	ClipboardCheckOutline,
 	ClockOutline,
 	ClockTimeFour,
+	CloseCircleOutline,
 	Cloud,
 	CloudDownloadOutline,
 	CloudSearchOutline,
