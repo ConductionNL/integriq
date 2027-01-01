@@ -93,6 +93,7 @@ approval request regardless of its specific approver group.
   `approval_request` evaluates
 - **THEN** the `openconnector-ops` NC group receives a notification via the
   standard OpenRegister notification engine (no interactive actions)
+- @e2e exclude covered by `tests/Unit/Settings/HitlApprovalRegisterFragmentTest.php::testDeclarativeOpsVisibilityNotificationTellsTheAlertGroup` and `tests/Unit/Notification/ConnectionAlertRecipientResolverTest.php::testWithNoSettingTheAdminGroupIsTold` (phpunit); the `created` rule on approval_request is enabled, sends an nc-notification and declares no actions, and its recipients are the settable alert group (`admin` until an administrator names another), which replaced the `openconnector-ops` group that exists on no instance (Ruben, 29 Sep 2026)
 
 ### Requirement: Resume on approval (REQ-003)
 
