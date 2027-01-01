@@ -2763,14 +2763,85 @@
     {
       "id": "NotificatiesAbonnementen",
       "route": "/notificaties/abonnementen",
-      "type": "custom",
-      "component": "NotificatiesAbonnementenPage",
+      "type": "index",
       "title": "Subscriptions",
-      "_note": "Custom page: abonnement CRUD backed by the dedicated NotificatiesSubscriberController endpoints (create/update/delete also register/update/delete against the remote ZGW Notificaties API and provision/cascade-delete a companion consumer) — not the generic OR object CRUD a CnIndexPage drives. See notificaties-api-subscriber REQ-008.",
+      "_note": "Index over the NotificatiesSubscriberController endpoints, not the object API: create, update and delete also register, update and delete the abonnement at the remote ZGW Notificaties API and provision or cascade-delete its companion consumer (notificaties-api-subscriber REQ-008). The form edits kanaal names; the controller turns kanaalNames into kanalen and the list returns kanaalNames beside kanalen.",
       "config": {
-        "register": "integriq",
-        "schema": "notificaties_abonnement",
-        "documentationUrl": "https://integriq.conduction.nl"
+        "entitySource": "endpoint",
+        "sourceConfig": {
+          "url": "/apps/integriq/api/notificaties/abonnementen",
+          "rowsPath": "results",
+          "deleteEndpoint": "/apps/integriq/api/notificaties/abonnementen/{id}",
+          "refusedText": "You may not see the subscriptions."
+        },
+        "showTitle": true,
+        "documentationUrl": "https://integriq.conduction.nl",
+        "columns": [
+          {
+            "key": "name",
+            "label": "Name"
+          },
+          {
+            "key": "kanaalNames",
+            "label": "Kanalen"
+          },
+          {
+            "key": "status",
+            "label": "Status"
+          },
+          {
+            "key": "lastError",
+            "label": "Last error"
+          }
+        ],
+        "form": {
+          "fields": [
+            {
+              "key": "name",
+              "label": "Name",
+              "required": true
+            },
+            {
+              "key": "sourceId",
+              "label": "Source",
+              "required": true,
+              "optionsFrom": {
+                "register": "integriq",
+                "schema": "source",
+                "valueField": "id",
+                "labelField": "name"
+              }
+            },
+            {
+              "key": "kanaalNames",
+              "label": "Kanalen",
+              "type": "array",
+              "widget": "tags",
+              "required": true
+            },
+            {
+              "key": "authHeaderName",
+              "label": "Auth header name",
+              "default": "Authorization"
+            },
+            {
+              "key": "authScheme",
+              "label": "Auth scheme prefix"
+            }
+          ]
+        },
+        "saveEndpoint": {
+          "create": "/apps/integriq/api/notificaties/abonnementen",
+          "update": "/apps/integriq/api/notificaties/abonnementen/{id}",
+          "updateMethod": "PUT",
+          "fields": [
+            "name",
+            "sourceId",
+            "kanaalNames",
+            "authHeaderName",
+            "authScheme"
+          ]
+        }
       }
     },
     {

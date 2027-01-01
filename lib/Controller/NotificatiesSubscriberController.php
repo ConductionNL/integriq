@@ -32,6 +32,7 @@ namespace OCA\Integriq\Controller;
 use OCA\Integriq\Exception\AuthenticationException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridgeInterface;
+use OCA\Integriq\Service\KanaalNames;
 use OCA\Integriq\Service\NotificatiesSubscriberServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -115,7 +116,7 @@ class NotificatiesSubscriberController extends Controller {
 		);
 		$results = ($matches['results'] ?? $matches);
 
-		return new JSONResponse(['results' => array_map(static fn ($abonnement) => $abonnement->getObject(), $results)]);
+		return new JSONResponse(['results' => array_map(static fn ($abonnement) => KanaalNames::withNames($abonnement->getObject()), $results)]);
 	}//end index()
 
 	/**
@@ -146,7 +147,7 @@ class NotificatiesSubscriberController extends Controller {
 		}
 
 		try {
-			$abonnement = $this->subscriberService->createAbonnement(config: $data);
+			$abonnement = $this->subscriberService->createAbonnement(config: KanaalNames::intoKanalen($data));
 
 			return new JSONResponse($abonnement->getObject());
 		} catch (Throwable $e) {
@@ -185,7 +186,7 @@ class NotificatiesSubscriberController extends Controller {
 		}
 
 		try {
-			$abonnement = $this->subscriberService->updateAbonnement(id: $id, config: $data);
+			$abonnement = $this->subscriberService->updateAbonnement(id: $id, config: KanaalNames::intoKanalen($data));
 
 			return new JSONResponse($abonnement->getObject());
 		} catch (DoesNotExistException $e) {
