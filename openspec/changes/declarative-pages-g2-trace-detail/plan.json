@@ -1,0 +1,8 @@
+{
+  "change": "declarative-pages-g2-trace-detail",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 6269,
+  "feature_branch": "feature/6269/declarative-pages-trace-detail"
+}
