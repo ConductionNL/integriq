@@ -3429,13 +3429,40 @@
     {
       "id": "DeveloperPortal",
       "route": "/developer-portal",
-      "type": "custom",
-      "component": "DeveloperPortalPage",
-      "_note": "Custom page: the developer portal (access-developer-portal-and-subscriptions). A developer holds no rights on the integriq register, so the page cannot be a CnIndexPage over OpenRegister's object API; it reads the developer-group-checked /api/portal routes, which return only public products and the developer's own applications, and requests access through the product's approval.",
+      "type": "index",
       "title": "Developer portal",
+      "_note": "Ordinary index over an app endpoint, not a custom page. A developer holds no rights on the integriq register, so the list reads GET /api/portal/products, which checks the developer group and returns only public products. The developer's own applications, their subscriptions, the request-access form and the API keys are the registered widget DeveloperPortalApplicationsWidget, mounted after the list; it reads the group-checked /api/portal routes too, and requesting access posts to the product's approval. Was a type:custom page until integriq#6268.",
       "config": {
-        "register": "integriq",
-        "schema": "api_product",
+        "entitySource": "endpoint",
+        "sourceConfig": {
+          "url": "/apps/integriq/api/portal/products",
+          "rowsPath": "results",
+          "refusedText": "The developer portal could not be loaded."
+        },
+        "showTitle": true,
+        "readOnly": true,
+        "viewMode": "cards",
+        "columns": [
+          { "key": "name", "label": "API product" },
+          { "key": "version", "label": "Version" },
+          { "key": "status", "label": "Status" },
+          { "key": "sunsetDate", "label": "Sunset Date", "formatter": "date" },
+          { "key": "tiers", "label": "Tiers", "formatter": "portalTiers" },
+          { "key": "description", "label": "Description" },
+          {
+            "key": "openApiUrl",
+            "label": "OpenAPI description",
+            "widget": "link",
+            "widgetProps": { "href": "{openApiUrl}" }
+          }
+        ],
+        "afterList": [
+          {
+            "id": "developer-portal-applications",
+            "type": "DeveloperPortalApplicationsWidget",
+            "title": "Your applications"
+          }
+        ],
         "documentationUrl": "https://integriq.conduction.nl"
       }
     },
