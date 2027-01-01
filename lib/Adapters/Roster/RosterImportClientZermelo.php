@@ -138,7 +138,8 @@ final class RosterImportClientZermelo extends RosterImportClient {
 	 * @return array{0:int,1:int}
 	 */
 	private function nextWeek(): array {
-		$today = DateTimeImmutable::createFromInterface($this->time->now());
+		$now   = $this->time->now();
+		$today = (new DateTimeImmutable(timezone: $now->getTimezone()))->setTimestamp($now->getTimestamp());
 		$monday = $today->modify('monday next week')->setTime(0, 0);
 
 		return [$monday->getTimestamp(), $monday->modify('+7 days')->getTimestamp()];

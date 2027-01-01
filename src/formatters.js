@@ -13,6 +13,7 @@
 // Keep this copy word for word with the other apps' copies.
 
 import { translate as t } from '@nextcloud/l10n'
+import { approvalLabel } from './views/Approvals/approvalLabels.js'
 
 // The seven stored status values and their English source labels. The label is
 // translated on each call rather than here: a module-level t() runs before the
@@ -53,7 +54,34 @@ export function connectionSettingsLabel(value) {
 	return value ? t('integriq', 'Open settings') : ''
 }
 
+/**
+ * Render an opt-out's scope the way the opt-out list names it: a case-scoped
+ * opt-out stops "This case", every other scope stops everything it covers.
+ *
+ * @param {string} value The stored scope (`case`, `instance`, `channel` or `list`).
+ * @return {string} The translated label.
+ * @spec openspec/specs/outbound-sender-identity/spec.md
+ */
+export function optOutScope(value) {
+	return value === 'case'
+		? t('integriq', 'This case')
+		: t('integriq', 'Everything')
+}
+
+/**
+ * Render an approval_request's stored status, or its on-reject / on-timeout value, as its label.
+ *
+ * @param {string} value The stored value.
+ * @return {string} The translated label, the raw value when unknown, or '' when empty.
+ * @spec openspec/specs/approval-workflow/spec.md
+ */
+export function approvalStatus(value) {
+	return approvalLabel(value)
+}
+
 export default {
+	approvalStatus,
 	connectionStatus,
 	connectionSettingsLabel,
+	optOutScope,
 }

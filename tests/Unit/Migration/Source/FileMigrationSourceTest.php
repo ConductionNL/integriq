@@ -356,7 +356,7 @@ class FileMigrationSourceTest extends TestCase {
 	public function testTheAdapterDescribesItself(): void {
 		$source = $this->source();
 
-		$this->assertSame(expected: 'file', actual: $source->id());
+		$this->assertSame(expected: 'file', actual: $source->sourceId());
 		$described = $source->describe();
 		$this->assertSame(expected: 'file', actual: $described['id']);
 		$this->assertSame(expected: 'Delivered file', actual: $described['label']);

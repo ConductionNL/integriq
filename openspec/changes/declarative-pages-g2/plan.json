@@ -1,0 +1,17 @@
+{
+  "change": "declarative-pages-g2",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5873,
+  "feature_branch": "feature/5873/declarative-pages-g2",
+  "created": "2026-12-31",
+  "tasks": [
+    {"id": 1, "title": "Bump @conduction/nextcloud-vue", "status": "done"},
+    {"id": 2, "title": "Approvals and ApprovalDetail as manifest pages", "status": "done"},
+    {"id": 3, "title": "NotificatiesAbonnementen", "status": "todo"},
+    {"id": 4, "title": "DeveloperPortal", "status": "todo"},
+    {"id": 5, "title": "TraceDetail", "status": "todo"},
+    {"id": 6, "title": "EgressDestinations", "status": "todo"}
+  ]
+}

@@ -96,12 +96,14 @@ class FscCallService implements FscCallServiceInterface {
 	 * @param LogFscConnectivityProvider $logProvider The sandbox provider binding.
 	 * @param FscDirectoryClient $restProvider The generic REST provider binding.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
+	 * @param list<FscConnectivityProviderInterface> $providers Further transports, each selected by its provider id.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
 		private readonly LogFscConnectivityProvider $logProvider,
 		private readonly FscDirectoryClient $restProvider,
 		private readonly RawSourceResolver $rawSourceResolver,
+		private readonly array $providers=[],
 	) {
 
 	}//end __construct()
@@ -271,16 +273,28 @@ class FscCallService implements FscCallServiceInterface {
 	/**
 	 * Select the provider binding named by `configuration.provider` (default `log`).
 	 *
+	 * `rest` is the generic REST binding. Any other id is looked up among the
+	 * registered transports by their provider id, so a new transport is added
+	 * by registering it, without a change here. An id nobody registered falls
+	 * back to `log`.
+	 *
 	 * @param array $configuration The FSC source's `configuration` object.
 	 *
 	 * @return FscConnectivityProviderInterface The resolved provider binding.
 	 *
 	 * @spec openspec/specs/fsc-connectivity/spec.md#requirement-fsc-provider-abstraction-with-log-and-rest-bindings-req-001
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
 	 */
 	public function resolveProvider(array $configuration): FscConnectivityProviderInterface {
 		$provider = ($configuration['provider'] ?? 'log');
 		if ($provider === 'rest') {
 			return $this->restProvider;
+		}
+
+		foreach ($this->providers as $candidate) {
+			if ($candidate->getProviderId() === $provider) {
+				return $candidate;
+			}
 		}
 
 		return $this->logProvider;

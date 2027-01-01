@@ -125,6 +125,7 @@ class KissSyncService implements KissSyncServiceInterface {
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 * @param CallEventLog $callEvents The call event log a contact moment for a call is recorded from.
+	 * @param list<KlantinteractiesProviderInterface> $providers Further transports, each selected by its provider id.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -134,6 +135,7 @@ class KissSyncService implements KissSyncServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly RawSourceResolver $rawSourceResolver,
 		private readonly CallEventLog $callEvents,
+		private readonly array $providers=[],
 	) {
 
 	}//end __construct()
@@ -550,6 +552,13 @@ class KissSyncService implements KissSyncServiceInterface {
 		$provider = ($configuration['provider'] ?? 'log');
 		if ($provider === 'rest') {
 			return $this->restProvider;
+		}
+
+		// A new transport is added by registering it, without a change here; an unknown id falls back to log.
+		foreach ($this->providers as $candidate) {
+			if ($candidate->getProviderId() === $provider) {
+				return $candidate;
+			}
 		}
 
 		return $this->logProvider;

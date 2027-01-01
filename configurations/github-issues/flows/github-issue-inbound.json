@@ -79,7 +79,12 @@
         },
         {
             "from": "commit",
-            "id": "commit-initiator-type",
+            "id": "commit-written-case",
+            "to": "written-case"
+        },
+        {
+            "from": "written-case",
+            "id": "written-case-initiator-type",
             "to": "initiator-type"
         },
         {
@@ -666,6 +671,32 @@
             "id": "planning",
             "type": "openregister.sub-flow",
             "exit": true
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!=": [
+                                {
+                                    "var": "json.written.caseType"
+                                },
+                                null
+                            ]
+                        },
+                        {
+                            "!=": [
+                                {
+                                    "var": "json.written.caseType"
+                                },
+                                ""
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "written-case",
+            "type": "openregister.filter"
         }
     ],
     "slug": "github-issue-inbound",

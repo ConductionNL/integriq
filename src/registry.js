@@ -156,6 +156,22 @@ const SourceHostKeyPanel = lazyComponent(
 	() => import('./components/SourceHostKeyPanel.vue'),
 	'SourceHostKeyPanel',
 )
+const ApiProductAnalyticsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductAnalyticsWidget.vue'),
+	'ApiProductAnalyticsWidget',
+)
+const ApiProductEndpointsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductEndpointsWidget.vue'),
+	'ApiProductEndpointsWidget',
+)
+const ApiProductSubscriptionsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductSubscriptionsWidget.vue'),
+	'ApiProductSubscriptionsWidget',
+)
+const ApiProductTiersWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductTiersWidget.vue'),
+	'ApiProductTiersWidget',
+)
 const SourceRunSummaryWidget = lazyComponent(
 	() => import('./components/SourceRunSummaryWidget.vue'),
 	'SourceRunSummaryWidget',
@@ -208,13 +224,9 @@ const ApiProductDetail = lazyComponent(
 	() => import('./views/ApiProducts/ApiProductDetail.vue'),
 	'ApiProductDetail',
 )
-const ApprovalDetail = lazyComponent(
-	() => import('./views/Approvals/ApprovalDetail.vue'),
-	'ApprovalDetail',
-)
-const ApprovalsIndex = lazyComponent(
-	() => import('./views/Approvals/ApprovalsIndex.vue'),
-	'ApprovalsIndex',
+const ApprovalChangeSet = lazyComponent(
+	() => import('./components/Approvals/ApprovalChangeSet.vue'),
+	'ApprovalChangeSet',
 )
 const DeveloperPortalPage = lazyComponent(
 	() => import('./views/DeveloperPortal/DeveloperPortalPage.vue'),
@@ -387,6 +399,21 @@ export default {
 	// connection-run-monitoring REQ-CRUN-002 and REQ-CRUN-003.
 	SourceRunSummaryWidget,
 
+	// API product detail widget: request count, error rate and latency, split
+	// per consumer and per endpoint, from GET /api/products/{id}/analytics.
+	// The first of the ApiProductDetail panels that the declared detail page
+	// mounts (integriq#6271). api-product-gateway REQ-APG-007.
+	ApiProductAnalyticsWidget,
+	// API product detail widget: the endpoints the product bundles, with
+	// Remove and a picker that adds existing endpoints. REQ-APG-002.
+	ApiProductEndpointsWidget,
+	// API product detail widget: the product's subscriptions with Approve and
+	// Reject on pending ones, through the approval gate. REQ-APG-004.
+	ApiProductSubscriptionsWidget,
+	// API product detail widget: the product's subscription tiers, with
+	// Remove and a form that adds a tier. REQ-APG-002.
+	ApiProductTiersWidget,
+
 	// LtiToolDetail body widget: the six values a tool's administrator enters
 	// at the vendor, each with a copy action. Reads ltiPlatformDetails#show.
 	// connectors-lti-platform-launch REQ-LTIL-004.
@@ -519,8 +546,7 @@ export default {
 	// surface backed by the two-layer-authorized /api/approvals endpoints
 	// with per-row navigation and approve/reject verbs. Not expressible as a
 	// generic CnIndexPage. See hitl-approval-rule-action.
-	ApprovalsIndex,
-	ApprovalDetail,
+	ApprovalChangeSet,
 
 	// Developer portal (custom page): public API products and the developer's
 	// own applications, read from the developer-group-checked /api/portal
@@ -616,11 +642,9 @@ export const registry = {
 		component: SynchronizationDetailPage,
 	},
 	EventDeliveriesPage: { kind: 'page', component: EventDeliveriesPage },
-	ApprovalsIndex: { kind: 'page', component: ApprovalsIndex },
 	DeveloperPortalPage: { kind: 'page', component: DeveloperPortalPage },
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
 	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
 	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
-	ApprovalDetail: { kind: 'page', component: ApprovalDetail },
 	TraceDetailPage: { kind: 'page', component: TraceDetailPage },
 }
