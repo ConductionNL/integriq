@@ -416,13 +416,25 @@ class FscDirectoryClient implements FscConnectivityProviderInterface {
 			return false;
 		}
 
-		return strtolower((string)($parts['scheme'] ?? '')) === 'https'
-			&& ($parts['host'] ?? '') !== ''
-			&& isset($parts['user']) === false
-			&& isset($parts['pass']) === false
+		return self::isPlainHttpsUrl(parts: $parts) === true
 			&& (new PublicUrl())->isPublic(url: $endpoint) === true;
 
 	}//end isCallableEndpoint()
+
+	/**
+	 * Whether parsed URL parts are https with a host and no user or password.
+	 *
+	 * @param array<string, mixed> $parts The parse_url parts.
+	 *
+	 * @return bool True for https with a host and no credentials.
+	 */
+	private static function isPlainHttpsUrl(array $parts): bool {
+		return strtolower((string)($parts['scheme'] ?? '')) === 'https'
+			&& ($parts['host'] ?? '') !== ''
+			&& isset($parts['user']) === false
+			&& isset($parts['pass']) === false;
+
+	}//end isPlainHttpsUrl()
 
 	/**
 	 * The JSON headers, with the token Authorization header unless mTLS is configured.
