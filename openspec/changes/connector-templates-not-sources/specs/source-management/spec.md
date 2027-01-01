@@ -10,8 +10,11 @@ OpenRegister outbound-messaging dispatch leaf and pipelinq's SMS and WhatsApp
 clients look up, the production REST base URL as `location`, `auth: "apikey"`,
 `isEnabled: false`, and a mock fixture (`configuration.mock: true` and a
 `configuration.mockResponse` whose message id contains `MOCK`). No template
-SHALL carry a credential: Twilio's HTTP Basic pair is named by
-`configuration.authentication.credentialRef` and held in the credential broker.
+SHALL carry a credential: each names it by
+`configuration.authentication.credentialRef` (Twilio's HTTP Basic pair, the
+CM.com and WhatsApp BSP product tokens, the MessageBird access key and the
+WhatsApp Cloud API token), held in the credential broker, and no template asks
+for a secret in a header or query parameter.
 No end-user input SHALL reach the request base URL, so there is no SSRF
 surface.
 
