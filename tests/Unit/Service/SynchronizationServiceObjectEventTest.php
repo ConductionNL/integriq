@@ -67,6 +67,13 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 	private $orObjectService;
 
 	/**
+	 * The container double, which gives the OpenRegister mappers.
+	 *
+	 * @var ContainerInterface&MockObject
+	 */
+	private $container;
+
+	/**
 	 * The logger double.
 	 *
 	 * @var LoggerInterface&MockObject
@@ -117,6 +124,7 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 		parent::setUp();
 		SynchronizationService::forgetEventLookups();
 
+		$this->container = $this->createMock(ContainerInterface::class);
 		$this->orObjectService = $this->createMock(OrObjectService::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
 
@@ -155,7 +163,7 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 				[
 					$callService,
 					$this->createMock(MappingService::class),
-					$this->createMock(ContainerInterface::class),
+					$this->container,
 					$this->orObjectService,
 					$this->createMock(ObjectService::class),
 					$this->logger,
@@ -213,6 +221,108 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 		return $object;
 
 	}//end eventObject()
+
+	/**
+	 * Scenario: a synchronization whose source names slugs runs on an object write.
+	 *
+	 * The event object carries register 5 and schema 7; the synchronization names them `integriq/eol_cycle`.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 *
+	 * @return void
+	 */
+	public function testASynchronizationNamingSlugsRunsOnAnObjectWrite(): void {
+		$this->slugMappers(registerSlug: 'integriq', schemaSlug: 'eol_cycle');
+		$this->direct = [['id' => 'by-slug']];
+		$ran = [];
+		$this->service->method('synchronize')->willReturnCallback(
+			function ($synchronization) use (&$ran) {
+				$ran[] = $synchronization['id'];
+				return [];
+			}
+		);
+
+		$this->service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
+
+		$sourceIds = array_values(array_filter(array_column($this->slugSearches, 'sourceId')));
+		$this->assertContains('5/7', $sourceIds);
+		$this->assertContains('integriq/eol_cycle', $sourceIds);
+		$this->assertSame(['by-slug', 'by-slug'], array_slice($ran, 0, 2));
+	}//end testASynchronizationNamingSlugsRunsOnAnObjectWrite()
+
+	/**
+	 * Scenario: related-object triggers named by slug fire.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 *
+	 * @return void
+	 */
+	public function testARelatedObjectTriggerNamedBySlugFires(): void {
+		$this->slugMappers(registerSlug: 'integriq', schemaSlug: 'eol_cycle');
+		$this->registerSchemaSyncs = [
+			['id' => 'by-slug', 'sourceConfig' => ['triggerFromRelatedObjects' => ['integriq/eol_cycle' => ['zaak' => ['update']]]]],
+			['id' => 'other', 'sourceConfig' => ['triggerFromRelatedObjects' => ['integriq/other' => ['zaak' => ['update']]]]],
+		];
+		$this->service->method('resolveParentObjectForRelatedObjectTrigger')->willReturn(['parent' => true]);
+		$ran = [];
+		$this->service->method('synchronize')->willReturnCallback(
+			function ($synchronization) use (&$ran) {
+				$ran[] = $synchronization['id'];
+				return [];
+			}
+		);
+
+		$this->service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
+
+		$this->assertSame(['by-slug'], $ran);
+	}//end testARelatedObjectTriggerNamedBySlugFires()
+
+	/**
+	 * Make the container answer the OpenRegister mappers for register 5 and schema 7.
+	 *
+	 * @param string $registerSlug The register's slug.
+	 * @param string $schemaSlug The schema's slug.
+	 *
+	 * @return void
+	 */
+	private function slugMappers(string $registerSlug, string $schemaSlug): void {
+		$mapper = static fn (string $slug): object => new class($slug) {
+			/**
+			 * Remember the slug.
+			 *
+			 * @param string $slug The slug.
+			 */
+			public function __construct(private string $slug) {
+			}
+
+			/**
+			 * The entity found by id.
+			 *
+			 * @param mixed $id The id.
+			 *
+			 * @return object
+			 */
+			public function find(mixed $id): object {
+				return $this;
+			}
+
+			/**
+			 * The slug.
+			 *
+			 * @return string
+			 */
+			public function getSlug(): string {
+				return $this->slug;
+			}
+		};
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id): object => match ($id) {
+				'OCA\\OpenRegister\\Db\\RegisterMapper' => $mapper($registerSlug),
+				'OCA\\OpenRegister\\Db\\SchemaMapper' => $mapper($schemaSlug),
+				default => new \stdClass(),
+			}
+		);
+	}//end slugMappers()
 
 	/**
 	 * An unknown mutation type, or an object outside any register/schema, triggers nothing.
