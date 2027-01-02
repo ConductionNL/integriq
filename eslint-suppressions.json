@@ -107,11 +107,6 @@
       "count": 3
     }
   },
-  "src/views/ApiProducts/ApiProductDetail.vue": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 4
-    }
-  },
   "src/views/Approvals/ApprovalDetail.vue": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1

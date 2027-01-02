@@ -43,6 +43,9 @@ namespace OCA\Integriq\Observability;
 
 use OCA\OpenRegister\AppHost\IMetricsProvider;
 use OCA\OpenRegister\AppHost\Observability\MetricSample;
+use OCA\OpenRegister\Db\SchemaListing\SchemaPage;
+use OCA\OpenRegister\Db\SchemaListing\SchemaSearchConditions;
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -279,7 +282,8 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 			return null;
 		}
 
-		foreach ($schemaMapper->findAll() as $schema) {
+		$every = new SchemaPage(query: new ListQuery(limit: ListQuery::UNBOUNDED), multitenancy: true);
+		foreach ($schemaMapper->listSchemas(search: new SchemaSearchConditions(), page: $every) as $schema) {
 			$data = $this->normalise(object: $schema);
 			if ((string)($data['title'] ?? '') === $title) {
 				return $this->optionalId(id: ($data['id'] ?? null));

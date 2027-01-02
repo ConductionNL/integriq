@@ -147,7 +147,7 @@ class IntegriqMetricsProviderGoldenTest extends TestCase {
 		};
 
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->method('findAll')->willReturn($world['schemas']);
+		$schemaMapper->method('listSchemas')->willReturn($world['schemas']);
 		$registerMapper = $this->createMock(RegisterMapper::class);
 		$registerMapper->method('findAll')->willReturn($world['registers']);
 

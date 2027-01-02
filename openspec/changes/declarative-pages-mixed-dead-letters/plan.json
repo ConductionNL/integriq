@@ -1,0 +1,16 @@
+{
+  "change": "declarative-pages-mixed-dead-letters",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 6272,
+  "feature_branch": "feature/6272/declarative-pages-mixed-dead-letters",
+  "created": "2027-01-02",
+  "tasks": [
+    {"id": 1, "title": "Bump @conduction/nextcloud-vue", "status": "done"},
+    {"id": 2, "title": "DeadLetters as a manifest index with two tabs", "status": "done"},
+    {"id": 3, "title": "Delete DeadLettersPage and its specs", "status": "done"},
+    {"id": 4, "title": "OpenSpec change and tests", "status": "done"},
+    {"id": 5, "title": "Bulk actions, filters and detail dialog on the manifest page", "status": "todo"}
+  ]
+}

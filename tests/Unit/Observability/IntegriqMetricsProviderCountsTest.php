@@ -68,7 +68,7 @@ class IntegriqMetricsProviderCountsTest extends TestCase {
 		};
 
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->method('findAll')->willReturn([['id' => 10, 'title' => 'Source'], ['id' => 11, 'title' => 'CallLog'], ['id' => 12, 'title' => 'SynchronizationLog']]);
+		$schemaMapper->method('listSchemas')->willReturn([['id' => 10, 'title' => 'Source'], ['id' => 11, 'title' => 'CallLog'], ['id' => 12, 'title' => 'SynchronizationLog']]);
 		$registerMapper = $this->createMock(RegisterMapper::class);
 		$registerMapper->method('findAll')->willReturn([['id' => 3, 'schemas' => [10, 11, 12]]]);
 

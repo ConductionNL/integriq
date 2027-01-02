@@ -47,6 +47,7 @@ import CheckDecagramOutline from 'vue-material-design-icons/CheckDecagramOutline
 import ClipboardCheckOutline from 'vue-material-design-icons/ClipboardCheckOutline.vue'
 import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
 import ClockTimeFour from 'vue-material-design-icons/ClockTimeFour.vue'
+import CloseCircleOutline from 'vue-material-design-icons/CloseCircleOutline.vue'
 import Cloud from 'vue-material-design-icons/Cloud.vue'
 import CloudDownloadOutline from 'vue-material-design-icons/CloudDownloadOutline.vue'
 import CloudSearchOutline from 'vue-material-design-icons/CloudSearchOutline.vue'
@@ -61,6 +62,7 @@ import DatabaseExportOutline from 'vue-material-design-icons/DatabaseExportOutli
 import DatabaseImportOutline from 'vue-material-design-icons/DatabaseImportOutline.vue'
 import DatabaseOutline from 'vue-material-design-icons/DatabaseOutline.vue'
 import DatabaseSearchOutline from 'vue-material-design-icons/DatabaseSearchOutline.vue'
+import DeleteOutline from 'vue-material-design-icons/DeleteOutline.vue'
 import Download from 'vue-material-design-icons/Download.vue'
 import Earth from 'vue-material-design-icons/Earth.vue'
 import EarthArrowRight from 'vue-material-design-icons/EarthArrowRight.vue'
@@ -112,6 +114,7 @@ import PlayOutline from 'vue-material-design-icons/PlayOutline.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import PowerPlugOutline from 'vue-material-design-icons/PowerPlugOutline.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
+import Replay from 'vue-material-design-icons/Replay.vue'
 import RocketLaunchOutline from 'vue-material-design-icons/RocketLaunchOutline.vue'
 import RulerSquare from 'vue-material-design-icons/RulerSquare.vue'
 import ScaleBalance from 'vue-material-design-icons/ScaleBalance.vue'
@@ -182,6 +185,7 @@ export default {
 	ClipboardCheckOutline,
 	ClockOutline,
 	ClockTimeFour,
+	CloseCircleOutline,
 	Cloud,
 	CloudDownloadOutline,
 	CloudSearchOutline,
@@ -196,6 +200,7 @@ export default {
 	DatabaseImportOutline,
 	DatabaseOutline,
 	DatabaseSearchOutline,
+	DeleteOutline,
 	Download,
 	Earth,
 	EarthArrowRight,
@@ -247,6 +252,7 @@ export default {
 	Plus,
 	PowerPlugOutline,
 	Refresh,
+	Replay,
 	RocketLaunchOutline,
 	RulerSquare,
 	ScaleBalance,

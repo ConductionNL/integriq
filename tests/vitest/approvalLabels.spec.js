@@ -9,6 +9,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
+import { approvalStatus } from '../../src/formatters.js'
 import {
 	APPROVAL_STATUSES,
 	approvalLabel,
@@ -47,5 +48,10 @@ describe('approvalLabels', () => {
 			'expired',
 			'dead_letter',
 		])
+	})
+
+	it('the approvalStatus cell formatter gives the same label, and nothing for an empty value', () => {
+		expect(approvalStatus('dead_letter')).toBe('Dead letter')
+		expect(approvalStatus(null)).toBe('')
 	})
 })

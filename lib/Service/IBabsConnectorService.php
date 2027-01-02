@@ -65,6 +65,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 * @param CallServiceInterface $callService The call service for API requests.
 	 * @param LoggerInterface $logger Logger for error handling.
 	 * @param IRootFolder $rootFolder Nextcloud root folder for file storage.
+	 * @param ProposalDocuments $documents Reads the voorstel and bijlagen, converting a DOCX voorstel to PDF.
 	 *
 	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
@@ -72,6 +73,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
 		private readonly IRootFolder $rootFolder,
+		private readonly ProposalDocuments $documents,
 	) {
 
 	}//end __construct()
@@ -199,66 +201,276 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	/**
 	 * Push a collegevoorstel document to iBabs.
 	 *
-	 * Uploads the document (PDF) and its bijlagen to iBabs and creates
-	 * a vergaderstuk linked to the specified vergadering.
+	 * Creates the vergaderstuk from the metadata, then uploads the voorstel
+	 * document (a DOCX is converted to PDF first) and each bijlage to it.
+	 * The documents are read before anything is sent, so an unreadable
+	 * document leaves iBabs untouched.
 	 *
 	 * @param ObjectEntity $source The iBabs source configuration.
-	 * @param array $proposal The voorstel data including document path and metadata.
+	 * @param array $proposal The voorstel data including document and metadata.
 	 *                        Expected keys: onderwerp, portefeuillehouder, zaaktype,
-	 *                        geheimhouding (bool), bijlagen (array of {name, content}).
+	 *                        geheimhouding (bool), document ({fileId} or {name, content}),
+	 *                        bijlagen (array of {fileId} or {name, content}).
 	 *
-	 * @return array{success: bool, message: string, vergaderstukId: string|null} Upload result.
+	 * @return array{success: bool, message: string, vergaderstukId: mixed, uploaded: list<string>} Upload result.
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-2
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-convert-docx-to-pdf-before-push
+	 */
+	public function pushProposal(ObjectEntity $source, array $proposal): array {
+		$files = $this->proposalFiles(proposal: $proposal);
+		if (is_string($files) === true) {
+			return $this->pushFailure(message: 'Push failed: ' . $files);
+		}
+
+		$created = $this->createDocument(source: $source, proposal: $proposal);
+		if ($created['success'] === false || $files === []) {
+			return $created;
+		}
+
+		return $this->uploadFiles(
+			target: $this->attachmentTarget(source: $source, created: $created),
+			files: $files
+		);
+
+	}//end pushProposal()
+
+	/**
+	 * A failed push's result: no vergaderstuk, nothing uploaded.
+	 *
+	 * @param string $message The failure message.
+	 *
+	 * @return array{success: false, message: string, vergaderstukId: null, uploaded: list<string>}
 	 *
 	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-2
 	 */
-	public function pushProposal(ObjectEntity $source, array $proposal): array {
-		$organisationId = $this->organisationId(source: $source);
-		if ($organisationId === null) {
-			return $this->failure(message: 'Organisation ID not configured') + ['vergaderstukId' => null];
-		}
+	private function pushFailure(string $message): array {
+		return $this->failure(message: $message) + [
+			'vergaderstukId' => null,
+			'uploaded' => [],
+		];
 
-		$metadata = [
+	}//end pushFailure()
+
+	/**
+	 * The iBabs documents endpoint of the source's organisation.
+	 *
+	 * @param ObjectEntity $source The iBabs source.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-2
+	 */
+	private function documentsPath(ObjectEntity $source): string {
+		return self::API_BASE . '/' . $this->organisationId(source: $source) . '/documents';
+
+	}//end documentsPath()
+
+	/**
+	 * The vergaderstuk metadata iBabs receives for a proposal.
+	 *
+	 * @param array $proposal The voorstel data.
+	 *
+	 * @return array{onderwerp: mixed, portefeuillehouder: mixed, zaaktype: mixed, vertrouwelijk: bool}
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-mark-geheimhouding-documents-as-vertrouwelijk
+	 */
+	private function proposalMetadata(array $proposal): array {
+		return [
 			'onderwerp' => $proposal['onderwerp'] ?? '',
 			'portefeuillehouder' => $proposal['portefeuillehouder'] ?? '',
 			'zaaktype' => $proposal['zaaktype'] ?? '',
 			'vertrouwelijk' => (bool)($proposal['geheimhouding'] ?? false),
 		];
 
-		$this->logger->info(
-			'iBabs: Pushing voorstel',
-			['onderwerp' => $metadata['onderwerp'], 'organisatieId' => $organisationId]
-		);
+	}//end proposalMetadata()
 
+	/**
+	 * Create the vergaderstuk in iBabs from the proposal's metadata.
+	 *
+	 * @param ObjectEntity $source   The iBabs source.
+	 * @param array        $proposal The voorstel data.
+	 *
+	 * @return array{success: bool, message: string, vergaderstukId: mixed, uploaded: list<string>}
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-2
+	 */
+	private function createDocument(ObjectEntity $source, array $proposal): array {
+		$organisationId = $this->organisationId(source: $source);
+		if ($organisationId === null) {
+			return $this->pushFailure(message: 'Organisation ID not configured');
+		}
+
+		$json = $this->proposalMetadata(proposal: $proposal);
+		$this->logger->info('iBabs: Pushing voorstel', ['onderwerp' => $json['onderwerp'], 'organisatieId' => $organisationId]);
 		try {
-			$endpoint = self::API_BASE . '/' . $organisationId . '/documents';
-			$callLog = $this->callService->call(
-				source: $source,
-				endpoint: $endpoint,
-				method: 'POST',
-				config: ['json' => $metadata]
-			);
-
-			$statusCode = (new CallLogReader())->statusCode(callLog: $callLog);
-			if ($statusCode < 200 || $statusCode >= 300) {
-				$this->logger->error(
-					'iBabs: voorstel push failed',
-					['status' => $statusCode, 'onderwerp' => $metadata['onderwerp']]
-				);
-
-				return $this->failure(message: $this->pushFailureMessage(statusCode: $statusCode)) + ['vergaderstukId' => null];
-			}
-
-			return [
-				'success' => true,
-				'message' => 'Voorstel pushed successfully',
-				'vergaderstukId' => $this->responseId(callLog: $callLog, alternateKey: 'documentId'),
-			];
+			$callLog = $this->callService->call(source: $source, endpoint: $this->documentsPath(source: $source), method: 'POST', config: ['json' => $json]);
 		} catch (\Exception $e) {
 			$this->logger->error('iBabs: voorstel push exception', ['exception' => $e->getMessage()]);
-			return $this->failure(message: 'Push failed: ' . $e->getMessage()) + ['vergaderstukId' => null];
-		}//end try
+			return $this->pushFailure(message: 'Push failed: ' . $e->getMessage());
+		}
 
-	}//end pushProposal()
+		return $this->createdResult(callLog: $callLog, onderwerp: $json['onderwerp']);
+
+	}//end createDocument()
+
+	/**
+	 * The result of the vergaderstuk create call.
+	 *
+	 * @param ObjectEntity $callLog   The call log of the create request.
+	 * @param mixed        $onderwerp The proposal's onderwerp, for the log.
+	 *
+	 * @return array{success: bool, message: string, vergaderstukId: mixed, uploaded: list<string>}
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-2
+	 */
+	private function createdResult(ObjectEntity $callLog, mixed $onderwerp): array {
+		$statusCode = (new CallLogReader())->statusCode(callLog: $callLog);
+		if ($statusCode < 200 || $statusCode >= 300) {
+			$this->logger->error('iBabs: voorstel push failed', ['status' => $statusCode, 'onderwerp' => $onderwerp]);
+			return $this->pushFailure(message: $this->pushFailureMessage(statusCode: $statusCode));
+		}
+
+		return [
+			'success' => true,
+			'message' => 'Voorstel pushed successfully',
+			'vergaderstukId' => $this->responseId(callLog: $callLog, alternateKey: 'documentId'),
+			'uploaded' => [],
+		];
+
+	}//end createdResult()
+
+	/**
+	 * The files a proposal uploads (the voorstel document as PDF, then the
+	 * bijlagen), or the reason they could not be read.
+	 *
+	 * @param array $proposal The voorstel data.
+	 *
+	 * @return list<array{name: string, content: string, type: string}>|string The files in upload order, or the failure message.
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-convert-docx-to-pdf-before-push
+	 */
+	private function proposalFiles(array $proposal): array|string {
+		try {
+			$files = [];
+			if (isset($proposal['document']) === true) {
+				$files[] = $this->documents->read(entry: $proposal['document'], asPdf: true) + ['type' => 'voorstel'];
+			}
+
+			foreach ((array) ($proposal['bijlagen'] ?? []) as $attachment) {
+				$files[] = $this->documents->read(entry: $attachment, asPdf: false) + ['type' => 'bijlage'];
+			}
+
+			return $files;
+		} catch (\Exception $e) {
+			$this->logger->error('iBabs: voorstel documents unreadable', ['exception' => $e->getMessage()]);
+			return $e->getMessage();
+		}
+
+	}//end proposalFiles()
+
+	/**
+	 * Where the created vergaderstuk takes its attachments.
+	 *
+	 * @param ObjectEntity                                                                 $source  The iBabs source.
+	 * @param array{success: bool, message: string, vergaderstukId: mixed, uploaded: list<string>} $created The create result.
+	 *
+	 * @return IBabsAttachmentTarget The target; its endpoint is null when iBabs named no vergaderstuk.
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 */
+	private function attachmentTarget(ObjectEntity $source, array $created): IBabsAttachmentTarget {
+		$vergaderstukId = $created['vergaderstukId'];
+		$endpoint = null;
+		if (is_scalar($vergaderstukId) === true && (string) $vergaderstukId !== '') {
+			$endpoint = $this->documentsPath(source: $source) . '/' . $vergaderstukId . '/attachments';
+		}
+
+		return new IBabsAttachmentTarget(source: $source, endpoint: $endpoint, created: $created);
+
+	}//end attachmentTarget()
+
+	/**
+	 * Upload the voorstel and bijlagen to the created vergaderstuk, one call each.
+	 *
+	 * Stops at the first failed upload; the result still names the vergaderstuk
+	 * and the files uploaded before it, so a retry knows what is there.
+	 *
+	 * @param IBabsAttachmentTarget                                   $target The vergaderstuk to upload to.
+	 * @param list<array{name: string, content: string, type: string}> $files  The files to upload.
+	 *
+	 * @return array{success: bool, message: string, vergaderstukId: mixed, uploaded: list<string>}
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 */
+	private function uploadFiles(IBabsAttachmentTarget $target, array $files): array {
+		$result = $target->created;
+		if ($target->endpoint === null) {
+			return ['success' => false, 'message' => 'iBabs named no vergaderstuk to upload the documents to'] + $result;
+		}
+
+		foreach ($files as $file) {
+			$error = $this->uploadFile(target: $target, file: $file);
+			if ($error !== null) {
+				return ['success' => false, 'message' => $error] + $result;
+			}
+
+			$result['uploaded'][] = $file['name'];
+		}
+
+		return $result;
+
+	}//end uploadFiles()
+
+	/**
+	 * Upload one file to the vergaderstuk.
+	 *
+	 * @param IBabsAttachmentTarget                        $target The vergaderstuk to upload to.
+	 * @param array{name: string, content: string, type: string} $file   The file.
+	 *
+	 * @return string|null Why the upload failed, or null when it succeeded.
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 */
+	private function uploadFile(IBabsAttachmentTarget $target, array $file): ?string {
+		$multipart = [
+			['name' => 'file', 'contents' => $file['content'], 'filename' => $file['name']],
+			['name' => 'type', 'contents' => $file['type']],
+		];
+		try {
+			$endpoint = (string) $target->endpoint;
+			$callLog = $this->callService->call(source: $target->source, endpoint: $endpoint, method: 'POST', config: ['multipart' => $multipart]);
+		} catch (\Exception $e) {
+			$this->logger->error('iBabs: document upload exception', ['file' => $file['name'], 'exception' => $e->getMessage()]);
+			return 'Upload of ' . $file['name'] . ' failed: ' . $e->getMessage();
+		}
+
+		return $this->uploadError(callLog: $callLog, name: $file['name']);
+
+	}//end uploadFile()
+
+	/**
+	 * Why an upload call failed, or null when iBabs accepted it.
+	 *
+	 * @param ObjectEntity $callLog The call log of the upload.
+	 * @param string       $name    The uploaded file's name.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 */
+	private function uploadError(ObjectEntity $callLog, string $name): ?string {
+		$statusCode = (new CallLogReader())->statusCode(callLog: $callLog);
+		if ($statusCode >= 200 && $statusCode < 300) {
+			return null;
+		}
+
+		$this->logger->error('iBabs: document upload failed', ['file' => $name, 'status' => $statusCode]);
+		return $name . ': ' . $this->pushFailureMessage(statusCode: $statusCode);
+
+	}//end uploadError()
 
 	/**
 	 * The message of a failed proposal upload.

@@ -133,7 +133,7 @@ final class ConsumerCredentialsControllerTest extends TestCase {
 	}
 
 	public function testAGeneratedKeyIsInTheCreateResponseAndNeverInTheList(): void {
-		$this->params = ['label' => '  Partner 2026  ', 'expiresAt' => '2027-01-01T00:00:00+00:00'];
+		$this->params = ['label' => '  Partner 2026  ', 'expiresAt' => (new \DateTimeImmutable('+1 year'))->format(DATE_ATOM)];
 		$controller = $this->controller();
 
 		$created = $controller->create('c-1');

@@ -467,7 +467,73 @@ class PromotionServiceTest extends TestCase {
 	 *
 	 * @var string
 	 */
-	private const GOLDEN_PROMOTIONS = '{"success rebound":{"returned":{"creates":[{"slug":"a"}],"updates":[{"slug":"b"},{"slug":"c"}],"written":{"sources":["a"]},"auditId":"audit-2","callLogId":"calllog-200"},"seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"new-id"}}}}]}}},"confirmed":true}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"success","message":"","previewSummary":{"creates":1,"updates":2,"collisions":0,"written":{"sources":["a"]}},"credentialRebindCount":1,"callLogId":"calllog-200"},["integriq","promotion_audit"]]]},"success unbound":{"returned":{"creates":[],"auditId":"audit-2","callLogId":"calllog-201"},"seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"old-id"}}}}]}}},"confirmed":true}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"success","message":"","previewSummary":{"creates":0,"updates":0,"collisions":0,"written":[]},"credentialRebindCount":0,"callLogId":"calllog-201"},["integriq","promotion_audit"]]]},"success from test":{"returned":{"creates":[{"slug":"a"}],"updates":[{"slug":"b"},{"slug":"c"}],"written":{"sources":["a"]},"auditId":"audit-2","callLogId":"calllog-200"},"seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import","POST",{"json":{"document":{"components":[]},"confirmed":true}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"test","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"success","message":"","previewSummary":{"creates":1,"updates":2,"collisions":0,"written":{"sources":["a"]}},"credentialRebindCount":0,"callLogId":"calllog-200"},["integriq","promotion_audit"]]]},"unknown target":{"threw":"InvalidArgumentException","message":"Target environment \'nowhere\' does not exist.","seen":[["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"nowhere","startedAt":true,"completedAt":true,"outcome":"failed","message":"Target environment \'nowhere\' does not exist.","previewSummary":[],"credentialRebindCount":0,"callLogId":""},["integriq","promotion_audit"]]]},"export fails":{"threw":"RuntimeException","message":"export broke","seen":[["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"failed","message":"export broke","previewSummary":[],"credentialRebindCount":0,"callLogId":""},["integriq","promotion_audit"]]]},"call fails":{"threw":"RuntimeException","message":"target unreachable","seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"new-id"}}}}]}}},"confirmed":true}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"failed","message":"target unreachable","previewSummary":[],"credentialRebindCount":0,"callLogId":""},["integriq","promotion_audit"]]]},"target refuses":{"threw":"RuntimeException","message":"Target environment call failed with HTTP 409: collision","seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"new-id"}}}}]}}},"confirmed":true}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"failed","message":"Target environment call failed with HTTP 409: collision","previewSummary":[],"credentialRebindCount":0,"callLogId":"calllog-409"},["integriq","promotion_audit"]]]},"unreadable answer":{"threw":"RuntimeException","message":"Target environment returned a non-JSON response.","seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"new-id"}}}}]}}},"confirmed":true}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"failed","message":"Target environment returned a non-JSON response.","previewSummary":[],"credentialRebindCount":0,"callLogId":"calllog-200"},["integriq","promotion_audit"]]]}}';
+	private const GOLDEN_PROMOTIONS = '{"success rebound":{"returned":{"creates":[{"slug":"a"}],"updates":[{"slug":"b"},{"slug":"c"}],"written":{"sources":["a"]},"auditId":"audit-3","callLogId":"calllog-200"},"seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import\\/preview","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"new-id"}}}}]}}}}}],["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"new-id"}}}}]}}},"confirmed":true}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"success","message":"","previewSummary":{"creates":1,"updates":2,"collisions":0,"written":{"sources":["a"]}},"credentialRebindCount":1,"callLogId":"calllog-200"},["integriq","promotion_audit"]]]},"success unbound":{"returned":{"creates":[],"auditId":"audit-3","callLogId":"calllog-201"},"seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import\\/preview","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"old-id"}}}}]}}}}}],["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"old-id"}}}}]}}},"confirmed":true}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"success","message":"","previewSummary":{"creates":0,"updates":0,"collisions":0,"written":[]},"credentialRebindCount":0,"callLogId":"calllog-201"},["integriq","promotion_audit"]]]},"success from test":{"returned":{"creates":[{"slug":"a"}],"updates":[{"slug":"b"},{"slug":"c"}],"written":{"sources":["a"]},"auditId":"audit-3","callLogId":"calllog-200"},"seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import\\/preview","POST",{"json":{"document":{"components":[]}}}],["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import","POST",{"json":{"document":{"components":[]},"confirmed":true}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"test","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"success","message":"","previewSummary":{"creates":1,"updates":2,"collisions":0,"written":{"sources":["a"]}},"credentialRebindCount":0,"callLogId":"calllog-200"},["integriq","promotion_audit"]]]},"unknown target":{"threw":"InvalidArgumentException","message":"Target environment \'nowhere\' does not exist.","seen":[["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"nowhere","startedAt":true,"completedAt":true,"outcome":"failed","message":"Target environment \'nowhere\' does not exist.","previewSummary":[],"credentialRebindCount":0,"callLogId":""},["integriq","promotion_audit"]]]},"export fails":{"threw":"RuntimeException","message":"export broke","seen":[["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"failed","message":"export broke","previewSummary":[],"credentialRebindCount":0,"callLogId":""},["integriq","promotion_audit"]]]},"call fails":{"threw":"RuntimeException","message":"target unreachable","seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import\\/preview","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"new-id"}}}}]}}}}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"failed","message":"target unreachable","previewSummary":[],"credentialRebindCount":0,"callLogId":""},["integriq","promotion_audit"]]]},"target refuses":{"threw":"RuntimeException","message":"Target environment call failed with HTTP 409: collision","seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import\\/preview","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"new-id"}}}}]}}}}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"failed","message":"Target environment call failed with HTTP 409: collision","previewSummary":[],"credentialRebindCount":0,"callLogId":""},["integriq","promotion_audit"]]]},"unreadable answer":{"threw":"RuntimeException","message":"Target environment returned a non-JSON response.","seen":[["call","\\/index.php\\/apps\\/integriq\\/api\\/configurations\\/import\\/preview","POST",{"json":{"document":{"components":{"sources":{"api":[{"slug":"my-api-source","name":"My API Source","configuration":{"authentication":{"credentialRef":{"credentialId":"new-id"}}}}]}}}}}],["audit",{"actorUid":"operator-uid","configurationId":"cfg-1","fromEnvironmentSlug":"local","toEnvironmentSlug":"acceptance","startedAt":true,"completedAt":true,"outcome":"failed","message":"Target environment returned a non-JSON response.","previewSummary":[],"credentialRebindCount":0,"callLogId":""},["integriq","promotion_audit"]]]}}';
+
+	/**
+	 * A confirmed promotion asks the target for its import preview before it
+	 * dispatches the confirmed import, even though the operator never asked for one.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-preview-is-required-before-a-promotion-can-be-confirmed
+	 */
+	public function testPromoteComputesThePreviewBeforeTheConfirmedImport(): void {
+		$this->resolveAcceptanceTarget();
+		$paths = [];
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$paths) {
+				$paths[] = [basename((string)$args[1]), $args[3]['json']['confirmed'] ?? false];
+				return $this->fakeCallLog(200, ['creates' => []], 'calllog-' . count($paths));
+			}
+		);
+		$this->orObjectService->method('saveObject')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'audit-1'));
+
+		$this->service->promote('cfg-1', 'acceptance', [], 'operator-uid');
+
+		$this->assertSame([['preview', false], ['import', true]], $paths);
+	}//end testPromoteComputesThePreviewBeforeTheConfirmedImport()
+
+	/**
+	 * A preview that fails stops the promotion: the confirmed import is never
+	 * sent and one failed audit is written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-preview-is-required-before-a-promotion-can-be-confirmed
+	 */
+	public function testAFailingPreviewStopsThePromotionBeforeAnythingIsWritten(): void {
+		$this->resolveAcceptanceTarget();
+		$this->callService->expects($this->once())->method('call')
+			->willReturn($this->fakeCallLog(500, ['error' => 'preview broke'], 'calllog-preview'));
+		$this->orObjectService->expects($this->once())->method('saveObject')
+			->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+				'object' => $this->callback(
+					static fn (array $payload): bool => ($payload['outcome'] ?? null) === 'failed'
+						&& str_contains((string)($payload['message'] ?? ''), 'preview broke')
+				),
+				'register' => 'integriq',
+				'schema' => 'promotion_audit',
+				'_rbac' => false,
+			]))
+			->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'audit-1'));
+
+		$this->expectException(RuntimeException::class);
+
+		$this->service->promote('cfg-1', 'acceptance', [], 'operator-uid');
+	}//end testAFailingPreviewStopsThePromotionBeforeAnythingIsWritten()
+
+	/**
+	 * Resolve the acceptance environment and export an empty document.
+	 *
+	 * @return void
+	 */
+	private function resolveAcceptanceTarget(): void {
+		$environment = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'acceptance', 'sourceRef' => 'source-uuid'], 'env-uuid');
+		$source = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Acceptance API'], 'source-uuid');
+		$this->environmentService->method('findBySlug')->willReturn($environment);
+		$this->environmentService->method('resolveSource')->willReturn($source);
+		$this->configurationService->method('exportConfiguration')->willReturn(['components' => ['sources' => []]]);
+	}//end resolveAcceptanceTarget()
 
 	/**
 	 * GOLDEN: one promotion per outcome — success with and without a
@@ -564,7 +630,10 @@ class PromotionServiceTest extends TestCase {
 		$this->environmentService->method('resolveSource')->willReturn($source);
 		$this->configurationService->method('exportConfiguration')->willReturn(['components' => ['sources' => []]]);
 
-		$this->callService->method('call')->willReturn($this->fakeCallLog(404, ['error' => 'Not Found'], 'calllog-404'));
+		$this->callService->method('call')->willReturnOnConsecutiveCalls(
+			$this->fakeCallLog(200, ['creates' => []], 'calllog-preview'),
+			$this->fakeCallLog(404, ['error' => 'Not Found'], 'calllog-404')
+		);
 
 		$this->orObjectService->expects($this->once())
 			->method('saveObject')

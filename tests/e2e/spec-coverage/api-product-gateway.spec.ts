@@ -115,7 +115,11 @@ test.describe('api-product-gateway — operator surfaces', () => {
 				.first()
 				.click()
 			await page.keyboard.press('Escape')
-			await main.getByRole('button', { name: 'Add', exact: true }).click()
+			// The Related group has an Add of its own; use the endpoints section's.
+			await page
+				.getByTestId('cn-body-section-component-apd-endpoints')
+				.getByRole('button', { name: 'Add', exact: true })
+				.click()
 			const attached = main.locator('li').filter({ hasText: endpointName })
 			await expect(attached).toBeVisible({ timeout: 15_000 })
 			await expect

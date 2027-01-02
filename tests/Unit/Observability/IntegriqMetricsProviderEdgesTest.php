@@ -407,7 +407,7 @@ class IntegriqMetricsProviderEdgesTest extends TestCase {
 		?LoggerInterface $logger = null,
 	): IntegriqMetricsProvider {
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->method('findAll')->willReturn($schemas);
+		$schemaMapper->method('listSchemas')->willReturn($schemas);
 		$registerMapper = $this->createMock(RegisterMapper::class);
 		$registerMapper->method('findAll')->willReturn($registers);
 

@@ -13,6 +13,7 @@
 // Keep this copy word for word with the other apps' copies.
 
 import { translate as t } from '@nextcloud/l10n'
+import { approvalLabel } from './views/Approvals/approvalLabels.js'
 
 // The seven stored status values and their English source labels. The label is
 // translated on each call rather than here: a module-level t() runs before the
@@ -62,11 +63,43 @@ export function connectionSettingsLabel(value) {
  * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 export function optOutScope(value) {
-	return value === 'case' ? t('integriq', 'This case') : t('integriq', 'Everything')
+	return value === 'case'
+		? t('integriq', 'This case')
+		: t('integriq', 'Everything')
+}
+
+/**
+ * Render an approval_request's stored status, or its on-reject / on-timeout value, as its label.
+ *
+ * @param {string} value The stored value.
+ * @return {string} The translated label, the raw value when unknown, or '' when empty.
+ * @spec openspec/specs/approval-workflow/spec.md
+ */
+export function approvalStatus(value) {
+	return approvalLabel(value)
+}
+
+/**
+ * Render a portal product's tiers as one line, the tiers that need approval marked.
+ *
+ * @param {Array<{name: string, requiresApproval?: boolean}>} value The product's tiers.
+ * @return {string} For example "free, gold (needs approval)", or '' without tiers.
+ * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-finds-the-published-api-products-req-devp-001
+ */
+export function portalTiers(value) {
+	return (Array.isArray(value) ? value : [])
+		.map((tier) =>
+			tier.requiresApproval
+				? t('integriq', '{tier} (needs approval)', { tier: tier.name })
+				: tier.name,
+		)
+		.join(', ')
 }
 
 export default {
+	approvalStatus,
 	connectionStatus,
 	connectionSettingsLabel,
 	optOutScope,
+	portalTiers,
 }

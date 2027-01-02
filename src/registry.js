@@ -156,6 +156,26 @@ const SourceHostKeyPanel = lazyComponent(
 	() => import('./components/SourceHostKeyPanel.vue'),
 	'SourceHostKeyPanel',
 )
+const ApiProductAnalyticsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductAnalyticsWidget.vue'),
+	'ApiProductAnalyticsWidget',
+)
+const ApiProductChannelsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductChannelsWidget.vue'),
+	'ApiProductChannelsWidget',
+)
+const ApiProductEndpointsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductEndpointsWidget.vue'),
+	'ApiProductEndpointsWidget',
+)
+const ApiProductSubscriptionsWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductSubscriptionsWidget.vue'),
+	'ApiProductSubscriptionsWidget',
+)
+const ApiProductTiersWidget = lazyComponent(
+	() => import('./views/ApiProducts/ApiProductTiersWidget.vue'),
+	'ApiProductTiersWidget',
+)
 const SourceRunSummaryWidget = lazyComponent(
 	() => import('./components/SourceRunSummaryWidget.vue'),
 	'SourceRunSummaryWidget',
@@ -204,21 +224,21 @@ const SynchronizationEditorModal = lazyComponent(
 	() => import('./modals/v2/SynchronizationEditorModal.vue'),
 	'SynchronizationEditorModal',
 )
-const ApiProductDetail = lazyComponent(
-	() => import('./views/ApiProducts/ApiProductDetail.vue'),
-	'ApiProductDetail',
+const ApiDesignFindingsPanel = lazyComponent(
+	() => import('./components/ApiDesignFindingsPanel.vue'),
+	'ApiDesignFindingsPanel',
 )
-const ApprovalDetail = lazyComponent(
-	() => import('./views/Approvals/ApprovalDetail.vue'),
-	'ApprovalDetail',
+const ProductChangeNotices = lazyComponent(
+	() => import('./views/ApiProducts/ProductChangeNotices.vue'),
+	'ProductChangeNotices',
 )
-const ApprovalsIndex = lazyComponent(
-	() => import('./views/Approvals/ApprovalsIndex.vue'),
-	'ApprovalsIndex',
+const ApprovalChangeSet = lazyComponent(
+	() => import('./components/Approvals/ApprovalChangeSet.vue'),
+	'ApprovalChangeSet',
 )
-const DeveloperPortalPage = lazyComponent(
-	() => import('./views/DeveloperPortal/DeveloperPortalPage.vue'),
-	'DeveloperPortalPage',
+const DeveloperPortalApplicationsWidget = lazyComponent(
+	() => import('./views/DeveloperPortal/DeveloperPortalApplicationsWidget.vue'),
+	'DeveloperPortalApplicationsWidget',
 )
 const EgressDestinationsPage = lazyComponent(
 	() => import('./views/EgressDestinations/EgressDestinationsPage.vue'),
@@ -235,10 +255,6 @@ const TraceDetailPage = lazyComponent(
 const NotificatiesAbonnementenPage = lazyComponent(
 	() => import('./views/NotificatiesAbonnement/NotificatiesAbonnementenPage.vue'),
 	'NotificatiesAbonnementenPage',
-)
-const DeadLettersPage = lazyComponent(
-	() => import('./views/Operations/DeadLettersPage.vue'),
-	'DeadLettersPage',
 )
 const RuleDetailPage = lazyComponent(
 	() => import('./views/Rule/RuleDetailPage.vue'),
@@ -387,6 +403,24 @@ export default {
 	// connection-run-monitoring REQ-CRUN-002 and REQ-CRUN-003.
 	SourceRunSummaryWidget,
 
+	// API product detail widget: request count, error rate and latency, split
+	// per consumer and per endpoint, from GET /api/products/{id}/analytics.
+	// The first of the ApiProductDetail panels that the declared detail page
+	// mounts (integriq#6271). api-product-gateway REQ-APG-007.
+	ApiProductAnalyticsWidget,
+	// API product detail widget: the endpoints the product bundles, with
+	// Remove and a picker that adds existing endpoints. REQ-APG-002.
+	ApiProductEndpointsWidget,
+	// API product detail widget: the product's event channels with their
+	// AsyncAPI link, edit and remove, and a form that adds one. REQ-AAPI-001.
+	ApiProductChannelsWidget,
+	// API product detail widget: the product's subscriptions with Approve and
+	// Reject on pending ones, through the approval gate. REQ-APG-004.
+	ApiProductSubscriptionsWidget,
+	// API product detail widget: the product's subscription tiers, with
+	// Remove and a form that adds a tier. REQ-APG-002.
+	ApiProductTiersWidget,
+
 	// LtiToolDetail body widget: the six values a tool's administrator enters
 	// at the vendor, each with a copy action. Reads ltiPlatformDetails#show.
 	// connectors-lti-platform-launch REQ-LTIL-004.
@@ -519,32 +553,28 @@ export default {
 	// surface backed by the two-layer-authorized /api/approvals endpoints
 	// with per-row navigation and approve/reject verbs. Not expressible as a
 	// generic CnIndexPage. See hitl-approval-rule-action.
-	ApprovalsIndex,
-	ApprovalDetail,
+	ApprovalChangeSet,
 
-	// Developer portal (custom page): public API products and the developer's
-	// own applications, read from the developer-group-checked /api/portal
-	// routes because a developer holds no register rights. See
+	// Developer portal widget: the developer's own applications, their
+	// subscriptions and keys, read from the developer-group-checked
+	// /api/portal routes because a developer holds no register rights. The
+	// DeveloperPortal index page mounts it through `afterList`. See
 	// access-developer-portal-and-subscriptions.
-	DeveloperPortalPage,
+	DeveloperPortalApplicationsWidget,
 
-	// API Products gateway detail (custom page): endpoint picker, tier
-	// editor, gateway analytics panel, and pending-subscription approve/
-	// reject actions for one api_product. Not expressible as a generic
-	// CnIndexPage/detail page. See api-product-gateway.
-	ApiProductDetail,
+	// API product detail body sections that take the product id as a prop
+	// (`@objectId` in the manifest): the API design findings with the check
+	// and waive actions (gateway-api-design-rules-check), and the product's
+	// change notices. ApiProductDetail is a declared detail page since
+	// integriq#6271.
+	ApiDesignFindingsPanel,
+	ProductChangeNotices,
 
 	// Sync-item dead-letter operations view (custom page): a filtered
 	// sync_item_dead_letter surface backed by the admin-only
 	// /api/sync-dead-letter endpoints with per-row + bulk Replay/Discard.
 	// See retry-and-circuit-breaker-policies (REQ-DLR-007..012).
 	SyncDeadLetterPage,
-
-	// Merged dead-letter operations surface (custom page): the ONE navigation
-	// entry under Operations. Owns the queue switch and delegates to the two
-	// components above — the queues stay separate underneath because they are
-	// different schemas behind different admin-only endpoints.
-	DeadLettersPage,
 
 	// Outbound destinations (connections-declare-data-residency, custom page):
 	// every place integriq sends data, the verdict and the EU-only switch.
@@ -590,7 +620,7 @@ export default {
 // alone left CnAppRoot with zero resolvable pages and the shell rendered blank.
 //
 // Every entry below corresponds 1:1 to a manifest `type:"custom"` page's
-// `component` key (11 pages: ApiProductDetail, NotificatiesAbonnementen,
+// `component` key (10 pages: NotificatiesAbonnementen,
 // MappingDetail, RuleDetail, SynchronizationDetail, EventDeliveries, Approvals,
 // SyncDeadLetters, FlowDetail, ApprovalDetail, TraceDetail). The `page` kind
 // requires no metadata beyond `component`.
@@ -602,9 +632,9 @@ export default {
 // CnPageRenderer resolves slot/card/section components and create-overrides by
 // name with no `kind` constraint (requireKind=null), so its legacy fallback
 // still applies to them. Only `type:"custom"` PAGES need the kind-tagged
-// registry, so only they are listed here.
+// registry, so only they are listed here, plus the widgets an index page
+// mounts through `afterList`, which resolves types in this registry alone.
 export const registry = {
-	ApiProductDetail: { kind: 'page', component: ApiProductDetail },
 	NotificatiesAbonnementenPage: {
 		kind: 'page',
 		component: NotificatiesAbonnementenPage,
@@ -616,11 +646,13 @@ export const registry = {
 		component: SynchronizationDetailPage,
 	},
 	EventDeliveriesPage: { kind: 'page', component: EventDeliveriesPage },
-	ApprovalsIndex: { kind: 'page', component: ApprovalsIndex },
-	DeveloperPortalPage: { kind: 'page', component: DeveloperPortalPage },
+	// @custom-widget-ratchet exclude replaces the custom page DeveloperPortalPage (integriq#6268), so custom surfaces stay level
+	DeveloperPortalApplicationsWidget: {
+		kind: 'widget',
+		component: DeveloperPortalApplicationsWidget,
+		_note: 'A developer holds no register rights, so the applications, their subscriptions, the request-access form and the API keys read the group-checked /api/portal routes; no built-in widget reads those routes or posts the access request.',
+	},
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
-	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
 	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
-	ApprovalDetail: { kind: 'page', component: ApprovalDetail },
 	TraceDetailPage: { kind: 'page', component: TraceDetailPage },
 }

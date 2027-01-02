@@ -199,21 +199,19 @@ test.describe('developer portal', () => {
 		const context = await browserAs(browser, DEV_A)
 		try {
 			const page = await context.newPage()
-			await page.goto(`${APP_BASE}/developer-portal`, {
+			// The portal is a manifest index page; its table view shows each
+			// product's tiers and sunset date (the card view shows the names).
+			await page.goto(`${APP_BASE}/developer-portal?_view=table`, {
 				waitUntil: 'domcontentloaded',
 			})
-			const list = page.getByTestId('developer-portal-products')
+			const list = page.getByRole('main').getByRole('table')
 			await expect(list).toBeVisible({ timeout: 30_000 })
+			const zaken = list.getByRole('row').filter({ hasText: 'Zaken API' })
+			await expect(zaken).toContainText('basic')
+			await expect(zaken).toContainText('premium')
 			await expect(
-				list
-					.getByTestId('developer-portal-product')
-					.filter({ hasText: 'Zaken API' }),
-			).toBeVisible()
-			await expect(
-				list
-					.getByTestId('developer-portal-product')
-					.filter({ hasText: 'Besluiten API' }),
-			).toContainText(/2027-01-01/)
+				list.getByRole('row').filter({ hasText: 'Besluiten API' }),
+			).toContainText('Jan 1, 2027')
 			await expect(page.getByTestId('developer-portal-refused')).toHaveCount(0)
 		} finally {
 			await context.close()
