@@ -75,6 +75,7 @@ exists.
 - WHEN an admin links a Talk conversation via the `src-talk` widget on SourceDetail
 - THEN the conversation is linked to the source object and shown in the widget
 - AND the source object's properties are byte-identical before and after linking
+- @e2e exclude not testable in Integriq: linking a conversation is done by OpenRegister's shared object sidebar and its link store, which Integriq does not touch; Integriq's part, that the `source` schema declares the files, deck and talk leaves, is covered by `tests/Unit/Settings/LeafDeclarationTest.php::testTheRegisterDeclaresFilesDeckTalkOnSourceAndCalendarOnSynchronization` (phpunit)
 
 ### Requirement: The synchronization calendar leaf is planning-only and never a scheduler (REQ-OCL-003)
 

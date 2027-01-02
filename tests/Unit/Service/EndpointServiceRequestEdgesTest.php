@@ -167,6 +167,8 @@ class EndpointServiceRequestEdgesTest extends TestCase {
 	 * A product-attached endpoint answers with the rate-limit and deprecation headers,
 	 * as a problem document, and leaves an inbound call log naming the product and the status.
 	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-the-full-pipeline-path-also-carries-deprecation-headers
+	 *
 	 * @return void
 	 */
 	public function testAProductEndpointCarriesItsHeadersAndIsLogged(): void {
@@ -219,6 +221,37 @@ class EndpointServiceRequestEdgesTest extends TestCase {
 		$this->assertSame('ep-1', $saved[0]['endpoint']);
 		$this->assertIsInt($saved[0]['responseTime']);
 	}//end testAProductEndpointCarriesItsHeadersAndIsLogged()
+
+	/**
+	 * An endpoint that belongs to no product answers without the deprecation headers and leaves no call log.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-endpoint-in-no-product-carries-neither-header
+	 *
+	 * @return void
+	 */
+	public function testAnEndpointInNoProductCarriesNeitherDeprecationHeader(): void {
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->method('findAll')->willReturn(['results' => []]);
+		$objects->method('find')->willReturn(null);
+		$objects->expects($this->never())->method('saveObject');
+
+		$policy = $this->createMock(ProductPolicyService::class);
+		$policy->expects($this->never())->method('buildDeprecationHeaders');
+
+		$service = $this->service(['orObjectService' => $objects, 'productPolicyService' => $policy]);
+		$endpoint = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['targetType' => 'mcp', 'targetId' => 'src-missing', 'endpoint' => '/tools'],
+			'ep-1'
+		);
+
+		$response = $service->handleRequest($endpoint, $this->request(), 'tools');
+
+		$this->assertSame(404, $response->getStatus());
+		$headers = $this->headers($response);
+		$this->assertArrayNotHasKey('Deprecation', $headers);
+		$this->assertArrayNotHasKey('Sunset', $headers);
+	}//end testAnEndpointInNoProductCarriesNeitherDeprecationHeader()
 
 	// ---------------------------------------------------------------------
 	// handleMcpRequest

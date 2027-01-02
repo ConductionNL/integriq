@@ -219,6 +219,7 @@ dispatch (rate-limit window has rolled over).
 - **WHEN** `sourceRateLimit(...)` runs
 - **THEN** the source's `rateLimitReset` field SHALL be set to `1700000000`
 - **AND** OR `saveObject` SHALL be called for the source
+- @e2e exclude covered by `tests/Unit/Service/CallServiceRateLimitEntityTest.php::testTheUpstreamResetIsMirroredAndASourceWithoutLimitsGetsNoSyntheticHeaders` (phpunit); the reset is copied onto the source and the source is saved once
 
 #### Scenario: rate-limit window rolls over before dispatch
 @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testAnExpiredRateLimitWindowIsResetAndSaved` (phpunit); a timing rule (expired rateLimitReset clears rate-limit fields before dispatch) not observable in a page
@@ -236,6 +237,7 @@ dispatch (rate-limit window has rolled over).
 - **WHEN** `sourceRateLimit(...)` returns
 - **THEN** the response header array SHALL contain `X-RateLimit-Window: 3600` AND
   `X-RateLimit-Used: 1`
+- @e2e exclude covered by `tests/Unit/Service/CallServiceRateLimitEntityTest.php::testAWindowOnlySourceAnswersWithSyntheticHeaders` (phpunit); the headers carry the window and one used call
 
 #### Notes
 
@@ -580,6 +582,7 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
 - **THEN** the Source's `circuitBreakerState` SHALL become `open`
 - **AND** subsequent calls to that Source SHALL short-circuit per REQ-008
   until the cooldown elapses or an admin resets it
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testTripCircuitBreakerForcesOpenRegardlessOfPriorState` and `tests/Unit/Controller/SourcesControllerTest.php::testTripCircuitBreakerReturnsOpenState` (phpunit); the trip opens the breaker with the threshold as failure count and the controller answers the open state, with no screen of its own
 
 #### Scenario: an admin manually resets an open breaker
 
@@ -588,6 +591,7 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
 - **THEN** the Source's `circuitBreakerState` SHALL become `closed` with
   `circuitBreakerFailureCount = 0`
 - **AND** the next call SHALL dispatch normally (no short-circuit)
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testResetCircuitBreakerRestoresClosedState` and `tests/Unit/Controller/SourcesControllerTest.php::testResetCircuitBreakerReturnsClosedState` (phpunit); the reset closes the breaker with a failure count of 0, with no screen of its own
 
 #### Scenario: a non-admin is rejected
 @e2e exclude an HTTP contract (non-admin POST /api/sources/{id}/circuit-breaker/trip and /reset rejected by the admin requirement) with no screen of its own; asserted by PHPUnit
