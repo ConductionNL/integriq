@@ -2,7 +2,7 @@
 
 ### Requirement: Appointment backends are reached through one seam
 
-Integriq MUST offer one appointment seam, and a REST provider behind it, so that an app which books, moves or cancels an appointment holds no HTTP client for the backend. A call that fails MUST answer an empty list, an error payload or false, and MUST log the failure under the vendor's name.
+Integriq MUST offer one appointment seam, and a REST provider behind it, so that an app which reads timeslots, books or cancels an appointment holds no HTTP client for the backend. A call that fails MUST answer an empty list, an error payload or false, and MUST log the failure under the vendor's name.
 
 #### Scenario: A REST appointment backend is an integriq provider
 
