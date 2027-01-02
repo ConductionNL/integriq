@@ -624,6 +624,9 @@ class ServiceRegistrarTest extends TestCase {
 		'OCA\\Integriq\\Service\\Forms\\FormsClientInterface',
 		'OCA\\Integriq\\Service\\Adapter\\Saas\\Microsoft365AdapterInterface',
 		'OCA\\Integriq\\Service\\Passwork\\PassworkSession',
+		'OCA\\Integriq\\Service\\FscCallService',
+		'OCA\\Integriq\\Service\\KissSyncService',
+		'OCA\\Integriq\\Service\\IwmoIjwSyncService',
 	];
 
 	/**

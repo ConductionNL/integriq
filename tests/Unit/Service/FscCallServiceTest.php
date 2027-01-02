@@ -30,6 +30,9 @@ use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCA\Integriq\Service\ExtensionProviders;
+use OCA\Integriq\Tests\Helpers\ExtensionContributions;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -44,6 +47,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md
  */
 class FscCallServiceTest extends TestCase {
+
+	use ExtensionContributions;
 
 	/**
 	 * @var ORObjectService|\PHPUnit\Framework\MockObject\MockObject
@@ -252,6 +257,34 @@ class FscCallServiceTest extends TestCase {
 		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
 
 	}//end testARegisteredTransportIsSelectedByItsProviderId()
+
+	/**
+	 * A transport an extension app contributes is selected by its provider id, and one that
+	 * claims the id of a built-in transport is refused; without the hook it resolves to log.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function testAnExtensionContributedTransportIsSelectedByItsProviderId(): void {
+		$contributed = $this->transportStub(FscConnectivityProviderInterface::class, 'from-extension');
+		$collector   = $this->collectorContributing('addFscProvider', $contributed, $this->transportStub(FscConnectivityProviderInterface::class, 'rest'));
+
+		$service = new FscCallService(
+			$this->objectService,
+			$this->logProvider,
+			$this->restProvider,
+			new RawSourceResolver($this->objectService, $this->createStub(LoggerInterface::class)),
+			(new ExtensionProviders(extensions: $collector, seam: ConnectorExtensionCollector::SEAM_FSC))->merge(providers: [])
+		);
+
+		$this->assertSame($contributed, $service->resolveProvider(['provider' => 'from-extension']));
+		$this->assertSame($this->restProvider, $service->resolveProvider(['provider' => 'rest']));
+		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
+
+		$this->assertTakenThenRefused($collector, ConnectorExtensionCollector::SEAM_FSC);
+
+	}//end testAnExtensionContributedTransportIsSelectedByItsProviderId()
 
 	/**
 	 * resolveActiveSource() throws when no active source is configured.

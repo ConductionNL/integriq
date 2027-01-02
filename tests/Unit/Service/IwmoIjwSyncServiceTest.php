@@ -33,6 +33,9 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
+use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCA\Integriq\Service\ExtensionProviders;
+use OCA\Integriq\Tests\Helpers\ExtensionContributions;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -48,6 +51,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md
  */
 class IwmoIjwSyncServiceTest extends TestCase {
+
+	use ExtensionContributions;
 
 	/**
 	 * @var ORObjectService|\PHPUnit\Framework\MockObject\MockObject
@@ -291,6 +296,38 @@ class IwmoIjwSyncServiceTest extends TestCase {
 		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
 
 	}//end testARegisteredTransportIsSelectedByItsProviderId()
+
+	/**
+	 * A transport an extension app contributes is selected by its provider id, and one that
+	 * claims the id of a built-in transport is refused; without the hook it resolves to log.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function testAnExtensionContributedTransportIsSelectedByItsProviderId(): void {
+		$contributed = $this->transportStub(IwmoIjwProviderInterface::class, 'from-extension');
+		$collector   = $this->collectorContributing('addIwmoIjwProvider', $contributed, $this->transportStub(IwmoIjwProviderInterface::class, 'rest'));
+
+		$service = new IwmoIjwSyncService(
+			$this->objectService,
+			$this->logProvider,
+			$this->restProvider,
+			new OutboundMessageTranslator(),
+			new InboundReturnTranslator(),
+			$this->createStub(IL10N::class),
+			$this->logger,
+			new RawSourceResolver($this->objectService, $this->logger),
+			(new ExtensionProviders(extensions: $collector, seam: ConnectorExtensionCollector::SEAM_IWMO_IJW))->merge(providers: [])
+		);
+
+		$this->assertSame($contributed, $service->resolveProvider(['provider' => 'from-extension']));
+		$this->assertSame($this->restProvider, $service->resolveProvider(['provider' => 'rest']));
+		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
+
+		$this->assertTakenThenRefused($collector, ConnectorExtensionCollector::SEAM_IWMO_IJW);
+
+	}//end testAnExtensionContributedTransportIsSelectedByItsProviderId()
 
 	/**
 	 * resolveActiveSource() throws when no active source is configured.

@@ -29,6 +29,9 @@ namespace OCA\Integriq\Service\Extension;
 
 use OCA\Integriq\Intake\IntakeChannelAdapterInterface;
 use OCA\Integriq\Service\DigitalPost\DigitalPostProviderInterface;
+use OCA\Integriq\Service\Fsc\FscConnectivityProviderInterface;
+use OCA\Integriq\Service\IwmoIjw\IwmoIjwProviderInterface;
+use OCA\Integriq\Service\Kiss\KlantinteractiesProviderInterface;
 use OCA\Integriq\Service\Payment\PaymentProviderInterface;
 use OCP\EventDispatcher\Event;
 
@@ -66,6 +69,24 @@ abstract class ConnectorExtensionsCollectEvent extends Event {
 	 * @var array<int,array{provider: PaymentProviderInterface, appId: string}>
 	 */
 	private array $paymentProviders = [];
+
+	/**
+	 * Contributed FSC connectivity providers.
+	 * @var array<int,array{provider: FscConnectivityProviderInterface, appId: string}>
+	 */
+	private array $fscProviders = [];
+
+	/**
+	 * Contributed Klantinteracties providers.
+	 * @var array<int,array{provider: KlantinteractiesProviderInterface, appId: string}>
+	 */
+	private array $kissProviders = [];
+
+	/**
+	 * Contributed IWMO/IJW providers.
+	 * @var array<int,array{provider: IwmoIjwProviderInterface, appId: string}>
+	 */
+	private array $iwmoIjwProviders = [];
 
 	/**
 	 * Contributed connector template directories.
@@ -117,6 +138,48 @@ abstract class ConnectorExtensionsCollectEvent extends Event {
 	}//end addPaymentProvider()
 
 	/**
+	 * Contribute an FSC connectivity provider, selectable as `configuration.provider` of an FSC source.
+	 *
+	 * @param FscConnectivityProviderInterface $provider The provider.
+	 * @param string                           $appId    The contributing app.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function addFscProvider(FscConnectivityProviderInterface $provider, string $appId): void {
+		$this->fscProviders[] = ['provider' => $provider, 'appId' => $appId];
+	}//end addFscProvider()
+
+	/**
+	 * Contribute a Klantinteracties provider, selectable as `configuration.provider` of a KISS source.
+	 *
+	 * @param KlantinteractiesProviderInterface $provider The provider.
+	 * @param string                            $appId    The contributing app.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function addKlantinteractiesProvider(KlantinteractiesProviderInterface $provider, string $appId): void {
+		$this->kissProviders[] = ['provider' => $provider, 'appId' => $appId];
+	}//end addKlantinteractiesProvider()
+
+	/**
+	 * Contribute an IWMO/IJW provider, selectable as `configuration.provider` of an IWMO/IJW source.
+	 *
+	 * @param IwmoIjwProviderInterface $provider The provider.
+	 * @param string                   $appId    The contributing app.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function addIwmoIjwProvider(IwmoIjwProviderInterface $provider, string $appId): void {
+		$this->iwmoIjwProviders[] = ['provider' => $provider, 'appId' => $appId];
+	}//end addIwmoIjwProvider()
+
+	/**
 	 * Contribute a directory of connector templates.
 	 *
 	 * @param string $directory The directory holding the template files.
@@ -151,6 +214,39 @@ abstract class ConnectorExtensionsCollectEvent extends Event {
 	public function getDigitalPostProviders(): array {
 		return $this->digitalPostProviders;
 	}//end getDigitalPostProviders()
+
+	/**
+	 * The contributed FSC connectivity providers, in the order they were added.
+	 *
+	 * @return array<int,array{provider: FscConnectivityProviderInterface, appId: string}>
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function getFscProviders(): array {
+		return $this->fscProviders;
+	}//end getFscProviders()
+
+	/**
+	 * The contributed Klantinteracties providers, in the order they were added.
+	 *
+	 * @return array<int,array{provider: KlantinteractiesProviderInterface, appId: string}>
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function getKlantinteractiesProviders(): array {
+		return $this->kissProviders;
+	}//end getKlantinteractiesProviders()
+
+	/**
+	 * The contributed IWMO/IJW providers, in the order they were added.
+	 *
+	 * @return array<int,array{provider: IwmoIjwProviderInterface, appId: string}>
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function getIwmoIjwProviders(): array {
+		return $this->iwmoIjwProviders;
+	}//end getIwmoIjwProviders()
 
 	/**
 	 * The contributed payment providers, in the order they were added.

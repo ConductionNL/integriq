@@ -40,6 +40,9 @@ interface ConnectorExtensionsInterface {
 	public const SEAM_DIGITAL_POST   = 'digital post provider';
 	public const SEAM_PAYMENT        = 'payment provider';
 	public const SEAM_TEMPLATES      = 'connector templates';
+	public const SEAM_FSC            = 'fsc connectivity provider';
+	public const SEAM_KLANTINTERACTIES = 'klantinteracties provider';
+	public const SEAM_IWMO_IJW       = 'iwmo/ijw provider';
 
 	/**
 	 * The extension apps' answer, asked for at most once.
