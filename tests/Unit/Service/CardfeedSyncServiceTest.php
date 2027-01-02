@@ -366,6 +366,8 @@ class CardfeedSyncServiceTest extends TestCase {
 	 * {accountId, cardId, since, until, transactionCount, batchUri} — REQ-003.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/corporate-card-feed/spec.md#scenario-a-scheduled-pull-emits-a-synced-event-referencing-the-batch
 	 */
 	public function testSyncAllPersistsBatchAndEmitsSyncedEvent(): void {
 		$account = $this->activeAccount();

@@ -133,6 +133,7 @@ class ProvisionIntakeGroupsTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-an-upgraded-instance-keeps-its-webhook-accounts
+	 * @spec openspec/specs/intake-access/spec.md#scenario-an-upgraded-instance-keeps-its-webhook-accounts
 	 */
 	public function testWebhookAccountsJoinTheirIntakeGroup(): void {
 		$this->addAccount(uid: 'channel-acc', grants: []);

@@ -70,15 +70,39 @@ class ActionAuthServiceTest extends TestCase {
 	 * An admin passes even when the action is not in the matrix.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-nextcloud-admin-always-passes
 	 */
 	public function testAnAdminAlwaysPasses(): void {
 		$this->assertTrue($this->service(json: '{}', isAdmin: true)->can($this->user(), 'source.test'));
 	}//end testAnAdminAlwaysPasses()
 
 	/**
+	 * The admin check comes before the matrix: an admin passes without the matrix being read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-nextcloud-admin-always-passes
+	 */
+	public function testAnAdminPassesBeforeTheMatrixIsRead(): void {
+		$config = $this->createMock(type: IAppConfig::class);
+		$config->expects($this->never())->method('getValueString');
+
+		$groupManager = $this->createMock(type: IGroupManager::class);
+		$groupManager->method('isAdmin')->with('alice')->willReturn(true);
+		$groupManager->expects($this->never())->method('getUserGroupIds');
+
+		$service = new ActionAuthService(appConfig: $config, groupManager: $groupManager);
+		$service->requireAction(user: $this->user(), action: 'source.test');
+		$this->assertTrue(condition: $service->can(user: $this->user(), action: 'source.test'));
+	}//end testAnAdminPassesBeforeTheMatrixIsRead()
+
+	/**
 	 * An action missing from the matrix is admin-only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-an-admin-only-entry-denies-every-non-admin
 	 */
 	public function testAnUnlistedActionIsAdminOnly(): void {
 		$service = $this->service(json: '{}', groups: ['admin', 'staff']);
@@ -93,6 +117,9 @@ class ActionAuthServiceTest extends TestCase {
 	 * An empty entry allows nobody but admins.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-an-admin-only-entry-denies-every-non-admin
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-corrupt-or-partially-typed-matrix-fails-closed
 	 */
 	public function testAnEmptyEntryAllowsNobody(): void {
 		$this->expectException(OCSForbiddenException::class);
@@ -104,6 +131,8 @@ class ActionAuthServiceTest extends TestCase {
 	 * A member of a listed group passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-group-membership-is-intersected-with-admin-excluded-from-the-intersection
 	 */
 	public function testAMemberOfAListedGroupPasses(): void {
 		$service = $this->service(json: '{"source.test":["admin","staff"]}', groups: ['staff']);
@@ -116,6 +145,8 @@ class ActionAuthServiceTest extends TestCase {
 	 * Membership of "admin" as a plain group does not count; only isAdmin does.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-group-membership-is-intersected-with-admin-excluded-from-the-intersection
 	 */
 	public function testAnAdminGroupIdWithoutAdminRightsIsRefused(): void {
 		$service = $this->service(json: '{"source.test":["admin","staff"]}', groups: ['admin', 'other']);
@@ -130,6 +161,8 @@ class ActionAuthServiceTest extends TestCase {
 	 * Malformed or non-object config reads as an empty matrix.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-corrupt-or-partially-typed-matrix-fails-closed
 	 */
 	public function testMalformedConfigReadsAsEmpty(): void {
 		$this->assertSame([], $this->service(json: '{not json')->getMatrix());
@@ -141,6 +174,8 @@ class ActionAuthServiceTest extends TestCase {
 	 * Reading drops non-list entries, non-string and empty groups, and duplicates.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-corrupt-or-partially-typed-matrix-fails-closed
 	 */
 	public function testTheMatrixIsNormalisedOnRead(): void {
 		$service = $this->service(json: '{"a.x":["staff","",3,"staff","ops"],"b.y":"staff","0":["staff"]}');
