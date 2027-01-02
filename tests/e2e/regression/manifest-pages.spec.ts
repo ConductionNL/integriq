@@ -247,12 +247,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'Promotions', route: '/promotions', type: 'logs' },
 	// The saved column mappings a delivered file is read through.
 	{ id: 'Migrations', route: '/migrations', type: 'index' },
-	{
-		id: 'DeadLetters',
-		route: '/dead-letters',
-		type: 'custom',
-		component: 'DeadLettersPage',
-	},
+	{ id: 'DeadLetters', route: '/dead-letters', type: 'index' },
 	{ id: 'ServiceFetches', route: '/service-fetches', type: 'index' },
 	{ id: 'DeveloperPortal', route: '/developer-portal', type: 'index' },
 	{ id: 'DigipoortFilings', route: '/messages/digipoort', type: 'logs' },
