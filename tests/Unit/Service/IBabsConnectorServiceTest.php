@@ -1011,6 +1011,7 @@ class IBabsConnectorServiceTest extends TestCase {
 			'ibabs-source-45'
 		);
 		$docx = $this->createMock(File::class);
+		$docx->method('getPath')->willReturn('/admin/files/zaak/voorstel.docx');
 		$docx->method('getName')->willReturn('voorstel.docx');
 		$docx->method('getMimeType')->willReturn(ProposalDocuments::DOCX_MIME);
 		$docx->expects($this->never())->method('getContent');
@@ -1066,6 +1067,7 @@ class IBabsConnectorServiceTest extends TestCase {
 			'ibabs-source-47'
 		);
 		$docx = $this->createMock(File::class);
+		$docx->method('getPath')->willReturn('/admin/files/zaak/voorstel.docx');
 		$docx->method('getName')->willReturn('voorstel.docx');
 		$docx->method('getMimeType')->willReturn(ProposalDocuments::DOCX_MIME);
 		$this->rootFolder->method('getFirstNodeById')->willReturn($docx);

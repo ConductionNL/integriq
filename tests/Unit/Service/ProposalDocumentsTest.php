@@ -67,12 +67,14 @@ class ProposalDocumentsTest extends TestCase {
 	 * @param string $name     The file name.
 	 * @param string $mimeType The MIME type.
 	 * @param string $content  The content.
+	 * @param string $path     The absolute path; a file in alice's files by default.
 	 *
 	 * @return File|\PHPUnit\Framework\MockObject\MockObject
 	 */
-	private function file(string $name, string $mimeType, string $content = '') {
+	private function file(string $name, string $mimeType, string $content = '', string $path = '') {
 		$file = $this->createMock(File::class);
 		$file->method('getName')->willReturn($name);
+		$file->method('getPath')->willReturn($path !== '' ? $path : '/alice/files/zaak/' . $name);
 		$file->method('getMimeType')->willReturn($mimeType);
 		$file->method('getContent')->willReturn($content);
 		return $file;
@@ -226,8 +228,34 @@ class ProposalDocumentsTest extends TestCase {
 		$this->rootFolder->method('getFirstNodeById')->willReturn(null);
 
 		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('No file with id 404');
+		$this->expectExceptionMessage("No file in a user's files with id 404");
 		$this->documents->read(['fileId' => 404], false);
 
 	}//end testAFileIdWithoutAFileIsRefused()
+
+	/**
+	 * A file id outside a user's own files (app data, the root, a bare user folder) is refused and never read.
+	 *
+	 * @return void
+	 */
+	public function testAFileOutsideAUsersFilesIsRefused(): void {
+		foreach (['/appdata_oc123/integriq/secret.pdf', '/alice/files_trashbin/files/x.pdf', '/alice/cache/x.pdf', '/secret.pdf'] as $path) {
+			$rootFolder = $this->createMock(IRootFolder::class);
+			$file = $this->createMock(File::class);
+			$file->method('getPath')->willReturn($path);
+			$file->method('getMimeType')->willReturn(ProposalDocuments::DOCX_MIME);
+			$file->expects($this->never())->method('getContent');
+			$rootFolder->method('getFirstNodeById')->willReturn($file);
+			$conversions = $this->createMock(IConversionManager::class);
+			$conversions->expects($this->never())->method('convert');
+
+			try {
+				(new ProposalDocuments($rootFolder, $conversions))->read(['fileId' => 7], true);
+				$this->fail($path . ': no exception');
+			} catch (InvalidArgumentException $e) {
+				$this->assertSame("No file in a user's files with id 7", $e->getMessage(), $path);
+			}
+		}
+
+	}//end testAFileOutsideAUsersFilesIsRefused()
 }//end class

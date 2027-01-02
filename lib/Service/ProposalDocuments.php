@@ -50,6 +50,15 @@ class ProposalDocuments {
 	public const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 	/**
+	 * The path of a file in a user's own files: `/<user>/files/...`. App data,
+	 * other mounts outside a user's files and folders are refused, as in
+	 * UserFilePayloadReader.
+	 *
+	 * @var string
+	 */
+	private const USER_FILES_PATH = '#^/[^/]+/files/.+#';
+
+	/**
 	 * The MIME type of a PDF document.
 	 *
 	 * @var string
@@ -152,13 +161,13 @@ class ProposalDocuments {
 	}//end inline()
 
 	/**
-	 * The Nextcloud file with the given id.
+	 * The Nextcloud file with the given id, if it is in a user's own files.
 	 *
 	 * @param mixed $fileId The file id.
 	 *
 	 * @return File The file.
 	 *
-	 * @throws InvalidArgumentException When no file has that id.
+	 * @throws InvalidArgumentException When no file in a user's files has that id.
 	 *
 	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-collegevoorstel-push-to-ibabs-req-ris-002
 	 */
@@ -168,8 +177,8 @@ class ProposalDocuments {
 		}
 
 		$node = $this->rootFolder->getFirstNodeById((int) $fileId);
-		if (($node instanceof File) === false) {
-			throw new InvalidArgumentException('No file with id ' . $fileId);
+		if (($node instanceof File) === false || preg_match(self::USER_FILES_PATH, $node->getPath()) !== 1) {
+			throw new InvalidArgumentException('No file in a user\'s files with id ' . $fileId);
 		}
 
 		return $node;
