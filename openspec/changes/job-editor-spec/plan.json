@@ -1,0 +1,14 @@
+{
+  "change": "job-editor-spec",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 6080,
+  "feature_branch": "feature/6080/job-editor-spec",
+  "created": "2027-01-02",
+  "tasks": [
+    {"id": 1, "title": "Rewrite Testing a job as a force run", "status": "done"},
+    {"id": 2, "title": "Find whether a page mounts JobFormFields", "status": "done"},
+    {"id": 3, "title": "Remove the unbacked prefill scenario", "status": "done"}
+  ]
+}
