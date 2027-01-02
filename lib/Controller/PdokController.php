@@ -190,7 +190,8 @@ class PdokController extends Controller {
 
 	/**
 	 * The answer to a lookup that names one place: 503 when PDOK gave nothing
-	 * and no cached copy, 404 when nothing was found, the payload otherwise.
+	 * and no stored copy, 404 when nothing was found, the payload otherwise;
+	 * a stored copy given while PDOK was unreachable carries `X-Cache-Stale: true`.
 	 *
 	 * The connector marks an upstream failure (or an open circuit) with no
 	 * cached copy as `stale: true` and no documents; an empty answer from a
@@ -214,6 +215,22 @@ class PdokController extends Controller {
 			);
 		}
 
-		return new JSONResponse($payload);
+		return $this->flaggedWhenStale(payload: $payload);
 	}//end singleAnswer()
+
+	/**
+	 * The payload as a 200, carrying `X-Cache-Stale: true` when it is a stored copy given while PDOK was unreachable.
+	 *
+	 * @param array<string,mixed> $payload The normalised connector payload.
+	 *
+	 * @return JSONResponse
+	 */
+	private function flaggedWhenStale(array $payload): JSONResponse {
+		$response = new JSONResponse($payload);
+		if (empty($payload['stale']) === false) {
+			$response->addHeader(name: 'X-Cache-Stale', value: 'true');
+		}
+
+		return $response;
+	}//end flaggedWhenStale()
 }//end class
