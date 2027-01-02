@@ -381,13 +381,14 @@ operation', message: <e->getMessage()> }`. Carries `@NoAdminRequired`
 
 ### Requirement: The dashboard shows traffic over a chosen period (REQ-SCB-010)
 
-Integriq's start page MUST be a dashboard with a date range. It MUST show lead counts of synchronization runs, dead letters, event deliveries and source circuit breakers by status. It MUST show volume charts over time for the chosen range.
+Integriq's start page MUST be a dashboard with a date range. It MUST show lead counts of synchronization runs, dead letters, event deliveries and source circuit breakers by status. It MUST show volume charts over time for the chosen range. The lead counts are a backlog, not a period: they count what is failing or open now, whatever the range, because the counts of a status mean nothing if they forget an old failure.
 
 #### Scenario: an administrator looks at last week
 - GIVEN an administrator on the dashboard
 - WHEN they set the date range to the last seven days
-- THEN the counts and the volume charts cover those seven days
-- @e2e exclude covered in part by tests/vitest/dashboardAndHealthPages.spec.js (vitest; the manifest ties the date range and every volume chart's from and to together. Not covered: the lead counts, which carry no from or to in the manifest and so count every record, not the chosen seven days; the rendered charts are not driven in a browser)
+- THEN the volume charts cover those seven days
+- AND the lead counts of failed runs, dead letters, undelivered events and open circuit breakers still count every such record now, whatever the range
+- @e2e exclude covered by tests/vitest/dashboardAndHealthPages.spec.js (vitest; the manifest ties the date range and every volume chart's from and to together, and the four lead counts carry no range and filter on a failed or open state, so they count the backlog; the rendered charts are not driven in a browser)
 
 ### Requirement: One page shows operational health (REQ-SCB-011)
 

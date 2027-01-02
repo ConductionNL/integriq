@@ -88,6 +88,8 @@ knows its own object state.
 - GIVEN a valid configuration id and target environment
 - WHEN an operator attempts to confirm a promotion without having first retrieved a preview in the same request flow
 - THEN the system still computes the preview internally as part of the confirm call (mirroring REQ-005's `confirmed: true` requirement) before dispatching the write, so a promotion can never write without an equivalent preview having been computed
+- AND a preview that fails stops the promotion with nothing written and one `failed` audit
+- @e2e exclude covered by `tests/Unit/Service/PromotionServiceTest.php::testPromoteComputesThePreviewBeforeTheConfirmedImport` and `::testAFailingPreviewStopsThePromotionBeforeAnythingIsWritten` (phpunit); backend behaviour of the confirm call with no browser surface
 
 ### Requirement: credentialRef placeholders are re-bound per target environment, never resolved to a secret (REQ-004)
 

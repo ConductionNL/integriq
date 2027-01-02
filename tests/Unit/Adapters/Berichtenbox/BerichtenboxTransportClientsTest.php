@@ -230,6 +230,30 @@ class BerichtenboxTransportClientsTest extends TestCase {
 	}//end testAnAdapterErrorIsATransportRefusal()
 
 	/**
+	 * A redirect from the adapter is not followed, so a target the egress guard never saw is not requested.
+	 *
+	 * @return void
+	 */
+	public function testARedirectFromTheAdapterIsNotFollowed(): void {
+		$adapter = new EbmsAdapterClient(
+			$this->http([new Response(302, ['Location' => 'http://169.254.169.254/latest/meta-data/']), new Response(200, [], 'metadata')]),
+			$this->guard(),
+			new AesTestCrypto()
+		);
+
+		try {
+			$adapter->send(new BerichtenboxBatch('<x/>', 'b', 'b1'), ['adapterUrl' => 'http://ebms/e', 'cpaId' => 'c']);
+			$this->fail('A redirect must end the call.');
+		} catch (BerichtenboxException $e) {
+			$this->assertSame(BerichtenboxException::CODE_TRANSPORT, $e->getReason());
+			$this->assertStringContainsString('answered HTTP 302', $e->getMessage());
+		}
+
+		$this->assertCount(1, $this->history);
+		$this->assertSame('http://ebms/e/messages', (string)$this->history[0]['request']->getUri());
+	}//end testARedirectFromTheAdapterIsNotFollowed()
+
+	/**
 	 * Results are read once per source per run, gunzipped when compressed, and keyed by BerichtID.
 	 *
 	 * @return void

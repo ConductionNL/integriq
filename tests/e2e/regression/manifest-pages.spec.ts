@@ -175,12 +175,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'Consumers', route: '/consumers', type: 'index' },
 	{ id: 'ConsumerDetail', route: '/consumers/:id', type: 'detail' },
 	{ id: 'ApiProducts', route: '/products', type: 'index' },
-	{
-		id: 'ApiProductDetail',
-		route: '/products/:id',
-		type: 'custom',
-		component: 'ApiProductDetail',
-	},
+	{ id: 'ApiProductDetail', route: '/products/:id', type: 'detail' },
 	{ id: 'Webhooks', route: '/webhooks', type: 'index' },
 	{
 		id: 'NotificatiesAbonnementen',
@@ -220,20 +215,10 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'CloudEvents', route: '/cloud-events/events', type: 'index' },
 	{ id: 'CloudEventDetail', route: '/cloud-events/events/:id', type: 'detail' },
 	{ id: 'CloudEventLogs', route: '/cloud-events/logs', type: 'logs' },
-	{
-		id: 'Approvals',
-		route: '/approvals',
-		type: 'custom',
-		component: 'ApprovalsIndex',
-	},
+	{ id: 'Approvals', route: '/approvals', type: 'index' },
 	{ id: 'Flows', route: '/flows', type: 'index' },
 	{ id: 'FlowDetail', route: '/flows/:id', type: 'flow' },
-	{
-		id: 'ApprovalDetail',
-		route: '/approvals/:id',
-		type: 'custom',
-		component: 'ApprovalDetail',
-	},
+	{ id: 'ApprovalDetail', route: '/approvals/:id', type: 'detail' },
 	{ id: 'Reports', route: '/reports', type: 'reports' },
 	{ id: 'Traces', route: '/traces', type: 'logs' },
 	{
@@ -274,12 +259,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 		component: 'DeadLettersPage',
 	},
 	{ id: 'ServiceFetches', route: '/service-fetches', type: 'index' },
-	{
-		id: 'DeveloperPortal',
-		route: '/developer-portal',
-		type: 'custom',
-		component: 'DeveloperPortalPage',
-	},
+	{ id: 'DeveloperPortal', route: '/developer-portal', type: 'index' },
 	{ id: 'DigipoortFilings', route: '/messages/digipoort', type: 'logs' },
 	{
 		id: 'EgressDestinations',

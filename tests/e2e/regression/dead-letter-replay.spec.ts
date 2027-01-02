@@ -96,7 +96,10 @@ test.describe('dead-letter-replay — Event deliveries view', () => {
 		// ⚠️ The router is path-mode (`createWebHistory()`, src/main.js). A `#`
 		// here would be WRONG — it sets `location.hash`, which the router never
 		// reads, and the URL would render the DASHBOARD instead.
-		await gotoAppRoute(page, DEAD_LETTERS_ROUTE)
+		// Without `?queue=`, the page opens the sync queue when only that one
+		// holds entries, and earlier specs leave sync dead letters behind. Name
+		// the events queue so this test reads the surface it is about.
+		await gotoAppRoute(page, `${DEAD_LETTERS_ROUTE}?queue=events`)
 
 		// FIRST: the router matched. Without this the assertions below are
 		// satisfied by the dashboard, which is what this test used to do.

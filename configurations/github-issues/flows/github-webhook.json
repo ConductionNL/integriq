@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "GitHub's webhook, from the App, a repository hook or the organisation hook. The delivery's JSON is the run's item; the event name is the X-GitHub-Event header (`context.request.headers`). An `issues` or `label` delivery goes to `github-issue-inbound`. An `issue_comment` updates the case the same way and files the comment as a note, unless the app's own bot wrote it. A repeated delivery (same X-GitHub-Delivery) starts no second run.",
+    "description": "GitHub's webhook, from the App, a repository hook or the organisation hook. The delivery's JSON is the run's item; the event name is the X-GitHub-Event header (`context.request.headers`). An `issues` or `label` delivery goes to `github-issue-inbound`. An `issue_comment` updates the case the same way, then reads that case back by its issue reference (the sub-flow keeps the delivery as its item) and files the comment as a note on it, unless the app's own bot wrote it. A repeated delivery (same X-GitHub-Delivery) starts no second run.",
     "edges": [
         {
             "from": "trigger",
@@ -49,7 +49,22 @@
         },
         {
             "from": "comment-inbound",
-            "id": "comment-inbound-case-uuid",
+            "id": "comment-inbound-comment-facts",
+            "to": "comment-facts"
+        },
+        {
+            "from": "comment-facts",
+            "id": "comment-facts-case-linked",
+            "to": "case-linked"
+        },
+        {
+            "from": "case-linked",
+            "id": "case-linked-case-stored",
+            "to": "case-stored"
+        },
+        {
+            "from": "case-stored",
+            "id": "case-stored-case-uuid",
             "to": "case-uuid"
         },
         {
@@ -100,10 +115,10 @@
                 "output": "settings"
             },
             "id": "settings",
-            "type": "openconnector.apply-mapping",
             "runConstants": [
                 "settings"
-            ]
+            ],
+            "type": "openconnector.apply-mapping"
         },
         {
             "config": {
@@ -171,9 +186,9 @@
                 "flow": "github-issue-inbound",
                 "wait": true
             },
+            "exit": true,
             "id": "inbound",
-            "type": "openregister.sub-flow",
-            "exit": true
+            "type": "openregister.sub-flow"
         },
         {
             "config": {
@@ -227,6 +242,7 @@
             "config": {
                 "fanOut": false,
                 "flow": "github-issue-inbound",
+                "keepItems": true,
                 "wait": true
             },
             "id": "comment-inbound",
@@ -234,18 +250,50 @@
         },
         {
             "config": {
+                "mapping": "github-issue-facts",
+                "output": "facts"
+            },
+            "id": "comment-facts",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "filters": {
+                    "id": "{{facts.caseLookup}}"
+                },
+                "limit": 1,
+                "output": "caseLinked",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "case-linked",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "filters": {
+                    "externalReference": "{{facts.reference}}"
+                },
+                "limit": 1,
+                "output": "caseStored",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "case-stored",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
                 "compute": {
                     "caseUuid": {
-                        "if": [
+                        "or": [
                             {
-                                "var": "json.written.uuid"
+                                "var": "json.caseLinked.0.uuid"
                             },
                             {
-                                "var": "json.written.uuid"
+                                "var": "json.caseStored.0.uuid"
                             },
-                            {
-                                "var": "json.stored.uuid"
-                            }
+                            ""
                         ]
                     }
                 }
@@ -282,9 +330,9 @@
                 "uuid": "{{caseUuid}}",
                 "visibility": "internal"
             },
+            "exit": true,
             "id": "note",
-            "type": "openregister.object-note",
-            "exit": true
+            "type": "openregister.object-note"
         }
     ],
     "slug": "github-webhook",

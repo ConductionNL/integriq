@@ -369,6 +369,59 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	}//end testALookupWithoutAListAnswersNoProduct()
 
 	/**
+	 * The lookup asks OpenRegister only for the products that list the endpoint.
+	 *
+	 * @return void
+	 */
+	public function testTheLookupFiltersOnTheEndpointsList(): void {
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->once())
+			->method('findAll')
+			->with(['filters' => ['register' => 'integriq', 'schema' => 'api_product', 'endpoints' => 'ep-1'], 'limit' => 500], false, false)
+			->willReturn(['results' => [$product]]);
+
+		$this->assertSame($product, $this->service(['orObjectService' => $objects])->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+	}//end testTheLookupFiltersOnTheEndpointsList()
+
+	/**
+	 * A backend that refuses the array filter falls back to reading the products and matching in PHP.
+	 *
+	 * @return void
+	 */
+	public function testARefusedFilterFallsBackToTheFullRead(): void {
+		$other = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-2']], 'product-2');
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->exactly(2))
+			->method('findAll')
+			->willReturnCallback(
+				static function (array $config) use ($other, $product): array {
+					if (array_key_exists('endpoints', $config['filters']) === true) {
+						throw new RuntimeException('no such function: JSON_CONTAINS');
+					}
+
+					return ['results' => [$other, $product]];
+				}
+			);
+
+		$this->assertSame($product, $this->service(['orObjectService' => $objects])->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+	}//end testARefusedFilterFallsBackToTheFullRead()
+
+	/**
+	 * A backend that ignores the filter still gets the product that lists the endpoint, not the first row.
+	 *
+	 * @return void
+	 */
+	public function testAnIgnoredFilterIsCheckedAgainInPhp(): void {
+		$other = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-2']], 'product-2');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->method('findAll')->willReturn(['results' => [$other]]);
+
+		$this->assertNull($this->service(['orObjectService' => $objects])->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+	}//end testAnIgnoredFilterIsCheckedAgainInPhp()
+
+	/**
 	 * An endpoint's product is looked up once per request: a second ask for
 	 * the same endpoint answers from memory, another endpoint looks up again.
 	 *
@@ -387,14 +440,15 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	}//end testAProductIsLookedUpOncePerEndpoint()
 
 	/**
-	 * A failed lookup is not remembered: the next ask tries again.
+	 * A failed lookup (the filtered query and the full read both throw) is not remembered: the next ask tries again.
 	 *
 	 * @return void
 	 */
 	public function testAFailedProductLookupIsTriedAgain(): void {
 		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
 		$objects = $this->createMock(ORObjectService::class);
-		$objects->expects($this->exactly(2))->method('findAll')->willReturnOnConsecutiveCalls(
+		$objects->expects($this->exactly(3))->method('findAll')->willReturnOnConsecutiveCalls(
+			$this->throwException(new RuntimeException('index gone')),
 			$this->throwException(new RuntimeException('index gone')),
 			['results' => [$product]]
 		);
