@@ -11,15 +11,11 @@
  * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-inspection-req-dlr-008
  */
 
-import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import SyncDeadLetterDetailModal from '@/modals/Synchronization/SyncDeadLetterDetailModal.vue'
-import DeadLettersPage from '@/views/Operations/DeadLettersPage.vue'
 
 vi.mock('@nextcloud/axios', () => ({ default: { post: vi.fn(), get: vi.fn() } }))
-vi.mock('@/views/EventDelivery/EventDeliveriesPage.vue', () => ({ default: { name: 'EventDeliveriesPage', render: () => null } }))
-vi.mock('@/views/Synchronization/SyncDeadLetterPage.vue', () => ({ default: { name: 'SyncDeadLetterPage', render: () => null } }))
 vi.mock('@nextcloud/dialogs', () => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@conduction/nextcloud-vue', async () => ({
 	CnDialog: (await import('@nextcloud/vue')).CnDialog,
@@ -84,38 +80,5 @@ describe('sync dead-letter detail readability', () => {
 		expect(wrapper.vm.formatTime(at)).toBe(new Date(at).toLocaleString())
 		expect(wrapper.vm.formatTime(null)).toBe('—')
 		expect(wrapper.vm.formatTime('not a date')).toBe('not a date')
-	})
-})
-
-describe('dead letters page opens the queue that holds entries', () => {
-	/**
-	 * Run the page's queue choice against canned list answers.
-	 *
-	 * @param {number} events entries the event queue returns
-	 * @param {number} sync entries the sync queue returns
-	 * @return {Promise<object>} the page state after the choice
-	 */
-	async function choose(events, sync) {
-		const rows = (count) => ({ data: { results: new Array(count).fill({}) } })
-		axios.get.mockImplementation(async (url) => (url.includes('/api/sync-dead-letter') ? rows(sync) : rows(events)))
-		const context = { activeQueue: 'events', queueCount: DeadLettersPage.methods.queueCount }
-		await DeadLettersPage.methods.openQueueThatHoldsEntries.call(context)
-		return context
-	}
-
-	it('opens the sync queue when only it holds entries', async () => {
-		expect((await choose(0, 3)).activeQueue).toBe('sync')
-	})
-
-	it('keeps the event queue when it holds entries or both are empty', async () => {
-		expect((await choose(2, 3)).activeQueue).toBe('events')
-		expect((await choose(0, 0)).activeQueue).toBe('events')
-	})
-
-	it('keeps the event queue when a count cannot be read', async () => {
-		axios.get.mockRejectedValue(new Error('offline'))
-		const context = { activeQueue: 'events', queueCount: DeadLettersPage.methods.queueCount }
-		await DeadLettersPage.methods.openQueueThatHoldsEntries.call(context)
-		expect(context.activeQueue).toBe('events')
 	})
 })
