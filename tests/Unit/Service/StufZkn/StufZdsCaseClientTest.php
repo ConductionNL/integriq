@@ -293,7 +293,7 @@ class StufZdsCaseClientTest extends TestCase {
 		$breaker        = new StufZdsCircuitBreaker($appConfig, $logger);
 		$log            = new StufZdsMessageLog($objects);
 		$this->outbound = new StufZdsOutbound(
-			new StufZknClient(new Client(['handler' => $stack]), $crypto, $l10n, $logger, new MtlsConfigResolver($crypto), new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger)),
+			new StufZknClient(new Client(['handler' => $stack]), $crypto, $l10n, $logger, new MtlsConfigResolver($crypto), new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger, new \OCA\Integriq\Tests\Support\AllowAllEgressGuard())),
 			new StufZdsResponseReader(),
 			$breaker,
 			$log,

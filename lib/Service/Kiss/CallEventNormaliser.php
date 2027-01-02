@@ -101,7 +101,7 @@ class CallEventNormaliser {
 	 * @return mixed The scalar value, or null.
 	 */
 	private function field(MappedPayload $source, string $name): mixed {
-		return $this->at(payload: $source->payload, path: $source->pathOf(field: $name));
+		return $this->valueAt(payload: $source->payload, path: $source->pathOf(field: $name));
 
 	}//end field()
 
@@ -197,18 +197,14 @@ class CallEventNormaliser {
 	 *
 	 * @return mixed The value, or null.
 	 */
-	private function at(array $payload, string $path): mixed {
-		if ($path === '') {
-			return null;
+	private function valueAt(array $payload, string $path): mixed {
+		$value = null;
+		if ($path !== '') {
+			$value = $payload;
 		}
 
-		$value = $payload;
 		foreach (explode('.', $path) as $segment) {
-			if (is_array($value) === false || array_key_exists($segment, $value) === false) {
-				return null;
-			}
-
-			$value = $value[$segment];
+			$value = $this->childAt(value: $value, segment: $segment);
 		}
 
 		if (is_array($value) === true) {
@@ -217,7 +213,24 @@ class CallEventNormaliser {
 
 		return $value;
 
-	}//end at()
+	}//end valueAt()
+
+	/**
+	 * One step down a dotted path.
+	 *
+	 * @param mixed  $value   The value reached so far.
+	 * @param string $segment The next segment.
+	 *
+	 * @return mixed The child, or null when there is none.
+	 */
+	private function childAt(mixed $value, string $segment): mixed {
+		if (is_array($value) === false || array_key_exists($segment, $value) === false) {
+			return null;
+		}
+
+		return $value[$segment];
+
+	}//end childAt()
 
 	/**
 	 * A timestamp as ISO 8601.

@@ -104,6 +104,8 @@ than what it would have done.
 - **THEN** the modal opens on its options step
 - **AND** no request has been sent
 
+- @e2e exclude covered by `tests/vitest/actionHandlers.spec.js::fires no request and no toast — the modal owns both` and `tests/vitest/v2ActionModals.spec.js::opens a synchronization run on its options step and sends nothing until Run` (vitest); the Run now handler only emits open-run-action with the row, and RunActionModal opened on synchronization/run shows its options step with the force-deletion switch and has sent no request and no toast
+
 #### Scenario: test mode re-routes to the test endpoint
 
 - **GIVEN** the Run modal for a synchronization

@@ -68,6 +68,7 @@ use OCA\Integriq\Service\Endpoint\UpstreamRequest;
 use OCA\Integriq\Service\Endpoint\UpstreamRouter;
 use OCA\Integriq\Service\Endpoint\UpstreamSelector;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Helper\TraceEnding;
 use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\MessageValidation\EndpointMessageGate;
@@ -470,6 +471,17 @@ class EndpointService implements EndpointServiceInterface {
 	private array $deprecationHeaders = [];
 
 	/**
+	 * The api_product each endpoint (by uuid) resolved to in the current
+	 * request, null for none. An authenticated gateway call asks for it twice
+	 * (deprecation headers and the tier rate limit); each lookup loads up to
+	 * 500 products, so the second answer comes from here. Cleared at the
+	 * start of every handleRequest().
+	 *
+	 * @var array<string, ObjectEntity|null>
+	 */
+	private array $productByEndpoint = [];
+
+	/**
 	 * The GET endpoint per "<register>/<schema>" target, looked up once per service instance.
 	 *
 	 * @var array<string, ObjectEntity|null>
@@ -724,11 +736,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md#requirement-inbound-observability-logging-for-api-product-scoped-endpoints-req-ep-009
 	 */
 	public function handleRequest(ObjectEntity $endpoint, IRequest $request, string $path): Response {
-		$this->rateLimitHeaders = [];
-		$this->deprecationHeaders = [];
-		$this->proxiedAnswer = false;
-		$this->callerAuthenticated = false;
-		$this->flowRuleRan = false;
+		$this->resetCallState();
 		$startTime = microtime(true);
 
 		// Resolve the endpoint's api_product (if any) once, up front, so both
@@ -1201,12 +1209,12 @@ class EndpointService implements EndpointServiceInterface {
 		$status   = $this->traceStatus(response: $response, error: $error);
 
 		try {
-			$this->executionTraceService->persist(trace: $trace, status: $status, error: $error, resume: $resume);
+			// A finished trace is written by a background job (integriq#5842).
+			$ending = new TraceEnding(status: $status, error: $error, kind: TraceEnding::kindOf(resume: $resume));
+			$this->executionTraceService->persistLater(trace: $trace, ending: $ending);
 		} catch (\Throwable $exception) {
-			$this->logger->warning(
-				'EndpointService: failed to persist execution_trace.',
-				['traceId' => $trace->getTraceId(), 'exception' => $exception->getMessage()]
-			);
+			$context = ['traceId' => $trace->getTraceId(), 'exception' => $exception->getMessage()];
+			$this->logger->warning('EndpointService: failed to persist execution_trace.', $context);
 		}
 
 	}//end finalizeTrace()
@@ -2155,13 +2163,16 @@ class EndpointService implements EndpointServiceInterface {
 
 	/**
 	 * Resolve the `api_product` (if any) whose `endpoints` array contains
-	 * the given endpoint's uuid. Bounded to the same 500-row `findAll()`
-	 * cap used elsewhere for small, admin-curated collections
-	 * (`ApprovalService::sweepExpired()`/`listFor()`); array-membership
-	 * filtering happens in PHP after the fetch — there is no native
-	 * array-contains filter operator on `ORObjectService::findAll()`
-	 * (the same pattern `ConfigurationService::findByConfiguration()`
-	 * already uses for an analogous array-of-ids lookup).
+	 * the given endpoint's uuid.
+	 *
+	 * The query filters on the `endpoints` list, so only the products that
+	 * list the endpoint are read. A backend that refuses the array filter
+	 * (OpenRegister on SQLite until openregister#21475 is merged) falls back to reading
+	 * up to 500 products, the cap used elsewhere for small admin-curated
+	 * collections. Either way the membership is checked again in PHP, so a
+	 * backend that ignores the filter still answers correctly. The answer is
+	 * kept per endpoint for the current request (`productByEndpoint`, cleared
+	 * by resetCallState()).
 	 *
 	 * When an endpoint's uuid is (unusually) referenced by more than one
 	 * `api_product` row, the first match is used — normal usage keeps each
@@ -2180,42 +2191,99 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
-		try {
-			$matches = $this->orObjectService->findAll(
-				config: [
-					'filters' => [
-						'register' => 'integriq',
-						'schema' => 'api_product',
-					],
-					'limit' => 500,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->warning('integriq: failed to resolve api_product for endpoint: ' . $e->getMessage());
-			return null;
+		if (array_key_exists($endpointUuid, $this->productByEndpoint) === true) {
+			return $this->productByEndpoint[$endpointUuid];
 		}
 
+		$filters = ['register' => 'integriq', 'schema' => 'api_product'];
+		try {
+			$matches = $this->findProducts(filters: $filters + ['endpoints' => $endpointUuid]);
+		} catch (\Throwable) {
+			// Any failure of the filtered query, a refused array filter or not, gets one full read before it is logged.
+			try {
+				$matches = $this->findProducts(filters: $filters);
+			} catch (\Throwable $e) {
+				$this->logger->warning('integriq: failed to resolve api_product for endpoint: ' . $e->getMessage());
+				return null;
+			}
+		}
+
+		$product = $this->productListing(matches: $matches, endpointUuid: $endpointUuid);
+		$this->productByEndpoint[$endpointUuid] = $product;
+		return $product;
+	}//end resolveProductForEndpoint()
+
+	/**
+	 * Read api_product rows with the given filters, without RBAC or multitenancy.
+	 *
+	 * @param array<string, mixed> $filters The findAll filters.
+	 *
+	 * @return mixed What findAll answers.
+	 */
+	private function findProducts(array $filters): mixed {
+		return $this->orObjectService->findAll(
+			config: ['filters' => $filters, 'limit' => 500],
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end findProducts()
+
+	/**
+	 * The first product in a findAll answer whose `endpoints` list holds the uuid.
+	 *
+	 * @param mixed  $matches      What findAll answered.
+	 * @param string $endpointUuid The endpoint's uuid.
+	 *
+	 * @return ObjectEntity|null The product, or null when none lists the endpoint.
+	 */
+	private function productListing(mixed $matches, string $endpointUuid): ?ObjectEntity {
 		$results = ($matches['results'] ?? $matches);
 		if (is_array($results) === false) {
 			return null;
 		}
 
 		foreach ($results as $product) {
-			if (($product instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$data = $product->getObject();
-			$endpoints = ($data['endpoints'] ?? []);
-			if (is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true) {
+			if ($this->productLists(product: $product, endpointUuid: $endpointUuid) === true) {
 				return $product;
 			}
 		}
 
 		return null;
-	}//end resolveProductForEndpoint()
+	}//end productListing()
+
+	/**
+	 * Whether an entry of a findAll() answer is a product whose `endpoints` lists the uuid.
+	 *
+	 * @param mixed  $product      The entry.
+	 * @param string $endpointUuid The endpoint's uuid.
+	 *
+	 * @return bool True when it is such a product.
+	 *
+	 * @psalm-assert-if-true ObjectEntity $product
+	 */
+	private function productLists(mixed $product, string $endpointUuid): bool {
+		if (($product instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$endpoints = ($product->getObject()['endpoints'] ?? []);
+
+		return is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true;
+	}//end productLists()
+
+	/**
+	 * Clears the state one handleRequest() call keeps for its own response.
+	 *
+	 * @return void
+	 */
+	private function resetCallState(): void {
+		$this->rateLimitHeaders = [];
+		$this->deprecationHeaders = [];
+		$this->productByEndpoint = [];
+		$this->proxiedAnswer = false;
+		$this->callerAuthenticated = false;
+		$this->flowRuleRan = false;
+	}//end resetCallState()
 
 	/**
 	 * Build the RFC 8594 `Deprecation`/`Sunset` header pair for a product's

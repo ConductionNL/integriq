@@ -185,6 +185,8 @@ class EgressDestinationServiceTest extends TestCase {
 	 * A call log host no source covers is an undeclared destination with zone unknown.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-a-host-nobody-declared-shows-up
 	 */
 	public function testACallLogHostWithoutASourceIsListed(): void {
 		$this->addSource(uuid: 's1', host: 'nl.example.org', country: 'NL');

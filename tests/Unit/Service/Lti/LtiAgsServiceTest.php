@@ -75,7 +75,7 @@ class LtiAgsServiceTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->toolKey = JWKFactory::createRSAKey(2048, ['kid' => 'tool-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
+		$this->toolKey = (new JWKFactory())->rsa(2048, ['kid' => 'tool-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
 
 	}//end setUp()
 
@@ -185,7 +185,7 @@ class LtiAgsServiceTest extends TestCase {
 		$algorithmManager = new AlgorithmManager([new RS256()]);
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 		$serializer = new CompactSerializer();
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode($claims))
 			->addSignature($this->toolKey, ['alg' => 'RS256', 'typ' => 'JWT', 'kid' => 'tool-kid-1'])
 			->build();
@@ -402,6 +402,7 @@ class LtiAgsServiceTest extends TestCase {
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-quiz-tools-score-reaches-the-placements-event
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-received-score-is-published-as-a-cloudevent-not-written-directly
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-consuming-app-fully-wires-a-placement-with-two-objects
 	 *
 	 * @return void
 	 */

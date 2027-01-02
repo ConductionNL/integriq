@@ -105,6 +105,7 @@ object, both of which are evaluated before the declared rule lists.
 - GIVEN an administrator
 - WHEN it reads `mail_message`
 - THEN messages are returned, because the admin check precedes the rule lists
+- @e2e exclude the order of the checks (administrator and owner before the declared rule lists) is evaluated inside OpenRegister, not in this repository; this app's half, that every action is declared and read is granted to nobody so only those two checks can allow it, is asserted by `tests/Unit/Settings/MailSchemaLockdownTest.php::testEveryActionIsDeclaredAndGrantedToNobody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the declaration is a rule list, not an empty block
 - GIVEN any schema this requirement covers

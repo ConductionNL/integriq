@@ -49,7 +49,7 @@ recursively call itself with `runningSupportRequest = true` before/after the mai
 respectively, so support-call payloads do not themselves trigger nested support calls.
 
 #### Scenario: a disabled source short-circuits with a synthetic 409 CallLog
-@e2e exclude a PHP service rule (CallService::call on a disabled source persists a synthetic 409 call_log without dispatch) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTailBranchesTest.php::testADisabledSourceIsRefusedWithoutDispatchAndLoggedAgainstIt` (phpunit); no request is sent, and the 409 call_log carries the message and the source UUID; a PHP service rule with no screen of its own
 
 - **GIVEN** a Source ObjectEntity with `isEnabled = false`
 - **WHEN** `call($source, $endpoint, $method, $config)` runs
@@ -58,7 +58,7 @@ respectively, so support-call payloads do not themselves trigger nested support 
   "This source is not enabled"`, and the source UUID
 
 #### Scenario: a rate-limited source short-circuits with a synthetic 429 CallLog
-@e2e exclude a PHP service rule (CallService::call on an exhausted rate-limit window persists a synthetic 429 call_log without dispatch) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/CallServiceTailBranchesTest.php::testExhaustedRateLimitIsRefused` (phpunit); no request is sent, and the 429 call_log carries the source UUID; a PHP service rule with no screen of its own
 
 - **GIVEN** a Source with `rateLimitRemaining <= 0` and `rateLimitReset` in the future
 - **WHEN** `call(...)` runs
@@ -280,7 +280,7 @@ an integer in `(0,3)` is returned as-is; any other integer throws
   JSON-encoded body
 
 #### Scenario: setupEngine without a WSDL throws
-@e2e exclude a PHP service rule (setupEngine throws "No wsdl provided") with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SOAPServiceTest.php::testASourceWithoutAWsdlIsRefused` (phpunit); setupEngine refuses a source without a wsdl with "No wsdl provided"; a PHP service rule with no screen of its own
 
 - **GIVEN** a Source whose configuration lacks a `wsdl` field
 - **WHEN** `setupEngine(...)` runs
@@ -288,7 +288,7 @@ an integer in `(0,3)` is returned as-is; any other integer throws
   thrown with `message = "No wsdl provided"`
 
 #### Scenario: getSoapVersion accepts string and integer variants
-@e2e exclude a pure mapping rule (getSoapVersion string/integer variants) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SoapVersionGoldenTest.php` (phpunit), the `versions` data set for 'soap_1_1' and the other names and `::testUnsupportedIntegerIsRefused` for an integer outside 1 and 2 (BadRequestHttpException); a pure mapping rule with no screen of its own
 
 - **GIVEN** the input `'soap_1_1'`
 - **WHEN** `getSoapVersion(...)` runs
@@ -321,7 +321,7 @@ payload with the `diffgr` namespace registered. The method MUST navigate to
 and otherwise return the `QueryExecResult` child of the `DocumentElement`.
 
 #### Scenario: a diffgram payload with QueryExecResult returns the parsed child
-@e2e exclude a pure parsing rule (parseDynamicXsd returns the QueryExecResult child) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SOAPServiceTest.php::testTheDynamicDatasetIsReadDownToItsQueryExecResult` (phpunit); NewDataSet is read as DocumentElement and the QueryExecResult child comes back; a pure parsing rule with no screen of its own
 
 - **GIVEN** an `$xmlString` containing a `<NewDataSet>` envelope and a
   `<QueryExecResult>` child
@@ -330,7 +330,7 @@ and otherwise return the `QueryExecResult` child of the `DocumentElement`.
 - **AND** the method SHALL return the `QueryExecResult` `SimpleXMLElement`
 
 #### Scenario: a payload without a DocumentElement returns null
-@e2e exclude a pure parsing rule (parseDynamicXsd returns null without a DocumentElement) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SOAPServiceTest.php::testADatasetWithoutADocumentElementOrUnparsableXmlIsNull` (phpunit); a payload without a DocumentElement, and unparsable XML, read as null; a pure parsing rule with no screen of its own
 
 - **GIVEN** an `$xmlString` that does not contain a `DocumentElement` XPath match
 - **WHEN** `parseDynamicXsd($xmlString)` runs
@@ -414,6 +414,7 @@ Guzzle/SOAP path, since both converge on `buildResponseData()` /
 - WHEN the resulting CallLog is persisted
 - THEN `call_log.request.url` SHALL be `https://api.example.test/things?api_key=***REDACTED***&page=2`
 - AND non-secret query parameters (e.g. `page`) SHALL be retained unmodified
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testGuzzlePathRedactsSecretQueryParameterFromPersistedUrl` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the brokered-dispatch path redacts identically to the legacy Guzzle path
 @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testBrokeredCallLogRedactsSecretsLikeGuzzlePath` (phpunit); an outbound-delivery rule (BrokeredCallService call_log redaction matches the Guzzle path) with no screen of its own
@@ -1059,6 +1060,7 @@ Integriq MUST let a source reference an OAuth 2.0 provider per user instead of o
 - GIVEN a source on a calendar API set to each user's own account, and two users who connected their accounts
 - WHEN each opens a buildiq page that calls the endpoint `me/calendar`
 - THEN each sees their own events, and the call log names the user each call ran as
+- @e2e exclude covered in part by `tests/Unit/Service/BrokeredCallServiceTest.php::testPerUserRefResolvesEachUsersOwnCredential` (phpunit): two users calling the same per-user source each get their own brokered credential for the provider, never the other's; the buildiq page and a call log that names the user are not asserted, because the page needs buildiq and two connected accounts in a browser
 
 ### Requirement: A user without a connected account is sent to connect it (REQ-PUOA-002)
 

@@ -112,6 +112,6 @@ class PropertySourceRegistry implements PropertySourceRegistryInterface {
 	 * @return array<int,array<string,mixed>> Provider descriptions.
 	 */
 	public function describeAll(): array {
-		return array_values(array_map(static fn (PropertySourceProviderInterface $p): array => $p->describe(), $this->providers));
+		return array_values(array_map(static fn (PropertySourceProviderInterface $provider): array => $provider->describe(), $this->providers));
 	}//end describeAll()
 }//end class

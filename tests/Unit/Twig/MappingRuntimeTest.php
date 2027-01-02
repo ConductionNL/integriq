@@ -406,7 +406,7 @@ final class MappingRuntimeTest extends TestCase {
 			callService: $this->callService,
 			fileService: $fileService,
 			objectService: $this->objectService,
-			synchronizationContractService: $this->contracts
+			contractService: $this->contracts
 		);
 
 		$this->assertNull(actual: $runtime->getFileContents(7, 'missing'));

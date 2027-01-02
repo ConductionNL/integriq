@@ -25,6 +25,7 @@ use OCA\Integriq\Exception\FscDirectoryException;
 use OCA\Integriq\Service\Fsc\FscDirectoryClient;
 use OCA\Integriq\Service\Fsc\LogFscConnectivityProvider;
 use OCA\Integriq\Service\FscCallService;
+use OCA\Integriq\Service\Fsc\FscConnectivityProviderInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -227,6 +228,30 @@ class FscCallServiceTest extends TestCase {
 		$this->assertSame($this->restProvider, $this->service->resolveProvider(['provider' => 'rest']));
 
 	}//end testResolveProviderSelectsRest()
+
+	/**
+	 * A transport registered with its own id is selected by that id; an unknown id falls back to log.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function testARegisteredTransportIsSelectedByItsProviderId(): void {
+		$outway = $this->createStub(FscConnectivityProviderInterface::class);
+		$outway->method('getProviderId')->willReturn('outway');
+		$service = new FscCallService(
+			$this->objectService,
+			$this->logProvider,
+			$this->restProvider,
+			new RawSourceResolver($this->objectService, $this->createStub(LoggerInterface::class)),
+			[$outway]
+		);
+
+		$this->assertSame($outway, $service->resolveProvider(['provider' => 'outway']));
+		$this->assertSame($this->restProvider, $service->resolveProvider(['provider' => 'rest']));
+		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
+
+	}//end testARegisteredTransportIsSelectedByItsProviderId()
 
 	/**
 	 * resolveActiveSource() throws when no active source is configured.

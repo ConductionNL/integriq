@@ -116,6 +116,8 @@ class EventsControllerTest extends TestCase {
 	 * REQ-DLR-001: the default listing returns only failed and abandoned rows.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-default-listing-returns-failed-and-abandoned-messages-only
 	 */
 	public function testDeadLetterIndexDefaultsToFailedAndAbandoned(): void {
 		$rows = [
@@ -137,6 +139,42 @@ class EventsControllerTest extends TestCase {
 		$this->assertContains('abandoned', $statuses);
 		$this->assertNotContains('discarded', $statuses);
 	}//end testDeadLetterIndexDefaultsToFailedAndAbandoned()
+
+	/**
+	 * The `subscriptionId` request parameter narrows the query to that subscription's
+	 * messages; a message of another subscription is not asked for.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-filtering-by-subscription-narrows-the-list
+	 */
+	public function testDeadLetterIndexFiltersBySubscription(): void {
+		$this->request->method('getParam')->willReturnCallback(
+			static fn ($key, $default = null) => ($key === 'subscriptionId') ? 'S1' : $default
+		);
+
+		$captured = null;
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			function (array $config) use (&$captured) {
+				$captured = $config;
+				return [
+					'results' => [ObjectServiceMockBuilder::objectEntity($this, ['status' => 'abandoned', 'subscription' => 'S1'], 'm-s1')],
+					'total' => 1,
+				];
+			}
+		);
+
+		$this->orObjectService->method('find')->willReturn(
+			ObjectServiceMockBuilder::objectEntity($this, [], 'S1')
+		);
+
+		$data = $this->controller->deadLetterIndex()->getData();
+
+		$this->assertSame('S1', $captured['filters']['subscription']);
+		$this->assertSame(['failed', 'abandoned'], $captured['filters']['status']);
+		$this->assertSame(1, $data['total']);
+		$this->assertSame('S1', $data['results'][0]['subscription']);
+	}//end testDeadLetterIndexFiltersBySubscription()
 
 	/**
 	 * REQ-DLR-003: replay maps an invalid-state to HTTP 409.
@@ -258,6 +296,7 @@ class EventsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-a-push-subscription-is-signed-unless-somebody-says-otherwise-req-sow-001
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-secret-is-shown-exactly-once
 	 */
 	public function testSubscribeRevealsTheGeneratedSecretOnce(): void {
 		$this->request->method('getParams')->willReturn(['style' => 'push', 'sink' => 'https://ontvanger.example.nl/hook']);
@@ -326,6 +365,46 @@ class EventsControllerTest extends TestCase {
 		$this->assertArrayNotHasKey('unsigned', $written['protocolSettings']);
 		$this->assertArrayHasKey('signingSecret', $written['protocolSettings']);
 	}//end testGeneratingASecretEndsAnUnsignedDecision()
+
+	/**
+	 * Generating a secret answers with the full value once, and the subscription beside it carries the redaction marker.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-secret-is-shown-exactly-once
+	 */
+	public function testGeneratingASecretShowsItOnceAndTheSubscriptionIsRedacted(): void {
+		$stored = ObjectServiceMockBuilder::objectEntity($this, ['style' => 'push', 'sink' => 'https://ontvanger.example.nl/hook'], 'sub-uuid');
+		$this->orObjectService->method('find')->willReturn($stored);
+		$this->orObjectService->method('saveObject')->willReturnCallback(
+			function (...$args) {
+				$args = LegacyObjectArgs::flatten(args: $args);
+				return ObjectServiceMockBuilder::objectEntity($this, ($args['object'] ?? $args[0]), 'sub-uuid');
+			}
+		);
+
+		$signatures = $this->createMock(WebhookSignatureService::class);
+		$signatures->method('generateSecret')->willReturn('whsec_freshlygenerated');
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$controller = new EventsController(
+			'integriq',
+			$this->request,
+			$this->orObjectService,
+			$this->eventService,
+			$l,
+			$this->userSession,
+			$this->actionAuth,
+			new SubscriptionSigningPolicy(signatures: $signatures),
+			new EgressGuard(),
+		);
+
+		$data = $controller->generateSigningSecret('sub-uuid')->getData();
+
+		$this->assertSame(expected: 'whsec_freshlygenerated', actual: $data['signingSecret']);
+		$this->assertStringNotContainsString(needle: $data['signingSecret'], haystack: (string)json_encode($data['subscription']));
+		$this->assertNotSame(expected: $data['signingSecret'], actual: $data['subscription']['protocolSettings']['signingSecret']);
+	}//end testGeneratingASecretShowsItOnceAndTheSubscriptionIsRedacted()
 
 	/**
 	 * TC-11 / REQ-005 regression: subscribing to ONLY a non-NC-native

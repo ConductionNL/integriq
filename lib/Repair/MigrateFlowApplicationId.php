@@ -122,7 +122,12 @@ class MigrateFlowApplicationId implements IRepairStep {
 
 		$taken = array_map(fn (array $row): string => $this->key(row: $row), $this->rowsUnder(app: self::NEW_APP_ID));
 		foreach ($this->rowsUnder(app: self::OLD_APP_ID) as $row) {
-			$counts[$this->moveOne(row: $row, taken: $taken)]++;
+			$outcome = $this->moveOne(row: $row, taken: $taken);
+			if ($outcome === 'moved' && ($row['slug'] ?? null) !== null) {
+				$taken[] = $this->key(row: $row);
+			}
+
+			$counts[$outcome]++;
 		}
 
 		return $counts;

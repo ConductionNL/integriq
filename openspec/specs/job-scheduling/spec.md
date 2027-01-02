@@ -463,7 +463,7 @@ _validation: false)`.
 record was closed**. A sweep that closes nothing logs nothing.
 
 #### Scenario: an abandoned run is closed as failed
-@e2e exclude a background job (StaleRunSweepJob closing a running synchronization_run idle 30+ minutes as failed) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/BackgroundJob/StaleRunSweepJobTest.php::testAStaleRunIsClosedAsFailed` (phpunit); StaleRunSweepJob closing a running synchronization_run idle 30+ minutes as failed; a background job with no screen of its own
 
 - **GIVEN** a `synchronization_run` with `status: running` whose `updatedAt` is
   45 minutes old
@@ -474,7 +474,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** an `info` line reports `closed 1 abandoned synchronization run(s).`
 
 #### Scenario: a recently-updated run is left alone
-@e2e exclude a background job (StaleRunSweepJob leaving a recently-updated running record alone) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/BackgroundJob/StaleRunSweepJobTest.php::testARecentRunIsNotClosed` (phpunit); StaleRunSweepJob leaving a recently-updated running record alone; a background job with no screen of its own
 
 - **GIVEN** a `running` record whose `updatedAt` is 60 seconds old
 - **WHEN** `run()` is invoked
@@ -490,7 +490,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** the record is closed as `failed`
 
 #### Scenario: a record whose age cannot be established is not closed
-@e2e exclude a background job (StaleRunSweepJob skipping a record with no parseable timestamp) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/BackgroundJob/StaleRunSweepJobTest.php::testARunWithNoUsableTimestampIsNotClosed` (phpunit); StaleRunSweepJob skipping a record with no parseable timestamp; a background job with no screen of its own
 
 - **GIVEN** a `running` record with no parseable `updatedAt`, `startedAt` or
   `created`
@@ -508,7 +508,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** the `info` line reports `closed 2`
 
 #### Scenario: a failed query aborts the tick without touching anything
-@e2e exclude a background job (StaleRunSweepJob returning when its findAll query throws) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/BackgroundJob/StaleRunSweepJobTest.php::testAReadFailureIsSwallowedAndLogged` (phpunit); StaleRunSweepJob returning when its findAll query throws; a background job with no screen of its own
 
 - **GIVEN** `findAll` throws
 - **WHEN** `run()` is invoked

@@ -37,6 +37,7 @@ use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\EndpointTargetResolver;
 use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Helper\TraceEnding;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\MessageValidation\EndpointMessageGate;
 use OCA\Integriq\Service\MessageValidation\ValidationOutcome;
@@ -160,10 +161,11 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	public function testTheTraceStatusFollowsTheAnswer(): void {
 		$statuses = [];
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->expects($this->exactly(3))->method('persist')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status) use (&$statuses): ObjectEntity {
-				$statuses[] = $status;
-				return new ObjectEntity();
+		$traces->expects($this->never())->method('persist');
+		$traces->expects($this->exactly(3))->method('persistLater')->willReturnCallback(
+			function (ExecutionTraceContext $trace, TraceEnding $ending) use (&$statuses): bool {
+				$statuses[] = $ending->status;
+				return true;
 			}
 		);
 		$service = $this->service(['executionTraceService' => $traces]);
@@ -177,8 +179,8 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	}//end testTheTraceStatusFollowsTheAnswer()
 
 	/**
-	 * A request answered 200 persists its trace once, as success, carrying
-	 * every step the request recorded.
+	 * A request answered 200 queues its trace once, as success, carrying
+	 * every step the request recorded, and does not write it in the request.
 	 *
 	 * @return void
 	 *
@@ -191,15 +193,16 @@ class EndpointServiceBookkeepingTest extends TestCase {
 		$trace->addStep(type: 'call', name: 'POST /zaken', status: 'success', detail: ['timing' => null]);
 
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->expects($this->once())->method('persist')
+		$traces->expects($this->never())->method('persist');
+		$traces->expects($this->once())->method('persistLater')
 			->with(
 				$this->callback(
 					static fn (ExecutionTraceContext $persisted): bool => $persisted === $trace
 						&& array_column($persisted->getSteps(), 'type') === ['rule', 'mapping', 'call']
 				),
-				'success'
+				$this->callback(static fn (TraceEnding $ending): bool => $ending->status === 'success' && $ending->isResume() === false)
 			)
-			->willReturn(new ObjectEntity());
+			->willReturn(true);
 
 		$this->call($this->service(['executionTraceService' => $traces]), 'finalizeTrace', [$trace, new Response(200)]);
 	}//end testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps()
@@ -216,10 +219,10 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	public function testAThrowingRuleLeavesAFailedTraceWithItsError(): void {
 		$persisted = [];
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->method('persist')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status, ?array $error = null) use (&$persisted): ObjectEntity {
-				$persisted[] = [$status, $error];
-				return new ObjectEntity();
+		$traces->method('persistLater')->willReturnCallback(
+			function (ExecutionTraceContext $trace, TraceEnding $ending) use (&$persisted): bool {
+				$persisted[] = [$ending->status, $ending->error];
+				return true;
 			}
 		);
 		$service = $this->service(['executionTraceService' => $traces]);
@@ -261,7 +264,7 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	public function testATraceThatCannotBeWrittenIsLogged(): void {
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->method('persist')->willThrowException(new RuntimeException('disk full'));
+		$traces->method('persistLater')->willThrowException(new RuntimeException('disk full'));
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			'EndpointService: failed to persist execution_trace.',
@@ -302,9 +305,9 @@ class EndpointServiceBookkeepingTest extends TestCase {
 
 		$persisted = [];
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->expects($this->once())->method('persist')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status, ?array $error = null, bool $resume = false) use (&$persisted): ObjectEntity {
-				$persisted = ['trace' => $trace, 'status' => $status, 'resume' => $resume, 'error' => $error];
+		$traces->expects($this->once())->method('persistLater')->willReturnCallback(
+			function (ExecutionTraceContext $trace, TraceEnding $ending) use (&$persisted): bool {
+				$persisted = ['trace' => $trace, 'status' => $ending->status, 'resume' => $ending->isResume(), 'error' => $ending->error];
 				return new ObjectEntity();
 			}
 		);
@@ -364,6 +367,96 @@ class EndpointServiceBookkeepingTest extends TestCase {
 
 		$this->assertNull($this->service(['orObjectService' => $objects])->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
 	}//end testALookupWithoutAListAnswersNoProduct()
+
+	/**
+	 * The lookup asks OpenRegister only for the products that list the endpoint.
+	 *
+	 * @return void
+	 */
+	public function testTheLookupFiltersOnTheEndpointsList(): void {
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->once())
+			->method('findAll')
+			->with(['filters' => ['register' => 'integriq', 'schema' => 'api_product', 'endpoints' => 'ep-1'], 'limit' => 500], false, false)
+			->willReturn(['results' => [$product]]);
+
+		$this->assertSame($product, $this->service(['orObjectService' => $objects])->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+	}//end testTheLookupFiltersOnTheEndpointsList()
+
+	/**
+	 * A backend that refuses the array filter falls back to reading the products and matching in PHP.
+	 *
+	 * @return void
+	 */
+	public function testARefusedFilterFallsBackToTheFullRead(): void {
+		$other = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-2']], 'product-2');
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->exactly(2))
+			->method('findAll')
+			->willReturnCallback(
+				static function (array $config) use ($other, $product): array {
+					if (array_key_exists('endpoints', $config['filters']) === true) {
+						throw new RuntimeException('no such function: JSON_CONTAINS');
+					}
+
+					return ['results' => [$other, $product]];
+				}
+			);
+
+		$this->assertSame($product, $this->service(['orObjectService' => $objects])->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+	}//end testARefusedFilterFallsBackToTheFullRead()
+
+	/**
+	 * A backend that ignores the filter still gets the product that lists the endpoint, not the first row.
+	 *
+	 * @return void
+	 */
+	public function testAnIgnoredFilterIsCheckedAgainInPhp(): void {
+		$other = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-2']], 'product-2');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->method('findAll')->willReturn(['results' => [$other]]);
+
+		$this->assertNull($this->service(['orObjectService' => $objects])->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+	}//end testAnIgnoredFilterIsCheckedAgainInPhp()
+
+	/**
+	 * An endpoint's product is looked up once per request: a second ask for
+	 * the same endpoint answers from memory, another endpoint looks up again.
+	 *
+	 * @return void
+	 */
+	public function testAProductIsLookedUpOncePerEndpoint(): void {
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->exactly(2))->method('findAll')->willReturn(['results' => [$product]]);
+		$service = $this->service(['orObjectService' => $objects]);
+
+		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-2')));
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-2')));
+	}//end testAProductIsLookedUpOncePerEndpoint()
+
+	/**
+	 * A failed lookup (the filtered query and the full read both throw) is not remembered: the next ask tries again.
+	 *
+	 * @return void
+	 */
+	public function testAFailedProductLookupIsTriedAgain(): void {
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->exactly(3))->method('findAll')->willReturnOnConsecutiveCalls(
+			$this->throwException(new RuntimeException('index gone')),
+			$this->throwException(new RuntimeException('index gone')),
+			['results' => [$product]]
+		);
+		$service = $this->service(['orObjectService' => $objects]);
+
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+	}//end testAFailedProductLookupIsTriedAgain()
 
 	/**
 	 * A resolved consumer without a uuid adds no consumer field to the inbound call log.

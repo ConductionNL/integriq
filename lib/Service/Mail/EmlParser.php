@@ -35,6 +35,19 @@ namespace OCA\Integriq\Service\Mail;
 class EmlParser {
 
 	/**
+	 * Constructor.
+	 *
+	 * @param MailHeaders   $mailHeaders   Reads and unfolds header blocks.
+	 * @param HtmlSanitizer $htmlSanitizer Strips executable constructs from an HTML body.
+	 */
+	public function __construct(
+		private readonly MailHeaders $mailHeaders = new MailHeaders(),
+		private readonly HtmlSanitizer $htmlSanitizer = new HtmlSanitizer(),
+	) {
+
+	}//end __construct()
+
+	/**
 	 * Parse one raw RFC 5322 message.
 	 *
 	 * @param string $raw The raw message bytes.
@@ -46,7 +59,7 @@ class EmlParser {
 	public function parse(string $raw): ParsedMessage {
 		$normalised = str_replace(["\r\n", "\r"], "\n", $raw);
 		[$headerBlock, $body] = $this->split(message: $normalised);
-		$headers = MailHeaders::parse(headerBlock: $headerBlock);
+		$headers = $this->mailHeaders->parse(headerBlock: $headerBlock);
 
 		$collected = new MimeCollection();
 		$this->walkPart(part: new MimePart(headers: $headers, body: $body), collected: $collected);
@@ -61,9 +74,9 @@ class EmlParser {
 			$this->firstAddress(header: (string)($headers['from'] ?? '')),
 			$this->addressList(header: (string)($headers['to'] ?? '')),
 			$this->decodeWords(value: (string)($headers['subject'] ?? '')),
-			MailHeaders::date(header: (string)($headers['date'] ?? '')),
+			$this->mailHeaders->date(header: (string)($headers['date'] ?? '')),
 			$collected->text,
-			HtmlSanitizer::sanitize($collected->html),
+			$this->htmlSanitizer->sanitize($collected->html),
 			$collected->attachments,
 		);
 
@@ -120,7 +133,7 @@ class EmlParser {
 
 		foreach ($this->splitMultipart(body: $part->body, boundary: $boundary) as $rawPart) {
 			[$partHeaders, $partBody] = $this->split(message: $rawPart);
-			$this->walkPart(part: new MimePart(headers: MailHeaders::parse(headerBlock: $partHeaders), body: $partBody), collected: $collected);
+			$this->walkPart(part: new MimePart(headers: $this->mailHeaders->parse(headerBlock: $partHeaders), body: $partBody), collected: $collected);
 		}
 
 	}//end walkMultipart()

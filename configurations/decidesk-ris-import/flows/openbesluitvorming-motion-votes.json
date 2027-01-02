@@ -1,0 +1,234 @@
+{
+    "app": "integriq",
+    "description": "Imports the individual votes OpenBesluitvorming publishes for one motion that the motion synchronization imported as a decidesk Decision. A synchronization's mapping sees only the vote row, which has no date and no motion, so this flow reads the motion with the Decision in scope: it reads the motion entity (GET /api/entities/{id}, the Decision's externalReference), upserts one roll-call VotingRound that links the Decision through subjectDecision, and per voor or tegen vote upserts the member as a Participant (keyed on name and party, role member, party from group_name) and the Vote, keyed on its VotingRound and Participant, so one member's votes on two motions stay two Votes and a second run updates rather than duplicates. castAt is the motion's date. A Decision that did not come from OpenBesluitvorming, or a motion without published votes, writes nothing. Run it by hand with the Decision as `object`; the two object triggers in this bundle run it after each motion import.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-decision",
+            "to": "decision"
+        },
+        {
+            "from": "decision",
+            "id": "decision-imported-motion",
+            "to": "imported-motion"
+        },
+        {
+            "from": "imported-motion",
+            "id": "imported-motion-read-motion",
+            "to": "read-motion"
+        },
+        {
+            "from": "read-motion",
+            "id": "read-motion-ballot",
+            "to": "ballot"
+        },
+        {
+            "from": "ballot",
+            "id": "ballot-has-votes",
+            "to": "has-votes"
+        },
+        {
+            "from": "has-votes",
+            "id": "has-votes-round",
+            "to": "round"
+        },
+        {
+            "from": "round",
+            "id": "round-round-write",
+            "to": "round-write"
+        },
+        {
+            "from": "round-write",
+            "id": "round-write-votes",
+            "to": "votes"
+        },
+        {
+            "from": "votes",
+            "id": "votes-member-write",
+            "to": "member-write"
+        },
+        {
+            "from": "member-write",
+            "id": "member-write-vote-write",
+            "to": "vote-write"
+        }
+    ],
+    "enabled": false,
+    "name": "openbesluitvorming-motion-votes",
+    "slug": "openbesluitvorming-motion-votes",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "compute": {
+                    "decision": {
+                        "var": "json.object"
+                    }
+                }
+            },
+            "id": "decision",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "==": [
+                                {
+                                    "var": "json.decision.subjectRegister"
+                                },
+                                "openbesluitvorming"
+                            ]
+                        },
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.decision.externalReference"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "imported-motion",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/api/entities/{{decision.externalReference}}",
+                "method": "GET",
+                "output": "motion",
+                "source": "openbesluitvorming-v1",
+                "responseMapping": {
+                    "motion": "$"
+                }
+            },
+            "id": "read-motion",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "openbesluitvorming-motion-votes",
+                "output": "ballot"
+            },
+            "id": "ballot",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    ">": [
+                        {
+                            "var": "json.ballot.count"
+                        },
+                        0
+                    ]
+                }
+            },
+            "id": "has-votes",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "mapping": "openbesluitvorming-motion-voting-round",
+                "output": "round"
+            },
+            "id": "round",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "externalReference",
+                        "value": "{{round.externalReference}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "roundWritten",
+                "payloadFrom": "round",
+                "register": "decidiq",
+                "replace": false,
+                "schema": "voting-round"
+            },
+            "id": "round-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "as": "vote",
+                "keep": [
+                    "roundWritten"
+                ],
+                "path": "ballot.votes"
+            },
+            "id": "votes",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "fields": {
+                    "displayName": "{{vote.displayName}}",
+                    "party": "{{vote.party}}",
+                    "role": "member"
+                },
+                "match": [
+                    {
+                        "property": "displayName",
+                        "value": "{{vote.displayName}}"
+                    },
+                    {
+                        "property": "party",
+                        "value": "{{vote.party}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "member",
+                "register": "decidiq",
+                "replace": false,
+                "schema": "participant"
+            },
+            "id": "member-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "fields": {
+                    "value": "{{vote.value}}",
+                    "castAt": "{{vote.castAt}}",
+                    "weight": 1,
+                    "isProxy": false,
+                    "castAs": "unknown",
+                    "votingRound": "{{roundWritten.uuid}}",
+                    "participant": "{{member.uuid}}"
+                },
+                "match": [
+                    {
+                        "property": "votingRound",
+                        "value": "{{roundWritten.uuid}}"
+                    },
+                    {
+                        "property": "participant",
+                        "value": "{{member.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "voteWritten",
+                "register": "decidiq",
+                "replace": false,
+                "schema": "vote"
+            },
+            "id": "vote-write",
+            "type": "openregister.object-write",
+            "exit": true
+        }
+    ]
+}

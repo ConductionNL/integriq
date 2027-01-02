@@ -304,6 +304,7 @@ MUST catch the throwable, record `flow_run_log` for that step with
 - **WHEN** the runner processes that step and it throws
 - **THEN** `flow_run.status` becomes `dead_letter` (not `stopped`)
 - **AND** no step after order 20 executes
+- @e2e exclude covered in part by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testADeadLetterPolicyReachesTheEngineNodeDistinctFromStop` (phpunit), which asserts a `dead_letter` step reaches its engine node under that policy, distinct from `stop`, and the chain order is kept. What the engine does with it (the run status and halting) is OpenRegister's behaviour.
 
 ### Requirement: a flow runs via cron, endpoint rule, event, or manual trigger (REQ-007)
 
@@ -527,6 +528,7 @@ an error.
 - **WHEN** the detail page renders its last-run state
 - **THEN** it is presented as awaiting action, not as an error
   unit tests
+- @e2e exclude covered by `tests/vitest/runTargets.spec.js` (vitest, "reports suspended as a wait, not a failure": a `suspended` or `awaiting_consent` run is a warning that the flow waits on an approval step, never an error banner; the run banner is the only place a flow's last run state is shown)
 
 ### Requirement: The step row authors the same conditions the engine evaluates (REQ-013)
 
@@ -717,12 +719,14 @@ A small table of reference data (code lists, lookup values, per-partner settings
 - **GIVEN** a register schema `codes` with an object `{code: "A1", label: "Aanvraag"}`
 - **WHEN** a flow runs an object read node on that schema filtered on `code = A1`
 - **THEN** the next node receives the object with `label = "Aanvraag"`
+- @e2e exclude the object read node is OpenRegister's (`openregister.object-read`) and integriq ships no code for it; its test lives in OpenRegister, and integriq keeps no table store of its own
 
 #### Scenario: A flow updates a reference table
 
 - **GIVEN** the same schema
 - **WHEN** a flow runs an object write node in upsert mode with `{code: "A1", label: "Aanvraag omgevingsvergunning"}`
 - **THEN** the existing object is updated in place and no second object with code `A1` is created
+- @e2e exclude the object write node and its upsert mode are OpenRegister's (`openregister.object-write`) and integriq ships no code for it; its test lives in OpenRegister
 
 ### Requirement: Integriq MUST NOT declare its own flow schema
 

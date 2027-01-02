@@ -235,7 +235,7 @@ class AuthenticationServiceCoverageTest extends TestCase {
 		);
 		$this->assertSame(['iss' => 'client-1', 'aud' => 'https://token.invalid'], json_decode($jws->getPayload(), true));
 		$verifier = new JWSVerifier(new AlgorithmManager([new PS256()]));
-		$this->assertTrue($verifier->verifyWithKey($jws, JWKFactory::createFromKey($public), 0));
+		$this->assertTrue($verifier->verifyWithKey($jws, (new JWKFactory())->fromKey($public), 0));
 	}//end testAJwtBearerClientAssertionIsSignedWithThePrivateKey()
 
 	/**

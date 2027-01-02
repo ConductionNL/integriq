@@ -26,7 +26,6 @@ use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,7 +36,6 @@ use RuntimeException;
  * and bounds the latency window.
  */
 #[CoversClass(\OCA\Integriq\Observability\IntegriqMetricsProvider::class)]
-#[UsesClass(\OCA\OpenRegister\AppHost\Observability\MetricSample::class)]
 class IntegriqMetricsProviderEdgesTest extends TestCase {
 
 	/**
@@ -234,6 +232,53 @@ class IntegriqMetricsProviderEdgesTest extends TestCase {
 		$this->assertSame([0], array_column($sample->samples, 'value'));
 		$this->assertContains('integriq: circuit_breaker_state query failed: DB unavailable', $warnings);
 	}//end testAFailingCircuitBreakerQueryIsLogged()
+
+	/**
+	 * A source without a type is counted as rest, so the total over all types is the
+	 * number of sources; an empty status code on a call log stays uncounted.
+	 *
+	 * @return void
+	 */
+	public function testASourceWithoutATypeIsCountedAsRest(): void {
+		$json = ['type' => 'json'];
+		$provider = $this->provider(
+			objectService: $this->objectService(
+				bySchema: [
+					1 => [$json, $json, $json, ['type' => '']],
+					2 => [['statusCode' => '200'], ['statusCode' => '']],
+				]
+			),
+			schemas: [(object)['id' => '1', 'title' => 'Source'], (object)['id' => '2', 'title' => 'CallLog']],
+			registers: [['id' => 3, 'schemas' => [1, 2]]],
+		);
+		$samples = $provider->metrics();
+
+		$this->assertSame(
+			expected: [
+				['labels' => ['type' => 'json'], 'value' => 3],
+				['labels' => ['type' => 'rest'], 'value' => 1],
+			],
+			actual: $this->sample(samples: $samples, name: 'sources_total')->samples
+		);
+		$this->assertSame(
+			expected: [['labels' => ['status' => '200'], 'value' => 1]],
+			actual: $this->sample(samples: $samples, name: 'calls_total')->samples
+		);
+
+		// A source with no type key at all counts the same way.
+		$provider = $this->provider(
+			objectService: $this->objectService(bySchema: [1 => [['title' => 'untyped'], $json]]),
+			schemas: [(object)['id' => '1', 'title' => 'Source']],
+			registers: [['id' => 3, 'schemas' => [1]]],
+		);
+		$this->assertSame(
+			expected: [
+				['labels' => ['type' => 'rest'], 'value' => 1],
+				['labels' => ['type' => 'json'], 'value' => 1],
+			],
+			actual: $this->sample(samples: $provider->metrics(), name: 'sources_total')->samples
+		);
+	}//end testASourceWithoutATypeIsCountedAsRest()
 
 	/**
 	 * The sample with the given name.

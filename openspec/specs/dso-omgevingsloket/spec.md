@@ -40,6 +40,7 @@ The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq tha
 #### Scenario: Concurrent verzoeken enqueued independently
 - **WHEN** the STAM endpoint receives concurrent verzoeken as multiple DSO-LV pushes arrive simultaneously
 - **THEN** each is enqueued independently using the JobService background job mechanism with unique verzoekIds, preventing duplicate processing
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testConcurrentVerzoekenAreEnqueuedIndependently` (phpunit); interleaved deliveries each get their own record and bijlage job, a repeated delivery is not processed again
 
 #### Scenario: A verzoek that was not stored is answered with 503
 - **GIVEN** a signed, valid verzoek
@@ -217,6 +218,7 @@ The adapter MUST map DSO activiteiten to zaaktypen through a mapping table store
 - **WHEN** the mapping table is empty (fresh install) and an administrator opens the "DSO activities" section
 - **THEN** no default rows are loaded, because no public list of DSO activity codes exists to load them from
 - **AND** the section points to "Unmapped DSO activities", where the activities of real verzoeken appear
+- @e2e exclude covered by `tests/Unit/Service/Dso/DsoActivityTableTest.php::testAnEmptyMappingTableLoadsNoDefaultRows` (phpunit); an empty table reads empty with no write and the shipped register seeds no mapping rows; the pointer text in the section is not covered by it
 
 #### Scenario: A verzoek that maps nothing stores an empty case type list
 - **WHEN** no active row maps any activiteit of a verzoek

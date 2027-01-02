@@ -90,7 +90,7 @@ accepted but **not enforced** — the user/group membership gate is commented ou
 the implementation (see Notes).
 
 #### Scenario: a correct username + password sets the session user
-@e2e exclude a PHP service call (authorizeBasic sets the session user on a correct password) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthAreHandedOnAsGiven` (phpunit); integriq hands the header and the allow-lists to OpenRegister as given and resolves no consumer; the session user is set by OpenRegister, which that test does not drive; a PHP service call with no screen of its own
 
 - **GIVEN** `Authorization: Basic <base64("alice:correctpw")>` and `alice` exists in
   Nextcloud with that password
@@ -99,7 +99,7 @@ the implementation (see Notes).
 - **AND** no exception SHALL be thrown
 
 #### Scenario: an unknown user or wrong password is rejected
-@e2e exclude a PHP service call (authorizeBasic throws 'Invalid username or password') with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthRefusalsAreTranslated` (phpunit); OpenRegister's refusal comes back as integriq's AuthenticationException with the same message and details; the password check itself is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** `IUserManager::checkPassword` returns `false`
 - **WHEN** `authorizeBasic(...)` runs
@@ -126,7 +126,7 @@ session — it relies on the caller having already authenticated via the standar
 Nextcloud OAuth2 flow before reaching this rule.
 
 #### Scenario: an OAuth-authenticated session passes
-@e2e exclude a PHP service call (authorizeOAuth passes a logged-in Bearer session without mutating it) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthAreHandedOnAsGiven` (phpunit); integriq hands the Bearer header and the allow-lists to OpenRegister as given; the session check is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** the Nextcloud user is logged in via the OAuth2 app and the request carries
   `Authorization: Bearer <token>`
@@ -135,7 +135,7 @@ Nextcloud OAuth2 flow before reaching this rule.
 - **AND** SHALL NOT modify the user session
 
 #### Scenario: a request without an active OAuth session is rejected
-@e2e exclude a PHP service call (authorizeOAuth throws 'Not authorized' without a logged-in session) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthRefusalsAreTranslated` (phpunit); OpenRegister's refusal comes back as integriq's AuthenticationException with the same message and details; the session check is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** the Nextcloud session is not logged in
 - **WHEN** `authorizeOAuth(...)` runs with a `Bearer` header
@@ -144,7 +144,7 @@ Nextcloud OAuth2 flow before reaching this rule.
   token
 
 #### Scenario: a non-Bearer authorization scheme is rejected
-@e2e exclude a PHP service call (authorizeOAuth throws 'Invalid method' on a non-Bearer header) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthRefusalsAreTranslated` (phpunit); a refusal from OpenRegister for the header comes back with its message and details unchanged; the scheme check is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** the header is `Authorization: Basic …` (or any prefix other than
   `Bearer`)
@@ -168,7 +168,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
 `AuthenticationException` with `message = "Invalid API key"`.
 
 #### Scenario: a configured API key sets the session user
-@e2e exclude a PHP service call (authorizeApiKey maps a configured key to its uid and sets the session user) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testRuleInlineKeyStillMatches` (phpunit); a rule key resolves to its uid, the user is made the active user (`setVolatileActiveUser`) and no consumer is resolved; a PHP service call with no screen of its own
 
 - **GIVEN** `$keys = ['key-abc' => 'alice']` and the header is `key-abc`
 - **WHEN** `authorizeApiKey('key-abc', $keys)` runs
@@ -176,7 +176,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
 - **AND** no exception SHALL be thrown
 
 #### Scenario: an unknown key is rejected
-@e2e exclude a PHP service call (authorizeApiKey throws 'Invalid API key' on an unknown key) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testWrongApiKeyIsRejected` and `::testMissingApiKeyIsRejected` (phpunit); 'Invalid API key', no session user and no resolved consumer; a PHP service call with no screen of its own
 
 - **GIVEN** the header is not present as a key in `$keys`
 - **WHEN** `authorizeApiKey(...)` runs
@@ -184,7 +184,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
   `message = "Invalid API key"`
 
 #### Scenario: a known key mapped to a deleted user is rejected
-@e2e exclude a PHP service call (authorizeApiKey throws 'Invalid API key' when the mapped uid no longer exists) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testKnownKeyMappedToDeletedUserIsRejected` (phpunit); 'Invalid API key' and no session user when the mapped uid no longer exists; a PHP service call with no screen of its own
 
 - **GIVEN** `$keys = ['key-zoe' => 'zoe-deleted']` and Nextcloud no longer has user
   `zoe-deleted`
@@ -209,7 +209,7 @@ after-middleware. When the request carries an `HTTP_ORIGIN` header, the method M
 does not carry `HTTP_ORIGIN`, the response MUST be returned unchanged.
 
 #### Scenario: a cross-origin request gets its origin echoed back
-@e2e exclude a response-header rule (corsAfterController echoes Origin as Access-Control-Allow-Origin) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testCorsIsOpenRegistersResponse` (phpunit); integriq returns OpenRegister's response unchanged; the header rule is OpenRegister's, which that test does not drive; a response-header rule with no screen of its own
 
 - **GIVEN** the request carries `Origin: https://app.example.test`
 - **AND** the response does NOT include `Access-Control-Allow-Credentials: true`
@@ -344,10 +344,10 @@ Integriq MUST verify a consumer's JWT against the keys published at the consumer
 Integriq MUST let an administrator set a consumer's key source to `oidc` with an issuer URL and an audience. It MUST read the provider's discovery document, MUST take the JWKS address and the issuer string from it, and MUST refuse a token whose `iss` or `aud` does not match or that lacks a configured required claim.
 
 #### Scenario: an administrator connects a Keycloak realm
+@e2e exclude covered by `tests/Unit/Service/Consumer/ConsumerKeySourceJwtTest.php::testAnOidcConsumerChecksTheAudience` (phpunit); a consumer configured with key source `oidc`, the realm's issuer URL and audience `integriq` (the configuration the consumer editor saves) reads the realm's discovery document and key set, lets a token with audience `integriq` through and refuses one with another audience, which the endpoint answers as unauthenticated (401)
 - GIVEN an administrator on the consumers page
 - WHEN they set key source to OpenID Connect, enter the realm's issuer URL and audience `integriq`, and save
 - THEN a token from that realm with audience `integriq` passes, and one with another audience gets 401
-- e2e: `tests/e2e/consumer-oidc.spec.ts`
 
 ### Requirement: Integriq issues client credentials tokens to consumers (REQ-TOKV-003)
 

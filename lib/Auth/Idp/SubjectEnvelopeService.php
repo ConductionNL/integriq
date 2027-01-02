@@ -123,7 +123,7 @@ class SubjectEnvelopeService {
 	 */
 	private function sign(array $claims, string $signingKey): string {
 		try {
-			$jws = (new JWSBuilder(new AlgorithmManager([new HS256()])))->create()
+			$jws = (new JWSBuilder(new AlgorithmManager([new HS256()])))
 				->withPayload((string)json_encode($claims, JSON_UNESCAPED_SLASHES))
 				->addSignature($this->key(signingKey: $signingKey), ['alg' => self::ALGORITHM, 'typ' => 'JWT'])
 				->build();

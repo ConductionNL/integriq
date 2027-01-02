@@ -8,6 +8,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+	asyncApiUrlOf,
+	channelRefusal,
 	channelsOf,
 	draftOf,
 	parseTypes,
@@ -93,5 +95,28 @@ describe('product channels', () => {
 			types: 'nl.woo.publication.created',
 			description: '',
 		})
+	})
+})
+
+describe('channel refusals and the AsyncAPI link', () => {
+	it('names what is wrong for each refusal', () => {
+		expect(channelRefusal('title')).toBe('Give the channel a title.')
+		expect(channelRefusal('types')).toBe('Name at least one CloudEvent type.')
+		expect(channelRefusal('duplicate')).toContain(
+			'already has a channel with this slug',
+		)
+		expect(channelRefusal('slug')).toContain(
+			'lower-case letters, digits and dashes',
+		)
+		expect(channelRefusal('other')).toBeUndefined()
+	})
+
+	it('links the AsyncAPI document by product slug', () => {
+		expect(asyncApiUrlOf({ productSlug: 'zaken api' })).toBe(
+			'/index.php/apps/integriq/api/products/zaken%20api/asyncapi.json',
+		)
+		expect(asyncApiUrlOf(null)).toBe(
+			'/index.php/apps/integriq/api/products//asyncapi.json',
+		)
 	})
 })

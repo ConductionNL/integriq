@@ -407,6 +407,7 @@ and `source` matching its own deployment.
   served from its `rosterSource`, and AGS scores arrive as CloudEvents at its
   subscription's sink — with no other integriq-side configuration
   required
+- @e2e exclude backend behaviour with no browser surface; each of the three legs is proven by a phpunit test that builds it from the `lti_deployment` alone: the redirect to `launchTargetUrl` by `tests/Unit/Service/Lti/LtiLaunchVerificationGoldenTest.php::testValidateLaunchOutcomes`, the roster read from `rosterSource` by `tests/Unit/Service/Lti/LtiNrpsServiceTest.php::testRosterServedFromConfiguredRegisterSchema`, and the score arriving as a CloudEvent for the subscription by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testReceivedScorePublishedAsCloudEvent`
 
 #### Scenario: an lti_deployment without a matching event_subscription still records the score, undelivered
 

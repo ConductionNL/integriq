@@ -25,6 +25,7 @@ use OCA\Integriq\Service\MappingLookupInterface;
 use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
+use OCA\Integriq\Service\SynchronizationLookupInterface;
 use OCA\OpenRegister\Service\FileService;
 use Psr\Container\ContainerInterface;
 use Throwable;
@@ -74,7 +75,7 @@ class MappingRuntimeFactory {
 			callService: $this->container->get(CallServiceInterface::class),
 			fileService: $this->container->get(FileService::class),
 			objectService: $this->container->get(ObjectService::class),
-			synchronizationContractService: $this->container->get(SynchronizationContractServiceInterface::class),
+			contractService: $this->container->get(SynchronizationContractServiceInterface::class),
 			lookup: $lookup,
 		);
 
@@ -88,6 +89,27 @@ class MappingRuntimeFactory {
 	 * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-a-synced-jira-issues-ids-live-on-its-contract-not-on-its-case
 	 */
 	public function contracts(): MappingContractRuntime {
-		return new MappingContractRuntime(contracts: $this->container->get(SynchronizationContractServiceInterface::class));
+		return new MappingContractRuntime(
+			contracts: $this->container->get(SynchronizationContractServiceInterface::class),
+			synchronization: fn (string $reference): string => $this->synchronizationUuid(reference: $reference)
+		);
 	}//end contracts()
+
+	/**
+	 * The uuid of the synchronization a slug or id names, '' when it names none.
+	 *
+	 * Read through the container when a template first asks, so building the
+	 * mapping runtimes never builds the synchronization engine.
+	 *
+	 * @param string $reference The synchronization's slug or uuid.
+	 *
+	 * @return string The uuid, '' when nothing resolves.
+	 */
+	private function synchronizationUuid(string $reference): string {
+		try {
+			return (string)$this->container->get(SynchronizationLookupInterface::class)->getSynchronization(id: $reference)->getUuid();
+		} catch (Throwable) {
+			return '';
+		}
+	}//end synchronizationUuid()
 }//end class

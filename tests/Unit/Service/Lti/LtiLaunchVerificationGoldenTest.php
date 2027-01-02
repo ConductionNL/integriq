@@ -81,7 +81,7 @@ class LtiLaunchVerificationGoldenTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->platformKey = JWKFactory::createRSAKey(2048, ['kid' => 'platform-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
+		$this->platformKey = (new JWKFactory())->rsa(2048, ['kid' => 'platform-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
 		$this->resolvedKey = $this->platformKey->toPublic();
 		$this->platformObject = [
 			'issuer' => self::PLATFORM_ISS,
@@ -176,7 +176,7 @@ class LtiLaunchVerificationGoldenTest extends TestCase {
 	 */
 	private function sign(array $claims, ?JWK $key = null): string {
 		$key = ($key ?? $this->platformKey);
-		$jws = (new JWSBuilder(new AlgorithmManager([new RS256()])))->create()
+		$jws = (new JWSBuilder(new AlgorithmManager([new RS256()])))
 			->withPayload((string)json_encode($claims))
 			->addSignature($key, ['alg' => 'RS256', 'typ' => 'JWT', 'kid' => 'platform-kid-1'])
 			->build();
@@ -261,7 +261,7 @@ class LtiLaunchVerificationGoldenTest extends TestCase {
 		$this->assertSame(['id_token signature verification failed', 401, []], $verify($this->raw(['alg' => 'RS256', 'kid' => 'k'], '{"iss":"https://platform.example"}')));
 
 		$this->resolvedKey = $this->platformKey->toPublic();
-		$otherKey = JWKFactory::createRSAKey(2048, ['alg' => 'RS256']);
+		$otherKey = (new JWKFactory())->rsa(2048, ['alg' => 'RS256']);
 		$this->assertSame(['id_token signature verification failed', 401, []], $verify($this->sign($claims, $otherKey)));
 
 		$accepted = $this->service()->verifyIdTokenSignature($this->sign($claims), 'lti_platform');
@@ -323,6 +323,8 @@ class LtiLaunchVerificationGoldenTest extends TestCase {
 	 * Every refusal of validateLaunch() before and after the signature, and the accepted outcome.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-consuming-app-fully-wires-a-placement-with-two-objects
 	 */
 	public function testValidateLaunchOutcomes(): void {
 		[$service, $state, $nonce] = $this->login();

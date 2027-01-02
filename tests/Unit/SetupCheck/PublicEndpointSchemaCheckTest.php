@@ -173,6 +173,8 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 	 * A public endpoint on a schema with a public read rule passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-every-public-endpoint-serves-a-schema-with-a-read-rule
 	 */
 	public function testAPublicEndpointOnASchemaWithAPublicReadRulePasses(): void {
 		$result = $this->check(
@@ -198,6 +200,8 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 	 * Each public endpoint that reads under the default is named.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-public-endpoint-on-a-schema-without-a-read-rule-is-named
 	 */
 	public function testEachPublicEndpointThatReadsUnderTheDefaultIsNamed(): void {
 		$result = $this->check(endpoints: [
@@ -222,6 +226,8 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 	 * Endpoints that cannot be read warn.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-openregister-cannot-be-asked-for-the-endpoints
 	 */
 	public function testEndpointsThatCannotBeReadWarn(): void {
 		$result = $this->check(endpoints: null)->run();
