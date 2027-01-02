@@ -120,7 +120,7 @@ class DsoOutboundPostGoldenTest extends TestCase {
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-in-behandeling-status-pushed
 	 */
 	public function testStatusPushedOnFirstAttempt(): void {
-		$service = new DSOStatusService(logger: $this->logger(), clientService: $this->clientService([204]));
+		$service = new DSOStatusService(logger: $this->logger(), clientService: $this->clientService([204]), failureNotice: $this->createMock(\OCA\Integriq\Service\FailedPush\OutboundFailureNotice::class));
 
 		$this->assertTrue($service->pushStatusToDSO('vz-1', 'in_behandeling', 'https://dso.test'));
 
@@ -148,7 +148,8 @@ class DsoOutboundPostGoldenTest extends TestCase {
 	public function testStatusPushRetriesUntilAccepted(): void {
 		$service = new DSOStatusService(
 			logger: $this->logger(),
-			clientService: $this->clientService([500, new RuntimeException('down'), 200])
+			clientService: $this->clientService([500, new RuntimeException('down'), 200]),
+			failureNotice: $this->createMock(\OCA\Integriq\Service\FailedPush\OutboundFailureNotice::class)
 		);
 
 		$this->assertTrue($service->pushStatusToDSO('vz-2', 'nope', 'https://dso.test', '/cert.pem'));
@@ -175,7 +176,9 @@ class DsoOutboundPostGoldenTest extends TestCase {
 	 * @return void
 	 */
 	public function testStatusPushGivesUpAfterThreeAttempts(): void {
-		$service = new DSOStatusService(logger: $this->logger(), clientService: $this->clientService([199, 300, 404, 200]));
+		$alerts = $this->createMock(\OCA\Integriq\Service\FailedPush\OutboundFailureNotice::class);
+		$alerts->expects($this->once())->method('failed');
+		$service = new DSOStatusService(logger: $this->logger(), clientService: $this->clientService([199, 300, 404, 200]), failureNotice: $alerts);
 
 		$this->assertFalse($service->pushStatusToDSO('vz-3', 'afgerond', 'https://dso.test'));
 
@@ -191,6 +194,34 @@ class DsoOutboundPostGoldenTest extends TestCase {
 		);
 
 	}//end testStatusPushGivesUpAfterThreeAttempts()
+
+	/**
+	 * A push that fails every attempt tells the DSO handlers, once, with the verzoek and the DSO status.
+	 *
+	 * @return void
+	 */
+	public function testPersistentFailureNotifiesTheRecipients(): void {
+		$alerts = $this->createMock(\OCA\Integriq\Service\FailedPush\OutboundFailureNotice::class);
+		$alerts->expects($this->once())->method('failed')->with(new \OCA\Integriq\Service\FailedPush\StatusPushFailure('vz-4', 'afgerond'));
+		$service = new DSOStatusService(logger: $this->logger(), clientService: $this->clientService([500, 503, 500]), failureNotice: $alerts);
+
+		$this->assertFalse($service->pushStatusToDSO('vz-4', 'afgerond', 'https://dso.test'));
+
+	}//end testPersistentFailureNotifiesTheRecipients()
+
+	/**
+	 * A push that succeeds on the last attempt notifies nobody.
+	 *
+	 * @return void
+	 */
+	public function testLateSuccessNotifiesNobody(): void {
+		$alerts = $this->createMock(\OCA\Integriq\Service\FailedPush\OutboundFailureNotice::class);
+		$alerts->expects($this->never())->method('failed');
+		$service = new DSOStatusService(logger: $this->logger(), clientService: $this->clientService([500, 500, 200]), failureNotice: $alerts);
+
+		$this->assertTrue($service->pushStatusToDSO('vz-5', 'afgerond', 'https://dso.test'));
+
+	}//end testLateSuccessNotifiesNobody()
 
 	/**
 	 * An accepted adviesverzoek posts the payload and answers success.

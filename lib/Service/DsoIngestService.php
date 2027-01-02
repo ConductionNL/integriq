@@ -48,6 +48,8 @@ use OCA\Integriq\Service\Dso\DsoConnectorProviderInterface;
 use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Dso\DsoRequestTranslator;
 use OCA\Integriq\Service\Dso\LogDsoConnectorProvider;
+use OCA\Integriq\Service\FailedPush\OutboundFailureNotice;
+use OCA\Integriq\Service\FailedPush\StatusPushFailure;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Portal\PortalRequestIntakeInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
@@ -140,6 +142,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 * @param AttachmentFetchSchedulerInterface $attachmentFetches Queues the bijlage download after intake.
 	 * @param DsoActivityMapper $activityMapper Maps the activiteiten to zaaktypen (REQ-DSO-010).
+	 * @param OutboundFailureNotice|null $failureNotice Tells the handlers when an outbound message fails.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -150,6 +153,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 		private readonly RawSourceResolver $rawSourceResolver,
 		private readonly AttachmentFetchSchedulerInterface $attachmentFetches,
 		private readonly DsoActivityMapper $activityMapper,
+		private readonly ?OutboundFailureNotice $failureNotice = null,
 	) {
 
 	}//end __construct()
@@ -550,24 +554,65 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 			provider: $provider,
 			message: ['configuration' => $configuration, 'requestId' => $requestId, 'type' => $type, 'payload' => $payload]
 		);
-		$ref = $sent['ref'];
 		$error = $sent['error'];
-		$status = 'sent';
-		if ($error !== null) {
-			$status = 'failed';
-		}
+		$status = [false => 'sent', true => 'failed'][($error !== null)];
 
 		$this->saveMessage(
-			message: ['ref' => $ref, 'type' => $type, 'status' => $status, 'payload' => $payload, 'error' => $error],
+			message: ['ref' => $sent['ref'], 'type' => $type, 'status' => $status, 'payload' => $payload, 'error' => $error],
 			requestUuid: $requestUuid
 		);
 
-		if ($status === 'failed') {
+		if ($error !== null) {
+			$retry = array_merge($fields, ['type' => $type]);
+			$failure = new StatusPushFailure(requestId: $requestUuid, dsoStatus: $type, retryParams: $retry);
+			$this->reportFailure(request: $request, failure: $failure);
 			throw new DsoProviderException(message: (string)$error);
 		}
 
-		return ['ref' => $ref, 'type' => $type, 'status' => $status];
+		$this->markPushOutcome(request: $request, failed: false);
+
+		return ['ref' => $sent['ref'], 'type' => $type, 'status' => $status];
 	}//end postOutbound()
+
+	/**
+	 * Stamp the verzoek as failed and tell the handlers, with a Retry action that posts the message again.
+	 *
+	 * @param ObjectEntity      $request The verzoek the message concerns.
+	 * @param StatusPushFailure $failure The failed message.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
+	 */
+	private function reportFailure(ObjectEntity $request, StatusPushFailure $failure): void {
+		$this->markPushOutcome(request: $request, failed: true);
+		$this->failureNotice?->failed(failure: $failure);
+	}//end reportFailure()
+
+	/**
+	 * Record on the verzoek when its last outbound message failed, and clear it again once one is sent.
+	 *
+	 * @param ObjectEntity $request The verzoek the message concerns.
+	 * @param bool         $failed  Whether the dispatch failed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
+	 */
+	private function markPushOutcome(ObjectEntity $request, bool $failed): void {
+		$data = $request->getObject();
+		if ($failed === false && empty($data['statusPushFailedAt']) === true) {
+			return;
+		}
+
+		$data['statusPushFailedAt'] = null;
+		if ($failed === true) {
+			$data['statusPushFailedAt'] = (new DateTime())->format('c');
+		}
+
+		$options = RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK, uuid: $request->getUuid());
+		$this->objectService->saveObject(object: $data, options: $options, _rbac: false);
+	}//end markPushOutcome()
 
 	/**
 	 * Hand one outbound message to the provider, turning a transport failure into data.

@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\FailedPush\StatusPushFailure;
+use OCA\Integriq\Service\FailedPush\OutboundFailureNotice;
 use OCP\Http\Client\IClientService;
 use Psr\Log\LoggerInterface;
 
@@ -70,10 +72,12 @@ class DSOStatusService {
 	 *
 	 * @param LoggerInterface $logger PSR logger.
 	 * @param IClientService $clientService Nextcloud HTTP client factory.
+	 * @param OutboundFailureNotice $failureNotice Tells the DSO handlers when a push fails every attempt.
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
 		private readonly IClientService $clientService,
+		private readonly OutboundFailureNotice $failureNotice,
 	) {
 
 	}//end __construct()
@@ -135,7 +139,7 @@ class DSOStatusService {
 	}//end pushWithRetries()
 
 	/**
-	 * Log a push that failed every attempt.
+	 * Log a push that failed every attempt and notify the DSO handlers.
 	 *
 	 * @param StatusPushRun $run The push.
 	 *
@@ -150,6 +154,10 @@ class DSOStatusService {
 				'verzoekId' => $run->requestId(),
 				'dsoStatus' => $run->dsoStatus(),
 			]
+		);
+
+		$this->failureNotice->failed(
+			failure: new StatusPushFailure(requestId: (string)$run->requestId(), dsoStatus: (string)$run->dsoStatus())
 		);
 
 		return false;

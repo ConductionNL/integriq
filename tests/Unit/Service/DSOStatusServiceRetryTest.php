@@ -96,7 +96,11 @@ class DSOStatusServiceRetryTest extends TestCase {
 		$clientService = $this->createMock(IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		return new DSOStatusService(logger: $logger, clientService: $clientService);
+		return new DSOStatusService(
+			logger: $logger,
+			clientService: $clientService,
+			failureNotice: $this->createMock(\OCA\Integriq\Service\FailedPush\OutboundFailureNotice::class)
+		);
 	}//end service()
 
 	/**
