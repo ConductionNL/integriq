@@ -359,6 +359,8 @@ class FlowToken {
 	 * @param $requestOriginal The original request payload.
 	 * @param string|null $path Path used when serialising a Request.
 	 *
+	 * @SuppressWarnings(PHPMD.Superglobals) The request's HTTP headers are read from $_SERVER; IRequest exposes no list of all of them.
+	 *
 	 * @return array The stored array shape.
 	 *
 	 * @spec openspec/specs/flow-token-helper/spec.md
