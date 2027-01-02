@@ -5138,104 +5138,13 @@
     {
       "id": "DeadLetters",
       "route": "/dead-letters",
-      "type": "index",
+      "type": "custom",
+      "component": "DeadLettersPage",
       "title": "Dead letters",
-      "_note": "Ordinary index with two tabs, each reading its own admin-only endpoint: the event queue (event_message, GET /api/events/dead-letter) and the sync queue (sync_item_dead_letter, GET /api/sync-dead-letter). The queues stay separate because their schemas, endpoints and replay rules differ. Replay and Discard are row actions that post to the queue's own verb route; the page reads the tab again afterwards. This replaces the hand-written DeadLettersPage, EventDeliveriesPage and SyncDeadLetterPage views.",
+      "_note": "Merges the former EventDeliveries (event_message, /api/events/dead-letter) and SyncDeadLetters (sync_item_dead_letter, /api/sync-dead-letter) pages into ONE navigation entry under Operations. They were the same operations view with identical Replay/Discard verbs over two tables — SyncDeadLetters' own note said 'Mirrors EventDeliveries' — and both rendered EmailAlertOutline, so the menu showed one glyph twice. This is a navigation merge, NOT a rewrite: the queues stay separate underneath (different schemas, different admin-only endpoints, different replay semantics) and DeadLettersPage delegates to the two existing components. ?queue=sync deep-links the sync queue, which is where the old /synchronizations/dead-letters route redirects.",
       "config": {
         "register": "integriq",
-        "documentationUrl": "https://integriq.conduction.nl",
-        "showTitle": true,
-        "readOnly": true,
-        "selectable": false,
-        "quickFilterStyle": "tabs",
-        "quickFilters": [
-          {
-            "id": "events",
-            "label": "Event deliveries",
-            "default": true,
-            "entitySource": "endpoint",
-            "sourceConfig": {
-              "url": "/apps/integriq/api/events/dead-letter",
-              "rowsPath": "results",
-              "status": "failed,abandoned",
-              "refusedText": "Only administrators can see the dead letters."
-            },
-            "columns": [
-              { "key": "subscription", "label": "Subscription" },
-              { "key": "actionKind", "label": "Action" },
-              { "key": "status", "label": "Status" },
-              { "key": "retryCount", "label": "Retries" },
-              { "key": "lastAttempt", "label": "Last attempt", "formatter": "datetime" }
-            ]
-          },
-          {
-            "id": "sync",
-            "label": "Synchronization items",
-            "entitySource": "endpoint",
-            "sourceConfig": {
-              "url": "/apps/integriq/api/sync-dead-letter",
-              "rowsPath": "results",
-              "status": "failed",
-              "refusedText": "Only administrators can see the dead letters."
-            },
-            "columns": [
-              { "key": "synchronizationName", "label": "Synchronization" },
-              { "key": "originId", "label": "Origin ID" },
-              { "key": "status", "label": "Status" },
-              { "key": "retryCount", "label": "Retries" },
-              { "key": "created", "label": "Created", "formatter": "datetime" },
-              { "key": "errorPreview", "label": "Error" }
-            ]
-          }
-        ],
-        "actions": [
-          {
-            "id": "replay-event",
-            "label": "Replay",
-            "icon": "Replay",
-            "type": "api-call",
-            "url": "/apps/integriq/api/events/dead-letter/@objectId/replay",
-            "method": "POST",
-            "confirm": true,
-            "successMessage": "The message is replayed.",
-            "visibleWhen": { "field": "subscription", "op": "notEmpty" }
-          },
-          {
-            "id": "discard-event",
-            "label": "Discard",
-            "icon": "DeleteOutline",
-            "type": "api-call",
-            "url": "/apps/integriq/api/events/dead-letter/@objectId/discard",
-            "method": "POST",
-            "confirm": true,
-            "variant": "error",
-            "successMessage": "The message is discarded.",
-            "visibleWhen": { "field": "subscription", "op": "notEmpty" }
-          },
-          {
-            "id": "replay-sync",
-            "label": "Replay",
-            "icon": "Replay",
-            "type": "api-call",
-            "url": "/apps/integriq/api/sync-dead-letter/@objectId/replay",
-            "method": "POST",
-            "confirm": true,
-            "successMessage": "The item is replayed.",
-            "visibleWhen": { "field": "synchronization", "op": "notEmpty" }
-          },
-          {
-            "id": "discard-sync",
-            "label": "Discard",
-            "icon": "DeleteOutline",
-            "type": "api-call",
-            "url": "/apps/integriq/api/sync-dead-letter/@objectId/discard",
-            "method": "POST",
-            "confirm": true,
-            "variant": "error",
-            "successMessage": "The item is discarded.",
-            "visibleWhen": { "field": "synchronization", "op": "notEmpty" }
-          }
-        ]
+        "documentationUrl": "https://integriq.conduction.nl"
       }
     },
     {

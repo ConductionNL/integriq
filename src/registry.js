@@ -256,6 +256,10 @@ const NotificatiesAbonnementenPage = lazyComponent(
 	() => import('./views/NotificatiesAbonnement/NotificatiesAbonnementenPage.vue'),
 	'NotificatiesAbonnementenPage',
 )
+const DeadLettersPage = lazyComponent(
+	() => import('./views/Operations/DeadLettersPage.vue'),
+	'DeadLettersPage',
+)
 const RuleDetailPage = lazyComponent(
 	() => import('./views/Rule/RuleDetailPage.vue'),
 	'RuleDetailPage',
@@ -576,6 +580,12 @@ export default {
 	// See retry-and-circuit-breaker-policies (REQ-DLR-007..012).
 	SyncDeadLetterPage,
 
+	// Merged dead-letter operations surface (custom page): the ONE navigation
+	// entry under Operations. Owns the queue switch and delegates to the two
+	// components above — the queues stay separate underneath because they are
+	// different schemas behind different admin-only endpoints.
+	DeadLettersPage,
+
 	// Outbound destinations (connections-declare-data-residency, custom page):
 	// every place integriq sends data, the verdict and the EU-only switch.
 	EgressDestinationsPage,
@@ -653,6 +663,7 @@ export const registry = {
 		_note: 'A developer holds no register rights, so the applications, their subscriptions, the request-access form and the API keys read the group-checked /api/portal routes; no built-in widget reads those routes or posts the access request.',
 	},
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
+	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
 	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
 	TraceDetailPage: { kind: 'page', component: TraceDetailPage },
 }
