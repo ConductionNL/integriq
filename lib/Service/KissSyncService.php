@@ -41,7 +41,7 @@ use OCA\Integriq\Service\Kiss\KlantinteractiesProviderInterface;
 use OCA\Integriq\Service\Kiss\LogKlantinteractiesProvider;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
-use OCA\Integriq\Service\Extension\ExtensionProviders;
+use OCA\Integriq\Service\Extension\ExtensionTransports;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -117,12 +117,9 @@ class KissSyncService implements KissSyncServiceInterface {
 	 */
 	private const BSN_CODE_SOORT_OBJECT_ID = 'bsn';
 
-	/**
-	 * The transports with the extension apps' contributions, once asked for.
-	 *
-	 * @var list<KlantinteractiesProviderInterface>|null
-	 */
-	private ?array $allProviders = null;
+	use ExtensionTransports;
+
+	private const EXTENSION_SEAM = ConnectorExtensionCollector::SEAM_KLANTINTERACTIES;
 
 	/**
 	 * Constructor.
@@ -574,18 +571,6 @@ class KissSyncService implements KissSyncServiceInterface {
 
 		return $this->logProvider;
 	}//end resolveProvider()
-
-	/**
-	 * The transports of this service followed by those extension apps contributed, asked for once.
-	 *
-	 * @return list<KlantinteractiesProviderInterface>
-	 */
-	private function allProviders(): array {
-		$merger = new ExtensionProviders(extensions: $this->extensions, seam: ConnectorExtensionCollector::SEAM_KLANTINTERACTIES);
-		$this->allProviders ??= $merger->merge(providers: $this->providers);
-
-		return $this->allProviders;
-	}//end allProviders()
 
 	/**
 	 * Upsert a `kiss_klantcontact` record keyed by the KISS `uuid` — a

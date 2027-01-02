@@ -42,7 +42,7 @@ use OCA\Integriq\Service\IwmoIjw\LogIwmoIjwProvider;
 use OCA\Integriq\Service\IwmoIjw\OutboundMessageTranslator;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
-use OCA\Integriq\Service\Extension\ExtensionProviders;
+use OCA\Integriq\Service\Extension\ExtensionTransports;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -90,12 +90,9 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 	 */
 	public const SOURCE_TYPE = 'iwmo-ijw';
 
-	/**
-	 * The transports with the extension apps' contributions, once asked for.
-	 *
-	 * @var list<IwmoIjwProviderInterface>|null
-	 */
-	private ?array $allProviders = null;
+	use ExtensionTransports;
+
+	private const EXTENSION_SEAM = ConnectorExtensionCollector::SEAM_IWMO_IJW;
 
 	/**
 	 * Constructor.
@@ -483,18 +480,6 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 
 		return $this->logProvider;
 	}//end resolveProvider()
-
-	/**
-	 * The transports of this service followed by those extension apps contributed, asked for once.
-	 *
-	 * @return list<IwmoIjwProviderInterface>
-	 */
-	private function allProviders(): array {
-		$merger = new ExtensionProviders(extensions: $this->extensions, seam: ConnectorExtensionCollector::SEAM_IWMO_IJW);
-		$this->allProviders ??= $merger->merge(providers: $this->providers);
-
-		return $this->allProviders;
-	}//end allProviders()
 
 	/**
 	 * Find an existing `iwmo_ijw_message` row (direction=outbound) by its `ref`.

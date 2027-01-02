@@ -40,7 +40,7 @@ use OCA\Integriq\Service\Fsc\LogFscConnectivityProvider;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
-use OCA\Integriq\Service\Extension\ExtensionProviders;
+use OCA\Integriq\Service\Extension\ExtensionTransports;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -91,12 +91,9 @@ class FscCallService implements FscCallServiceInterface {
 	 */
 	public const SOURCE_TYPE = 'fsc';
 
-	/**
-	 * The transports with the extension apps' contributions, once asked for.
-	 *
-	 * @var list<FscConnectivityProviderInterface>|null
-	 */
-	private ?array $allProviders = null;
+	use ExtensionTransports;
+
+	private const EXTENSION_SEAM = ConnectorExtensionCollector::SEAM_FSC;
 
 	/**
 	 * Constructor.
@@ -310,18 +307,6 @@ class FscCallService implements FscCallServiceInterface {
 
 		return $this->logProvider;
 	}//end resolveProvider()
-
-	/**
-	 * The transports of this service followed by those extension apps contributed, asked for once.
-	 *
-	 * @return list<FscConnectivityProviderInterface>
-	 */
-	private function allProviders(): array {
-		$merger = new ExtensionProviders(extensions: $this->extensions, seam: ConnectorExtensionCollector::SEAM_FSC);
-		$this->allProviders ??= $merger->merge(providers: $this->providers);
-
-		return $this->allProviders;
-	}//end allProviders()
 
 	/**
 	 * Upsert an `fsc_service` cache record for a successful resolution —
