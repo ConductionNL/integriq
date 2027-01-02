@@ -465,7 +465,7 @@ Integriq MUST hand a connector set it shares to OpenRegister's configuration sha
 Integriq MUST NOT open a sharing connection of its own to another instance, to GitHub or to a marketplace registry.
 
 #### Scenario: sharing hands the set to OpenRegister
-@e2e exclude no screen exists yet in integriq for sharing a connector set (OpenRegister owns the share UI), and the hand-off to its sharing service is a PHP call; asserted by PHPUnit
+@e2e exclude no screen exists yet in integriq for sharing a connector set (OpenRegister owns the share UI), and the hand-off to its sharing service is a PHP call; asserted by PHPUnit; covered by `tests/Unit/Service/Sharing/ConnectorSetShareableTypeTest.php::testTheListenerContributesTheType` and `tests/Unit/Service/Sharing/ConnectorSetShareableTypeTest.php::testTheTypeHoldsNoHttpClientOrCallService` (phpunit)
 - GIVEN an administrator who selects a connector set to share
 - WHEN integriq prepares the share
 - THEN it passes the set to OpenRegister's sharing service
@@ -476,7 +476,7 @@ Integriq MUST NOT open a sharing connection of its own to another instance, to G
 Sharing a connector set with another instance MUST work on an instance that has no GitHub token and no route to github.com.
 
 #### Scenario: an instance without GitHub shares a set
-@e2e exclude no screen exists yet in integriq for sharing a connector set (OpenRegister owns the share UI), and the absence of github.com requests is a network property; asserted by PHPUnit
+@e2e exclude no screen exists yet in integriq for sharing a connector set (OpenRegister owns the share UI), and the absence of github.com requests is a network property; asserted by PHPUnit; covered by `tests/Unit/Service/Sharing/ConnectorSetShareableTypeTest.php::testTheTypeHoldsNoHttpClientOrCallService` (phpunit)
 - GIVEN an instance with no GitHub token configured
 - WHEN an administrator shares a connector set with a peer instance
 - THEN the share completes without any request to github.com or api.github.com
@@ -487,7 +487,7 @@ A shared connector set MUST carry the same redactions as an export.
 Secrets MUST be redacted, and a `credentialRef` MUST pass through unresolved.
 
 #### Scenario: a source with a secret is shared
-@e2e exclude no screen exists yet in integriq for sharing a connector set (OpenRegister owns the share UI), and the shared payload content is a redaction rule; asserted by PHPUnit
+@e2e exclude no screen exists yet in integriq for sharing a connector set (OpenRegister owns the share UI), and the shared payload content is a redaction rule; asserted by PHPUnit; covered by `tests/Unit/Service/Sharing/ConnectorSetShareableTypeTest.php::testASharedSetCarriesNoSecretAndKeepsTheCredentialRef` (phpunit)
 - GIVEN a source with a stored API key and a source with a `credentialRef`
 - WHEN the connector set is shared
 - THEN the shared payload holds no API key value
