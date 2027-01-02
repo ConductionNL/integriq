@@ -80,7 +80,7 @@ abstract class ConnectorExtensionsCollectEvent extends Event {
 	 * Contributed Klantinteracties providers.
 	 * @var array<int,array{provider: KlantinteractiesProviderInterface, appId: string}>
 	 */
-	private array $klantinteractiesProviders = [];
+	private array $kissProviders = [];
 
 	/**
 	 * Contributed IWMO/IJW providers.
@@ -162,7 +162,7 @@ abstract class ConnectorExtensionsCollectEvent extends Event {
 	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
 	 */
 	public function addKlantinteractiesProvider(KlantinteractiesProviderInterface $provider, string $appId): void {
-		$this->klantinteractiesProviders[] = ['provider' => $provider, 'appId' => $appId];
+		$this->kissProviders[] = ['provider' => $provider, 'appId' => $appId];
 	}//end addKlantinteractiesProvider()
 
 	/**
@@ -234,7 +234,7 @@ abstract class ConnectorExtensionsCollectEvent extends Event {
 	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
 	 */
 	public function getKlantinteractiesProviders(): array {
-		return $this->klantinteractiesProviders;
+		return $this->kissProviders;
 	}//end getKlantinteractiesProviders()
 
 	/**
