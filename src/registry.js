@@ -56,6 +56,7 @@ import {
 	runFlowHandler,
 	runJobHandler,
 	runSynchronizationHandler,
+	setDestinationResidencyHandler,
 	setSourceResidencyHandler,
 	testJobHandler,
 	testMappingModalHandler,
@@ -240,10 +241,6 @@ const DeveloperPortalApplicationsWidget = lazyComponent(
 	() => import('./views/DeveloperPortal/DeveloperPortalApplicationsWidget.vue'),
 	'DeveloperPortalApplicationsWidget',
 )
-const EgressDestinationsPage = lazyComponent(
-	() => import('./views/EgressDestinations/EgressDestinationsPage.vue'),
-	'EgressDestinationsPage',
-)
 const EventDeliveriesPage = lazyComponent(
 	() => import('./views/EventDelivery/EventDeliveriesPage.vue'),
 	'EventDeliveriesPage',
@@ -360,6 +357,7 @@ export default {
 	// Sources page row action (connections-declare-data-residency): set where a
 	// source processes the data, through the modal bus.
 	setSourceResidencyHandler,
+	setDestinationResidencyHandler,
 
 	// Card component for the Catalog index page (connector-catalog-ui):
 	// referenced by `pages[].config.cardComponent: "CatalogItemCard"`.
@@ -586,10 +584,6 @@ export default {
 	// different schemas behind different admin-only endpoints.
 	DeadLettersPage,
 
-	// Outbound destinations (connections-declare-data-residency, custom page):
-	// every place integriq sends data, the verdict and the EU-only switch.
-	EgressDestinationsPage,
-
 	// Migrations index over column_mapping: the form-dialog slot checks a
 	// mapping before every save, and the below-header slot picks a migration
 	// source and runs the read-only test.
@@ -664,6 +658,5 @@ export const registry = {
 	},
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
 	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
-	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
 	TraceDetailPage: { kind: 'page', component: TraceDetailPage },
 }

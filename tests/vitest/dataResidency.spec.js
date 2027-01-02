@@ -20,23 +20,25 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SourceResidencyDialog from '@/dialogs/SourceResidencyDialog.vue'
-import EgressDestinationsPage from '@/views/EgressDestinations/EgressDestinationsPage.vue'
+import { setDestinationResidencyHandler } from '@/handlers/actionHandlers.js'
 import {
 	EVENT_OPEN_SOURCE_RESIDENCY,
-	EVENT_SOURCE_RESIDENCY_SAVED,
 	modalBus,
 } from '@/handlers/modalBus.js'
 import {
-	blockingText,
 	COUNTRY_CODES,
 	countryOptions,
-	verdictText,
-	zoneLabel,
 } from '@/views/EgressDestinations/residency.js'
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: { get, put } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
+vi.mock('@nextcloud/dialogs', () => ({
+	showError: vi.fn(),
+	showSuccess: vi.fn(),
+	showWarning: vi.fn(),
+	showInfo: vi.fn(),
+}))
 
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
@@ -144,10 +146,6 @@ const LIST = {
 	euOnly: false,
 }
 
-function t(app, text, vars = {}) {
-	return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m))
-}
-
 describe('residency text', () => {
 	it('offers exactly the codes the backend accepts', () => {
 		const php = readFileSync(
@@ -160,32 +158,6 @@ describe('residency text', () => {
 		expect(options).toHaveLength(COUNTRY_CODES.length)
 		expect(options.find((option) => option.id === 'NL').label).toBe(
 			'Netherlands (NL)',
-		)
-	})
-
-	it('names each zone and both verdicts', () => {
-		expect(zoneLabel('eu', t)).toBe('EU')
-		expect(zoneLabel('eea', t)).toBe('EEA, outside the EU')
-		expect(zoneLabel('outside', t)).toBe('Outside the EEA')
-		expect(zoneLabel('anything', t)).toBe('Unknown')
-		expect(verdictText('eu-only', t)).toContain('EU only')
-		expect(verdictText('not-proven', t)).toContain('Not proven')
-	})
-
-	it('names the blocking destinations, preferring the backend sentence', () => {
-		expect(blockingText({ error: 'Stays off: Kart' }, t)).toBe('Stays off: Kart')
-		expect(
-			blockingText(
-				{
-					blocking: [
-						{ name: 'Kart', host: 'api.example.no' },
-						{ name: '', host: 'stray.example.com' },
-					],
-				},
-				t,
-			),
-		).toBe(
-			'EU only mode stays off. These destinations are not shown to be in the EU: Kart, stray.example.com',
 		)
 	})
 })
@@ -262,78 +234,61 @@ describe('SourceResidencyDialog', () => {
 	})
 })
 
-describe('EgressDestinationsPage', () => {
-	beforeEach(() => {
-		get.mockReset()
-		put.mockReset()
-		get.mockResolvedValue({ data: LIST })
-	})
+describe('the outbound destinations page', () => {
+	const manifest = JSON.parse(
+		readFileSync(resolve(__dirname, '../../src/manifest.json'), 'utf8'),
+	)
+	const page = manifest.pages.find((entry) => entry.id === 'EgressDestinations')
 
-	async function mounted() {
-		const wrapper = mount(EgressDestinationsPage)
-		await flushPromises()
-		return wrapper
-	}
-
-	it('lists every destination with its zone, the verdict and the counts', async () => {
-		const wrapper = await mounted()
-		expect(get).toHaveBeenCalledWith('/apps/integriq/api/egress/destinations')
-		expect(wrapper.findAll('tr')).toHaveLength(3)
-		const stray = wrapper.find('tr[data-host="stray.example.com"]')
-		expect(stray.find('[data-col="name"]').text()).toBe('No source')
-		expect(stray.find('[data-col="zone"]').text()).toBe('Unknown')
-		expect(stray.find('[data-testid="egress-set-residency"]').exists()).toBe(
-			false,
-		)
-		expect(
-			wrapper.find('tr[data-host="api.example.no"] [data-col="zone"]').text(),
-		).toBe('EEA, outside the EU')
-		expect(
-			wrapper.find('tr[data-host="api.example.no"] [data-col="basis"]').text(),
-		).toBe('Declared by the app')
-		expect(wrapper.find('[data-testid="egress-verdict"]').text()).toContain(
-			'Not proven',
-		)
-		expect(wrapper.find('[data-testid="egress-counts"]').text()).toContain(
-			'Unknown: 1',
-		)
-		expect(wrapper.find('[data-testid="egress-not-covered"]').text()).toContain(
-			'other apps make without integriq are not covered',
-		)
-	})
-
-	it('keeps EU only mode off when the backend refuses, naming the blockers', async () => {
-		put.mockRejectedValue({
-			response: { status: 409, data: { blocking: [LIST.destinations[2]] } },
+	it('is a declared endpoint index, not a custom page', () => {
+		expect(page.type).toBe('index')
+		expect(page.component).toBeUndefined()
+		expect(page.config.entitySource).toBe('endpoint')
+		expect(page.config.sourceConfig).toMatchObject({
+			url: '/apps/integriq/api/egress/destinations',
+			rowsPath: 'destinations',
 		})
-		const wrapper = await mounted()
-		await wrapper.vm.setEuOnly(true)
-		expect(put).toHaveBeenCalledWith('/apps/integriq/api/egress/eu-only', {
-			enabled: true,
+	})
+
+	it('shows the verdict and the count per zone above the rows', () => {
+		expect(page.config.summary.map((entry) => entry.path)).toEqual([
+			'verdict',
+			'counts.eu',
+			'counts.eea',
+			'counts.outside',
+			'counts.unknown',
+		])
+	})
+
+	it('saves the EU only switch through the same endpoint as before', () => {
+		expect(page.config.flagSwitch).toMatchObject({
+			path: 'euOnly',
+			url: '/apps/integriq/api/egress/eu-only',
 		})
-		expect(wrapper.vm.euOnly).toBe(false)
-		expect(wrapper.find('[data-testid="egress-error"]').text()).toContain(
-			'stray.example.com',
-		)
 	})
 
-	it('switches EU only mode on when the backend allows it', async () => {
-		put.mockResolvedValue({ data: { euOnly: true } })
-		const wrapper = await mounted()
-		await wrapper.vm.setEuOnly(true)
-		expect(wrapper.vm.euOnly).toBe(true)
-		expect(wrapper.find('[data-testid="egress-error"]').exists()).toBe(false)
+	it('keeps the columns of the old table', () => {
+		expect(page.config.columns.map((column) => column.key)).toEqual([
+			'name',
+			'host',
+			'country',
+			'zone',
+			'basis',
+			'evidence',
+		])
 	})
 
-	it('opens the residency dialog for a row and reloads after a save', async () => {
+	it('offers Set residency only for a row that has a source', () => {
+		const [action] = page.config.actions
+		expect(action.handler).toBe('setDestinationResidencyHandler')
+		expect(action.visibleWhen).toEqual({ field: 'sourceId', op: 'notEmpty' })
+	})
+
+	it('opens the residency dialog with the source behind the destination', () => {
 		const opened = vi.fn()
 		modalBus.on(EVENT_OPEN_SOURCE_RESIDENCY, opened)
-		const wrapper = await mounted()
-		await wrapper
-			.find(
-				'tr[data-host="api.example.no"] [data-testid="egress-set-residency"]',
-			)
-			.trigger('click')
+		setDestinationResidencyHandler({ item: LIST.destinations[1] })
+		modalBus.off(EVENT_OPEN_SOURCE_RESIDENCY, opened)
 		expect(opened).toHaveBeenCalledWith({
 			source: {
 				id: 'src-2',
@@ -341,13 +296,17 @@ describe('EgressDestinationsPage', () => {
 				residency: { country: 'NO', basis: 'declared-by-app', evidence: '' },
 			},
 		})
-		modalBus.off(EVENT_OPEN_SOURCE_RESIDENCY, opened)
+	})
 
-		modalBus.emit(EVENT_SOURCE_RESIDENCY_SAVED, {})
-		await flushPromises()
-		expect(get).toHaveBeenCalledTimes(2)
-		wrapper.unmount()
-		modalBus.emit(EVENT_SOURCE_RESIDENCY_SAVED, {})
-		expect(get).toHaveBeenCalledTimes(2)
+	it('opens it without a residency for a source whose country is not known', () => {
+		const opened = vi.fn()
+		modalBus.on(EVENT_OPEN_SOURCE_RESIDENCY, opened)
+		setDestinationResidencyHandler({
+			item: { sourceId: 's9', name: 'New', country: '' },
+		})
+		modalBus.off(EVENT_OPEN_SOURCE_RESIDENCY, opened)
+		expect(opened).toHaveBeenCalledWith({
+			source: { id: 's9', name: 'New', residency: null },
+		})
 	})
 })
