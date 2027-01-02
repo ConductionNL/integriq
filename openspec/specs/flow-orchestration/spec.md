@@ -375,6 +375,7 @@ and `error` (present only when `status: failed`).
   order 20 `skipped`, order 30 `completed`
 - **AND** `flow_run.status` is `completed`
 - **AND** `flow_run.finishedAt` is set
+- @e2e exclude not testable in Integriq: a flow run is executed and logged by OpenRegister's flow engine (Integriq has no flow runner of its own, see the last requirement), so the step outcomes are asserted in OpenRegister; `tests/Unit/Service/EngineFlowRunnerTest.php` covers Integriq's hand-over to the engine
 
 ### Requirement: Flows index and detail UI provide a typed step-list editor (REQ-009)
 
@@ -429,6 +430,7 @@ replaced by a uniformity rule:
   type `NcSelect`, and then open the config-ref picker
 - **THEN** the config-ref picker's options are scoped to existing
   Mapping entities only (not Sources, Synchronizations, or Endpoints)
+- @e2e exclude not testable in Integriq: the step-list editor is OpenRegister's shared flow canvas (see `tests/e2e/spec-coverage/flow-orchestration.spec.ts::flow detail renders the shared canvas`); this repository holds no step editor or config-ref picker
 
 #### Scenario: reordering is possible without a pointer drag
 
@@ -551,6 +553,7 @@ document.
 - **WHEN** they add a branch and open its target picker
 - **THEN** the options are the flow's existing step orders
   row's unit tests
+- @e2e exclude not testable in Integriq: the branch target picker belongs to OpenRegister's flow canvas, not to this repository
 
 #### Scenario: clearing a condition removes it rather than storing an empty one
 
@@ -617,7 +620,7 @@ would be the regression this requirement exists to prevent.
 - **WHEN** the responses settle in an order other than the order dispatched
 - **THEN** at most two calls are ever in flight, and each item receives its OWN
   response with `pairedItem` intact and the output in INPUT order
-- @e2e exclude same measurement; a run log ordered by whichever upstream
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testTheAuthoredLimitBoundsTheFanOutAndOutputKeepsInputOrder` (phpunit); same measurement, a run log ordered by whichever upstream
   answered first is not comparable between two runs of the same flow
 
 #### Scenario: one item's failure leaves the others their results
@@ -637,7 +640,7 @@ would be the regression this requirement exists to prevent.
   the render-and-guard pass completes before dispatch begins, so the refusal
   cannot be demoted into a per-item `continue` nor arrive after calls are
   already in flight
-- @e2e exclude a security guard's refusal is asserted at the unit boundary
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testAnEscapingEndpointOnALaterItemPreventsEveryCall` (phpunit); a security guard's refusal is asserted at the unit boundary
 
 ### Requirement: A node contributes its own run-log links (REQ-016)
 
@@ -748,6 +751,7 @@ types through `RegisterFlowNodesEvent`.
 - WHEN `occ openregister:schemas:prune-retired --app integriq --slug flow --apply` runs
 - THEN the schema row is deleted and every referencing register is unlinked
 - AND a second run reports the slug as not found
+- @e2e exclude `occ openregister:schemas:prune-retired` is OpenRegister's command and runs against an instance, not Integriq code; Integriq's part, that no descriptor declares the slug `flow`, is covered by `tests/Unit/Settings/RegisterDeclaresNoFlowSchemaTest.php::testNoDescriptorDeclaresTheFlowSlug` (phpunit)
 
 ### Requirement: Integriq MUST run every flow on OpenRegister's engine
 

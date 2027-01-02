@@ -431,6 +431,38 @@ class PromotionServiceTest extends TestCase {
 	}//end testPromoteWritesSuccessAuditWithCallLogIdAndCountsOnlySummary()
 
 	/**
+	 * A promotion never writes without the confirmation the target's import turns into its own preview:
+	 * the only import call carries `confirmed: true` and the exported document.
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-preview-is-required-before-a-promotion-can-be-confirmed
+	 *
+	 * @return void
+	 */
+	public function testPromoteSendsTheImportOnlyAsAConfirmedRequest(): void {
+		$environment = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'acceptance', 'sourceRef' => 'source-uuid'], 'env-uuid');
+		$source = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Acceptance API'], 'source-uuid');
+		$this->environmentService->method('findBySlug')->willReturn($environment);
+		$this->environmentService->method('resolveSource')->willReturn($source);
+		$this->configurationService->method('exportConfiguration')->willReturn(['components' => ['sources' => []]]);
+		$this->orObjectService->method('saveObject')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'audit-1'));
+
+		$calls = [];
+		$this->callService->method('call')->willReturnCallback(
+			function (...$arguments) use (&$calls) {
+				$calls[] = $arguments;
+				return $this->fakeCallLog(200, ['creates' => [], 'updates' => [], 'written' => []], 'calllog-1');
+			}
+		);
+
+		$this->service->promote('cfg-1', 'acceptance', [], 'operator-uid');
+
+		$this->assertCount(expectedCount: 1, haystack: $calls, message: 'A promotion makes exactly one call to the target');
+		$this->assertSame(expected: '/index.php/apps/integriq/api/configurations/import', actual: $calls[0][1]);
+		$this->assertTrue(condition: $calls[0][3]['json']['confirmed']);
+		$this->assertSame(expected: ['components' => ['sources' => []]], actual: $calls[0][3]['json']['document']);
+	}//end testPromoteSendsTheImportOnlyAsAConfirmedRequest()
+
+	/**
 	 * The golden promotions, taken before promote() was split.
 	 *
 	 * @var string
