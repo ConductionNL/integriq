@@ -54,11 +54,11 @@ final class RegisterExportOptions {
 	 * Constructor.
 	 *
 	 * @param bool $includeEndpoints Whether to include the register's endpoints.
-	 * @param bool $includeSynchronizations Whether to include the register's synchronizations.
+	 * @param bool $includeSyncs Whether to include the register's synchronizations.
 	 */
 	public function __construct(
 		public readonly bool $includeEndpoints = true,
-		public readonly bool $includeSynchronizations = true,
+		public readonly bool $includeSyncs = true,
 	) {
 	}//end __construct()
 

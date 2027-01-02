@@ -29,7 +29,7 @@ class RegisterExportOptionsTest extends TestCase {
 	public function testDefaultsIncludeEverythingOnBothSides(): void {
 		$options = new RegisterExportOptions();
 		$this->assertTrue($options->includeEndpoints);
-		$this->assertTrue($options->includeSynchronizations);
+		$this->assertTrue($options->includeSyncs);
 		$this->assertTrue($options->searchSource);
 		$this->assertTrue($options->searchTarget);
 
@@ -68,9 +68,9 @@ class RegisterExportOptionsTest extends TestCase {
 	}//end testASideThatIsNotSearchedIsIgnored()
 
 	public function testTheIncludeFlagsAreKept(): void {
-		$options = new RegisterExportOptions(includeEndpoints: false, includeSynchronizations: false);
+		$options = new RegisterExportOptions(includeEndpoints: false, includeSyncs: false);
 		$this->assertFalse($options->includeEndpoints);
-		$this->assertFalse($options->includeSynchronizations);
+		$this->assertFalse($options->includeSyncs);
 
 	}//end testTheIncludeFlagsAreKept()
 }//end class
