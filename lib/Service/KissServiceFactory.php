@@ -27,7 +27,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
-use OCA\Integriq\Service\Extension\ExtensionProviders;
 use OCA\Integriq\Service\Kiss\CallEventLog;
 use OCA\Integriq\Service\Kiss\KlantinteractiesClient;
 use OCA\Integriq\Service\Kiss\LogKlantinteractiesProvider;

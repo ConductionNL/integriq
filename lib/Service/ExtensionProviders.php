@@ -6,7 +6,7 @@
  * Adds what the extension apps contributed to the bindings a service already has.
  *
  * @category Service
- * @package  OCA\Integriq\Service\Extension
+ * @package  OCA\Integriq\Service
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -24,7 +24,10 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Extension;
+namespace OCA\Integriq\Service;
+
+use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCA\Integriq\Service\Extension\ConnectorExtensionsInterface;
 
 /**
  * Merges the providers an extension app contributed for one seam into the

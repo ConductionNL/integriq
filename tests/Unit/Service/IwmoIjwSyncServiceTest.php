@@ -34,7 +34,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
-use OCA\Integriq\Service\Extension\ExtensionProviders;
+use OCA\Integriq\Service\ExtensionProviders;
 use OCA\Integriq\Tests\Helpers\ExtensionContributions;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
