@@ -37,7 +37,10 @@ use OCA\Integriq\Service\ConfigurationHandlers\SourceHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\SynchronizationHandler;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
+use OCA\OpenRegister\Db\SchemaListing\SchemaPage;
+use OCA\OpenRegister\Db\SchemaListing\SchemaSearchConditions;
 use OCA\OpenRegister\Db\SchemaMapper;
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 
 /**
@@ -308,7 +311,8 @@ class ConfigurationService implements ConfigurationServiceInterface {
 		}
 
 		// Build schema maps from OR SchemaMapper.
-		$schemas = $this->schemaMapper->findAll();
+		$every   = new SchemaPage(query: new ListQuery(limit: ListQuery::UNBOUNDED), multitenancy: true);
+		$schemas = $this->schemaMapper->listSchemas(search: new SchemaSearchConditions(), page: $every);
 		foreach ($schemas as $schema) {
 			$id = (string)$schema->getId();
 			$slug = $schema->getSlug();
