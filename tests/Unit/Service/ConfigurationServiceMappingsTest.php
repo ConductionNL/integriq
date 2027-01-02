@@ -111,7 +111,7 @@ final class ConfigurationServiceMappingsTest extends TestCase {
 	 *
 	 * @param array<string, list<mixed>> $bySchema  Rows by schema slug.
 	 * @param list<object>               $registers What RegisterMapper::findAll answers.
-	 * @param list<object>               $schemas   What SchemaMapper::findAll answers.
+	 * @param list<object>               $schemas   What SchemaMapper::listSchemas answers.
 	 *
 	 * @return ConfigurationService
 	 */
@@ -124,7 +124,7 @@ final class ConfigurationServiceMappingsTest extends TestCase {
 		$registerMapper->method('findAll')->willReturn($registers);
 		$registerMapper->method('find')->willReturnCallback(static fn ($id): object => self::described((int)$id, 'register-' . $id));
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->method('findAll')->willReturn($schemas);
+		$schemaMapper->method('listSchemas')->willReturn($schemas);
 		$schemaMapper->method('find')->willReturnCallback(static fn ($id): object => self::described((int)$id, 'schema-' . $id));
 
 		$this->handlers = [
