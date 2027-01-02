@@ -921,7 +921,7 @@ class ConfigurationService implements ConfigurationServiceInterface {
 		bool $searchSource = true,
 		bool $searchTarget = true,
 	): array {
-		$options = new RegisterExportOptions(includeEndpoints: $includeEndpoints, includeSynchronizations: $includeSynchronizations);
+		$options = new RegisterExportOptions(includeEndpoints: $includeEndpoints, includeSyncs: $includeSynchronizations);
 		$options->searchSource = $searchSource;
 		$options->searchTarget = $searchTarget;
 
@@ -947,7 +947,7 @@ class ConfigurationService implements ConfigurationServiceInterface {
 		}
 
 		$synchronizations = [];
-		if ($options->includeSynchronizations === true) {
+		if ($options->includeSyncs === true) {
 			$synchronizations = $this->getSynchronizationsByTarget(registerId: $registerId, options: $options);
 			$ids = $this->collectSynchronizationExportIds(synchronizations: $synchronizations, ids: $ids);
 		}

@@ -221,7 +221,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PromotionService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/PromotionServiceInterface.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/RegisterExportOptions.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/RegisterExportOptions.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Registration/ZgwCaseLookup.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Registration/ZgwRegistrationLeg.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Registry/BrpVolgindicatieProvider.php"/>
