@@ -32,7 +32,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
 use OCA\Integriq\Service\Extension\ExtensionProviders;
-use OCP\EventDispatcher\IEventDispatcher;
+use OCA\Integriq\Tests\Helpers\ExtensionContributions;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -47,6 +47,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md
  */
 class FscCallServiceTest extends TestCase {
+
+	use ExtensionContributions;
 
 	/**
 	 * @var ORObjectService|\PHPUnit\Framework\MockObject\MockObject
@@ -265,19 +267,8 @@ class FscCallServiceTest extends TestCase {
 	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
 	 */
 	public function testAnExtensionContributedTransportIsSelectedByItsProviderId(): void {
-		$contributed = $this->createStub(FscConnectivityProviderInterface::class);
-		$contributed->method('getProviderId')->willReturn('from-extension');
-		$clash = $this->createStub(FscConnectivityProviderInterface::class);
-		$clash->method('getProviderId')->willReturn('rest');
-
-		$dispatcher = $this->createStub(IEventDispatcher::class);
-		$dispatcher->method('dispatchTyped')->willReturnCallback(
-			static function (object $event) use ($contributed, $clash): void {
-				$event->addFscProvider($contributed, 'partner-app');
-				$event->addFscProvider($clash, 'partner-app');
-			}
-		);
-		$collector = new ConnectorExtensionCollector($dispatcher, $this->createStub(LoggerInterface::class));
+		$contributed = $this->transportStub(FscConnectivityProviderInterface::class, 'from-extension');
+		$collector   = $this->collectorContributing('addFscProvider', $contributed, $this->transportStub(FscConnectivityProviderInterface::class, 'rest'));
 
 		$service = new FscCallService(
 			$this->objectService,
@@ -291,10 +282,7 @@ class FscCallServiceTest extends TestCase {
 		$this->assertSame($this->restProvider, $service->resolveProvider(['provider' => 'rest']));
 		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
 
-		$record = $collector->record();
-		$this->assertCount(2, $record);
-		$this->assertSame([false, true], array_column($record, 'refused'));
-		$this->assertSame(ConnectorExtensionCollector::SEAM_FSC, $record[0]['seam']);
+		$this->assertTakenThenRefused($collector, ConnectorExtensionCollector::SEAM_FSC);
 
 	}//end testAnExtensionContributedTransportIsSelectedByItsProviderId()
 

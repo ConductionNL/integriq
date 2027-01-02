@@ -33,7 +33,7 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
 use OCA\Integriq\Service\Extension\ExtensionProviders;
-use OCP\EventDispatcher\IEventDispatcher;
+use OCA\Integriq\Tests\Helpers\ExtensionContributions;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -48,6 +48,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @spec openspec/changes/archive/2026-07-14-kiss-kcc-bridge/specs/kiss-kcc-bridge/spec.md
  */
 class KissSyncServiceTest extends TestCase {
+
+	use ExtensionContributions;
 
 	/**
 	 * @var ORObjectService|\PHPUnit\Framework\MockObject\MockObject
@@ -265,19 +267,8 @@ class KissSyncServiceTest extends TestCase {
 	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
 	 */
 	public function testAnExtensionContributedTransportIsSelectedByItsProviderId(): void {
-		$contributed = $this->createStub(KlantinteractiesProviderInterface::class);
-		$contributed->method('getProviderId')->willReturn('from-extension');
-		$clash = $this->createStub(KlantinteractiesProviderInterface::class);
-		$clash->method('getProviderId')->willReturn('rest');
-
-		$dispatcher = $this->createStub(IEventDispatcher::class);
-		$dispatcher->method('dispatchTyped')->willReturnCallback(
-			static function (object $event) use ($contributed, $clash): void {
-				$event->addKlantinteractiesProvider($contributed, 'partner-app');
-				$event->addKlantinteractiesProvider($clash, 'partner-app');
-			}
-		);
-		$collector = new ConnectorExtensionCollector($dispatcher, $this->createStub(LoggerInterface::class));
+		$contributed = $this->transportStub(KlantinteractiesProviderInterface::class, 'from-extension');
+		$collector   = $this->collectorContributing('addKlantinteractiesProvider', $contributed, $this->transportStub(KlantinteractiesProviderInterface::class, 'rest'));
 
 		$service = new KissSyncService(
 			$this->objectService,
@@ -294,10 +285,7 @@ class KissSyncServiceTest extends TestCase {
 		$this->assertSame($this->restProvider, $service->resolveProvider(['provider' => 'rest']));
 		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
 
-		$record = $collector->record();
-		$this->assertCount(2, $record);
-		$this->assertSame([false, true], array_column($record, 'refused'));
-		$this->assertSame(ConnectorExtensionCollector::SEAM_KLANTINTERACTIES, $record[0]['seam']);
+		$this->assertTakenThenRefused($collector, ConnectorExtensionCollector::SEAM_KLANTINTERACTIES);
 
 	}//end testAnExtensionContributedTransportIsSelectedByItsProviderId()
 
