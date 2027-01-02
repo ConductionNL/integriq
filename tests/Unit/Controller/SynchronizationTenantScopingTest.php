@@ -148,7 +148,7 @@ class SynchronizationTenantScopingTest extends TestCase {
 			appName: 'integriq',
 			request: $this->createMock(IRequest::class),
 			orObjectService: $this->objects,
-			syncItemDeadLetterService: $this->createMock(SyncItemDeadLetterService::class),
+			deadLetters: $this->createMock(SyncItemDeadLetterService::class),
 			l: $this->l,
 			userSession: $this->session
 		);
@@ -173,7 +173,7 @@ class SynchronizationTenantScopingTest extends TestCase {
 			appName: 'integriq',
 			request: $this->createMock(IRequest::class),
 			orObjectService: $this->objects,
-			syncItemDeadLetterService: new SyncItemDeadLetterService(
+			deadLetters: new SyncItemDeadLetterService(
 				objectService: $this->objects,
 				containerInterface: $container,
 				logger: $this->createMock(LoggerInterface::class)
