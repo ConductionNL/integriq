@@ -30,7 +30,7 @@ Integriq MUST ship dormant templates for LinkedIn and Indeed with credentials by
 - GIVEN two published vacancies, one listing `indeed` in its channels
 - WHEN Indeed requests `/api/endpoint/jobfeeds/indeed.xml`
 - THEN the feed lists that one vacancy and nothing else
-- @e2e exclude public feed without a screen; covered by Newman
+- @e2e exclude public feed without a screen; covered by Newman and by `tests/Unit/Settings/JobBoardSetsTest.php::testTheFeedEndpointListsPublishedIndeedVacanciesOnly` (phpunit)
 
 #### Scenario: werk.nl has no template
 - GIVEN a vacancy whose channels list `werk-nl` and `linkedin`

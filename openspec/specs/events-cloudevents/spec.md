@@ -395,7 +395,7 @@ and log any exception from the sweep so a single poisoned message cannot wedge
 the cron pipeline.
 
 #### Scenario: the retry job is registered and runs the sweep
-@e2e exclude a background job (EventRetryJob runs processRetries from cron) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background job (EventRetryJob runs processRetries from cron) with no screen of its own; asserted by PHPUnit; covered in part by `tests/Unit/BackgroundJob/EventRetryJobTest.php::testRunInvokesProcessRetries` (phpunit; the run is asserted, the cron registration and the delivered transition are not)
 
 - **GIVEN** the app is installed and cron runs
 - **WHEN** the `EventRetryJob` interval elapses
@@ -404,7 +404,7 @@ the cron pipeline.
   `delivered` without any manual intervention
 
 #### Scenario: a sweep exception is contained
-@e2e exclude a background job (EventRetryJob logs a sweep exception without rethrowing) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background job (EventRetryJob logs a sweep exception without rethrowing) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/BackgroundJob/EventRetryJobTest.php::testRunContainsExceptions` (phpunit)
 
 - **GIVEN** `processRetries()` throws for one corrupt message
 - **WHEN** `EventRetryJob` runs
@@ -437,7 +437,7 @@ parameter). The listener's top-level exception handling MUST catch
 into the host app's save operation that triggered the underlying OR event.
 
 #### Scenario: a matching event with an active subscription is forwarded
-@e2e exclude a background listener (CloudEventListener forwards a matching object event to EventService) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background listener (CloudEventListener forwards a matching object event to EventService) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testForwardsCreatedEventWhenSubscriptionsExist` (phpunit)
 
 - **GIVEN** at least one active `event_subscription` exists
 - **AND** an OR object of register `someapp`/schema `person` is created
@@ -446,7 +446,7 @@ into the host app's save operation that triggered the underlying OR event.
   `EventService::handleObjectCreated($object)`
 
 #### Scenario: zero active subscriptions means zero forwarding, for every event type
-@e2e exclude a background listener (no active subscription means CloudEventListener forwards nothing) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background listener (no active subscription means CloudEventListener forwards nothing) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testSkipsAllForwardingWhenNoActiveSubscriptions` (phpunit)
 
 - **GIVEN** no `event_subscription` with `status = 'active'` exists anywhere
   on the instance
@@ -468,7 +468,7 @@ into the host app's save operation that triggered the underlying OR event.
   result (breaking the recursion described in `design.md`)
 
 #### Scenario: an ordinary openconnector-register object still forwards
-@e2e exclude a background listener (an openconnector source object still forwards past the self-reference guard) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background listener (an openconnector source object still forwards past the self-reference guard) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testForwardsOpenconnectorObjectsThatAreNotSelfReferences` (phpunit)
 
 - **GIVEN** at least one active `event_subscription` exists
 - **AND** an OR object of register `openconnector`/schema `source` (NOT
@@ -488,7 +488,7 @@ into the host app's save operation that triggered the underlying OR event.
 - **AND** it MUST NOT throw
 
 #### Scenario: a Throwable from EventService does not unwind into the host save
-@e2e exclude a background listener (a Throwable from EventService is caught and not propagated to the host save) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background listener (a Throwable from EventService is caught and not propagated to the host save) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testContainsThrowableFromEventService` (phpunit)
 
 - **GIVEN** `EventService::handleObjectCreated()` throws a `\TypeError` (not
   an `\Exception`)
@@ -720,7 +720,7 @@ retry policy. A `brokerId` that names no registered transport, and an absent
 recorded as such rather than entering the retry loop.
 
 #### Scenario: A matched event is published to the named broker
-@e2e exclude an outbound delivery (a matched event is published to the named rabbitmq broker) needing an external broker; asserted by PHPUnit
+@e2e exclude an outbound delivery (a matched event is published to the named rabbitmq broker) needing an external broker; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerActionTest.php::testAMatchedEventIsPublishedThroughTheNamedBroker` (phpunit)
 
 - **GIVEN** an active push subscription with `action = {kind: 'broker', brokerId: 'rabbitmq', topic: 'zaken'}`
 - **WHEN** a matching event is processed
@@ -728,7 +728,7 @@ recorded as such rather than entering the retry loop.
 - **AND** the message SHALL persist `status = 'delivered'`
 
 #### Scenario: An unknown brokerId is a configuration error, not a retry
-@e2e exclude a background dispatch (an unknown brokerId records a configuration error without retry) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background dispatch (an unknown brokerId records a configuration error without retry) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerActionTest.php::testAnUnknownBrokerIdDoesNotRetry` (phpunit)
 
 - **GIVEN** a subscription with `action = {kind: 'broker', brokerId: 'nothing-answers-to-this'}`
 - **WHEN** a matching event is processed
@@ -736,7 +736,7 @@ recorded as such rather than entering the retry loop.
 - **AND** `retryCount` SHALL remain 0 and `nextAttempt` SHALL be null
 
 #### Scenario: A refused publish retries like any other failed delivery
-@e2e exclude an outbound delivery (a refused broker publish sets retryCount 1 and nextAttempt) needing an external broker; asserted by PHPUnit
+@e2e exclude an outbound delivery (a refused broker publish sets retryCount 1 and nextAttempt) needing an external broker; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerActionTest.php::testARefusedPublishRetriesLikeAnyFailedDelivery` (phpunit)
 
 - **GIVEN** a subscription whose transport refuses the publish
 - **WHEN** a matching event is processed
@@ -758,7 +758,7 @@ that reached nobody, and a delivery that reached nobody looks exactly like one
 that arrived.
 
 #### Scenario: RabbitMQ routes the message to no queue
-@e2e exclude an external system contract (RabbitMQ 200 with routed false is a refusal) with no screen of its own; asserted by PHPUnit
+@e2e exclude an external system contract (RabbitMQ 200 with routed false is a refusal) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/BrokerTransportsTest.php::testRabbitMqRoutedFalseUnderA200IsARefusal` (phpunit)
 
 - **GIVEN** a `rabbitmq` transport and an exchange with no queue bound to the routing key
 - **WHEN** the publish returns HTTP 200 with `{"routed": false}`
@@ -766,7 +766,7 @@ that arrived.
 - **AND** the message SHALL NOT be recorded as delivered
 
 #### Scenario: The Kafka REST Proxy reports a per-record error under HTTP 200
-@e2e exclude an external system contract (Kafka REST Proxy 200 with a per-record error_code is a refusal) with no screen of its own; asserted by PHPUnit
+@e2e exclude an external system contract (Kafka REST Proxy 200 with a per-record error_code is a refusal) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/BrokerTransportsTest.php::testKafkaErrorCodeUnderA200IsARefusal` (phpunit)
 
 - **GIVEN** a `kafka-rest` transport
 - **WHEN** the produce returns HTTP 200 with `offsets[0].error_code = 1`
@@ -774,7 +774,7 @@ that arrived.
 - **AND** the message SHALL NOT be recorded as delivered
 
 #### Scenario: A routed publish is a delivery
-@e2e exclude an external system contract (RabbitMQ 200 with routed true is a send) with no screen of its own; asserted by PHPUnit
+@e2e exclude an external system contract (RabbitMQ 200 with routed true is a send) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/BrokerTransportsTest.php::testRabbitMqRoutedTrueIsAPublish` (phpunit)
 
 - **GIVEN** a `rabbitmq` transport and an exchange bound to a queue
 - **WHEN** the publish returns HTTP 200 with `{"routed": true}`
@@ -798,7 +798,7 @@ not a scalar SHALL NOT be written as a header, because a header carrying
 `Array` is a lie the receiver cannot detect.
 
 #### Scenario: Binary mode moves the attributes into headers
-@e2e exclude a pure rendering rule (binary content mode moves CloudEvent attributes into ce- headers) with no screen of its own; asserted by PHPUnit
+@e2e exclude a pure rendering rule (binary content mode moves CloudEvent attributes into ce- headers) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/CloudEventHttpBindingTest.php::testBinaryModeMovesTheAttributesIntoHeaders` (phpunit)
 
 - **GIVEN** a CloudEvent with `type = 'nl.conduction.zaak.created'` and a JSON `data` object
 - **WHEN** it is rendered in binary content mode
@@ -807,7 +807,7 @@ not a scalar SHALL NOT be written as a header, because a header carrying
 - **AND** `Content-Type` SHALL be the data's own content type, not `application/cloudevents+json`
 
 #### Scenario: Structured mode keeps the envelope in the body
-@e2e exclude a pure rendering rule (structured content mode keeps the envelope in the body with no ce- headers) with no screen of its own; asserted by PHPUnit
+@e2e exclude a pure rendering rule (structured content mode keeps the envelope in the body with no ce- headers) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/CloudEventHttpBindingTest.php::testStructuredModeKeepsTheEnvelopeInTheBody` (phpunit)
 
 - **GIVEN** the same event
 - **WHEN** it is rendered in structured content mode
@@ -816,7 +816,7 @@ not a scalar SHALL NOT be written as a header, because a header carrying
 - **AND** no `ce-` header SHALL be written
 
 #### Scenario: A non-scalar attribute is left out of the headers
-@e2e exclude a pure rendering rule (a non-scalar attribute is never written as a ce- header) with no screen of its own; asserted by PHPUnit
+@e2e exclude a pure rendering rule (a non-scalar attribute is never written as a ce- header) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/CloudEventHttpBindingTest.php::testANonScalarAttributeIsLeftOutOfTheHeaders` (phpunit)
 
 - **GIVEN** a CloudEvent carrying an extension attribute whose value is an array
 - **WHEN** it is rendered in binary content mode
@@ -834,7 +834,7 @@ wired, and it exists because a silent no-op and a working integration produce
 the same green.
 
 #### Scenario: The dormant transport never reports a send
-@e2e exclude a background dispatch (the dormant log transport always refuses with broker not configured) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background dispatch (the dormant log transport always refuses with broker not configured) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Broker/BrokerTransportsTest.php::testTheDormantTransportNeverReportsASend` (phpunit)
 
 - **GIVEN** a subscription pointing at the `log` transport
 - **WHEN** a matching event is processed
@@ -890,13 +890,13 @@ that cannot be resolved MUST be recorded as a configuration error on the event
 message and MUST NOT enter the retry loop.
 
 #### Scenario: a publish uses the referenced credential
-@e2e exclude an outbound delivery (a broker publish resolves credentialRef to the stored password) needing an external broker; asserted by PHPUnit
+@e2e exclude an outbound delivery (a broker publish resolves credentialRef to the stored password) needing an external broker; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerTest.php::testARabbitMqPublishUsesTheReferencedCredential` (phpunit)
 - GIVEN a broker subscription whose `credentialRef` names credential `rabbitmq-zaken`
 - WHEN a matching event is dispatched
 - THEN the RabbitMQ transport receives the username stored on the subscription and the password held by that credential, and the subscription object holds no secret
 
 #### Scenario: an unknown credential fails once
-@e2e exclude a background dispatch (an unknown credentialRef records a configuration error without retry) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background dispatch (an unknown credentialRef records a configuration error without retry) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerTest.php::testAnUnknownCredentialFailsOnce` (phpunit)
 - GIVEN a broker subscription whose `credentialRef` names a credential that does not exist
 - WHEN a matching event is dispatched
 - THEN the event message records a configuration error and is not scheduled for retry
@@ -926,7 +926,7 @@ status code, reference, detail) or the error as output, both passed through
 `SensitiveFieldRegistry`. The step SHALL NOT carry the event's `data`.
 
 #### Scenario: a published event is traced without its data
-@e2e exclude a security property (the broker trace step carries no event data or BSN) not observable in a page; asserted by PHPUnit
+@e2e exclude a security property (the broker trace step carries no event data or BSN) not observable in a page; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerActionTest.php::testAPublishedEventLeavesARedactedTraceStepWithoutItsData` (phpunit)
 
 - **GIVEN** a broker subscription and an event whose `data` holds a BSN
 - **WHEN** the broker accepts the publish
@@ -934,7 +934,7 @@ status code, reference, detail) or the error as output, both passed through
 - **AND** the step holds no `data` and no BSN
 
 #### Scenario: a failed publish is traced as an error
-@e2e exclude a background dispatch (a throwing broker transport leaves an error trace step and retries) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background dispatch (a throwing broker transport leaves an error trace step and retries) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Service/EventServiceBrokerActionTest.php::testAFailedPublishIsTracedAsAnError` (phpunit)
 
 - **GIVEN** a broker subscription whose transport throws
 - **WHEN** a matching event is processed
