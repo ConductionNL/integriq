@@ -124,8 +124,6 @@
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/ApprovalServiceInterface.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Service/CallService.php" method="call"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Service/CallService.php" method="callAsync"/>
-  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/CallService.php" method="removeFile"/>
-  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/CallService.php" method="writeFile"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/CallService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/CallService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/CallService.php"/>
@@ -137,8 +135,6 @@
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/CallService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/CallService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/CallService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/CallService.php" method="writeFile"/>
-  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/CallService.php" method="removeFile"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Service/CallService.php" method="call"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Service/CallService.php" method="callAsync"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/CardfeedSyncService.php"/>
