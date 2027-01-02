@@ -66,6 +66,13 @@ class ActionSeedCoverageTest extends TestCase {
 		return json_decode((string) file_get_contents(self::LIB.'/actions.seed.json'), true, 512, JSON_THROW_ON_ERROR);
 	}//end seed()
 
+	/**
+	 * Every action enforced in lib/ is in the seed, and a missing one is named.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-new-unseeded-action-fails-the-build
+	 */
 	public function testEveryEnforcedActionIsSeeded(): void {
 		$seeded = array_keys(self::seed()['actions']);
 		$scan   = self::scanLib();
@@ -105,6 +112,13 @@ class ActionSeedCoverageTest extends TestCase {
 		$this->assertSame([], array_values(array_diff(array_keys($seed['areas']), array_keys($seed['actions']))), 'no area for an unseeded action');
 	}//end testEverySeededActionDefaultsToAdminWithALabelAndAnArea()
 
+	/**
+	 * The scanner finds an unseeded action literal by its name.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-new-unseeded-action-fails-the-build
+	 */
 	public function testANewUnseededLiteralIsFoundByName(): void {
 		$source = <<<'PHP'
 		<?php

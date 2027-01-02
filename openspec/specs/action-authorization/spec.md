@@ -38,7 +38,9 @@ change MUST NOT relax that default.
 - **THEN** every action named in `lib/actions.seed.json` MUST be present in the
   stored matrix with `["admin"]` as its group list
 - @e2e exclude repair-step seeding runs at install time, before any browser
-  session exists — covered by PHPUnit
+  session exists. Integriq's `InitializeActions` only names its seed; the seeding is
+  OpenRegister's `GenericInitializeActions`, covered there by
+  `tests/Unit/AppHost/Repair/GenericInitializeActionsTest.php::testAnEmptyMatrixIsSeededFromTheFile` (phpunit)
 
 #### Scenario: An upgrade does not reopen a narrowed action
 
@@ -46,7 +48,9 @@ change MUST NOT relax that default.
 - **WHEN** the repair step runs again on upgrade
 - **THEN** the admin's stored value for that action MUST survive, and only
   actions absent from the stored matrix MUST be seeded
-- @e2e exclude same — repair steps run outside a session
+- @e2e exclude repair steps run outside a session. Covered in OpenRegister by
+  `tests/Unit/AppHost/Repair/GenericInitializeActionsTest.php::testAnEntryAlreadyStoredIsNeverOverwritten`
+  and `::testAnExistingMatrixGainsASeededActionItLacks` (phpunit)
 
 ### Requirement: Enforcement is centralised in ActionAuthService
 

@@ -55,6 +55,13 @@ class ApplyObjectRightsTest extends TestCase {
 		return new ApplyObjectRights(actionAuth: $actionAuth, objectRights: $objectRights, logger: ($logger ?? $this->createMock(LoggerInterface::class)));
 	}//end step()
 
+	/**
+	 * A schema imported again gets the group an administrator delegated back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-an-upgrade-keeps-delegated-mapping-edits
+	 */
 	public function testAnImportedSchemaGetsTheDelegatedRightBack(): void {
 		// The import wrote the register's block: no update entry for mapping.
 		$schema = new class {
