@@ -195,7 +195,7 @@ class StUFZKNService {
 		}
 
 		$cases = $this->searchCases(criteria: $criteria);
-		$mapped = array_map(callback: fn (array $z) => $this->mapCaseToStuf(case: $z), array: $cases);
+		$mapped = array_map(callback: fn (array $case) => $this->mapCaseToStuf(case: $case), array: $cases);
 
 		return $this->xmlBuilder->buildZakLa01(cases: $mapped, stuurgegevens: $stuurgegevens);
 	}//end handleZakLv01()
