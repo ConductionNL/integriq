@@ -439,4 +439,84 @@ class DSOParserServiceTest extends TestCase {
 
 	}//end testTheOldCodeFieldStillParses()
 
+	/**
+	 * A natural person's aanvrager block keeps the BSN, name, address and contact details.
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md
+	 *
+	 * @return void
+	 */
+	public function testThePersonAanvragerBlockKeepsEveryDeclaredField(): void {
+		$address = ['straat' => 'Dorpsstraat', 'huisnummer' => '10', 'postcode' => '1234AB'];
+		$contact = ['email' => 'a.jansen@example.nl', 'telefoon' => '0612345678'];
+
+		$request = $this->parser->parseRequest(
+			[
+				'aanvrager' => ['bsn' => '999993653', 'naam' => 'A. Jansen', 'adres' => $address, 'contactgegevens' => $contact],
+			]
+		);
+
+		$this->assertSame(expected: '999993653', actual: $request['aanvrager']['bsn']);
+		$this->assertSame(expected: 'A. Jansen', actual: $request['aanvrager']['naam']);
+		$this->assertSame(expected: $address, actual: $request['aanvrager']['adres']);
+		$this->assertSame(expected: $contact, actual: $request['aanvrager']['contactgegevens']);
+		$this->assertNull(actual: $request['aanvrager']['kvkNummer']);
+
+	}//end testThePersonAanvragerBlockKeepsEveryDeclaredField()
+
+	/**
+	 * A KVK-registered bedrijf comes out with its company fields and no BSN.
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md
+	 *
+	 * @return void
+	 */
+	public function testABedrijfAanvragerKeepsTheKvkFieldsAndNoBsn(): void {
+		$request = $this->parser->parseRequest(
+			[
+				'aanvrager' => ['bedrijfsnaam' => 'Bouw BV', 'kvkNummer' => '12345678', 'vestigingsnummer' => '000012345678'],
+			]
+		);
+
+		$this->assertSame(expected: 'Bouw BV', actual: $request['aanvrager']['bedrijfsnaam']);
+		$this->assertSame(expected: '12345678', actual: $request['aanvrager']['kvkNummer']);
+		$this->assertSame(expected: '000012345678', actual: $request['aanvrager']['vestigingsnummer']);
+		$this->assertNull(actual: $request['aanvrager']['bsn']);
+
+	}//end testABedrijfAanvragerKeepsTheKvkFieldsAndNoBsn()
+
+	/**
+	 * The bouwkosten become a number, and stay empty when the verzoek has none.
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md
+	 *
+	 * @return void
+	 */
+	public function testBouwkostenBecomeANumberAndStayEmptyWhenAbsent(): void {
+		$with = $this->parser->parseRequest(['bouwkosten' => '125000.50']);
+		$without = $this->parser->parseRequest([]);
+
+		$this->assertSame(expected: 125000.5, actual: $with['bouwkosten']);
+		$this->assertNull(actual: $without['bouwkosten']);
+
+	}//end testBouwkostenBecomeANumberAndStayEmptyWhenAbsent()
+
+	/**
+	 * The projectbeschrijving is kept verbatim, and left out when the verzoek has none.
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md
+	 *
+	 * @return void
+	 */
+	public function testTheProjectbeschrijvingIsKeptVerbatim(): void {
+		$text = "Verbouwing van de schuur (zie bijlage 2).\nBouwtekening BT-77 en <b>kavel</b> 12.";
+
+		$with = $this->parser->parseRequest(['projectbeschrijving' => $text]);
+		$without = $this->parser->parseRequest([]);
+
+		$this->assertSame(expected: $text, actual: $with['projectbeschrijving']);
+		$this->assertArrayNotHasKey(key: 'projectbeschrijving', array: $without);
+
+	}//end testTheProjectbeschrijvingIsKeptVerbatim()
+
 }//end class

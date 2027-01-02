@@ -153,8 +153,8 @@ class StUFXMLBuilder {
 	 * @spec openspec/specs/stuf-adapter/spec.md
 	 */
 	private function buildStuurgegevens(DOMDocument $doc, string $berichtcode, array $stuurgegevens): DOMElement {
-		$sg = $doc->createElementNS(self::NS_STUF, 'StUF:stuurgegevens');
-		$this->appendStufTexts(parent: $sg, texts: ['StUF:berichtcode' => $berichtcode]);
+		$header = $doc->createElementNS(self::NS_STUF, 'StUF:stuurgegevens');
+		$this->appendStufTexts(parent: $header, texts: ['StUF:berichtcode' => $berichtcode]);
 
 		// Deliberately still 'OpenConnector': StUF zender/applicatie is this app's
 		// identity as the municipal zaaksysteem has it provisioned. Renaming it here
@@ -168,7 +168,7 @@ class StUFXMLBuilder {
 				'StUF:applicatie' => (string)($stuurgegevens['zenderApplicatie'] ?? 'OpenConnector'),
 			]
 		);
-		$sg->appendChild($zender);
+		$header->appendChild($zender);
 
 		$ontvanger = $doc->createElementNS(self::NS_STUF, 'StUF:ontvanger');
 		$this->appendStufTexts(
@@ -178,17 +178,17 @@ class StUFXMLBuilder {
 				'StUF:applicatie' => (string)($stuurgegevens['ontvangerApplicatie'] ?? ''),
 			]
 		);
-		$sg->appendChild($ontvanger);
+		$header->appendChild($ontvanger);
 		$this->appendStufTexts(
-			parent: $sg,
+			parent: $header,
 			texts: ['StUF:referentienummer' => (string)Uuid::v4(), 'StUF:tijdstipBericht' => date(format: 'YmdHis') . '000']
 		);
 
 		if (isset($stuurgegevens['crossRefnummer']) === true) {
-			$this->appendStufTexts(parent: $sg, texts: ['StUF:crossRefnummer' => (string)$stuurgegevens['crossRefnummer']]);
+			$this->appendStufTexts(parent: $header, texts: ['StUF:crossRefnummer' => (string)$stuurgegevens['crossRefnummer']]);
 		}
 
-		return $sg;
+		return $header;
 	}//end buildStuurgegevens()
 
 	/**

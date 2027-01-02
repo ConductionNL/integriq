@@ -67,10 +67,14 @@ class DeliveryRequestedListenerTest extends TestCase {
 		$this->eventService = $this->getMockBuilder(EventService::class)
 			->disableOriginalConstructor()
 			->getMock();
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(
+			static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters)
+		);
 		$this->listener = new DeliveryRequestedListener(
 			eventService: $this->eventService,
 			logger: $this->createMock(LoggerInterface::class),
-			recipientResolver: new RecipientResolver($this->createMock(IL10N::class))
+			recipientResolver: new RecipientResolver($l10n)
 		);
 	}//end setUp()
 
@@ -149,6 +153,7 @@ class DeliveryRequestedListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/message-recipient-selection/spec.md#requirement-the-recipient-decision-travels-on-the-delivery-request-req-mrs-006
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-malformed-recipient-decision-fails-closed
 	 */
 	public function testAnUnknownSuppressionIsRefusedAndNothingIsSent(): void {
 		$this->eventService->expects($this->never())->method('ingestDeliveryRequest');
@@ -164,6 +169,7 @@ class DeliveryRequestedListenerTest extends TestCase {
 		$this->assertTrue($event->isHandled());
 		$this->assertNull($event->getResultId());
 		$this->assertSame(RecipientResolver::REFUSED_UNKNOWN, $event->getRefusal()['code']);
+		$this->assertStringContainsString('onbekend@example.org', $event->getRefusal()['reason']);
 		$this->assertNull($event->getRecipientSelection());
 
 	}//end testAnUnknownSuppressionIsRefusedAndNothingIsSent()
@@ -174,6 +180,7 @@ class DeliveryRequestedListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/message-recipient-selection/spec.md#requirement-the-recipient-decision-travels-on-the-delivery-request-req-mrs-006
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-sibling-app-hands-over-the-whole-decision-at-once
 	 */
 	public function testADecisionIsResolvedBeforeTheIngest(): void {
 		$eventEntity = ObjectServiceMockBuilder::objectEntity($this, ['type' => 'nl.conduction.delivery.requested'], 'evt-2');

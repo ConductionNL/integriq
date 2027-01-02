@@ -740,9 +740,9 @@ class CallService implements CallServiceInterface {
 
 		// Chmod BEFORE the contents land so the race window between create and
 		// chmod is empty (tempnam creates with 0600 on Linux but we re-assert).
-		@chmod($tempLocation, 0600);
+		$this->quietly(call: static fn (): bool => chmod($tempLocation, 0600));
 		file_put_contents($tempLocation, $contents);
-		@chmod($tempLocation, 0600);
+		$this->quietly(call: static fn (): bool => chmod($tempLocation, 0600));
 		$this->writtenFiles[$tempLocation] = $tempLocation;
 
 		return $tempLocation;
@@ -771,10 +771,30 @@ class CallService implements CallServiceInterface {
 		$path = $this->writtenFiles[$filename];
 		unset($this->writtenFiles[$filename]);
 		if (file_exists($path) === true) {
-			@unlink($path);
+			$this->quietly(call: static fn (): bool => unlink($path));
 		}
 
 	}//end removeFile()
+
+	/**
+	 * Runs a filesystem call without letting its warning escape.
+	 *
+	 * The temp-cert hygiene steps (chmod, cleanup) must not raise when the
+	 * file is already gone or owned by someone else; the error handler swallows
+	 * the warning for the duration of the call, as the error-control operator did.
+	 *
+	 * @param callable(): bool $call The filesystem call.
+	 *
+	 * @return void
+	 */
+	private function quietly(callable $call): void {
+		set_error_handler(static fn (): bool => true);
+		try {
+			$call();
+		} finally {
+			restore_error_handler();
+		}
+	}//end quietly()
 
 	/**
 	 * Writes the certificate and ssl keys to disk, returns the filenames.

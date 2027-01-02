@@ -237,6 +237,8 @@ class FileMigrationSourceTest extends TestCase {
 	 * names the field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-a-required-field-left-unmapped-stops-the-run-before-it-starts
 	 */
 	public function testARequiredFieldLeftUnmappedStopsTheRunBeforeItStarts(): void {
 		$refusals = $this->source()->preflight(

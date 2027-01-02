@@ -41,7 +41,7 @@ send MUST keep the message and its attachments.
 - WHEN integriq handles it against a mock-mode Berichtenbox source
 - THEN a `digitalPostMessage` in `sent` exists, marked simulated, and the result slot carries its id
 - AND a later status poll leaves it `sent` and dispatches no further `DigitalPostDeliveredEvent`, because the mock never reports a result; a letter reaches `delivered` only through the log binding or a live source
-- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostMockRoundTripTest.php` (phpunit); the real Berichtenbox provider over the mock client stores the letter `sent` and simulated, and a status poll changes nothing
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostMockRoundTripTest.php` (phpunit); the real Berichtenbox provider over the mock client stores the letter `sent` and simulated, and a status poll changes nothing. Also `tests/Unit/Service/DigitalPost/DigitalPostServiceTest.php::testACaseAppSendsALetterAndGetsTheMessageId` (the message is stored queued then sent and the result slot carries its id) (phpunit)
 
 #### Scenario: A failed send keeps the letter
 - GIVEN the provider answers an error
