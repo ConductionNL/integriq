@@ -83,12 +83,6 @@ descriptor can address.
 - AND clearing the field persists null rather than an empty string
 - @e2e exclude covered by `tests/vitest/jobScheduleAfterClear.spec.js::persists RFC 3339 with an offset, reopens at the same local time, and clears to null` (vitest); the job form's date handler stores a picked moment as YYYY-MM-DDTHH:mm:ss±hh:mm, dateValueFromStored reads it back at the same local minute, and a cleared or invalid picker value is stored as null, not ''
 
-#### Scenario: Create prefills the interval and retention windows
-
-- WHEN the user opens the form to create a job
-- THEN interval and log retention prefill to 3600 and error retention to 86400
-- AND opening an existing job shows that job's stored values instead
-
 #### Scenario: JSON argument round-trips
 
 - WHEN the user edits a JSON argument field
@@ -123,16 +117,21 @@ and close.
 
 Notes: `RunJob.vue` (2).
 
-### Requirement: Test a job (REQ-EPJOBUI-004)
+### Requirement: Force run a job (REQ-EPJOBUI-004)
 
-The test-job modal SHALL trigger a job dry-run against the backend, surface the
-result, and close.
+The "Force run" row action of a job SHALL open the run modal in test mode (`testJobHandler`), which
+posts to `/api/jobs/test/{id}`. That call is a force run: `JobsController::test()` runs the same
+`executeJob()` as the run action with `forceRun` on, so it ignores the job's schedule and its enabled
+flag and executes the job for real. There is no dry-run mode for jobs, and the modal MUST NOT call the
+action a test or a dry run.
 
 #### Scenario: Testing a job
-- WHEN the user confirms the test-job modal
-- THEN `testJob` invokes the backend dry-run and the result is surfaced
+- WHEN the user confirms the force-run modal of a job
+- THEN the job runs once now, whatever its schedule or enabled flag says, and the result is surfaced
+- AND the modal says it executes the job for real and that it is not a dry run
+- @e2e exclude covered by `tests/vitest/jobForceRunNotDryRun.spec.js::never calls the forced job run a test or a dry run, and says it executes for real` (vitest); the job test descriptor is titled "Force run job", its intro says it executes the job for real and is not a dry run, and it posts to /api/jobs/test/{id}; the server-side force (schedule and enabled flag ignored) is `JobsController::test()`, not asserted in the browser
 
-Notes: `TestJob.vue` (2).
+Notes: `RunActionModal` with the `job/test` descriptor in `runTargets.js` replaced `TestJob.vue`.
 
 ### Requirement: Test a source (REQ-EPJOBUI-005)
 

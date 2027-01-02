@@ -5178,7 +5178,13 @@
             "key": "synchronizationId",
             "label": "Synchronization",
             "sortable": true,
-            "width": "16%"
+            "width": "16%",
+            "widget": "fkResolve",
+            "widgetProps": {
+              "register": "integriq",
+              "schema": "synchronization",
+              "labelField": "name"
+            }
           },
           {
             "key": "startedAt",

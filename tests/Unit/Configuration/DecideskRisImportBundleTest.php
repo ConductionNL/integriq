@@ -535,6 +535,12 @@ class DecideskRisImportBundleTest extends TestCase {
 		$item['motion']['motion']['votes'][] = $item['motion']['motion']['votes'][0];
 		$this->assertSame(expected: 2, actual: $this->renderFlowMapping(slug: 'openbesluitvorming-motion-votes', json: $item)['count']);
 
+		// The round's totals count the same rows: the member listed twice, the absent member and a nameless row add nothing.
+		$item['motion']['motion']['votes'][] = ['option' => 'tegen', 'voter' => 'person:45', 'voter_name' => ''];
+		$round = $this->renderFlowMapping(slug: $slug, json: $item);
+		$this->assertSame(expected: 1, actual: $round['votesFor']);
+		$this->assertSame(expected: 1, actual: $round['votesAgainst']);
+
 	}//end testTheSameMembersVotesOnTwoMotionsStayTwoVotes()
 
 	/**

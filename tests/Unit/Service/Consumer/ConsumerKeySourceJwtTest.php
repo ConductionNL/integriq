@@ -304,6 +304,8 @@ class ConsumerKeySourceJwtTest extends TestCase {
 	/**
 	 * HMAC against a published key set is refused, naming the algorithm, before anything is fetched.
 	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-an-hmac-token-against-a-published-key-set-is-refused
+	 *
 	 * @return void
 	 */
 	public function testAnHmacTokenAgainstAPublishedKeySetIsRefused(): void {
@@ -355,6 +357,7 @@ class ConsumerKeySourceJwtTest extends TestCase {
 	 * An OIDC consumer reads the discovery document; the right audience passes, another is refused.
 	 *
 	 * @spec openspec/specs/authorization-jwt/spec.md#requirement-a-consumer-can-accept-tokens-from-an-outside-openid-connect-provider-req-tokv-002
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-an-administrator-connects-a-keycloak-realm
 	 *
 	 * @return void
 	 */

@@ -250,7 +250,7 @@ class PdokConnector implements PdokConnectorInterface {
 		// Circuit breaker — short-circuit when open and no fallback is available.
 		if ($this->circuitState() === 'open') {
 			$this->logCall(context: $this->callContext(query: $query, outcome: ['circuit_state' => 'open']));
-			return ['docs' => [], 'numFound' => 0, 'stale' => true];
+			return $this->staleAnswer(query: $query);
 		}
 
 		return $this->fetchUpstream(query: $query, cacheKey: $cacheKey);
@@ -277,7 +277,7 @@ class PdokConnector implements PdokConnectorInterface {
 					outcome: ['upstream_latency_ms' => (int)((microtime(true) - $started) * 1000), 'http_status' => $e->getStatusCode()]
 				)
 			);
-			return ['docs' => [], 'numFound' => 0, 'stale' => true];
+			return $this->staleAnswer(query: $query);
 		}
 
 		$normalised = $this->normaliseResponse(raw: $raw);
@@ -540,21 +540,49 @@ class PdokConnector implements PdokConnectorInterface {
 	 * @return array|null Cached normalised payload from OR, or null on miss.
 	 */
 	private function orLookup(string $endpoint, array $params): ?array {
+		return $this->freshStored(docs: $this->storedDocs(endpoint: $endpoint, params: $params), pdokId: (string)($params['id'] ?? ''));
+	}//end orLookup()
+
+	/**
+	 * The stored addresses a call names, whatever their age; none when the register cannot answer.
+	 *
+	 * @param string $endpoint PDOK endpoint name.
+	 * @param array  $params   Query parameters.
+	 *
+	 * @return array The rows the register returned.
+	 */
+	private function storedDocs(string $endpoint, array $params): array {
 		$objectService = $this->getOpenRegisterObjectService();
 		$query = $this->storedQuery(endpoint: $endpoint, params: $params);
 		if ($objectService === null || $query === null) {
-			return null;
+			return [];
 		}
 
 		try {
-			$docs = $objectService->getMapper(register: 'integriq', schema: 'addresses')->findAll($query);
+			return $objectService->getMapper(register: 'integriq', schema: 'addresses')->findAll($query);
 		} catch (Throwable $e) {
 			$this->storedLookupFailed(endpoint: $endpoint, exception: $e);
-			return null;
+			return [];
+		}
+	}//end storedDocs()
+
+	/**
+	 * The answer when PDOK cannot give one: the stored address of that id, flagged stale, else an empty stale envelope.
+	 *
+	 * @param PdokQuery $query The call.
+	 *
+	 * @return array Normalised envelope with `stale: true`.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#requirement-graceful-degradation
+	 */
+	private function staleAnswer(PdokQuery $query): array {
+		$first = $this->storedDoc(row: ($this->storedDocs(endpoint: $query->endpoint, params: $query->params)[0] ?? null));
+		if ($first === null || ($first['pdokId'] ?? null) !== (string)($query->params['id'] ?? '')) {
+			return ['docs' => [], 'numFound' => 0, 'stale' => true];
 		}
 
-		return $this->freshStored(docs: $docs, pdokId: (string)$params['id']);
-	}//end orLookup()
+		return ['docs' => [$first], 'numFound' => 1, 'stale' => true];
+	}//end staleAnswer()
 
 	/**
 	 * The stored-address query for an endpoint: only a lookup by PDOK id has one.
