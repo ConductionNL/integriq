@@ -34,7 +34,9 @@ describe('the dashboard follows the chosen date range', () => {
 	 * @spec openspec/specs/logs-and-statistics/spec.md#scenario-an-administrator-looks-at-last-week
 	 */
 	it('buckets every volume chart between the from and to of the chosen range', () => {
-		const charts = widgetsOf('Dashboard').filter((widget) => widget.type === 'chart')
+		const charts = widgetsOf('Dashboard').filter(
+			(widget) => widget.type === 'chart',
+		)
 
 		expect(charts.length).toBeGreaterThan(0)
 		for (const chart of charts) {
@@ -51,55 +53,66 @@ describe('the dashboard follows the chosen date range', () => {
 			.filter((widget) => widget.type === 'stats-block')
 			.map((widget) => widget.dataSource.schema)
 
-		expect(counts).toEqual(expect.arrayContaining([
-			'synchronization_run',
-			'sync_item_dead_letter',
-			'event_message',
-			'source',
-		]))
+		expect(counts).toEqual(
+			expect.arrayContaining([
+				'synchronization_run',
+				'sync_item_dead_letter',
+				'event_message',
+				'source',
+			]),
+		)
 	})
 
 	/**
 	 * @spec openspec/specs/logs-and-statistics/spec.md#scenario-an-administrator-looks-at-last-week
 	 */
 	it('counts the backlog in the lead counts, whatever the range', () => {
-		const leads = widgetsOf('Dashboard').filter((widget) => [
-			'kpi-failed-runs',
-			'kpi-dead-letters',
-			'kpi-undelivered-events',
-			'kpi-open-breakers',
-		].includes(widget.id))
+		const leads = widgetsOf('Dashboard').filter((widget) =>
+			[
+				'kpi-failed-runs',
+				'kpi-dead-letters',
+				'kpi-undelivered-events',
+				'kpi-open-breakers',
+			].includes(widget.id),
+		)
 
 		expect(leads).toHaveLength(4)
 		for (const lead of leads) {
 			expect(lead.dataSource.bucket, lead.id).toBeUndefined()
 			expect(lead.dataSource.aggregate, lead.id).toBe('count')
-			expect(Object.keys(lead.dataSource.filter ?? {}), lead.id).toHaveLength(1)
+			expect(Object.keys(lead.dataSource.filter ?? {}), lead.id).toHaveLength(
+				1,
+			)
 		}
 	})
 })
 
 describe('the operational health page shows how all integrations are doing', () => {
-	const schemasOf = () => widgetsOf('OperationalHealth').map((widget) => widget.dataSource.schema)
+	const schemasOf = () =>
+		widgetsOf('OperationalHealth').map((widget) => widget.dataSource.schema)
 
 	/**
 	 * @spec openspec/specs/logs-and-statistics/spec.md#scenario-an-administrator-checks-how-things-are-going
 	 */
 	it('brings runs, traces, deliveries and dead letters into one page', () => {
 		expect(page('OperationalHealth').type).toBe('dashboard')
-		expect(schemasOf()).toEqual(expect.arrayContaining([
-			'synchronization_run',
-			'execution_trace',
-			'event_message',
-			'sync_item_dead_letter',
-		]))
+		expect(schemasOf()).toEqual(
+			expect.arrayContaining([
+				'synchronization_run',
+				'execution_trace',
+				'event_message',
+				'sync_item_dead_letter',
+			]),
+		)
 	})
 
 	/**
 	 * @spec openspec/specs/logs-and-statistics/spec.md#scenario-an-administrator-checks-how-things-are-going
 	 */
 	it('groups runs and deliveries by status, so failed runs and pending deliveries sit next to the others', () => {
-		const byId = Object.fromEntries(widgetsOf('OperationalHealth').map((widget) => [widget.id, widget]))
+		const byId = Object.fromEntries(
+			widgetsOf('OperationalHealth').map((widget) => [widget.id, widget]),
+		)
 
 		expect(byId['run-outcomes'].dataSource.schema).toBe('synchronization_run')
 		expect(byId['run-outcomes'].dataSource.aggregate.groupBy).toBe('status')
@@ -111,7 +124,9 @@ describe('the operational health page shows how all integrations are doing', () 
 	 * @spec openspec/specs/logs-and-statistics/spec.md#scenario-an-administrator-checks-how-things-are-going
 	 */
 	it('charts the failed runs over the chosen period', () => {
-		const failedRuns = widgetsOf('OperationalHealth').find((widget) => widget.id === 'failed-runs-daily')
+		const failedRuns = widgetsOf('OperationalHealth').find(
+			(widget) => widget.id === 'failed-runs-daily',
+		)
 
 		expect(failedRuns.dataSource.schema).toBe('synchronization_run')
 		expect(failedRuns.dataSource.filter).toEqual({ status: 'failed' })
@@ -122,7 +137,9 @@ describe('the operational health page shows how all integrations are doing', () 
 	 * @spec openspec/specs/logs-and-statistics/spec.md#scenario-an-administrator-checks-how-things-are-going
 	 */
 	it('has a card on the reports page that opens it', () => {
-		const cards = JSON.stringify(manifest).match(/"id":\s*"OperationalHealth"[^}]*?"route":\s*"OperationalHealth"/)
+		const cards = JSON.stringify(manifest).match(
+			/"id":\s*"OperationalHealth"[^}]*?"route":\s*"OperationalHealth"/,
+		)
 
 		expect(cards).not.toBeNull()
 	})
