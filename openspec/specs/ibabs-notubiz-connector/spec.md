@@ -44,10 +44,12 @@ The connector MUST push a collegevoorstel (advies document plus bijlagen) from P
 #### Scenario: Convert DOCX to PDF before push
 - **WHEN** the voorstel document is a DOCX file and the connector prepares the push
 - **THEN** Docudesk converts the DOCX to PDF before uploading to iBabs
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testADocxVoorstelIsUploadedAsPdf` and `tests/Unit/Service/ProposalDocumentsTest.php::testADocxFileIsConvertedToPdf` (phpunit); the DOCX goes through Nextcloud's document conversion and iBabs receives the PDF bytes under a .pdf name; backend behaviour with no browser surface
 
 #### Scenario: Upload bijlagen linked to vergaderstuk
 - **WHEN** the zaak has 3 bijlagen (advies, tekening, financieel overzicht) and the connector pushes the voorstel
 - **THEN** all bijlagen are uploaded to iBabs linked to the same vergaderstuk
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushUploadsEachBijlageToTheSameVergaderstuk` (phpunit); three bijlagen each go to the attachments endpoint of the one created vergaderstuk; backend behaviour with no browser surface
 
 #### Scenario: Handle payload too large on upload
 - **WHEN** document upload to iBabs fails with HTTP 413 (payload too large) and the connector handles the error
