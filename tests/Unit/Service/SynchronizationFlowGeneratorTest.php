@@ -107,7 +107,7 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 		);
 
 		$this->generator = new SynchronizationFlowGenerator(
-			synchronizationService: $this->synchronizationService,
+			syncLookup: $this->synchronizationService,
 			mappingService: $this->mappingService,
 			l10n: $this->l10n,
 			// The REAL collaborator, not a double: these tests assert the refusal
@@ -769,7 +769,7 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 			$this->mappingDouble(overrides: ['passThrough' => true])
 		);
 		$this->generator = new SynchronizationFlowGenerator(
-			synchronizationService: $this->synchronizationService,
+			syncLookup: $this->synchronizationService,
 			mappingService: $this->mappingService,
 			l10n: $this->l10n,
 			// The REAL collaborator, not a double: these tests assert the refusal
@@ -799,7 +799,7 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 			$this->mappingDouble(overrides: ['mapping' => ['title' => '{{ t }}'], 'unset' => ['title']])
 		);
 		$this->generator = new SynchronizationFlowGenerator(
-			synchronizationService: $this->synchronizationService,
+			syncLookup: $this->synchronizationService,
 			mappingService: $this->mappingService,
 			l10n: $this->l10n,
 			// The REAL collaborator, not a double: these tests assert the refusal
@@ -829,7 +829,7 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 			new RuntimeException('mapping tenderned-to-tender does not exist')
 		);
 		$this->generator = new SynchronizationFlowGenerator(
-			synchronizationService: $this->synchronizationService,
+			syncLookup: $this->synchronizationService,
 			mappingService: $this->mappingService,
 			l10n: $this->l10n,
 			// The REAL collaborator, not a double: these tests assert the refusal
