@@ -40,6 +40,8 @@ use OCA\Integriq\Service\Kiss\KlantinteractiesClient;
 use OCA\Integriq\Service\Kiss\KlantinteractiesProviderInterface;
 use OCA\Integriq\Service\Kiss\LogKlantinteractiesProvider;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
+use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCA\Integriq\Service\Extension\ExtensionProviders;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -116,6 +118,13 @@ class KissSyncService implements KissSyncServiceInterface {
 	private const BSN_CODE_SOORT_OBJECT_ID = 'bsn';
 
 	/**
+	 * The transports with the extension apps' contributions, once asked for.
+	 *
+	 * @var list<KlantinteractiesProviderInterface>|null
+	 */
+	private ?array $allProviders = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for source/klantcontact persistence.
@@ -126,6 +135,7 @@ class KissSyncService implements KissSyncServiceInterface {
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 * @param CallEventLog $callEvents The call event log a contact moment for a call is recorded from.
 	 * @param list<KlantinteractiesProviderInterface> $providers Further transports, each selected by its provider id.
+	 * @param ConnectorExtensionCollector|null $extensions Adds the transports installed extension apps contribute, on first use.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -136,6 +146,7 @@ class KissSyncService implements KissSyncServiceInterface {
 		private readonly RawSourceResolver $rawSourceResolver,
 		private readonly CallEventLog $callEvents,
 		private readonly array $providers=[],
+		private readonly ?ConnectorExtensionCollector $extensions=null,
 	) {
 
 	}//end __construct()
@@ -555,7 +566,7 @@ class KissSyncService implements KissSyncServiceInterface {
 		}
 
 		// A new transport is added by registering it, without a change here; an unknown id falls back to log.
-		foreach ($this->providers as $candidate) {
+		foreach ($this->allProviders() as $candidate) {
 			if ($candidate->getProviderId() === $provider) {
 				return $candidate;
 			}
@@ -563,6 +574,29 @@ class KissSyncService implements KissSyncServiceInterface {
 
 		return $this->logProvider;
 	}//end resolveProvider()
+
+	/**
+	 * The transports of this service followed by those extension apps contributed, asked for once.
+	 *
+	 * @return list<KlantinteractiesProviderInterface>
+	 */
+	private function allProviders(): array {
+		if ($this->extensions === null) {
+			return $this->providers;
+		}
+
+		if ($this->allProviders === null) {
+			$this->allProviders = ExtensionProviders::merge(
+				providers: $this->providers,
+				builtInIds: ['log', 'rest'],
+				contributions: $this->extensions->collect()->getKlantinteractiesProviders(),
+				seam: ConnectorExtensionCollector::SEAM_KLANTINTERACTIES,
+				extensions: $this->extensions
+			);
+		}
+
+		return $this->allProviders;
+	}//end allProviders()
 
 	/**
 	 * Upsert a `kiss_klantcontact` record keyed by the KISS `uuid` — a

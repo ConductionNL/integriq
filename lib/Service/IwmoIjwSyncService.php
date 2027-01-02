@@ -41,6 +41,8 @@ use OCA\Integriq\Service\IwmoIjw\IwmoIjwProviderInterface;
 use OCA\Integriq\Service\IwmoIjw\LogIwmoIjwProvider;
 use OCA\Integriq\Service\IwmoIjw\OutboundMessageTranslator;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
+use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCA\Integriq\Service\Extension\ExtensionProviders;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -89,6 +91,13 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 	public const SOURCE_TYPE = 'iwmo-ijw';
 
 	/**
+	 * The transports with the extension apps' contributions, once asked for.
+	 *
+	 * @var list<IwmoIjwProviderInterface>|null
+	 */
+	private ?array $allProviders = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for source/message/case persistence.
@@ -100,6 +109,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 * @param list<IwmoIjwProviderInterface> $providers Further transports, each selected by its provider id.
+	 * @param ConnectorExtensionCollector|null $extensions Adds the transports installed extension apps contribute, on first use.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -111,6 +121,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly RawSourceResolver $rawSourceResolver,
 		private readonly array $providers=[],
+		private readonly ?ConnectorExtensionCollector $extensions=null,
 	) {
 
 	}//end __construct()
@@ -464,7 +475,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 		}
 
 		// A new transport is added by registering it, without a change here; an unknown id falls back to log.
-		foreach ($this->providers as $candidate) {
+		foreach ($this->allProviders() as $candidate) {
 			if ($candidate->getProviderId() === $provider) {
 				return $candidate;
 			}
@@ -472,6 +483,29 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 
 		return $this->logProvider;
 	}//end resolveProvider()
+
+	/**
+	 * The transports of this service followed by those extension apps contributed, asked for once.
+	 *
+	 * @return list<IwmoIjwProviderInterface>
+	 */
+	private function allProviders(): array {
+		if ($this->extensions === null) {
+			return $this->providers;
+		}
+
+		if ($this->allProviders === null) {
+			$this->allProviders = ExtensionProviders::merge(
+				providers: $this->providers,
+				builtInIds: ['log', 'rest'],
+				contributions: $this->extensions->collect()->getIwmoIjwProviders(),
+				seam: ConnectorExtensionCollector::SEAM_IWMO_IJW,
+				extensions: $this->extensions
+			);
+		}
+
+		return $this->allProviders;
+	}//end allProviders()
 
 	/**
 	 * Find an existing `iwmo_ijw_message` row (direction=outbound) by its `ref`.

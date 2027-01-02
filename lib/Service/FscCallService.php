@@ -39,6 +39,8 @@ use OCA\Integriq\Service\Fsc\FscDirectoryClient;
 use OCA\Integriq\Service\Fsc\LogFscConnectivityProvider;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
+use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCA\Integriq\Service\Extension\ExtensionProviders;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -90,6 +92,13 @@ class FscCallService implements FscCallServiceInterface {
 	public const SOURCE_TYPE = 'fsc';
 
 	/**
+	 * The transports with the extension apps' contributions, once asked for.
+	 *
+	 * @var list<FscConnectivityProviderInterface>|null
+	 */
+	private ?array $allProviders = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for source/cache/log persistence.
@@ -97,6 +106,7 @@ class FscCallService implements FscCallServiceInterface {
 	 * @param FscDirectoryClient $restProvider The generic REST provider binding.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 * @param list<FscConnectivityProviderInterface> $providers Further transports, each selected by its provider id.
+	 * @param ConnectorExtensionCollector|null $extensions Adds the transports installed extension apps contribute, on first use.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -104,6 +114,7 @@ class FscCallService implements FscCallServiceInterface {
 		private readonly FscDirectoryClient $restProvider,
 		private readonly RawSourceResolver $rawSourceResolver,
 		private readonly array $providers=[],
+		private readonly ?ConnectorExtensionCollector $extensions=null,
 	) {
 
 	}//end __construct()
@@ -291,7 +302,7 @@ class FscCallService implements FscCallServiceInterface {
 			return $this->restProvider;
 		}
 
-		foreach ($this->providers as $candidate) {
+		foreach ($this->allProviders() as $candidate) {
 			if ($candidate->getProviderId() === $provider) {
 				return $candidate;
 			}
@@ -299,6 +310,29 @@ class FscCallService implements FscCallServiceInterface {
 
 		return $this->logProvider;
 	}//end resolveProvider()
+
+	/**
+	 * The transports of this service followed by those extension apps contributed, asked for once.
+	 *
+	 * @return list<FscConnectivityProviderInterface>
+	 */
+	private function allProviders(): array {
+		if ($this->extensions === null) {
+			return $this->providers;
+		}
+
+		if ($this->allProviders === null) {
+			$this->allProviders = ExtensionProviders::merge(
+				providers: $this->providers,
+				builtInIds: ['log', 'rest'],
+				contributions: $this->extensions->collect()->getFscProviders(),
+				seam: ConnectorExtensionCollector::SEAM_FSC,
+				extensions: $this->extensions
+			);
+		}
+
+		return $this->allProviders;
+	}//end allProviders()
 
 	/**
 	 * Upsert an `fsc_service` cache record for a successful resolution —

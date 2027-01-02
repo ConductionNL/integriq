@@ -31,6 +31,9 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
+use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCP\EventDispatcher\IEventDispatcher;
+use OCA\Integriq\Event\RegisterConnectorExtensionsEvent;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -252,6 +255,52 @@ class KissSyncServiceTest extends TestCase {
 		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
 
 	}//end testARegisteredTransportIsSelectedByItsProviderId()
+
+	/**
+	 * A transport an extension app contributes is selected by its provider id, and one that
+	 * claims the id of a built-in transport is refused; without the hook it resolves to log.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function testAnExtensionContributedTransportIsSelectedByItsProviderId(): void {
+		$contributed = $this->createStub(KlantinteractiesProviderInterface::class);
+		$contributed->method('getProviderId')->willReturn('from-extension');
+		$clash = $this->createStub(KlantinteractiesProviderInterface::class);
+		$clash->method('getProviderId')->willReturn('rest');
+
+		$dispatcher = $this->createStub(IEventDispatcher::class);
+		$dispatcher->method('dispatchTyped')->willReturnCallback(
+			static function (object $event) use ($contributed, $clash): void {
+				$event->addKlantinteractiesProvider($contributed, 'partner-app');
+				$event->addKlantinteractiesProvider($clash, 'partner-app');
+			}
+		);
+		$collector = new ConnectorExtensionCollector($dispatcher, $this->createStub(LoggerInterface::class));
+
+		$service = new KissSyncService(
+			$this->objectService,
+			$this->logProvider,
+			$this->restProvider,
+			$this->l,
+			$this->logger,
+			new RawSourceResolver($this->objectService, $this->logger),
+			new CallEventLog($this->objectService),
+			[],
+			$collector
+		);
+
+		$this->assertSame($contributed, $service->resolveProvider(['provider' => 'from-extension']));
+		$this->assertSame($this->restProvider, $service->resolveProvider(['provider' => 'rest']));
+		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
+
+		$record = $collector->record();
+		$this->assertCount(2, $record);
+		$this->assertSame([false, true], array_column($record, 'refused'));
+		$this->assertSame(ConnectorExtensionCollector::SEAM_KLANTINTERACTIES, $record[0]['seam']);
+
+	}//end testAnExtensionContributedTransportIsSelectedByItsProviderId()
 
 	/**
 	 * pullAll() with no configured KISS source is a clean no-op (0 processed, no saves).
