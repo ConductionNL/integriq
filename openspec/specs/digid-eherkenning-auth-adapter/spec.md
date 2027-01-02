@@ -140,6 +140,7 @@ contract v2 A6).
 - GIVEN a leaked subject envelope JWT
 - WHEN it is presented to portaliq as a bearer session token
 - THEN `PortalSessionService::resolveFromBearer()` rejects it because it carries a non-empty `use` claim
+- @e2e exclude not testable in Integriq: the behaviour lives in the consuming app (portaliq), and this repository holds no portal session; the consumer's repository owns its test (`PortalSessionService::resolveFromBearer()` is portaliq code)
 
 ### Requirement: Replay, audience confusion, and IdP-initiated flows are rejected
 
@@ -175,6 +176,7 @@ redeemed in another tenant's context.
 - GIVEN an envelope minted for organisation `gemeente-x`
 - WHEN a consumer attempts to establish a session in organisation `gemeente-y` with it
 - THEN the consumer rejects the envelope because its `organisation` claim does not match
+- @e2e exclude not testable in Integriq: the behaviour lives in the consuming app (portaliq), and this repository holds no portal session; the consumer's repository owns its test (the consumer compares the `organisation` claim)
 
 ### Requirement: Dormant seam — adapters ship config-flag-gated and inert
 
@@ -211,6 +213,7 @@ leak one from.
 - GIVEN portaliq with debug-gated dev-login enabled and no live broker
 - WHEN a developer uses the dev-login edge
 - THEN portal sessions are minted exactly as today, unaffected by the dormant broker seam
+- @e2e exclude not testable in Integriq: the behaviour lives in the consuming app (portaliq), and this repository holds no portal session; the consumer's repository owns its test (the debug-gated dev-login edge is portaliq's)
 
 #### Scenario: The refusal names no assertion contents
 
@@ -259,12 +262,14 @@ integriq SHOULD propagate a revocation signal to consumers.
 - WHEN the subject needs a `high` action mid-session
 - THEN the subject is sent through a new authentication flow at the higher level
 - AND the existing session's trust claim is never rewritten
+- @e2e exclude not testable in Integriq: the behaviour lives in the consuming app (portaliq), and this repository holds no portal session; the consumer's repository owns its test (the session and its trust claim belong to the consumer)
 
 #### Scenario: Local logout always works regardless of SLO support
 
 - GIVEN an active portal session and a broker contract without SLO support
 - WHEN the user logs out of the portal
 - THEN the consumer session is ended (and its jti revocable record marked revoked) even though no broker-side logout occurs
+- @e2e exclude not testable in Integriq: the behaviour lives in the consuming app (portaliq), and this repository holds no portal session; the consumer's repository owns its test (the consumer ends its own session and marks its jti revoked)
 
 ### Requirement: A login starts at integriq with a signed, single-use state (REQ-IDP-001)
 

@@ -644,6 +644,36 @@ class SourceCallNodeTest extends TestCase {
 	}//end testRenderedEndpointEscapeIsRefusedBeforeAnyRequest()
 
 	/**
+	 * An endpoint that escapes the Source on the THIRD item refuses the whole step: nothing is
+	 * dispatched for the two good items before it, because rendering and the guard finish first.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-out-of-bounds-endpoint-on-a-later-item-prevents-every-call
+	 */
+	public function testAnEscapingEndpointOnALaterItemPreventsEveryCall(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$this->callService->expects($this->never())->method('callAsync');
+		$this->callService->expects($this->never())->method('call');
+
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessageMatches('/rendered endpoint/');
+
+		$this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['issue' => ['ref' => '1']]],
+				['json' => ['issue' => ['ref' => '2']]],
+				['json' => ['issue' => ['ref' => '../../evil']]],
+			],
+			['source' => 'demo-forge-api', 'endpoint' => '/issues/{{issue.ref}}', 'method' => 'GET'],
+			$this->context()
+		));
+
+	}//end testAnEscapingEndpointOnALaterItemPreventsEveryCall()
+
+	/**
 	 * A 500 under the default policy raises, naming status, source and endpoint.
 	 *
 	 * @return void
