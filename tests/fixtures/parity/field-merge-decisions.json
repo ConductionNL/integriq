@@ -1,0 +1,101 @@
+{
+    "both edit the title": {
+        "title": {
+            "action": "toTarget",
+            "value": "Issue title",
+            "conflict": {
+                "lost": "target",
+                "target": {
+                    "value": "Case title",
+                    "at": 1797760800
+                },
+                "source": {
+                    "value": "Issue title",
+                    "at": 1797761100
+                }
+            }
+        }
+    },
+    "the later case edit wins": {
+        "title": {
+            "action": "toSource",
+            "value": "Case title",
+            "conflict": {
+                "lost": "source",
+                "target": {
+                    "value": "Case title",
+                    "at": 1797761400
+                },
+                "source": {
+                    "value": "Issue title",
+                    "at": 1797761100
+                }
+            }
+        }
+    },
+    "a tie goes to the issue": {
+        "title": {
+            "action": "toTarget",
+            "value": "I",
+            "conflict": {
+                "lost": "target",
+                "target": {
+                    "value": "C",
+                    "at": 1797760800
+                },
+                "source": {
+                    "value": "I",
+                    "at": 1797760800
+                }
+            }
+        }
+    },
+    "one side and equal pairs": {
+        "title": {
+            "action": "toSource",
+            "value": "New T",
+            "conflict": null
+        },
+        "body": {
+            "action": "toTarget",
+            "value": "New B",
+            "conflict": null
+        },
+        "state": {
+            "action": "unchanged",
+            "value": "open",
+            "conflict": null
+        },
+        "labels": {
+            "action": "unchanged",
+            "value": [
+                "bug"
+            ],
+            "conflict": null
+        }
+    },
+    "never synced": {
+        "milestone": {
+            "action": "toTarget",
+            "value": "v1",
+            "conflict": null
+        }
+    },
+    "a field only on the case": {
+        "assignee": {
+            "action": "unchanged",
+            "value": null,
+            "conflict": null
+        }
+    },
+    "unicode and lists": {
+        "labels": {
+            "action": "toSource",
+            "value": [
+                "één",
+                "twee"
+            ],
+            "conflict": null
+        }
+    }
+}

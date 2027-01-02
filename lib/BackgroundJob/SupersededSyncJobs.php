@@ -22,19 +22,20 @@ namespace OCA\Integriq\BackgroundJob;
 
 /**
  * Lists the jobs that no longer run because flows do their work; RemoveSupersededSyncJobs removes
- * their scheduled rows on upgrade. Kept beside the jobs, so the list and the classes go together.
+ * their scheduled rows on upgrade. The job classes themselves are deleted.
  *
  * @spec openspec/changes/integrations-as-flow-configuration/specs/issue-tracker-sync/spec.md#requirement-the-old-github-issue-sync-runs-no-more-req-its-021
  */
 final class SupersededSyncJobs {
 	/**
 	 * The superseded job classes: the GitHub issue poll and write-back, replaced by the
-	 * github-issues package.
+	 * github-issues package. The classes are deleted, so they are named as strings: a
+	 * scheduled row still carries the name.
 	 *
-	 * @var list<class-string<\OCP\BackgroundJob\IJob>>
+	 * @var list<string>
 	 */
 	public const CLASSES = [
-		IssueTrackerPollJob::class,
-		IssueWriteBackJob::class,
+		'OCA\\Integriq\\BackgroundJob\\IssueTrackerPollJob',
+		'OCA\\Integriq\\BackgroundJob\\IssueWriteBackJob',
 	];
 }//end class

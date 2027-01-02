@@ -17,8 +17,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Repair;
 
-use OCA\Integriq\BackgroundJob\IssueTrackerPollJob;
-use OCA\Integriq\BackgroundJob\IssueWriteBackJob;
+use OCA\Integriq\BackgroundJob\SupersededSyncJobs;
 use OCA\Integriq\Repair\RemoveSupersededSyncJobs;
 use OCP\BackgroundJob\IJobList;
 use OCP\Migration\IOutput;
@@ -50,7 +49,7 @@ final class RemoveSupersededSyncJobsTest extends TestCase {
 			->run($this->createMock(IOutput::class));
 
 		$this->assertSame(
-			expected: [[IssueTrackerPollJob::class, null], [IssueWriteBackJob::class, null]],
+			expected: [[SupersededSyncJobs::CLASSES[0], null], [SupersededSyncJobs::CLASSES[1], null]],
 			actual: $removed
 		);
 	}//end testAnUpgradeRemovesTheOldJobs()
@@ -64,7 +63,7 @@ final class RemoveSupersededSyncJobsTest extends TestCase {
 		$removed = [];
 		$jobList = $this->createMock(IJobList::class);
 		$jobList->method('remove')->willReturnCallback(static function ($job) use (&$removed): void {
-			if ($job === IssueTrackerPollJob::class) {
+			if ($job === SupersededSyncJobs::CLASSES[0]) {
 				throw new RuntimeException('database gone');
 			}
 
@@ -75,6 +74,6 @@ final class RemoveSupersededSyncJobsTest extends TestCase {
 
 		(new RemoveSupersededSyncJobs(jobList: $jobList, logger: $this->createMock(LoggerInterface::class)))->run($output);
 
-		$this->assertSame(expected: [IssueWriteBackJob::class], actual: $removed);
+		$this->assertSame(expected: [SupersededSyncJobs::CLASSES[1]], actual: $removed);
 	}//end testAFailedRemovalDoesNotStopTheUpgrade()
 }//end class

@@ -20,31 +20,18 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Configuration;
 
-use OCA\Integriq\Service\IssueTrackerSync\CaseContext;
-use OCA\Integriq\Service\IssueTrackerSync\CasePublisher;
-use OCA\Integriq\Service\IssueTrackerSync\GitHubIssueMapper;
-use OCA\Integriq\Service\IssueTrackerSync\IssueCaseMapper;
-use OCA\Integriq\Service\IssueTrackerSync\IssueSyncConfig;
-use OCA\Integriq\Service\IssueTrackerSync\IssueSyncState;
-use OCA\Integriq\Service\IssueTrackerSync\IssueTrackerAdapter;
-use OCA\Integriq\Service\IssueTrackerSync\OutboundIssueSync;
-use OCA\Integriq\Service\IssueTrackerSync\OutboundTarget;
-use OCA\Integriq\Service\IssueTrackerSync\PublishCaseMapper;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
-use ReflectionClass;
-use ReflectionMethod;
 
 /**
- * The mappings of `configurations/github-issues` give what the IssueTrackerSync classes give.
+ * The mappings of `configurations/github-issues` give what the IssueTrackerSync classes gave.
  *
- * Each case runs the hand-written class and the package mapping on the same synthetic
- * input through OpenRegister's real mapping engine. The settings are synthetic and are
- * handed to the old classes as an IssueSyncConfig and to the mappings as `settings`.
- * This test goes with the classes once the parity gate passes (WP7).
+ * Each case runs the package mapping through OpenRegister's real mapping engine and
+ * compares it with what the hand-written class answered on the same synthetic input,
+ * recorded in tests/fixtures/parity/github-issues-old-outputs.json before the classes
+ * could be deleted (WP7). The recorded `config` is also the mappings' `settings`.
  *
  * @spec openspec/specs/issue-tracker-sync/spec.md#requirement-the-github-package-writes-what-the-hand-written-issue-sync-writes-req-its-021
  */
@@ -97,24 +84,14 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end delivery()
 
 	/**
-	 * The synthetic sync configuration the old classes read.
+	 * What the retired IssueTrackerSync classes answered on these fixtures, recorded
+	 * before they were deleted.
 	 *
-	 * @return IssueSyncConfig
+	 * @return array<string, mixed>
 	 */
-	private static function config(): IssueSyncConfig {
-		return IssueSyncConfig::fromArray(
-			data: [
-				'repositories'        => ['Example-Org/Example-Repo'],
-				'labelCaseTypes'      => ['Bug' => 'ct-bug', 'wens' => 'ct-wish'],
-				'defaultCaseType'     => 'ct-default',
-				'userMap'             => ['Hubot' => 'hubot-nc', 'octocat' => 'octo-nc'],
-				'propertyDefinitions' => ['issueNummer' => 'd-9', 'publicatieStatus' => 'd-pub'],
-				'statusMap'           => ['s-done' => ['state' => 'closed', 'state_reason' => 'completed'], 's-open' => ['state' => 'open'], 's-bad' => ['state' => 'gone']],
-				'privateOwner'        => 'private-org',
-				'dryRun'              => true,
-			]
-		);
-	}//end config()
+	private static function recorded(): array {
+		return json_decode((string)file_get_contents(__DIR__ . '/../../fixtures/parity/github-issues-old-outputs.json'), true, 512, JSON_THROW_ON_ERROR);
+	}//end recorded()
 
 	/**
 	 * The same configuration as the package's settings.
@@ -122,23 +99,9 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function settings(): array {
-		$config   = self::config();
 		$settings = $this->engine->executeMapping(self::mapping('github-issues-settings'), ['trigger' => true]);
 
-		return array_replace(
-			$settings,
-			[
-				'adapter'             => $config->adapter,
-				'repositories'        => $config->repositories,
-				'labelCaseTypes'      => $config->labelCaseTypes,
-				'defaultCaseType'     => (string)$config->defaultCaseType,
-				'userMap'             => $config->userMap,
-				'propertyDefinitions' => $config->propertyDefinitions,
-				'statusMap'           => $config->statusMap,
-				'privateOwner'        => (string)$config->privateOwner,
-				'botLogins'           => ['integriq-bot[bot]'],
-			]
-		);
+		return array_replace($settings, self::recorded()['config'], ['botLogins' => ['integriq-bot[bot]']]);
 	}//end settings()
 
 	/**
@@ -165,7 +128,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end deliveries()
 
 	/**
-	 * The case fields of an issue equal IssueCaseMapper's, except where the package deliberately writes more.
+	 * The case fields of an issue equal what IssueCaseMapper gave, except where the package deliberately writes more.
 	 *
 	 * The package writes the labels as tags and the first mapped assignee as `assignee`, so the
 	 * `labels` and `toegewezen` properties of the hand-written class are no longer written, and it
@@ -180,11 +143,8 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	 */
 	#[DataProvider('deliveries')]
 	public function testCaseFields(string $name, ?array $stored): void {
-		$payload  = self::delivery($name);
-		$config   = self::config();
-		$issue    = (new GitHubIssueMapper())->toIssue(repository: $payload['repository']['full_name'], row: $payload['issue']);
-		$caseType = (string)($stored['caseType'] ?? $config->caseTypeFor(labels: $issue->labels));
-		$old      = (new IssueCaseMapper())->caseFor(issue: $issue, context: new CaseContext(config: $config, caseType: $caseType, current: ($stored['properties'] ?? [])));
+		$payload = self::delivery($name);
+		$old     = self::recorded()['caseFields'][(string)$this->dataName()];
 
 		$item          = ['issue' => $payload['issue'], 'repositoryName' => $payload['repository']['full_name'], 'stored' => $stored, 'settings' => $this->settings()];
 		$item['facts'] = $this->engine->executeMapping(self::mapping('github-issue-facts'), $item);
@@ -195,9 +155,8 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		$expected['properties'] = array_values(array_filter($expected['properties'], static fn (array $e): bool => in_array($e['name'], ['labels', 'toegewezen'], true) === false));
 		$added                  = ['assignee', 'tags', 'startDate', 'endDate', 'plannedEndDate', 'result'];
 		$this->assertEquals($expected, array_diff_key($new, array_flip($added)));
-		$this->assertSame($issue->labels, $new['tags']);
-		$mapped = array_values(array_filter(array_map(static fn (string $login): ?string => $config->userFor(login: $login), $issue->assignees)));
-		$this->assertSame((string)($mapped[0] ?? ''), $new['assignee']);
+		$this->assertSame($old['tags'], $new['tags']);
+		$this->assertSame($old['assignee'], $new['assignee']);
 		$this->assertSame($old['unmapped'], $item['facts']['unmapped']);
 		$this->assertTrue($item['facts']['inScope']);
 	}//end testCaseFields()
@@ -227,15 +186,13 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	 */
 	public function testCommentNote(): void {
 		$payload  = self::delivery('issue_comment.created.json');
-		$event    = (new GitHubIssueMapper())->parseEvent(
-			headers: ['X-GitHub-Event' => 'issue_comment', 'X-GitHub-Delivery' => 'd-1'],
-			body: (string)json_encode($payload)
-		);
+		$expected = self::recorded()['commentNote'];
+
 		$note = $this->engine->executeMapping(self::mapping('github-comment-to-note'), $payload + ['settings' => $this->settings()]);
 
-		$this->assertSame((string)$event->comment, $note['message']);
-		$this->assertSame((string)$event->commentUrl, $note['url']);
-		$this->assertSame(self::config()->userFor(login: $event->sender), $note['author'] ?? null);
+		$this->assertSame($expected['message'], $note['message']);
+		$this->assertSame($expected['url'], $note['url']);
+		$this->assertSame($expected['author'], $note['author'] ?? null);
 		$this->assertFalse($note['own']);
 
 		$payload['sender']['login']          = 'Integriq-Bot[bot]';
@@ -263,7 +220,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end changes()
 
 	/**
-	 * The issue patch of a case change equals OutboundIssueSync's write.
+	 * The issue patch of a case change equals what OutboundIssueSync wrote.
 	 *
 	 * @param array<string, mixed> $changed The changed case fields.
 	 *
@@ -271,12 +228,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	 */
 	#[DataProvider('changes')]
 	public function testIssuePatch(array $changed): void {
-		$state  = (new ReflectionClass(IssueSyncState::class))->newInstanceWithoutConstructor();
-		$target = new OutboundTarget(adapter: $this->createMock(IssueTrackerAdapter::class), config: self::config());
-		$old    = (new OutboundIssueSync(logger: new NullLogger(), state: $state))->writeBack(
-			target: $target,
-			change: ['repository' => 'example-org/example-repo', 'number' => 42, 'changed' => $changed]
-		);
+		$old = self::recorded()['issuePatch'][(string)$this->dataName()];
 
 		$new = $this->engine->executeMapping(
 			self::mapping('case-to-github-issue-patch'),
@@ -334,7 +286,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end publishable()
 
 	/**
-	 * A publish candidate equals PublishCaseMapper's and CasePublisher's reading of the case; its labels are the case's tags without the publication tags.
+	 * A publish candidate equals what PublishCaseMapper and CasePublisher read from the case; its labels are the case's tags without the publication tags.
 	 *
 	 * @param array<string, mixed>        $case  The stored case.
 	 * @param list<array<string, string>> $notes The public notes.
@@ -343,23 +295,17 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	 */
 	#[DataProvider('publishable')]
 	public function testPublishCandidate(array $case, array $notes): void {
-		$config     = self::config();
-		$candidate  = (new PublishCaseMapper())->candidateOf(case: $case, notes: $notes);
-		$repository = $candidate->repository(privateOwner: $config->privateOwner);
-		$reason     = $candidate->skipReason();
-		if ($reason === null) {
-			$reason = (new ReflectionMethod(CasePublisher::class, 'targetReason'))->invoke(null, $config, $repository);
-		}
+		$old = self::recorded()['publishCandidate'][(string)$this->dataName()];
 
 		$new = $this->engine->executeMapping(self::mapping('case-to-github-issue'), ['case' => $case, 'notes' => $notes, 'settings' => $this->settings()]);
 
-		$this->assertSame((string)$reason, ($new['skipReason'] ?? ''));
-		$this->assertSame(CasePublisher::body(candidate: $candidate), $new['body']);
-		$this->assertSame(array_values(array_filter($case['tags'], static fn (string $tag): bool => str_starts_with($tag, 'publicatie:') === false)), $new['labels']);
-		$this->assertSame((string)$repository, $new['repository']);
-		$this->assertSame($candidate->approved !== null, $new['approved']);
-		if ($candidate->approved !== null) {
-			$this->assertSame($candidate->approved, $new['proposal']);
+		$this->assertSame($old['skipReason'], ($new['skipReason'] ?? ''));
+		$this->assertSame($old['body'], $new['body']);
+		$this->assertSame($old['labels'], $new['labels']);
+		$this->assertSame($old['repository'], $new['repository']);
+		$this->assertSame($old['approved'], $new['approved']);
+		if ($old['approved'] === true) {
+			$this->assertSame($old['proposal'], $new['proposal']);
 		}
 	}//end testPublishCandidate()
 
@@ -371,7 +317,6 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	public function testPublishOutcomeFields(): void {
 		$case     = self::publishable()['ready public'][0];
 		$settings = $this->settings();
-		$mapper   = new PublishCaseMapper(definitions: $settings['propertyDefinitions']);
 		$created  = $this->engine->executeMapping(
 			self::mapping('github-created-issue'),
 			['created' => ['number' => 7, 'html_url' => 'https://github.com/example-org/example-repo/issues/7'], 'candidate' => ['repository' => 'Example-Org/example-repo'], 'settings' => $settings]
@@ -382,8 +327,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		);
 
 		foreach (['published' => $created, 'needs review' => $review] as $label => $outcome) {
-			$old = $mapper->fieldsFor(case: $case, outcome: $outcome);
-			unset($old['externalReference']);
+			$old = self::recorded()['publishOutcome'][$label];
 			$new = $this->engine->executeMapping(self::mapping('github-publish-outcome'), ['case' => $case, 'outcome' => $outcome, 'settings' => $settings]);
 			$this->assertEquals($old, $new, $label);
 		}
