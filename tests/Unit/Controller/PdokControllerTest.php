@@ -244,6 +244,45 @@ class PdokControllerTest extends TestCase {
 	}//end testLookupWhenPdokIsUnavailableReturns503()
 
 	/**
+	 * A stored address given while PDOK was unreachable is a 200 flagged with X-Cache-Stale.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#requirement-graceful-degradation
+	 *
+	 * @return void
+	 */
+	public function testLookupWhenPdokIsUnavailableAnswersTheStoredAddressFlaggedStale(): void {
+		$payload = ['docs' => [['pdokId' => 'adr-1']], 'numFound' => 1, 'stale' => true];
+
+		$response = $this->lookupWith(payload: $payload);
+
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertSame(expected: $payload, actual: $response->getData());
+		$this->assertSame(expected: 'true', actual: ($this->headersOf(response: $response)['X-Cache-Stale'] ?? null));
+	}//end testLookupWhenPdokIsUnavailableAnswersTheStoredAddressFlaggedStale()
+
+	/**
+	 * A fresh answer carries no X-Cache-Stale header.
+	 *
+	 * @return void
+	 */
+	public function testAFreshLookupCarriesNoStaleHeader(): void {
+		$response = $this->lookupWith(payload: ['docs' => [['pdokId' => 'adr-1']], 'numFound' => 1]);
+
+		$this->assertArrayNotHasKey(key: 'X-Cache-Stale', array: $this->headersOf(response: $response));
+	}//end testAFreshLookupCarriesNoStaleHeader()
+
+	/**
+	 * The headers the response was given (Response::getHeaders() needs a booted Nextcloud server).
+	 *
+	 * @param \OCP\AppFramework\Http\JSONResponse $response The response.
+	 *
+	 * @return array<string,string> The headers.
+	 */
+	private function headersOf(\OCP\AppFramework\Http\JSONResponse $response): array {
+		return (new \ReflectionProperty(class: \OCP\AppFramework\Http\Response::class, property: 'headers'))->getValue($response);
+	}//end headersOf()
+
+	/**
 	 * A lookup that found the place returns the connector payload.
 	 *
 	 * @return void
