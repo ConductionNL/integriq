@@ -1,0 +1,15 @@
+{
+  "change": "digital-post-mock-scenario",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 6045,
+  "feature_branch": "feature/6045/digital-post-mock-scenario",
+  "created": "2027-01-02",
+  "tasks": [
+    {"id": 1, "title": "Decide which half changes", "status": "done"},
+    {"id": 2, "title": "Spec delta with the rewritten scenario", "status": "done"},
+    {"id": 3, "title": "Round-trip test through the real Berichtenbox provider", "status": "done"},
+    {"id": 4, "title": "Archive the change", "status": "todo"}
+  ]
+}
