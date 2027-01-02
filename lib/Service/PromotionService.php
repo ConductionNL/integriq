@@ -317,7 +317,8 @@ class PromotionService implements PromotionServiceInterface {
 
 	/**
 	 * Confirmed promotion (REQ-002/REQ-005/REQ-006): exports locally,
-	 * rewrites rebindings, dispatches the confirmed import to the target,
+	 * rewrites rebindings, computes the target's import preview (a failing preview stops it
+	 * before anything is written), dispatches the confirmed import to the target,
 	 * and writes exactly one `promotion_audit` object — success or failure.
 	 *
 	 * @param string $configurationId The configuration group id.
@@ -387,6 +388,11 @@ class PromotionService implements PromotionServiceInterface {
 		$this->requireTestsPassOrOverride(run: $run, document: $document);
 		$run->rebindCount = $this->countRebound(flagged: $this->scanCredentialRefs(document: $document), index: $index);
 		$rewritten = $this->applyCredentialBindings(document: $document, credentialBindings: $run->credentialBindings);
+
+		// REQ-003: the preview is computed here too, so a write never happens without one. A preview that fails stops the promotion.
+		$this->decodeCallLogBody(
+			callLog: $this->dispatchToTarget(source: $targetSource, path: self::IMPORT_PREVIEW_PATH, payload: ['document' => $rewritten])
+		);
 
 		$result = $this->importOnto(run: $run, source: $targetSource, document: $rewritten);
 
