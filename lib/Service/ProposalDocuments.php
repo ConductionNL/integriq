@@ -90,25 +90,58 @@ class ProposalDocuments {
 		}
 
 		if (isset($entry['fileId']) === true) {
-			$file = $this->file(fileId: $entry['fileId']);
-			if ($asPdf === true && $file->getMimeType() === self::DOCX_MIME) {
-				return $this->convertToPdf(file: $file);
-			}
-
-			return [
-				'name' => $file->getName(),
-				'content' => $file->getContent(),
-			];
+			return $this->fromFile(file: $this->file(fileId: $entry['fileId']), asPdf: $asPdf);
 		}
 
+		$document = $this->inline(entry: $entry);
+		if ($asPdf === true && $this->isDocx(name: $document['name'], mimeType: $entry['mimeType'] ?? null) === true) {
+			throw new RuntimeException('DOCX document ' . $document['name'] . ' must be a Nextcloud file to be converted to PDF');
+		}
+
+		return $document;
+
+	}//end read()
+
+	/**
+	 * The name and bytes of a Nextcloud file, a DOCX converted to PDF when asked.
+	 *
+	 * @param File $file  The file.
+	 * @param bool $asPdf Whether a DOCX is converted to PDF first.
+	 *
+	 * @return array{name: string, content: string} The document to upload.
+	 *
+	 * @throws RuntimeException When a DOCX cannot be converted.
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-convert-docx-to-pdf-before-push
+	 */
+	private function fromFile(File $file, bool $asPdf): array {
+		if ($asPdf === true && $file->getMimeType() === self::DOCX_MIME) {
+			return $this->convertToPdf(file: $file);
+		}
+
+		return [
+			'name' => $file->getName(),
+			'content' => $file->getContent(),
+		];
+
+	}//end fromFile()
+
+	/**
+	 * The name and content of an inline entry.
+	 *
+	 * @param array $entry The entry.
+	 *
+	 * @return array{name: string, content: string} The document to upload.
+	 *
+	 * @throws InvalidArgumentException When the name or content is missing.
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-collegevoorstel-push-to-ibabs-req-ris-002
+	 */
+	private function inline(array $entry): array {
 		$name = $entry['name'] ?? null;
 		$content = $entry['content'] ?? null;
 		if (is_string($name) === false || $name === '' || is_string($content) === false) {
 			throw new InvalidArgumentException('A document entry needs a fileId, or a name and content');
-		}
-
-		if ($asPdf === true && $this->isDocx(name: $name, mimeType: $entry['mimeType'] ?? null) === true) {
-			throw new RuntimeException('DOCX document ' . $name . ' must be a Nextcloud file to be converted to PDF');
 		}
 
 		return [
@@ -116,7 +149,7 @@ class ProposalDocuments {
 			'content' => $content,
 		];
 
-	}//end read()
+	}//end inline()
 
 	/**
 	 * The Nextcloud file with the given id.
@@ -177,21 +210,7 @@ class ProposalDocuments {
 	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-convert-docx-to-pdf-before-push
 	 */
 	private function convertToPdf(File $file): array {
-		if ($this->conversions->hasProviders() === false) {
-			throw new RuntimeException('No document converter is installed to turn ' . $file->getName() . ' into PDF');
-		}
-
-		try {
-			$path = $this->conversions->convert($file, self::PDF_MIME);
-			$pdf = $this->rootFolder->get($path);
-		} catch (\Exception $e) {
-			throw new RuntimeException('Converting ' . $file->getName() . ' to PDF failed: ' . $e->getMessage(), 0, $e);
-		}
-
-		if (($pdf instanceof File) === false) {
-			throw new RuntimeException('Converting ' . $file->getName() . ' to PDF gave no file');
-		}
-
+		$pdf = $this->convertedFile(file: $file);
 		$content = $pdf->getContent();
 		$pdf->delete();
 
@@ -201,4 +220,34 @@ class ProposalDocuments {
 		];
 
 	}//end convertToPdf()
+
+	/**
+	 * The PDF the conversion manager writes for a DOCX file.
+	 *
+	 * @param File $file The DOCX file.
+	 *
+	 * @return File The converted PDF.
+	 *
+	 * @throws RuntimeException When no converter is installed or the conversion fails.
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-convert-docx-to-pdf-before-push
+	 */
+	private function convertedFile(File $file): File {
+		if ($this->conversions->hasProviders() === false) {
+			throw new RuntimeException('No document converter is installed to turn ' . $file->getName() . ' into PDF');
+		}
+
+		try {
+			$pdf = $this->rootFolder->get($this->conversions->convert($file, self::PDF_MIME));
+		} catch (\Exception $e) {
+			throw new RuntimeException('Converting ' . $file->getName() . ' to PDF failed: ' . $e->getMessage(), 0, $e);
+		}
+
+		if (($pdf instanceof File) === false) {
+			throw new RuntimeException('Converting ' . $file->getName() . ' to PDF gave no file');
+		}
+
+		return $pdf;
+
+	}//end convertedFile()
 }//end class

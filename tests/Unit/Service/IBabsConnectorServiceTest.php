@@ -1081,4 +1081,36 @@ class IBabsConnectorServiceTest extends TestCase {
 
 	}//end testAnUnconvertibleDocxVoorstelSendsNothing()
 
+	/**
+	 * When iBabs creates the vergaderstuk but names no id, nothing is uploaded and the push says why.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 */
+	public function testBijlagenWithoutAVergaderstukIdAreNotUploaded(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-48'
+		);
+		$created = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 201, 'response' => ['statusCode' => 201, 'body' => json_encode(['other' => 1])]],
+			'call-log-48'
+		);
+		$this->callService->expects($this->once())->method('call')->willReturn($created);
+
+		$result = $this->service->pushProposal(
+			$source,
+			['onderwerp' => 'Voorstel', 'bijlagen' => [['name' => 'a.pdf', 'content' => 'a']]]
+		);
+
+		$this->assertFalse($result['success']);
+		$this->assertNull($result['vergaderstukId']);
+		$this->assertSame([], $result['uploaded']);
+		$this->assertSame('iBabs named no vergaderstuk to upload the documents to', $result['message']);
+
+	}//end testBijlagenWithoutAVergaderstukIdAreNotUploaded()
+
 }//end class
