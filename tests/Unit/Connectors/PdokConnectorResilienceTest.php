@@ -260,6 +260,82 @@ class PdokConnectorResilienceTest extends TestCase {
 	}//end testAnExpiredOpenBreakerIsHalfOpen()
 
 	/**
+	 * An address stored longer ago than the TTL is still answered, flagged stale, when PDOK cannot be reached.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#requirement-graceful-degradation
+	 *
+	 * @return void
+	 */
+	public function testAnUnreachablePdokAnswersTheStoredAddressFlaggedStale(): void {
+		$this->objectService = $this->objectServiceWithRow(row: ['pdokId' => 'adr-1', 'straatnaam' => 'Lauriergracht', 'fetchedAt' => '2020-01-01T00:00:00Z']);
+		$this->client->expects($this->atLeastOnce())->method('get')->willReturn($this->response(status: 503));
+
+		$answer = $this->connector()->lookup(id: 'adr-1');
+
+		$this->assertTrue($answer['stale']);
+		$this->assertSame(expected: 1, actual: $answer['numFound']);
+		$this->assertSame(expected: 'Lauriergracht', actual: $answer['docs'][0]['straatnaam']);
+	}//end testAnUnreachablePdokAnswersTheStoredAddressFlaggedStale()
+
+	/**
+	 * A stored row of another address is never offered as the stale answer.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreachablePdokDoesNotAnswerAnotherStoredAddress(): void {
+		$this->objectService = $this->objectServiceWithRow(row: ['pdokId' => 'adr-2', 'fetchedAt' => '2020-01-01T00:00:00Z']);
+		$this->client->expects($this->atLeastOnce())->method('get')->willReturn($this->response(status: 503));
+
+		$this->assertSame(expected: ['docs' => [], 'numFound' => 0, 'stale' => true], actual: $this->connector()->lookup(id: 'adr-1'));
+	}//end testAnUnreachablePdokDoesNotAnswerAnotherStoredAddress()
+
+	/**
+	 * An OpenRegister object service whose addresses mapper answers one stored row.
+	 *
+	 * @param array<string,mixed> $row The stored row.
+	 *
+	 * @return ObjectService
+	 */
+	private function objectServiceWithRow(array $row): ObjectService {
+		return new class ($row) extends ObjectService {
+			/**
+			 * @param array<string,mixed> $row The stored row.
+			 */
+			public function __construct(private readonly array $row) {
+			}
+
+			/**
+			 * A mapper answering the one row.
+			 *
+			 * @param mixed ...$args Ignored.
+			 *
+			 * @return object
+			 */
+			public function getMapper(...$args): object {
+				$row = $this->row;
+				return new class ($row) {
+					/**
+					 * @param array<string,mixed> $row The stored row.
+					 */
+					public function __construct(private readonly array $row) {
+					}
+
+					/**
+					 * The one row.
+					 *
+					 * @param array<string,mixed> $config The query.
+					 *
+					 * @return array<int,array<string,mixed>>
+					 */
+					public function findAll(array $config): array {
+						return [$this->row];
+					}
+				};
+			}
+		};
+	}//end objectServiceWithRow()
+
+	/**
 	 * A stored address with an unreadable fetch time is not trusted; upstream answers instead.
 	 *
 	 * @return void
