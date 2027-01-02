@@ -160,7 +160,7 @@ Integriq MUST list a dormant source template in its catalogue for the Peppol acc
 - GIVEN integriq upgraded with this change and shillinq's integrations page filtering on the bookkeeping categories
 - WHEN the bookkeeper opens that page
 - THEN cards for the PSD2 bank aggregator and the corporate card feed show under `Bank`, the Mollie template under `Payments` and the Peppol access point under `E-invoicing`, each dormant
-- e2e: `tests/e2e/catalog-bookkeeping-templates.spec.ts`
+- @e2e exclude in part: covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testTheBookkeepingConnectorsAreDormantTemplatesInTheirCategories` (phpunit): the PSD2 bank aggregator and the corporate card feed sit under `Bank`, the Mollie template under `Payments` and the Peppol access point under `E-invoicing`, each a dormant mock-seeded template holding only a credential reference; shillinq's integrations page that filters on those categories is not rendered
 
 #### Scenario: a new bookkeeping template has no bookkeeping category
 - GIVEN a developer adds a bookkeeping template whose slug has no category override

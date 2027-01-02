@@ -59,4 +59,4 @@ disabled and with an empty configuration, so a connection declaring
 - GIVEN decidiq's connections.json declares a case-system connection with sourceTemplate zgw-zaken
 - WHEN an administrator adds the integration
 - THEN the connection is linked to the zgw-zaken source and probed
-- @e2e tests/e2e/case-system-link.spec.ts
+- @e2e exclude covered by `tests/Unit/Service/ConnectionProbeServiceTest.php::testACaseSystemConnectionOfDecidiqLinksToTheZgwZakenSourceAndIsProbed` (phpunit): a case-system connection of decidiq naming `zgw-zaken` is linked to that source and probed; the administrator's screen that adds the integration is not run
