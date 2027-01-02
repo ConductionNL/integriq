@@ -58,7 +58,7 @@ final class DeadLetterActionsGoldenTest extends TestCase {
 	public static function controllers(): array {
 		return [
 			'events' => [EventsController::class, EventServiceInterface::class, 'eventService', 'Message not found', 'ids must be an array of message UUIDs'],
-			'sync items' => [SyncDeadLetterController::class, SyncItemDeadLetterServiceInterface::class, 'syncItemDeadLetterService', 'Entry not found', 'ids must be an array of entry UUIDs'],
+			'sync items' => [SyncDeadLetterController::class, SyncItemDeadLetterServiceInterface::class, 'deadLetters', 'Entry not found', 'ids must be an array of entry UUIDs'],
 		];
 
 	}//end controllers()

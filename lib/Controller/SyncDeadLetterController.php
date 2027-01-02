@@ -53,7 +53,7 @@ class SyncDeadLetterController extends Controller {
 	 * @param string $appName The name of the app.
 	 * @param IRequest $request The request object.
 	 * @param OrObjectService $orObjectService The OR object service.
-	 * @param SyncItemDeadLetterServiceInterface $syncItemDeadLetterService The dead-letter capture/replay/discard service.
+	 * @param SyncItemDeadLetterServiceInterface $deadLetters The dead-letter capture/replay/discard service.
 	 * @param IL10N $l The localization service.
 	 * @param IUserSession $userSession The user session.
 	 */
@@ -61,7 +61,7 @@ class SyncDeadLetterController extends Controller {
 		$appName,
 		IRequest $request,
 		private readonly OrObjectService $orObjectService,
-		private readonly SyncItemDeadLetterServiceInterface $syncItemDeadLetterService,
+		private readonly SyncItemDeadLetterServiceInterface $deadLetters,
 		private readonly IL10N $l,
 		private readonly IUserSession $userSession,
 	) {
@@ -167,7 +167,7 @@ class SyncDeadLetterController extends Controller {
 	 */
 	private function deadLetters(): DeadLetterActions {
 		return new DeadLetterActions(
-			entries: $this->syncItemDeadLetterService,
+			entries: $this->deadLetters,
 			userSession: $this->userSession,
 			l: $this->l,
 			wording: new DeadLetterWording(
