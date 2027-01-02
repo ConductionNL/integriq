@@ -1,0 +1,14 @@
+{
+  "change": "integration-leaf-ids-checked-in-ci",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 6088,
+  "feature_branch": "feature/6088/integration-leaf-ids-checked-in-ci",
+  "created": "2027-01-02",
+  "tasks": [
+    {"id": 1, "title": "OpenSpec change with the two scenarios", "status": "done"},
+    {"id": 2, "title": "Unit test over every register file's linkedTypes", "status": "done"},
+    {"id": 3, "title": "Mutation check with a made-up id", "status": "done"}
+  ]
+}
