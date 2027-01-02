@@ -254,7 +254,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/StUFZKNService.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/StUFZKNService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Stuf/StufXmlParser.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/StufZkn/ReplyStuurgegevens.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/StufZkn/StufProviderReceiver.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/StufZkn/StufProviderReceiver.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/StufZkn/StufZdsOutbound.php"/>
