@@ -194,6 +194,7 @@ the stale result with response header `X-Cache-Stale: true` rather than 503.
   `{"error": "pdok_unavailable", "message_key": "pdok.unavailable"}`
 
 #### Scenario: Stale OR result returned with X-Cache-Stale header
+@e2e exclude Server-side answer; covered by tests/Unit/Connectors/PdokConnectorResilienceTest.php::testAnUnreachablePdokAnswersTheStoredAddressFlaggedStale and tests/Unit/Controller/PdokControllerTest.php::testLookupWhenPdokIsUnavailableAnswersTheStoredAddressFlaggedStale (phpunit): the connector answers the stored address, flagged stale, when upstream fails, and the controller sets the header
 
 - GIVEN PDOK Locatieserver is unreachable and an OR address object exists for the
   requested `pdokId` (even though `fetchedAt` is older than the TTL)
