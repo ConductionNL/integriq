@@ -55,19 +55,17 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 	 */
 	#[Override]
 	public function fetch(array $request): mixed {
-		$target = $request;
 		try {
-			$options = ['headers' => ($target['headers'] ?? [])];
-			$query   = ($request['query'] ?? []);
-			if ($query !== []) {
-				$options = ['query' => $query, 'headers' => ($target['headers'] ?? [])];
+			$options = ['headers' => ($request['headers'] ?? [])];
+			if (($request['query'] ?? []) !== []) {
+				$options['query'] = $request['query'];
 			}
 
-			$response = $this->clientService->newClient()->get($target['apiUrl'] . $request['path'], $options);
+			$response = $this->clientService->newClient()->get($request['apiUrl'] . $request['path'], $options);
 
-			return (json_decode($response->getBody(), true) ?? []);
+			return $this->decoded(body: $response->getBody());
 		} catch (Throwable $e) {
-			$this->logger->error($this->vendor(target: $target) . ' API error: ' . $e->getMessage());
+			$this->logger->error($this->vendor(target: $request) . ' API error: ' . get_class($e));
 
 			return [];
 		}
@@ -93,9 +91,9 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 
 			return (json_decode($response->getBody(), true) ?? []);
 		} catch (Throwable $e) {
-			$this->logger->error($this->vendor(target: $target) . ' booking error: ' . $e->getMessage());
+			$this->logger->error($this->vendor(target: $target) . ' booking error: ' . get_class($e));
 
-			return ['error' => $e->getMessage()];
+			return ['error' => 'The appointment backend did not accept the booking.'];
 		}
 	}//end book()
 
@@ -113,17 +111,33 @@ class RestAppointmentProvider implements AppointmentSeamInterface {
 	public function cancel(array $target, string $externalId): bool {
 		try {
 			$this->clientService->newClient()->delete(
-				$target['apiUrl'] . '/appointments/' . $externalId,
+				$target['apiUrl'] . '/appointments/' . rawurlencode($externalId),
 				['headers' => ($target['headers'] ?? [])]
 			);
 
 			return true;
 		} catch (Throwable $e) {
-			$this->logger->error($this->vendor(target: $target) . ' cancel error: ' . $e->getMessage());
+			$this->logger->error($this->vendor(target: $target) . ' cancel error: ' . get_class($e));
 
 			return false;
 		}
 	}//end cancel()
+
+	/**
+	 * A JSON body as a list or map; anything else is an empty answer.
+	 *
+	 * @param string $body The response body.
+	 *
+	 * @return array<mixed>
+	 */
+	private function decoded(string $body): array {
+		$decoded = json_decode($body, true);
+		if (is_array($decoded) === true) {
+			return $decoded;
+		}
+
+		return [];
+	}//end decoded()
 
 	/**
 	 * The vendor name the log lines start with.

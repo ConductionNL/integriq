@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The appointment seam: how an app books, moves and cancels appointments at an outside system.
+ * The appointment seam: how an app reads timeslots, books and cancels appointments at an outside system.
  *
  * @category Contract
  * @package  OCA\Integriq\Appointment

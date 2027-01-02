@@ -1,0 +1,13 @@
+{
+  "change": "sync-runs-synchronization-name",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5996,
+  "feature_branch": "feature/5996/sync-runs-synchronization-name",
+  "created": "2027-01-02",
+  "tasks": [
+    {"id": 1, "title": "Resolve synchronizationId to the synchronization name in the SynchronizationRuns list", "status": "done"},
+    {"id": 2, "title": "Vitest spec for the column", "status": "done"}
+  ]
+}
