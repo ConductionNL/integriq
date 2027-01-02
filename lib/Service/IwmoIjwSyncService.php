@@ -490,19 +490,8 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 	 * @return list<IwmoIjwProviderInterface>
 	 */
 	private function allProviders(): array {
-		if ($this->extensions === null) {
-			return $this->providers;
-		}
-
-		if ($this->allProviders === null) {
-			$this->allProviders = ExtensionProviders::merge(
-				providers: $this->providers,
-				builtInIds: ['log', 'rest'],
-				contributions: $this->extensions->collect()->getIwmoIjwProviders(),
-				seam: ConnectorExtensionCollector::SEAM_IWMO_IJW,
-				extensions: $this->extensions
-			);
-		}
+		$merger = new ExtensionProviders(extensions: $this->extensions, seam: ConnectorExtensionCollector::SEAM_IWMO_IJW);
+		$this->allProviders ??= $merger->merge(providers: $this->providers);
 
 		return $this->allProviders;
 	}//end allProviders()

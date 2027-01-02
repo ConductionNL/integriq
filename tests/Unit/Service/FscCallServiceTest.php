@@ -32,7 +32,6 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
 use OCP\EventDispatcher\IEventDispatcher;
-use OCA\Integriq\Event\RegisterConnectorExtensionsEvent;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;

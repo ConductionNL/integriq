@@ -317,19 +317,8 @@ class FscCallService implements FscCallServiceInterface {
 	 * @return list<FscConnectivityProviderInterface>
 	 */
 	private function allProviders(): array {
-		if ($this->extensions === null) {
-			return $this->providers;
-		}
-
-		if ($this->allProviders === null) {
-			$this->allProviders = ExtensionProviders::merge(
-				providers: $this->providers,
-				builtInIds: ['log', 'rest'],
-				contributions: $this->extensions->collect()->getFscProviders(),
-				seam: ConnectorExtensionCollector::SEAM_FSC,
-				extensions: $this->extensions
-			);
-		}
+		$merger = new ExtensionProviders(extensions: $this->extensions, seam: ConnectorExtensionCollector::SEAM_FSC);
+		$this->allProviders ??= $merger->merge(providers: $this->providers);
 
 		return $this->allProviders;
 	}//end allProviders()

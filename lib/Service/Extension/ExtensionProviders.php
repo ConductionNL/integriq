@@ -37,48 +37,90 @@ namespace OCA\Integriq\Service\Extension;
 final class ExtensionProviders {
 
 	/**
-	 * The providers of a service followed by the accepted contributions.
+	 * The ids every connector service answers to itself: the rest client and the log fallback.
+	 */
+	private const BUILT_IN_IDS = ['log', 'rest'];
+
+	/**
+	 * The getter of the collect event that holds the contributions of a seam.
+	 */
+	private const GETTERS = [
+		ConnectorExtensionsInterface::SEAM_FSC            => 'getFscProviders',
+		ConnectorExtensionsInterface::SEAM_KLANTINTERACTIES => 'getKlantinteractiesProviders',
+		ConnectorExtensionsInterface::SEAM_IWMO_IJW       => 'getIwmoIjwProviders',
+	];
+
+	/**
+	 * Constructor.
 	 *
-	 * @param list<object>                                      $providers     The bindings the service already has.
-	 * @param list<string>                                      $builtInIds    The ids the service answers to itself.
-	 * @param array<int,array{provider: object, appId: string}> $contributions What the extension apps contributed.
-	 * @param string                                            $seam          The seam (one of the SEAM_ constants).
-	 * @param ConnectorExtensionCollector                       $extensions    Records what was taken and what was refused.
+	 * @param ConnectorExtensionCollector|null $extensions Asks the extension apps and records the outcome; null adds nothing.
+	 * @param string                           $seam       The seam (one of the SEAM_ constants).
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	public function __construct(private readonly ?ConnectorExtensionCollector $extensions, private readonly string $seam) {
+	}//end __construct()
+
+	/**
+	 * The providers of a service followed by the accepted contributions of the seam.
+	 *
+	 * @param list<object> $providers The bindings the service already has.
 	 *
 	 * @return list<object> The providers, the service's own first.
 	 *
 	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
 	 */
-	public static function merge(
-		array $providers,
-		array $builtInIds,
-		array $contributions,
-		string $seam,
-		ConnectorExtensionCollector $extensions
-	): array {
-		$owners = [];
-		foreach ($builtInIds as $id) {
-			$owners[$id] = 'integriq';
+	public function merge(array $providers): array {
+		if ($this->extensions === null) {
+			return $providers;
 		}
 
-		foreach ($providers as $provider) {
-			$owners[$provider->getProviderId()] = 'integriq';
-		}
-
-		$merged = array_values($providers);
-		foreach ($contributions as $contribution) {
-			$provider = $contribution['provider'];
-			$id       = $provider->getProviderId();
-			if (isset($owners[$id]) === true) {
-				$extensions->refused(seam: $seam, id: $id, appId: $contribution['appId'], item: $provider, keptApp: $owners[$id]);
-				continue;
+		$owners = $this->owners(providers: $providers);
+		foreach ($this->extensions->collect()->{self::GETTERS[$this->seam]}() as $contribution) {
+			$id = $contribution['provider']->getProviderId();
+			$this->report(contribution: $contribution, keptApp: $owners[$id] ?? null);
+			if (isset($owners[$id]) === false) {
+				$owners[$id] = $contribution['appId'];
+				$providers[] = $contribution['provider'];
 			}
-
-			$owners[$id] = $contribution['appId'];
-			$merged[]    = $provider;
-			$extensions->accepted(seam: $seam, id: $id, appId: $contribution['appId'], item: $provider);
 		}
 
-		return $merged;
+		return array_values($providers);
 	}//end merge()
+
+	/**
+	 * Record a contribution as taken, or as refused when another app keeps its id.
+	 *
+	 * @param array{provider: object, appId: string} $contribution What the extension app contributed.
+	 * @param string|null                            $keptApp       The app that already owns the id, if any.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	private function report(array $contribution, ?string $keptApp): void {
+		$provider = $contribution['provider'];
+		$id       = $provider->getProviderId();
+		if ($keptApp !== null) {
+			$this->extensions->refused(seam: $this->seam, id: $id, appId: $contribution['appId'], item: $provider, keptApp: $keptApp);
+			return;
+		}
+
+		$this->extensions->accepted(seam: $this->seam, id: $id, appId: $contribution['appId'], item: $provider);
+	}//end report()
+
+	/**
+	 * The app that owns each id a service already answers to.
+	 *
+	 * @param list<object> $providers The bindings the service already has.
+	 *
+	 * @return array<string,string> The owning app per id.
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
+	 */
+	private function owners(array $providers): array {
+		$ids = array_merge(self::BUILT_IN_IDS, array_map(static fn (object $provider): string => $provider->getProviderId(), $providers));
+
+		return array_fill_keys($ids, 'integriq');
+	}//end owners()
 }//end class
