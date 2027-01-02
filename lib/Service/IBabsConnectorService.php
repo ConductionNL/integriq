@@ -26,7 +26,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use DateTime;
-use InvalidArgumentException;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\Files\IRootFolder;
 use Psr\Log\LoggerInterface;
@@ -220,7 +219,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-convert-docx-to-pdf-before-push
 	 */
 	public function pushProposal(ObjectEntity $source, array $proposal): array {
-		$files = $this->readProposalFiles(proposal: $proposal);
+		$files = $this->proposalFiles(proposal: $proposal);
 		if (is_string($files) === true) {
 			return $this->pushFailure(message: 'Push failed: ' . $files);
 		}
@@ -328,7 +327,7 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	 */
 	private function createdResult(ObjectEntity $callLog, mixed $onderwerp): array {
 		$statusCode = (new CallLogReader())->statusCode(callLog: $callLog);
-		if ($this->isSuccess(statusCode: $statusCode) === false) {
+		if ($statusCode < 200 || $statusCode >= 300) {
 			$this->logger->error('iBabs: voorstel push failed', ['status' => $statusCode, 'onderwerp' => $onderwerp]);
 			return $this->pushFailure(message: $this->pushFailureMessage(statusCode: $statusCode));
 		}
@@ -343,66 +342,32 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	}//end createdResult()
 
 	/**
-	 * Whether an HTTP status is a 2xx success.
-	 *
-	 * @param integer $statusCode The status.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-2
-	 */
-	private function isSuccess(int $statusCode): bool {
-		return $statusCode >= 200 && $statusCode < 300;
-
-	}//end isSuccess()
-
-	/**
-	 * The proposal's files, or the reason they could not be read.
+	 * The files a proposal uploads (the voorstel document as PDF, then the
+	 * bijlagen), or the reason they could not be read.
 	 *
 	 * @param array $proposal The voorstel data.
 	 *
-	 * @return list<array{name: string, content: string, type: string}>|string The files, or the failure message.
+	 * @return list<array{name: string, content: string, type: string}>|string The files in upload order, or the failure message.
 	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
 	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-convert-docx-to-pdf-before-push
 	 */
-	private function readProposalFiles(array $proposal): array|string {
+	private function proposalFiles(array $proposal): array|string {
 		try {
-			return $this->proposalFiles(proposal: $proposal);
+			$files = [];
+			if (isset($proposal['document']) === true) {
+				$files[] = $this->documents->read(entry: $proposal['document'], asPdf: true) + ['type' => 'voorstel'];
+			}
+
+			foreach ((array) ($proposal['bijlagen'] ?? []) as $attachment) {
+				$files[] = $this->documents->read(entry: $attachment, asPdf: false) + ['type' => 'bijlage'];
+			}
+
+			return $files;
 		} catch (\Exception $e) {
 			$this->logger->error('iBabs: voorstel documents unreadable', ['exception' => $e->getMessage()]);
 			return $e->getMessage();
 		}
-
-	}//end readProposalFiles()
-
-	/**
-	 * The files a proposal uploads: the voorstel document as PDF, then the bijlagen.
-	 *
-	 * @param array $proposal The voorstel data.
-	 *
-	 * @return list<array{name: string, content: string, type: string}> The files, in upload order.
-	 *
-	 * @throws InvalidArgumentException When a document entry is unusable.
-	 * @throws \RuntimeException         When the DOCX voorstel cannot be converted.
-	 *
-	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
-	 */
-	private function proposalFiles(array $proposal): array {
-		$files = [];
-		if (isset($proposal['document']) === true) {
-			$files[] = $this->documents->read(entry: $proposal['document'], asPdf: true) + ['type' => 'voorstel'];
-		}
-
-		$attachments = $proposal['bijlagen'] ?? [];
-		if (is_array($attachments) === false) {
-			throw new InvalidArgumentException('bijlagen must be a list of documents');
-		}
-
-		foreach ($attachments as $attachment) {
-			$files[] = $this->documents->read(entry: $attachment, asPdf: false) + ['type' => 'bijlage'];
-		}
-
-		return $files;
 
 	}//end proposalFiles()
 
@@ -482,15 +447,30 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 			return 'Upload of ' . $file['name'] . ' failed: ' . $e->getMessage();
 		}
 
-		$statusCode = (new CallLogReader())->statusCode(callLog: $callLog);
-		if ($this->isSuccess(statusCode: $statusCode) === false) {
-			$this->logger->error('iBabs: document upload failed', ['file' => $file['name'], 'status' => $statusCode]);
-			return $file['name'] . ': ' . $this->pushFailureMessage(statusCode: $statusCode);
-		}
-
-		return null;
+		return $this->uploadError(callLog: $callLog, name: $file['name']);
 
 	}//end uploadFile()
+
+	/**
+	 * Why an upload call failed, or null when iBabs accepted it.
+	 *
+	 * @param ObjectEntity $callLog The call log of the upload.
+	 * @param string       $name    The uploaded file's name.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 */
+	private function uploadError(ObjectEntity $callLog, string $name): ?string {
+		$statusCode = (new CallLogReader())->statusCode(callLog: $callLog);
+		if ($statusCode >= 200 && $statusCode < 300) {
+			return null;
+		}
+
+		$this->logger->error('iBabs: document upload failed', ['file' => $name, 'status' => $statusCode]);
+		return $name . ': ' . $this->pushFailureMessage(statusCode: $statusCode);
+
+	}//end uploadError()
 
 	/**
 	 * The message of a failed proposal upload.
