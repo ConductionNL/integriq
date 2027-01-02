@@ -26,6 +26,7 @@ use OCA\Integriq\PropertySource\RegistrySourceGateway;
  * A binding over a source that already exists, not a new client.
  *
  * @spec openspec/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
+ * @spec openspec/changes/outside-clients-to-integriq/specs/registry-field-source/spec.md#requirement-a-woz-search-takes-an-address
  */
 class WozPropertySource extends HalRecordPropertySource {
 	/**
@@ -52,13 +53,41 @@ class WozPropertySource extends HalRecordPropertySource {
 	 * @return array<string,string>|null The query parameters.
 	 */
 	protected function searchQuery(string $query): ?array {
+		$query = strtoupper(trim($query));
+
 		// A BAG nummeraanduiding identification: sixteen digits.
-		if (preg_match('/^[0-9]{16}$/', $query) !== 1) {
+		if (preg_match('/^[0-9]{16}$/', $query) === 1) {
+			return ['nummeraanduidingIdentificatie' => $query];
+		}
+
+		return $this->addressQuery(query: $query);
+	}//end searchQuery()
+
+	/**
+	 * The WOZ Bevragen parameters of an address query, or null when it is not one.
+	 *
+	 * A postcode and house number, optionally a house letter (directly or after a
+	 * space) and an addition after a space or hyphen: "3904 JB 119a-2", "3904JB 119 A".
+	 *
+	 * @param string $query The trimmed, upper-cased query.
+	 *
+	 * @return array<string,string>|null The query parameters.
+	 *
+	 * @spec openspec/changes/outside-clients-to-integriq/specs/registry-field-source/spec.md#requirement-a-woz-search-takes-an-address
+	 */
+	private function addressQuery(string $query): ?array {
+		$pattern = '/^([1-9][0-9]{3})\s?([A-Z]{2})\s+([0-9]{1,5})(?:\s?([A-Z]))?(?:[\s-]([A-Z0-9]{1,4}))?$/';
+		if (preg_match($pattern, $query, $parts) !== 1) {
 			return null;
 		}
 
-		return ['nummeraanduidingIdentificatie' => $query];
-	}//end searchQuery()
+		$optional = ['huisletter' => ($parts[4] ?? ''), 'huisnummertoevoeging' => ($parts[5] ?? '')];
+
+		return array_merge(
+			['postcode' => $parts[1] . $parts[2], 'huisnummer' => $parts[3]],
+			array_filter($optional, static fn (string $value): bool => $value !== '')
+		);
+	}//end addressQuery()
 
 	/**
 	 * Constructor.

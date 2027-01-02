@@ -157,7 +157,7 @@ class DsoAttachmentFetcherTest extends TestCase {
 			$l10n,
 			$logger,
 			($resolver ?? new MtlsConfigResolver($crypto)),
-			($transport ?? new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger))
+			($transport ?? new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger, new \OCA\Integriq\Tests\Support\AllowAllEgressGuard()))
 		);
 
 		$objectService = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();

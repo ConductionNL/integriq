@@ -68,7 +68,7 @@
         "columns": [
           { "key": "createdAt", "label": "Since", "formatter": "date" },
           { "key": "address", "label": "Address", "cellClass": "cn-cell--strong" },
-          { "key": "scope", "label": "Scope" },
+          { "key": "scope", "label": "Scope", "formatter": "optOutScope" },
           { "key": "caseRef", "label": "Case" },
           { "key": "source", "label": "Added by" }
         ]

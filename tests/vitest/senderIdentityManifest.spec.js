@@ -13,6 +13,7 @@ import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import formatters, { optOutScope } from '../../src/formatters.js'
 
 const root = join(__dirname, '..', '..')
 
@@ -81,6 +82,15 @@ describe('sender identity manifest fragment', () => {
 		const registry = readFileSync(join(root, 'src/registry.js'), 'utf8')
 
 		expect(registry).not.toContain('RecipientOptOutsPage')
+	})
+
+	it('names an opt-out\'s scope as the list always did, through an app formatter', () => {
+		const scope = optOuts.config.columns.find((column) => column.key === 'scope')
+		expect(scope.formatter).toBe('optOutScope')
+		expect(formatters.optOutScope).toBe(optOutScope)
+		expect(optOutScope('case')).toBe('This case')
+		expect(optOutScope('instance')).toBe('Everything')
+		expect(optOutScope('channel')).toBe('Everything')
 	})
 
 	it('keeps the three quoting levels the schema declares', () => {

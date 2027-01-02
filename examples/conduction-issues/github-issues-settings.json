@@ -1,0 +1,91 @@
+{
+    "defaultCaseType": "0be24be1-2157-58fb-9e70-3757dbe32f61",
+    "labelCaseTypes": {
+        "bug": "8e7b10a0-a178-599c-a996-dc27f51958d3",
+        "enhancement": "4e67e4da-2c88-5260-8211-4cb03f438648",
+        "question": "3ded704c-3a9b-5a22-b963-0934cf4c404e",
+        "story": "d38663fc-6869-5748-95ed-b0ba11d79186"
+    },
+    "propertyDefinitions": {
+        "0be24be1-2157-58fb-9e70-3757dbe32f61": {
+            "externeSleutel": "f18d026b-191f-5475-9ee3-125ed58c8be1",
+            "repository": "f24e79f4-1d1b-589d-a702-5dcb9fde9862",
+            "issueNummer": "5d1aa06a-2140-5700-8a16-a04def31947e",
+            "issueUrl": "883c7e24-48e2-539d-9152-27d54e15d567",
+            "trackerStatus": "7e6ae187-97c7-5866-bc6d-35a0d3a2fd44",
+            "labels": "5476cb3e-73df-5de1-89a9-3843b3015e0a",
+            "toegewezen": "c5635f68-9e56-5446-ac7e-a7b3c50ee210",
+            "mijlpaal": "2e2ca972-e090-59a3-91b5-dc9ea9b0811a",
+            "definitionOfDone": "d712e630-eec3-5978-95ef-a8fcd5398a0f",
+            "specificatie": "6c52a498-1aba-54ba-b7b3-767b4cfccf93",
+            "branch": "d75e4acd-d33d-5090-a964-e97b9def0744",
+            "taken": "2dd69530-a4e0-5ade-a80c-081e0bb20555",
+            "acceptatiecriteria": "95bf992e-89f7-55ce-9c06-484124f645b0",
+            "publicatieStatus": "a511570e-b3cd-50ee-8579-244601e4d860"
+        },
+        "d38663fc-6869-5748-95ed-b0ba11d79186": {
+            "externeSleutel": "74a00537-c207-5fec-8298-ff5a47a558d8",
+            "repository": "056bbcf1-5560-598a-8285-26f942263386",
+            "issueNummer": "58e70cf7-7297-5b82-acf5-dd468802d665",
+            "issueUrl": "b7aff080-5b35-58fe-b68e-d01a2c74b7a2",
+            "trackerStatus": "12d67428-aaac-5725-b534-dbf2267a4dd5",
+            "labels": "83d7c09b-1861-55c1-bef9-025744e3ca36",
+            "toegewezen": "6e92f25a-868b-537a-80e3-dd9b4a1be087",
+            "mijlpaal": "db807f84-5fed-50d1-8a3d-de8fc21ba5da",
+            "definitionOfDone": "3a149f58-f9b2-5883-9527-78810dfcf6d2",
+            "specificatie": "a8c594ca-4b2f-5e0c-b156-75e119e38088",
+            "branch": "fa43fff5-b6e1-5bbd-a529-66a78e1d86e8",
+            "taken": "d67571c4-05c3-5d69-8051-54d47d02c5ee",
+            "acceptatiecriteria": "b35a5c69-3d4f-51c0-a459-bf311a7eebf9",
+            "publicatieStatus": "cd769683-9042-5b27-b024-00fc4aefd6d4"
+        },
+        "8e7b10a0-a178-599c-a996-dc27f51958d3": {
+            "externeSleutel": "2bcdec9a-a2d6-5867-9978-fc8954e39a70",
+            "repository": "4822aca3-5c16-5cb7-a60f-4b24f14ace14",
+            "issueNummer": "e0e3c2c1-fba7-5424-be91-796bf3bec580",
+            "issueUrl": "87e0d00e-2fae-5e08-8cd3-ebffb7eeed76",
+            "trackerStatus": "9cd3dbd2-5ae1-5782-974a-e7df628b0a4d",
+            "labels": "40cc3f05-204d-592d-acc3-ca12d48557af",
+            "toegewezen": "0909ff2d-b7d8-52cf-98d0-8adff47b6b73",
+            "mijlpaal": "126c7add-621e-518b-96ee-7609976484d9",
+            "definitionOfDone": "28326d8a-7c3d-5d7e-8c23-68dc668e4c58",
+            "specificatie": "95374b45-7979-5a3c-ae2b-a52711ce1097",
+            "branch": "bb154b92-e7c2-5cf3-ab3b-a9d06315c2dd",
+            "taken": "3ae98ca9-abd5-58d3-982f-eb3e97060218",
+            "acceptatiecriteria": "69b83c59-cb19-5019-9255-7a27a83acd3e",
+            "publicatieStatus": "a2f76417-9b2b-5247-8f44-ed7b1659f6b8"
+        },
+        "4e67e4da-2c88-5260-8211-4cb03f438648": {
+            "externeSleutel": "a3cbbb75-9dec-55ba-b300-72225837a4c7",
+            "repository": "37d4a3ea-aad8-56a4-859c-b826b6fb20e1",
+            "issueNummer": "a401720b-e051-5737-a958-66b1601c1f76",
+            "issueUrl": "672d326e-045b-5887-98e7-61ace5b7a5f8",
+            "trackerStatus": "03876c6b-f9cf-5e64-b53d-348953eecdf2",
+            "labels": "3dd285bb-d554-57fd-a9bd-3b78f84dba12",
+            "toegewezen": "433356be-01fc-5319-afd1-dc117b8a2bb6",
+            "mijlpaal": "5c5f3373-0f3b-5a07-b1e9-c86de9fdc86a",
+            "definitionOfDone": "260a752c-194f-5acd-a510-376a7a49ea43",
+            "specificatie": "884e65d0-24a2-5eba-9b98-06b83263b615",
+            "branch": "e60483d7-10ca-51e6-88f3-dcd10c586640",
+            "taken": "f1478bd9-1c6a-5c39-8675-3b7356245922",
+            "acceptatiecriteria": "4eec3c34-0226-5cee-91c2-092a4b0d7280",
+            "publicatieStatus": "ca8eb76f-18cf-5c6f-be34-93eacd46a4ec"
+        },
+        "3ded704c-3a9b-5a22-b963-0934cf4c404e": {
+            "externeSleutel": "66430257-bbaf-5fbf-bd3d-f209ed7b8ee6",
+            "repository": "6b4ce2f4-ec39-542a-b6a0-1896d5a1415c",
+            "issueNummer": "b5a1b367-c007-50c7-acf4-f1ff31e04819",
+            "issueUrl": "dfd16ffb-afb8-5152-84e6-52931e49933d",
+            "trackerStatus": "3aec8156-c10b-5189-9d7d-cda85492ef82",
+            "labels": "f9e31e58-35c4-54c2-9105-5d6630bfeb28",
+            "toegewezen": "f7616d81-d546-5418-9e86-ff10da25915d",
+            "mijlpaal": "8b39d061-0242-51d1-aeb6-fbf320bf907a",
+            "definitionOfDone": "9075c444-f0a7-5ec2-85d8-6ca47acdc42b",
+            "specificatie": "a9592fd9-e0a6-5fd1-ad97-0f486c49efb1",
+            "branch": "313f375c-ea50-5496-803b-f9725099b362",
+            "taken": "6309aaa7-8eaa-53ed-83b7-ba849010b262",
+            "acceptatiecriteria": "afeb95dc-10ca-59ef-b78f-677ecc424298",
+            "publicatieStatus": "eeaa2075-e957-51d1-8fd2-d697770ea369"
+        }
+    }
+}

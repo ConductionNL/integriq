@@ -1,6 +1,5 @@
 <?xml version="1.0"?>
 <phpmd-baseline>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Adapters/Roster/RosterImportClientZermelo.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Adapters/Slo/SloCurriculumTreeWalker.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Adapters/Support/SupplierSourceCall.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/AppInfo/Application.php"/>
@@ -33,7 +32,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ExchangeController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ExecutionTracesController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/FormsBridgeController.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Controller/GatewaysController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/IdpBrokerController.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Controller/IntakeChannelsController.php" method="__construct"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/IntakeChannelsController.php"/>
@@ -79,15 +77,11 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Flow/SourcePaginateNode.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Flow/SynchronizationRunNode.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/SynchronizationRunNode.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Gateway/Adapter/CorvGateway.php" method="id"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Gateway/Adapter/GgkGateway.php" method="id"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Gateway/Adapter/MessageGateway.php" method="id"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Gateway/Adapter/MessageGateway.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Gateway/Adapter/PublicationGateway.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Gateway/Adapter/WkpbGateway.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Gateway/GatewayDelivery.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Gateway/GatewayRegistry.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Gateway/GatewayRegistry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Gateway/SourceGatewayTransport.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/Adapter/FormSubmissionAdapter.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/Adapter/MessagingChannelAdapter.php"/>
@@ -99,11 +93,7 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/IntakeReplyService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Intake/IntakeRoutingService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/IntakeRoutingService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Migration/MigrationMappingPresetRegistry.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Migration/MigrationSourceAdapterInterface.php" method="id"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Migration/Source/FileMigrationSource.php" method="id"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Migration/Source/FileMigrationSource.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Migration/Source/RedmineMigrationSource.php" method="id"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Observability/Errors/ErrorSinkSettings.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Observability/ObservabilityBindings.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Observability/Otel/SpanMapper.php"/>
@@ -113,7 +103,6 @@
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Outbound/Call/CallReplayService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/Call/VerdictService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/ForwardService.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="lib/Outbound/Identity/HoldQueue.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/Identity/HoldQueue.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/Identity/NoReplyHandler.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Outbound/Identity/OptOutRegistry.php"/>
@@ -122,7 +111,6 @@
   <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Outbound/Identity/OutboundSecurityService.php" method="encrypt"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/MessageBodyReader.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/MessageRecorder.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/PropertySource/PropertySourceRegistry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/PropertySource/PropertySourceResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/PropertySource/PropertySourceResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/MaterializeCatalogItems.php"/>
@@ -178,7 +166,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EudiCredentialOfferService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/EudiCredentialOfferService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EudiCredentialOfferService.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/EudiCredentialOfferService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EudiIssuerKeyService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/EudiStatusListService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Event/CloudEventReceiver.php"/>
@@ -214,35 +201,27 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Kiss/CallEventNormaliser.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/Kiss/KlantinteractiesClient.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/KissSyncService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Lti/LtiIdentityLinkService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Lti/LtiKeyService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/Lti/LtiLaunchService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/Lti/LtiLaunchService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Lti/LtiLaunchService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/Lti/LtiPlatformLoginService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/Mail/CompoundFileReader.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Mail/EmlParser.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Mail/MessageParser.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Mail/MsgParser.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Mail/Transport/MockMailboxTransport.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/MappingService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/Migration/LegacyToRegisterMigrator.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/Migration/LegacyToRegisterMigrator.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/NotificatiesSubscriberService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/NotifyNlEmailService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/Objecten/ObjectEndpointHandler.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Objecten/ObjectenOpenRegisterAccess.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/OpenFormulieren/DestinationSubmitter.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/OpenFormulieren/MappingCheck.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/OpenFormulieren/OpenFormulierenConnection.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Oso/OsoExportEnvelopeTranslator.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Oso/OsoKennisnetClient.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Oso/OsoProviderRegistry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/OsoService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/Ownership/OwnershipState.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Ownership/RecordOwnershipService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Payment/PaymentSettlementService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PemKeyFile.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PeppolTransmissionService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/PromotionService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PromotionService.php"/>
@@ -262,13 +241,10 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RodService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/RuleToFlowGenerator.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/RuleToFlowGenerator.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Security/AuthenticationConfigRemover.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Security/PersonalDataFields.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Security/PlaceholderSecretRepair.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/Security/StructuredSecretRedactor.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ServiceFetch/ServiceFetchInputs.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/ServiceFetch/ServiceFetchService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ServiceFetch/ServiceFetchService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/SmsDispatchService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SmsStatusCallbackService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/SoftwareCatalogueService.php"/>
@@ -314,7 +290,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Verzuimloket/VerzuimloketEdukoppelingClient.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Verzuimloket/VerzuimloketProviderRegistry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/VerzuimloketService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ZgwVersionTranslationService.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/Expression/Source/EnvironmentValueSource.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/Service/Adapter/EndpointWorkspace/AzureVirtualDesktopAdapter.php"/>
 </phpmd-baseline>

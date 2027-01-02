@@ -157,7 +157,7 @@ class BerichtenboxFakeIntegrationTest extends TestCase {
 		$http = new Client();
 
 		$client = new BerichtenboxClientHttp(
-			new BerichtenboxValidatieClient($http, new MtlsConfigResolver($crypto), new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger), $guard),
+			new BerichtenboxValidatieClient($http, new MtlsConfigResolver($crypto), new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger, new \OCA\Integriq\Tests\Support\AllowAllEgressGuard()), $guard),
 			new EbmsAdapterClient($http, $guard, $crypto),
 			$logger
 		);
