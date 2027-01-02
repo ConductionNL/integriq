@@ -2706,13 +2706,78 @@
     {
       "id": "ApiProductDetail",
       "route": "/products/:id",
-      "type": "custom",
-      "component": "ApiProductDetail",
-      "_note": "Custom detail page for one api_product: endpoint picker (add/remove existing Endpoints), named-tier editor (rateLimit/quota/requiresApproval/approverGroup), the gateway analytics panel (request count, error rate, p50/p95/p99 latency via GET /api/products/{id}/analytics), and pending subscriptions with approve/reject actions — a generic OR CRUD detail page can't express any of these (api-product-gateway REQ-APG-002/007, design.md 'it will be custom, mirroring ApprovalDetail').",
+      "type": "detail",
       "title": "API Product",
       "config": {
         "register": "integriq",
         "schema": "api_product",
+        "_note": "PURPOSE: one api_product, a named, versioned bundle of existing Endpoints a Consumer subscribes to at a rate-limit tier (api-product-gateway REQ-APG-001/002). The data section shows its name, version, status and sunset date; the body sections are registered widgets that each read the product id from the section context: the endpoint picker, the tier editor, the event channels with their AsyncAPI link, the gateway analytics (GET /api/products/{id}/analytics, REQ-APG-007), the API design findings (gateway-api-design-rules-check), the subscriptions with approve/reject through the approval gate (REQ-APG-004) and the change notices. Was a type:custom page until integriq#6271.",
+        "bodyWidgets": [
+          {
+            "id": "apd-endpoints",
+            "component": "ApiProductEndpointsWidget",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "apd-tiers",
+            "component": "ApiProductTiersWidget",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "apd-channels",
+            "component": "ApiProductChannelsWidget",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "apd-analytics",
+            "component": "ApiProductAnalyticsWidget",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "apd-design-findings",
+            "component": "ApiDesignFindingsPanel",
+            "placement": "after-data",
+            "colSpan": 12,
+            "props": {
+              "productId": "@objectId"
+            }
+          },
+          {
+            "id": "apd-subscriptions",
+            "component": "ApiProductSubscriptionsWidget",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
+            "id": "apd-change-notices",
+            "component": "ProductChangeNotices",
+            "placement": "after-data",
+            "colSpan": 12,
+            "props": {
+              "productId": "@objectId"
+            }
+          }
+        ],
+        "sidebar": {
+          "enabled": true,
+          "showMetadata": true,
+          "tabs": [
+            {
+              "id": "audit",
+              "label": "Audit trail",
+              "icon": "History",
+              "widgets": [
+                {
+                  "type": "audit"
+                }
+              ]
+            }
+          ]
+        },
         "documentationUrl": "https://integriq.conduction.nl"
       }
     },
@@ -3429,13 +3494,40 @@
     {
       "id": "DeveloperPortal",
       "route": "/developer-portal",
-      "type": "custom",
-      "component": "DeveloperPortalPage",
-      "_note": "Custom page: the developer portal (access-developer-portal-and-subscriptions). A developer holds no rights on the integriq register, so the page cannot be a CnIndexPage over OpenRegister's object API; it reads the developer-group-checked /api/portal routes, which return only public products and the developer's own applications, and requests access through the product's approval.",
+      "type": "index",
       "title": "Developer portal",
+      "_note": "Ordinary index over an app endpoint, not a custom page. A developer holds no rights on the integriq register, so the list reads GET /api/portal/products, which checks the developer group and returns only public products. The developer's own applications, their subscriptions, the request-access form and the API keys are the registered widget DeveloperPortalApplicationsWidget, mounted after the list; it reads the group-checked /api/portal routes too, and requesting access posts to the product's approval. Was a type:custom page until integriq#6268.",
       "config": {
-        "register": "integriq",
-        "schema": "api_product",
+        "entitySource": "endpoint",
+        "sourceConfig": {
+          "url": "/apps/integriq/api/portal/products",
+          "rowsPath": "results",
+          "refusedText": "The developer portal could not be loaded."
+        },
+        "showTitle": true,
+        "readOnly": true,
+        "viewMode": "cards",
+        "columns": [
+          { "key": "name", "label": "API product" },
+          { "key": "version", "label": "Version" },
+          { "key": "status", "label": "Status" },
+          { "key": "sunsetDate", "label": "Sunset Date", "formatter": "date" },
+          { "key": "tiers", "label": "Tiers", "formatter": "portalTiers" },
+          { "key": "description", "label": "Description" },
+          {
+            "key": "openApiUrl",
+            "label": "OpenAPI description",
+            "widget": "link",
+            "widgetProps": { "href": "{openApiUrl}" }
+          }
+        ],
+        "afterList": [
+          {
+            "id": "developer-portal-applications",
+            "type": "DeveloperPortalApplicationsWidget",
+            "title": "Your applications"
+          }
+        ],
         "documentationUrl": "https://integriq.conduction.nl"
       }
     },

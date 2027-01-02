@@ -96,7 +96,7 @@ class StufZknClientTransmitGoldenTest extends TestCase {
 			$l,
 			$logger,
 			new MtlsConfigResolver($crypto),
-			new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger)
+			new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger, new \OCA\Integriq\Tests\Support\AllowAllEgressGuard())
 		);
 
 	}//end client()

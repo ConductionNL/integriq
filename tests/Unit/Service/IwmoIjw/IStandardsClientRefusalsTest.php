@@ -81,7 +81,7 @@ class IStandardsClientRefusalsTest extends TestCase {
 			l: $l10n,
 			logger: $logger,
 			mtlsConfigResolver: new MtlsConfigResolver(crypto: $crypto),
-			mtlsTransport: new MtlsTransportService(optionsBuilder: new MtlsTransportOptionsBuilder(), logger: $logger)
+			mtlsTransport: new MtlsTransportService(optionsBuilder: new MtlsTransportOptionsBuilder(), logger: $logger, egressGuard: new \OCA\Integriq\Tests\Support\AllowAllEgressGuard())
 		);
 	}//end client()
 

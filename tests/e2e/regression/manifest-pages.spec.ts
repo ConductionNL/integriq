@@ -175,12 +175,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'Consumers', route: '/consumers', type: 'index' },
 	{ id: 'ConsumerDetail', route: '/consumers/:id', type: 'detail' },
 	{ id: 'ApiProducts', route: '/products', type: 'index' },
-	{
-		id: 'ApiProductDetail',
-		route: '/products/:id',
-		type: 'custom',
-		component: 'ApiProductDetail',
-	},
+	{ id: 'ApiProductDetail', route: '/products/:id', type: 'detail' },
 	{ id: 'Webhooks', route: '/webhooks', type: 'index' },
 	{
 		id: 'NotificatiesAbonnementen',
@@ -264,12 +259,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 		component: 'DeadLettersPage',
 	},
 	{ id: 'ServiceFetches', route: '/service-fetches', type: 'index' },
-	{
-		id: 'DeveloperPortal',
-		route: '/developer-portal',
-		type: 'custom',
-		component: 'DeveloperPortalPage',
-	},
+	{ id: 'DeveloperPortal', route: '/developer-portal', type: 'index' },
 	{ id: 'DigipoortFilings', route: '/messages/digipoort', type: 'logs' },
 	{
 		id: 'EgressDestinations',

@@ -72,7 +72,7 @@ class ClientConfigSchemaGoldenTest extends TestCase {
 			$this->createMock(IL10N::class),
 			$logger,
 			new MtlsConfigResolver($crypto),
-			new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger)
+			new MtlsTransportService(new MtlsTransportOptionsBuilder(), $logger, new \OCA\Integriq\Tests\Support\AllowAllEgressGuard())
 		);
 
 		$name = (string)$this->dataName();

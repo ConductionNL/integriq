@@ -1,0 +1,14 @@
+{
+  "change": "slug-source-pairs",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5863,
+  "feature_branch": "feature/5863/slug-source-pairs",
+  "created": "2027-01-01",
+  "tasks": [
+    { "id": 1, "title": "Id form in events", "status": "done" },
+    { "id": 2, "title": "Slug pair resolved and matched", "status": "done" },
+    { "id": 3, "title": "Tests", "status": "done" }
+  ]
+}
