@@ -554,7 +554,6 @@ final class ServiceBindings {
 		$this->registerSettingsService(context: $context);
 		$this->registerSubscriptionRegistry(context: $context);
 		$this->registerDigitalPostAndRodRegistries(context: $context);
-		(new ConnectorExtensionServices())->register(context: $context);
 		$this->registerVerzuimloketAndOsoRegistries(context: $context);
 		$this->registerUwlrRegistry(context: $context);
 		$this->registerAgentToolClient(context: $context);

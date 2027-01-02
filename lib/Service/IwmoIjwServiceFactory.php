@@ -6,7 +6,7 @@
  * Builds IwmoIjwSyncService with the transports extension apps contributed.
  *
  * @category Service
- * @package  OCA\Integriq\Service\IwmoIjw
+ * @package  OCA\Integriq\Service
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -24,11 +24,14 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\IwmoIjw;
+namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
 use OCA\Integriq\Service\Extension\ExtensionProviders;
-use OCA\Integriq\Service\IwmoIjwSyncService;
+use OCA\Integriq\Service\IwmoIjw\IStandardsClient;
+use OCA\Integriq\Service\IwmoIjw\InboundReturnTranslator;
+use OCA\Integriq\Service\IwmoIjw\LogIwmoIjwProvider;
+use OCA\Integriq\Service\IwmoIjw\OutboundMessageTranslator;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;

@@ -47,6 +47,7 @@ final class ServiceRegistrar {
 	 */
 	public function register(IRegistrationContext $context): void {
 		(new ServiceBindings())->register(context: $context);
+		(new ConnectorExtensionServices())->register(context: $context);
 	}//end register()
 
 	/**

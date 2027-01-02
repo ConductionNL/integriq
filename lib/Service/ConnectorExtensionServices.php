@@ -26,9 +26,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use OCA\Integriq\Service\Fsc\FscServiceFactory;
-use OCA\Integriq\Service\IwmoIjw\IwmoIjwServiceFactory;
-use OCA\Integriq\Service\Kiss\KissServiceFactory;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
 /**

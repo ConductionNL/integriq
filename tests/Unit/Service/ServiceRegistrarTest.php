@@ -609,9 +609,6 @@ class ServiceRegistrarTest extends TestCase {
 		'OCA\\Integriq\\Service\\DigitalPost\\DigitalPostProviderRegistry',
 		'OCA\\Integriq\\Service\\Payment\\PaymentProviderRegistry',
 		'OCA\\Integriq\\Service\\Rod\\RodProviderRegistry',
-		'OCA\\Integriq\\Service\\FscCallService',
-		'OCA\\Integriq\\Service\\KissSyncService',
-		'OCA\\Integriq\\Service\\IwmoIjwSyncService',
 		'OCA\\Integriq\\Service\\Verzuimloket\\VerzuimloketProviderRegistry',
 		'OCA\\Integriq\\Service\\Oso\\OsoProviderRegistry',
 		'OCA\\Integriq\\Service\\UwlrEduV\\UwlrEduVProviderRegistry',
@@ -627,6 +624,9 @@ class ServiceRegistrarTest extends TestCase {
 		'OCA\\Integriq\\Service\\Forms\\FormsClientInterface',
 		'OCA\\Integriq\\Service\\Adapter\\Saas\\Microsoft365AdapterInterface',
 		'OCA\\Integriq\\Service\\Passwork\\PassworkSession',
+		'OCA\\Integriq\\Service\\FscCallService',
+		'OCA\\Integriq\\Service\\KissSyncService',
+		'OCA\\Integriq\\Service\\IwmoIjwSyncService',
 	];
 
 	/**

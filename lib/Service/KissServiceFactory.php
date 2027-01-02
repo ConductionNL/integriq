@@ -1,12 +1,12 @@
 <?php
 
 /**
- * Integriq FscServiceFactory.
+ * Integriq KissServiceFactory.
  *
- * Builds FscCallService with the transports extension apps contributed.
+ * Builds KissSyncService with the transports extension apps contributed.
  *
  * @category Service
- * @package  OCA\Integriq\Service\Fsc
+ * @package  OCA\Integriq\Service
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -24,40 +24,47 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Fsc;
+namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
 use OCA\Integriq\Service\Extension\ExtensionProviders;
-use OCA\Integriq\Service\FscCallService;
+use OCA\Integriq\Service\Kiss\CallEventLog;
+use OCA\Integriq\Service\Kiss\KlantinteractiesClient;
+use OCA\Integriq\Service\Kiss\LogKlantinteractiesProvider;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\IL10N;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 
 /**
- * Builds FscCallService from the app container.
+ * Builds KissSyncService from the app container.
  *
  * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
  */
-final class FscServiceFactory {
+final class KissServiceFactory {
 
 	/**
 	 * Build the service.
 	 *
 	 * @param ContainerInterface $container The app container.
 	 *
-	 * @return FscCallService
+	 * @return KissSyncService
 	 *
 	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
 	 */
-	public function __invoke(ContainerInterface $container): FscCallService {
+	public function __invoke(ContainerInterface $container): KissSyncService {
 		$collector = $container->get(ConnectorExtensionCollector::class);
-		$merger    = new ExtensionProviders(extensions: $collector, seam: ConnectorExtensionCollector::SEAM_FSC);
+		$merger    = new ExtensionProviders(extensions: $collector, seam: ConnectorExtensionCollector::SEAM_KLANTINTERACTIES);
 
-		return new FscCallService(
+		return new KissSyncService(
 			objectService: $container->get(ORObjectService::class),
-			logProvider: $container->get(LogFscConnectivityProvider::class),
-			restProvider: $container->get(FscDirectoryClient::class),
+			logProvider: $container->get(LogKlantinteractiesProvider::class),
+			restProvider: $container->get(KlantinteractiesClient::class),
+			l: $container->get(IL10N::class),
+			logger: $container->get(LoggerInterface::class),
 			rawSourceResolver: $container->get(RawSourceResolver::class),
+			callEvents: $container->get(CallEventLog::class),
 			providers: $merger->merge(providers: [])
 		);
 	}//end __invoke()
