@@ -40,8 +40,10 @@ use SensitiveParameter;
  *    `credential.name`), referenced from the source at `credential.writeTo` (default
  *    `authentication.credential`). The public `facts` (field => answer path) and the credential id
  *    go into `registration.state`. The browser goes on to `install.urlTemplate` (over `facts`).
- * 2. After the app was installed, with `install.callbackParam`. Its value (checked against
- *    `install.pattern`) is written into `install.credentialField` of that credential.
+ * 2. After the app was installed, with `install.callbackParam` and the `state` the browser was sent off
+ *    with (a fresh nonce, put on the install URL after step 1 and used once). Without a valid `state` nothing is
+ *    stored, so a link on another site cannot make the browser write an installation id. The callback value
+ *    (checked against `install.pattern`) is written into `install.credentialField` of that credential.
  *
  * No secret is returned, logged or written to the source; an error names the step, never a value.
  *
@@ -90,15 +92,13 @@ final class AppRegistrationCallback {
 	 * @spec openspec/changes/provider-app-registration/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 	 */
 	public function handle(ObjectEntity $source, string $userId, array $query): array {
-		try {
-			$registration = new RegistrationConfig(source: $source);
-		} catch (\InvalidArgumentException $exception) {
-			throw new RuntimeException(message: $exception->getMessage());
-		}
+		$registration = new RegistrationConfig(source: $source);
 
 		$install = $registration->section(name: 'install');
 		$param   = (string) ($install['callbackParam'] ?? '');
 		if ($param !== '' && ($query[$param] ?? null) !== null && ($query['code'] ?? null) === null) {
+			$this->nonces->consume(userId: $userId, sourceId: (string) $source->getUuid(), state: ($query['state'] ?? null), now: time());
+
 			return $this->install(source: $source, registration: $registration, userId: $userId, value: $query[$param]);
 		}
 
@@ -181,14 +181,59 @@ final class AppRegistrationCallback {
 		$state = ['credentialId' => $credentialId, 'facts' => $facts, 'installed' => false];
 		$this->saveState(source: $source, state: $state, writeTo: (string) ($credential['writeTo'] ?? 'authentication.credential'));
 
-		$install  = $registration->section(name: 'install');
-		$redirect = '';
-		if (is_string($install['urlTemplate'] ?? null) === true) {
-			$redirect = (string) ($this->templates->render(request: ['url' => $install['urlTemplate']], context: ['facts' => $facts])['url'] ?? '');
-		}
+		$nonce    = $this->nonces->issue(userId: $userId, sourceId: (string) $source->getUuid(), now: time());
+		$redirect = $this->withState(url: $this->installUrl(registration: $registration, facts: $facts), nonce: $nonce);
 
 		return ['outcome' => 'created', 'redirect' => $redirect];
 	}//end convert()
+
+	/**
+	 * Where the browser goes to install: the install address over the facts.
+	 *
+	 * @param RegistrationConfig   $registration The registration.
+	 * @param array<string,string> $facts        The public facts of the created app.
+	 *
+	 * @return string The address, or '' when the registration has no install step.
+	 */
+	private function installUrl(RegistrationConfig $registration, array $facts): string {
+		$template = ($registration->section(name: 'install')['urlTemplate'] ?? null);
+		if (is_string($template) === false) {
+			return '';
+		}
+
+		return (string) ($this->templates->render(request: ['url' => $template], context: ['facts' => $facts])['url'] ?? '');
+	}//end installUrl()
+
+	/**
+	 * The address with the one-time `state` the install callback must hand back.
+	 *
+	 * @param string $url   The install address, '' for none.
+	 * @param string $nonce The one-time state.
+	 *
+	 * @return string The address with `state`, or '' when there is no address.
+	 */
+	private function withState(string $url, string $nonce): string {
+		if ($url === '') {
+			return '';
+		}
+
+		return $url.$this->stateSeparator(url: $url).'state='.rawurlencode($nonce);
+	}//end withState()
+
+	/**
+	 * The character that starts the next query parameter of an address.
+	 *
+	 * @param string $url The address.
+	 *
+	 * @return string `&` when the address has a query, else `?`.
+	 */
+	private function stateSeparator(string $url): string {
+		if (str_contains($url, '?') === true) {
+			return '&';
+		}
+
+		return '?';
+	}//end stateSeparator()
 
 	/**
 	 * The credential's rendered name and its broker provider.
@@ -303,10 +348,10 @@ final class AppRegistrationCallback {
 	/**
 	 * Record the installation on the credential and the source.
 	 *
-	 * @param ObjectEntity       $source       The source.
-	 * @param RegistrationConfig $registration The registration.
-	 * @param string             $userId       The administrator.
-	 * @param mixed              $value        The installation value the provider sent.
+	 * @param ObjectEntity         $source       The source.
+	 * @param RegistrationConfig   $registration The registration.
+	 * @param string               $userId       The administrator.
+	 * @param mixed                $value        The installation value the provider sent.
 	 *
 	 * @return array{outcome: string, redirect: string}
 	 *

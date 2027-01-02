@@ -136,7 +136,7 @@ final class AppRegistrationController extends Controller {
 	public function callback(string $id): RedirectResponse {
 		try {
 			$result = $this->callback->handle(source: $this->source(id: $id), userId: $this->userId(), query: $this->request->getParams());
-		} catch (RuntimeException $exception) {
+		} catch (InvalidArgumentException | RuntimeException $exception) {
 			return $this->back(query: ['appRegistrationError' => $exception->getMessage()]);
 		}
 
