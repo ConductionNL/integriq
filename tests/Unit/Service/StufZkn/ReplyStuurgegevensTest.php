@@ -42,7 +42,7 @@ final class ReplyStuurgegevensTest extends TestCase {
 			berichtcode: 'Bv03',
 			crossRefnummer: 'REF-1',
 			zenderOrganisation: 'BRIDGE-ORG',
-			ontvangerOrganisation: 'SENDER-ORG'
+			ontvangerOrg: 'SENDER-ORG'
 		);
 
 		$this->assertSame(
@@ -61,7 +61,7 @@ final class ReplyStuurgegevensTest extends TestCase {
 			berichtcode: 'Fo03',
 			crossRefnummer: '',
 			zenderOrganisation: 'BRIDGE-ORG',
-			ontvangerOrganisation: ''
+			ontvangerOrg: ''
 		);
 
 		$this->assertSame(expected: ['zender' => 'BRIDGE-ORG', 'ontvanger' => ''], actual: $header->organisations());

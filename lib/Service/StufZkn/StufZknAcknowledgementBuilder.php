@@ -98,7 +98,7 @@ class StufZknAcknowledgementBuilder {
 			berichtcode: 'Bv03',
 			crossRefnummer: $crossRefnummer,
 			zenderOrganisation: $zenderOrganisation,
-			ontvangerOrganisation: $ontvangerOrg
+			ontvangerOrg: $ontvangerOrg
 		);
 		$this->appendStuurgegevens(parent: $message, header: $header);
 
@@ -139,7 +139,7 @@ class StufZknAcknowledgementBuilder {
 			berichtcode: 'Fo03',
 			crossRefnummer: $crossRefnummer,
 			zenderOrganisation: $zenderOrganisation,
-			ontvangerOrganisation: $ontvangerOrg
+			ontvangerOrg: $ontvangerOrg
 		);
 		$this->appendStuurgegevens(parent: $message, header: $header);
 
