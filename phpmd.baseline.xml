@@ -257,7 +257,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SynchronizationApprovalGate.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/SynchronizationContractService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/SynchronizationContractService.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/SynchronizationFlowGenerator.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SynchronizationFlowGenerator.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Service/SynchronizationService.php" method="__construct"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/SynchronizationService.php"/>

@@ -258,13 +258,13 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationLookupInterface $synchronizationService Resolves a synchronization by uuid, slug or reference.
+	 * @param SynchronizationLookupInterface $syncLookup Resolves a synchronization by uuid, slug or reference.
 	 * @param MappingService $mappingService Resolves the source→target mapping whose keys become the written fields.
 	 * @param IL10N $l10n Translations.
 	 * @param SynchronizationActionRules $actionRules The whole refusal surface, and the steps a rule becomes.
 	 */
 	public function __construct(
-		private readonly SynchronizationLookupInterface $synchronizationService,
+		private readonly SynchronizationLookupInterface $syncLookup,
 		private readonly MappingService $mappingService,
 		private readonly IL10N $l10n,
 		private readonly SynchronizationActionRules $actionRules,
@@ -295,7 +295,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 		}
 
 		try {
-			$synchronization = $this->synchronizationService->getSynchronization(id: $trimmed)->jsonSerialize();
+			$synchronization = $this->syncLookup->getSynchronization(id: $trimmed)->jsonSerialize();
 		} catch (Throwable $exception) {
 			throw new SynchronizationNotMigratableException(
 				message: $this->l10n->t('The synchronization "%1$s" could not be read.', [$trimmed]),
