@@ -37,7 +37,10 @@ use OCA\Integriq\Service\ConfigurationHandlers\SourceHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\SynchronizationHandler;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
+use OCA\OpenRegister\Db\SchemaListing\SchemaPage;
+use OCA\OpenRegister\Db\SchemaListing\SchemaSearchConditions;
 use OCA\OpenRegister\Db\SchemaMapper;
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 
 /**
@@ -298,24 +301,32 @@ class ConfigurationService implements ConfigurationServiceInterface {
 			$this->mappings[$schema] = $this->buildSchemaSlugMaps(schema: $schema);
 		}
 
-		// Build register maps from OR RegisterMapper.
-		$registers = $this->registerMapper->findAll();
-		foreach ($registers as $register) {
-			$id = (string)$register->getId();
-			$slug = $register->getSlug();
-			$this->mappings['register']['idToSlug'][$id] = $slug;
-			$this->mappings['register']['slugToId'][$slug] = $id;
+		// Build register and schema maps from OR's mappers.
+		$this->mappings['register'] = self::idSlugMaps(entities: $this->registerMapper->findAll());
+		$every = new SchemaPage(query: new ListQuery(limit: ListQuery::UNBOUNDED), multitenancy: true);
+		$this->mappings['schema'] = self::idSlugMaps(
+			entities: $this->schemaMapper->listSchemas(search: new SchemaSearchConditions(), page: $every)
+		);
+	}//end resetMappings()
+
+	/**
+	 * The id-to-slug and slug-to-id maps of OpenRegister entities (registers or schemas).
+	 *
+	 * @param iterable<object> $entities The entities, each with getId() and getSlug().
+	 *
+	 * @return array{idToSlug: array<string, mixed>, slugToId: array<string, string>}
+	 */
+	private static function idSlugMaps(iterable $entities): array {
+		$maps = ['idToSlug' => [], 'slugToId' => []];
+		foreach ($entities as $entity) {
+			$id   = (string)$entity->getId();
+			$slug = $entity->getSlug();
+			$maps['idToSlug'][$id]   = $slug;
+			$maps['slugToId'][$slug] = $id;
 		}
 
-		// Build schema maps from OR SchemaMapper.
-		$schemas = $this->schemaMapper->findAll();
-		foreach ($schemas as $schema) {
-			$id = (string)$schema->getId();
-			$slug = $schema->getSlug();
-			$this->mappings['schema']['idToSlug'][$id] = $slug;
-			$this->mappings['schema']['slugToId'][$slug] = $id;
-		}
-	}//end resetMappings()
+		return $maps;
+	}//end idSlugMaps()
 
 	/**
 	 * Fetch all ObjectEntity items for a given openconnector schema with optional extra filters.

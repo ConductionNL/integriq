@@ -718,9 +718,8 @@ class EventsController extends Controller {
 	 *
 	 * Admin-only via #[AuthorizedAdminSetting]; CSRF protection is intact
 	 * (no #[NoCSRFRequired]). The DLQ can re-fire deliveries to arbitrary
-	 * sinks, so it deliberately does NOT inherit the EventsController's
-	 *
-	 * @NoAdminRequired posture.
+	 * sinks, so it deliberately does NOT inherit the no-admin-required
+	 * posture of the rest of EventsController.
 	 *
 	 * @return JSONResponse Filtered list of dead-letter messages.
 	 *

@@ -109,6 +109,8 @@ class SpanMapperTest extends TestCase {
 	 * caller's span.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-synchronization-run-appears-in-the-collector
 	 */
 	public function testATraceBecomesOneRootAndAChildPerStep(): void {
 		$spans = $this->spans($this->trace());
@@ -136,6 +138,8 @@ class SpanMapperTest extends TestCase {
 	 * A failed call step is an error span carrying the response status code.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-failed-step-is-a-failed-span
 	 */
 	public function testAFailedStepIsAFailedSpan(): void {
 		$zrc = $this->spans($this->trace())[3];
@@ -151,6 +155,8 @@ class SpanMapperTest extends TestCase {
 	 * Authorization header and the query string are all absent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-bsn-never-reaches-the-collector
 	 */
 	public function testABsnNeverReachesTheCollector(): void {
 		$payload = json_encode((new SpanMapper(new TraceParent()))->map(trace: $this->trace(), serviceName: 'integriq'));
@@ -168,6 +174,8 @@ class SpanMapperTest extends TestCase {
 	 * route words, the host and the port stay.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-bsn-in-the-url-path-never-reaches-the-collector
 	 */
 	public function testABsnInThePathAndUrlCredentialsNeverReachTheCollector(): void {
 		$trace = $this->trace();
