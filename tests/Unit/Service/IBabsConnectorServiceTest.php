@@ -22,7 +22,10 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\IBabsConnectorService;
+use OCA\Integriq\Service\ProposalDocuments;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use OCP\Files\Conversion\IConversionManager;
+use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use PHPUnit\Framework\TestCase;
@@ -51,6 +54,11 @@ class IBabsConnectorServiceTest extends TestCase {
 	private $rootFolder;
 
 	/**
+	 * @var IConversionManager|\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private $conversions;
+
+	/**
 	 * Set up test fixtures.
 	 *
 	 * @return void
@@ -66,11 +74,13 @@ class IBabsConnectorServiceTest extends TestCase {
 		$this->callService = $this->createMock(CallService::class);
 		$logger = $this->createMock(LoggerInterface::class);
 		$this->rootFolder = $this->createMock(IRootFolder::class);
+		$this->conversions = $this->createMock(IConversionManager::class);
 
 		$this->service = new IBabsConnectorService(
 			$this->callService,
 			$logger,
-			$this->rootFolder
+			$this->rootFolder,
+			new ProposalDocuments($this->rootFolder, $this->conversions)
 		);
 
 	}//end setUp()
@@ -377,7 +387,7 @@ class IBabsConnectorServiceTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('iBabs: no upcoming vergadering found for agendapunt');
-		$service = new IBabsConnectorService($this->callService, $logger, $this->rootFolder);
+		$service = new IBabsConnectorService($this->callService, $logger, $this->rootFolder, new ProposalDocuments($this->rootFolder, $this->conversions));
 
 		$result = $service->createAgendaItem($source, 'doc-123');
 
@@ -886,5 +896,223 @@ class IBabsConnectorServiceTest extends TestCase {
 		$this->assertSame('Invalid API key', $result['message']);
 
 	}//end testPushProposalWithAnExpiredKeyAnswersInvalidKey()
+
+	/**
+	 * A zaak with 3 bijlagen: the vergaderstuk is created once and each bijlage
+	 * is uploaded to that same vergaderstuk, as a bijlage, with its own bytes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 */
+	public function testPushUploadsEachBijlageToTheSameVergaderstuk(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-40'
+		);
+		$created = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 201, 'response' => ['statusCode' => 201, 'body' => json_encode(['id' => 'doc-456'])]],
+			'call-log-40'
+		);
+		$uploaded = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 201], 'call-log-41');
+
+		$calls = [];
+		$this->callService->method('call')->willReturnCallback(
+			function ($source, $endpoint, $method, $config) use (&$calls, $created, $uploaded) {
+				$calls[] = ['endpoint' => $endpoint, 'method' => $method, 'config' => $config];
+				return count($calls) === 1 ? $created : $uploaded;
+			}
+		);
+
+		$result = $this->service->pushProposal(
+			$source,
+			[
+				'onderwerp' => 'Bestemmingsplan Centrum',
+				'bijlagen' => [
+					['name' => 'advies.pdf', 'content' => 'advies-bytes'],
+					['name' => 'tekening.pdf', 'content' => 'tekening-bytes'],
+					['name' => 'financieel-overzicht.pdf', 'content' => 'financieel-bytes'],
+				],
+			]
+		);
+
+		$this->assertTrue($result['success']);
+		$this->assertSame('doc-456', $result['vergaderstukId']);
+		$this->assertSame(['advies.pdf', 'tekening.pdf', 'financieel-overzicht.pdf'], $result['uploaded']);
+		$this->assertCount(4, $calls);
+		$this->assertSame('/api/v1/organisations/org-123/documents', $calls[0]['endpoint']);
+		foreach (array_slice($calls, 1) as $index => $call) {
+			$this->assertSame('/api/v1/organisations/org-123/documents/doc-456/attachments', $call['endpoint']);
+			$this->assertSame('POST', $call['method']);
+			$parts = $call['config']['multipart'];
+			$this->assertSame(['name' => 'type', 'contents' => 'bijlage'], $parts[1]);
+			$this->assertSame($result['uploaded'][$index], $parts[0]['filename']);
+		}
+
+		$this->assertSame('tekening-bytes', $calls[2]['config']['multipart'][0]['contents']);
+
+	}//end testPushUploadsEachBijlageToTheSameVergaderstuk()
+
+	/**
+	 * A failed bijlage upload stops the push, names the file and keeps the vergaderstuk id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 */
+	public function testAFailedBijlageUploadNamesTheFileAndStops(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-42'
+		);
+		$created = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 201, 'response' => ['statusCode' => 201, 'body' => json_encode(['id' => 'doc-9'])]],
+			'call-log-42'
+		);
+		$uploaded = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 201], 'call-log-43');
+		$tooLarge = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 413], 'call-log-44');
+		$this->callService->expects($this->exactly(3))->method('call')->willReturnOnConsecutiveCalls($created, $uploaded, $tooLarge);
+
+		$result = $this->service->pushProposal(
+			$source,
+			[
+				'onderwerp' => 'Voorstel',
+				'bijlagen' => [
+					['name' => 'a.pdf', 'content' => 'a'],
+					['name' => 'b.pdf', 'content' => 'b'],
+					['name' => 'c.pdf', 'content' => 'c'],
+				],
+			]
+		);
+
+		$this->assertFalse($result['success']);
+		$this->assertSame('doc-9', $result['vergaderstukId']);
+		$this->assertSame(['a.pdf'], $result['uploaded']);
+		$this->assertStringStartsWith('b.pdf: ', $result['message']);
+
+	}//end testAFailedBijlageUploadNamesTheFileAndStops()
+
+	/**
+	 * A DOCX voorstel is converted to PDF before the upload: iBabs receives the
+	 * PDF bytes under a .pdf name, typed as the voorstel, and the converted copy is removed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-convert-docx-to-pdf-before-push
+	 */
+	public function testADocxVoorstelIsUploadedAsPdf(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-45'
+		);
+		$docx = $this->createMock(File::class);
+		$docx->method('getPath')->willReturn('/admin/files/zaak/voorstel.docx');
+		$docx->method('getName')->willReturn('voorstel.docx');
+		$docx->method('getMimeType')->willReturn(ProposalDocuments::DOCX_MIME);
+		$docx->expects($this->never())->method('getContent');
+		$pdf = $this->createMock(File::class);
+		$pdf->method('getContent')->willReturn('%PDF-voorstel');
+		$pdf->expects($this->once())->method('delete');
+
+		$this->rootFolder->method('getFirstNodeById')->with(77)->willReturn($docx);
+		$this->conversions->method('hasProviders')->willReturn(true);
+		$this->conversions->expects($this->once())->method('convert')
+			->with($docx, 'application/pdf')->willReturn('/admin/files/zaak/voorstel.pdf');
+		$this->rootFolder->method('get')->with('/admin/files/zaak/voorstel.pdf')->willReturn($pdf);
+
+		$created = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 201, 'response' => ['statusCode' => 201, 'body' => json_encode(['id' => 'doc-7'])]],
+			'call-log-45'
+		);
+		$uploaded = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 201], 'call-log-46');
+		$calls = [];
+		$this->callService->method('call')->willReturnCallback(
+			function ($source, $endpoint, $method, $config) use (&$calls, $created, $uploaded) {
+				$calls[] = $config;
+				return count($calls) === 1 ? $created : $uploaded;
+			}
+		);
+
+		$result = $this->service->pushProposal($source, ['onderwerp' => 'Voorstel', 'document' => ['fileId' => 77]]);
+
+		$this->assertTrue($result['success']);
+		$this->assertSame(['voorstel.pdf'], $result['uploaded']);
+		$this->assertSame(
+			[
+				['name' => 'file', 'contents' => '%PDF-voorstel', 'filename' => 'voorstel.pdf'],
+				['name' => 'type', 'contents' => 'voorstel'],
+			],
+			$calls[1]['multipart']
+		);
+
+	}//end testADocxVoorstelIsUploadedAsPdf()
+
+	/**
+	 * A DOCX voorstel that cannot be converted fails the push before iBabs is called.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-convert-docx-to-pdf-before-push
+	 */
+	public function testAnUnconvertibleDocxVoorstelSendsNothing(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-47'
+		);
+		$docx = $this->createMock(File::class);
+		$docx->method('getPath')->willReturn('/admin/files/zaak/voorstel.docx');
+		$docx->method('getName')->willReturn('voorstel.docx');
+		$docx->method('getMimeType')->willReturn(ProposalDocuments::DOCX_MIME);
+		$this->rootFolder->method('getFirstNodeById')->willReturn($docx);
+		$this->conversions->method('hasProviders')->willReturn(false);
+		$this->callService->expects($this->never())->method('call');
+
+		$result = $this->service->pushProposal($source, ['onderwerp' => 'Voorstel', 'document' => ['fileId' => 5]]);
+
+		$this->assertFalse($result['success']);
+		$this->assertNull($result['vergaderstukId']);
+		$this->assertSame([], $result['uploaded']);
+		$this->assertStringContainsString('No document converter', $result['message']);
+
+	}//end testAnUnconvertibleDocxVoorstelSendsNothing()
+
+	/**
+	 * When iBabs creates the vergaderstuk but names no id, nothing is uploaded and the push says why.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-upload-bijlagen-linked-to-vergaderstuk
+	 */
+	public function testBijlagenWithoutAVergaderstukIdAreNotUploaded(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-48'
+		);
+		$created = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 201, 'response' => ['statusCode' => 201, 'body' => json_encode(['other' => 1])]],
+			'call-log-48'
+		);
+		$this->callService->expects($this->once())->method('call')->willReturn($created);
+
+		$result = $this->service->pushProposal(
+			$source,
+			['onderwerp' => 'Voorstel', 'bijlagen' => [['name' => 'a.pdf', 'content' => 'a']]]
+		);
+
+		$this->assertFalse($result['success']);
+		$this->assertNull($result['vergaderstukId']);
+		$this->assertSame([], $result['uploaded']);
+		$this->assertSame('iBabs named no vergaderstuk to upload the documents to', $result['message']);
+
+	}//end testBijlagenWithoutAVergaderstukIdAreNotUploaded()
 
 }//end class
