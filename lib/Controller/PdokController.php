@@ -215,11 +215,22 @@ class PdokController extends Controller {
 			);
 		}
 
+		return $this->flaggedWhenStale(payload: $payload);
+	}//end singleAnswer()
+
+	/**
+	 * The payload as a 200, carrying `X-Cache-Stale: true` when it is a stored copy given while PDOK was unreachable.
+	 *
+	 * @param array<string,mixed> $payload The normalised connector payload.
+	 *
+	 * @return JSONResponse
+	 */
+	private function flaggedWhenStale(array $payload): JSONResponse {
 		$response = new JSONResponse($payload);
 		if (empty($payload['stale']) === false) {
 			$response->addHeader(name: 'X-Cache-Stale', value: 'true');
 		}
 
 		return $response;
-	}//end singleAnswer()
+	}//end flaggedWhenStale()
 }//end class
