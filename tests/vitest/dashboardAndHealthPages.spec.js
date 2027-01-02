@@ -58,6 +58,25 @@ describe('the dashboard follows the chosen date range', () => {
 			'source',
 		]))
 	})
+
+	/**
+	 * @spec openspec/specs/logs-and-statistics/spec.md#scenario-an-administrator-looks-at-last-week
+	 */
+	it('counts the backlog in the lead counts, whatever the range', () => {
+		const leads = widgetsOf('Dashboard').filter((widget) => [
+			'kpi-failed-runs',
+			'kpi-dead-letters',
+			'kpi-undelivered-events',
+			'kpi-open-breakers',
+		].includes(widget.id))
+
+		expect(leads).toHaveLength(4)
+		for (const lead of leads) {
+			expect(lead.dataSource.bucket, lead.id).toBeUndefined()
+			expect(lead.dataSource.aggregate, lead.id).toBe('count')
+			expect(Object.keys(lead.dataSource.filter ?? {}), lead.id).toHaveLength(1)
+		}
+	})
 })
 
 describe('the operational health page shows how all integrations are doing', () => {
