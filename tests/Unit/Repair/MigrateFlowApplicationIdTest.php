@@ -117,6 +117,30 @@ final class MigrateFlowApplicationIdTest extends TestCase {
 	}//end testRefusesASlugTakenInTheSameOrganisation()
 
 	/**
+	 * Two old flows with the same slug and organisation: only the first moves.
+	 *
+	 * @return void
+	 */
+	public function testMovesOnlyOneOfTwoOldFlowsWithTheSameSlug(): void {
+		$written = [];
+		$db = $this->db(
+			[],
+			[
+				['id' => 5, 'slug' => 'same-slug', 'organisation' => 'org-1'],
+				['id' => 6, 'slug' => 'Same-Slug', 'organisation' => 'org-1'],
+			],
+			$written
+		);
+
+		$output = $this->createMock(IOutput::class);
+		$output->expects(self::once())->method('info')->with(self::stringContains('1 flow(s) moved to integriq, 1 refused'));
+
+		(new MigrateFlowApplicationId($db, $this->createStub(LoggerInterface::class)))->run($output);
+
+		self::assertSame([['integriq', 5, 'openconnector']], $written);
+	}//end testMovesOnlyOneOfTwoOldFlowsWithTheSameSlug()
+
+	/**
 	 * Without OpenRegister's flow table the step does nothing.
 	 *
 	 * @return void
