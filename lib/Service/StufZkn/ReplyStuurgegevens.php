@@ -37,13 +37,13 @@ final class ReplyStuurgegevens {
 	 * @param string $berichtcode           `Bv03` or `Fo03`.
 	 * @param string $crossRefnummer        The inbound message's referentienummer (may be empty).
 	 * @param string $zenderOrganisation    This bridge's own organisatie code.
-	 * @param string $ontvangerOrganisation The original sender's organisatie code (may be empty).
+	 * @param string $ontvangerOrg The original sender's organisatie code (may be empty).
 	 */
 	public function __construct(
 		public readonly string $berichtcode,
 		public readonly string $crossRefnummer,
 		public readonly string $zenderOrganisation,
-		public readonly string $ontvangerOrganisation,
+		public readonly string $ontvangerOrg,
 	) {
 
 	}//end __construct()
@@ -56,6 +56,6 @@ final class ReplyStuurgegevens {
 	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-successfully-processed-zaklk01-replies-with-a-bv03
 	 */
 	public function organisations(): array {
-		return ['zender' => $this->zenderOrganisation, 'ontvanger' => $this->ontvangerOrganisation];
+		return ['zender' => $this->zenderOrganisation, 'ontvanger' => $this->ontvangerOrg];
 	}//end organisations()
 }//end class
