@@ -30,6 +30,8 @@ namespace OCA\OpenRegister\Kernel\Contracts;
 final class ListQuery {
 	public const DEFAULT_LIMIT = 20;
 
+	public const UNBOUNDED = PHP_INT_MAX;
+
 	/**
 	 * Constructor.
 	 *
