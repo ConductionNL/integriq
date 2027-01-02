@@ -62,6 +62,7 @@ describe('formatters', () => {
 			connectionStatus,
 			connectionSettingsLabel,
 			optOutScope,
+			portalTiers,
 			default: formatters,
 		} = await import('@/formatters.js')
 		expect(
@@ -93,6 +94,7 @@ describe('formatters', () => {
 			connectionStatus,
 			connectionSettingsLabel,
 			optOutScope,
+			portalTiers,
 		})
 	})
 })

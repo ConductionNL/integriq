@@ -236,9 +236,9 @@ const ApprovalChangeSet = lazyComponent(
 	() => import('./components/Approvals/ApprovalChangeSet.vue'),
 	'ApprovalChangeSet',
 )
-const DeveloperPortalPage = lazyComponent(
-	() => import('./views/DeveloperPortal/DeveloperPortalPage.vue'),
-	'DeveloperPortalPage',
+const DeveloperPortalApplicationsWidget = lazyComponent(
+	() => import('./views/DeveloperPortal/DeveloperPortalApplicationsWidget.vue'),
+	'DeveloperPortalApplicationsWidget',
 )
 const EgressDestinationsPage = lazyComponent(
 	() => import('./views/EgressDestinations/EgressDestinationsPage.vue'),
@@ -559,11 +559,12 @@ export default {
 	// generic CnIndexPage. See hitl-approval-rule-action.
 	ApprovalChangeSet,
 
-	// Developer portal (custom page): public API products and the developer's
-	// own applications, read from the developer-group-checked /api/portal
-	// routes because a developer holds no register rights. See
+	// Developer portal widget: the developer's own applications, their
+	// subscriptions and keys, read from the developer-group-checked
+	// /api/portal routes because a developer holds no register rights. The
+	// DeveloperPortal index page mounts it through `afterList`. See
 	// access-developer-portal-and-subscriptions.
-	DeveloperPortalPage,
+	DeveloperPortalApplicationsWidget,
 
 	// API product detail body sections that take the product id as a prop
 	// (`@objectId` in the manifest): the API design findings with the check
@@ -641,7 +642,8 @@ export default {
 // CnPageRenderer resolves slot/card/section components and create-overrides by
 // name with no `kind` constraint (requireKind=null), so its legacy fallback
 // still applies to them. Only `type:"custom"` PAGES need the kind-tagged
-// registry, so only they are listed here.
+// registry, so only they are listed here, plus the widgets an index page
+// mounts through `afterList`, which resolves types in this registry alone.
 export const registry = {
 	NotificatiesAbonnementenPage: {
 		kind: 'page',
@@ -654,7 +656,12 @@ export const registry = {
 		component: SynchronizationDetailPage,
 	},
 	EventDeliveriesPage: { kind: 'page', component: EventDeliveriesPage },
-	DeveloperPortalPage: { kind: 'page', component: DeveloperPortalPage },
+	// @custom-widget-ratchet exclude replaces the custom page DeveloperPortalPage (integriq#6268), so custom surfaces stay level
+	DeveloperPortalApplicationsWidget: {
+		kind: 'widget',
+		component: DeveloperPortalApplicationsWidget,
+		_note: 'A developer holds no register rights, so the applications, their subscriptions, the request-access form and the API keys read the group-checked /api/portal routes; no built-in widget reads those routes or posts the access request.',
+	},
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
 	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
 	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
