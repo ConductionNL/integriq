@@ -15,6 +15,9 @@ declare(strict_types=1);
 
 namespace OCA\OpenRegister\Db;
 
+use OCA\OpenRegister\Db\SchemaListing\SchemaPage;
+use OCA\OpenRegister\Db\SchemaListing\SchemaSearchConditions;
+
 /**
  * Minimal stub for OCA\OpenRegister\Db\SchemaMapper.
  */
@@ -37,6 +40,18 @@ class SchemaMapper {
 	}
 
 	public function findAll(int $limit = 50, int $offset = 0, array $filters = []): array {
+		return [];
+	}
+
+	/**
+	 * Mirrors the real signature: the schemas of a listing.
+	 *
+	 * @param SchemaSearchConditions $search The search conditions and their parameters.
+	 * @param SchemaPage             $page   The limit, offset, filters and tenancy flag.
+	 *
+	 * @return array<int, Schema>
+	 */
+	public function listSchemas(SchemaSearchConditions $search, SchemaPage $page): array {
 		return [];
 	}
 

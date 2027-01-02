@@ -431,6 +431,44 @@ class PromotionServiceTest extends TestCase {
 	}//end testPromoteWritesSuccessAuditWithCallLogIdAndCountsOnlySummary()
 
 	/**
+	 * A promotion never writes without the confirmation the target's import turns into its own preview:
+	 * the target is asked for its import preview first, and the only write, the import, carries
+	 * `confirmed: true` and the exported document.
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-preview-is-required-before-a-promotion-can-be-confirmed
+	 *
+	 * @return void
+	 */
+	public function testPromoteSendsTheImportOnlyAsAConfirmedRequest(): void {
+		$environment = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'acceptance', 'sourceRef' => 'source-uuid'], 'env-uuid');
+		$source = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Acceptance API'], 'source-uuid');
+		$this->environmentService->method('findBySlug')->willReturn($environment);
+		$this->environmentService->method('resolveSource')->willReturn($source);
+		$this->configurationService->method('exportConfiguration')->willReturn(['components' => ['sources' => []]]);
+		$this->orObjectService->method('saveObject')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'audit-1'));
+
+		$calls = [];
+		$this->callService->method('call')->willReturnCallback(
+			function (...$arguments) use (&$calls) {
+				$calls[] = $arguments;
+				return $this->fakeCallLog(200, ['creates' => [], 'updates' => [], 'written' => []], 'calllog-1');
+			}
+		);
+
+		$this->service->promote('cfg-1', 'acceptance', [], 'operator-uid');
+
+		$paths = array_map(static fn (array $call): string => $call[1], $calls);
+		$this->assertSame(
+			expected: ['/index.php/apps/integriq/api/configurations/import/preview', '/index.php/apps/integriq/api/configurations/import'],
+			actual: $paths,
+			message: 'A promotion reads the target\'s import preview, then makes exactly one import call'
+		);
+		$this->assertArrayNotHasKey(key: 'confirmed', array: $calls[0][3]['json'], message: 'The preview is a read, not a confirmed write');
+		$this->assertTrue(condition: $calls[1][3]['json']['confirmed']);
+		$this->assertSame(expected: ['components' => ['sources' => []]], actual: $calls[1][3]['json']['document']);
+	}//end testPromoteSendsTheImportOnlyAsAConfirmedRequest()
+
+	/**
 	 * The golden promotions, taken before promote() was split.
 	 *
 	 * @var string

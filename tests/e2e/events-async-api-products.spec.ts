@@ -89,7 +89,9 @@ async function storedChannels(
  */
 async function openChannels(page: Page, id: string) {
 	await page.goto(`${APP_BASE}/products/${id}`, { waitUntil: 'domcontentloaded' })
-	const section = page.getByTestId('api-product-channels')
+	// The channels widget is a body section of the product detail page; the
+	// section host names it after the section id.
+	const section = page.getByTestId('cn-body-section-component-apd-channels')
 	await expect(section).toBeVisible({ timeout: 30_000 })
 
 	return section

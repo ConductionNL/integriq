@@ -39,14 +39,14 @@ class IntegriqMetricsProviderTest extends TestCase {
 	 * SchemaMapper and RegisterMapper doubles.
 	 *
 	 * @param object|null $objectService Double returned for the OR ObjectService alias, or null (unavailable).
-	 * @param array $schemas Rows `findAll()` on SchemaMapper should return.
+	 * @param array $schemas Rows `listSchemas()` on SchemaMapper should return.
 	 * @param array $registers Rows `findAll()` on RegisterMapper should return.
 	 *
 	 * @return IntegriqMetricsProvider
 	 */
 	private function buildProvider(?object $objectService, array $schemas, array $registers): IntegriqMetricsProvider {
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->method('findAll')->willReturn($schemas);
+		$schemaMapper->method('listSchemas')->willReturn($schemas);
 
 		$registerMapper = $this->createMock(RegisterMapper::class);
 		$registerMapper->method('findAll')->willReturn($registers);

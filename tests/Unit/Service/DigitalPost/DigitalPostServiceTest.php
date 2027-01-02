@@ -352,6 +352,8 @@ class DigitalPostServiceTest extends TestCase {
 	 * its id, and the status change is announced.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-dossiq-sends-a-letter-from-a-case
 	 */
 	public function testACaseAppSendsALetterAndGetsTheMessageId(): void {
 		$service = $this->service(
@@ -441,6 +443,8 @@ class DigitalPostServiceTest extends TestCase {
 	 * finds none does neither.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-dossiq-sends-a-letter-from-a-case
 	 */
 	public function testAStatusPollAnnouncesOnlyRealChanges(): void {
 		$provider = $this->createMock(DigitalPostProviderInterface::class);

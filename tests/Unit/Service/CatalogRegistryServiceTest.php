@@ -606,6 +606,7 @@ class CatalogRegistryServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-platform-bookkeeping-catalogue-items/specs/connector-catalog/spec.md#requirement-bookkeeping-connectors-are-catalogue-templates-in-bookkeeping-categories-req-cat-bk-001
+	 * @spec openspec/specs/connector-catalog/spec.md#scenario-a-bookkeeper-looks-for-a-bank-feed
 	 */
 	public function testTheBookkeepingConnectorsAreDormantTemplatesInTheirCategories(): void {
 		$service = $this->makeService();

@@ -44,15 +44,16 @@ interface IBabsConnectorServiceInterface {
 	/**
 	 * Push a collegevoorstel document to iBabs.
 	 *
-	 * Uploads the document (PDF) and its bijlagen to iBabs and creates
-	 * a vergaderstuk linked to the specified vergadering.
+	 * Creates the vergaderstuk from the metadata, then uploads the voorstel
+	 * document (a DOCX is converted to PDF first) and each bijlage to it.
 	 *
 	 * @param ObjectEntity $source The iBabs source configuration.
-	 * @param array $proposal The voorstel data including document path and metadata.
+	 * @param array $proposal The voorstel data including document and metadata.
 	 *                        Expected keys: onderwerp, portefeuillehouder, zaaktype,
-	 *                        geheimhouding (bool), bijlagen (array of {name, content}).
+	 *                        geheimhouding (bool), document ({fileId} or {name, content}),
+	 *                        bijlagen (array of {fileId} or {name, content}).
 	 *
-	 * @return array{success: bool, message: string, vergaderstukId: string|null} Upload result.
+	 * @return array{success: bool, message: string, vergaderstukId: mixed, uploaded: list<string>} Upload result.
 	 *
 	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-2
 	 */

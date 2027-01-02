@@ -855,6 +855,31 @@ class EndpointServiceTest extends TestCase {
 	}//end testRenderSelfUrlAndHalStampsAbsoluteSelfLink()
 
 	/**
+	 * renderSelfUrlAndHal links a related object embedded in the resource to its own absolute URL.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-hal-links-reflect-the-resource-and-its-relations
+	 *
+	 * @return void
+	 */
+	public function testRenderSelfUrlAndHalLinksEmbeddedRelationsToAbsoluteUrls(): void {
+		$endpoint = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['endpoint' => 'klantinteracties/klantcontacten'],
+			'endpoint-uuid'
+		);
+
+		$result = $this->service->renderSelfUrlAndHal(
+			['id' => 'resource-1', 'actor' => ['uuid' => 'actor-9', 'naam' => 'Jan'], 'onderwerp' => 'x'],
+			$endpoint
+		);
+
+		$base = 'https://example.org/apps/integriq/api/endpoint/klantinteracties/klantcontacten';
+		$this->assertSame($base . '/resource-1', $result['_links']['self']['href']);
+		$this->assertSame($base . '/actor-9', $result['_links']['actor']['href']);
+		$this->assertArrayNotHasKey('onderwerp', $result['_links']);
+	}//end testRenderSelfUrlAndHalLinksEmbeddedRelationsToAbsoluteUrls()
+
+	/**
 	 * renderSelfUrlAndHal renders each host's own base URL (no hard-coded host).
 	 *
 	 * Constructs a second EndpointService bound to a different IURLGenerator

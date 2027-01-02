@@ -111,7 +111,9 @@ async function openPanel(page: Page) {
 	await page.goto(`${APP_BASE}/products/${ids.product}`, {
 		waitUntil: 'domcontentloaded',
 	})
-	const panel = page.getByTestId('api-design-findings')
+	// The panel is a body section of the product detail page; the section host
+	// names it after the section id.
+	const panel = page.getByTestId('cn-body-section-component-apd-design-findings')
 	await expect(panel).toBeVisible({ timeout: 30_000 })
 
 	return panel
@@ -222,7 +224,9 @@ test.describe('gateway-api-design-rules-check: checking a product before it is p
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await expect(
-			page.getByTestId('api-design-findings').getByText(REASON),
+			page
+				.getByTestId('cn-body-section-component-apd-design-findings')
+				.getByText(REASON),
 			'the product page shows the waiver',
 		).toBeVisible({ timeout: 30_000 })
 	})

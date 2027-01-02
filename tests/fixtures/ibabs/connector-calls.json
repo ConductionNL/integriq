@@ -90,7 +90,8 @@
             "return": {
                 "success": false,
                 "message": "Organisation ID not configured",
-                "vergaderstukId": null
+                "vergaderstukId": null,
+                "uploaded": []
             }
         }
     },
@@ -121,7 +122,8 @@
             "return": {
                 "success": true,
                 "message": "Voorstel pushed successfully",
-                "vergaderstukId": "doc-1"
+                "vergaderstukId": "doc-1",
+                "uploaded": []
             }
         }
     },
@@ -152,7 +154,8 @@
             "return": {
                 "success": true,
                 "message": "Voorstel pushed successfully",
-                "vergaderstukId": "doc-2"
+                "vergaderstukId": "doc-2",
+                "uploaded": []
             }
         }
     },
@@ -183,7 +186,8 @@
             "return": {
                 "success": true,
                 "message": "Voorstel pushed successfully",
-                "vergaderstukId": null
+                "vergaderstukId": null,
+                "uploaded": []
             }
         }
     },
@@ -214,7 +218,8 @@
             "return": {
                 "success": true,
                 "message": "Voorstel pushed successfully",
-                "vergaderstukId": null
+                "vergaderstukId": null,
+                "uploaded": []
             }
         }
     },
@@ -253,7 +258,8 @@
             "return": {
                 "success": false,
                 "message": "API call failed — no response",
-                "vergaderstukId": null
+                "vergaderstukId": null,
+                "uploaded": []
             }
         }
     },
@@ -292,7 +298,8 @@
             "return": {
                 "success": false,
                 "message": "Upload failed with status 199",
-                "vergaderstukId": null
+                "vergaderstukId": null,
+                "uploaded": []
             }
         }
     },
@@ -331,7 +338,8 @@
             "return": {
                 "success": false,
                 "message": "Upload failed with status 300",
-                "vergaderstukId": null
+                "vergaderstukId": null,
+                "uploaded": []
             }
         }
     },
@@ -370,7 +378,8 @@
             "return": {
                 "success": false,
                 "message": "Invalid API key",
-                "vergaderstukId": null
+                "vergaderstukId": null,
+                "uploaded": []
             }
         }
     },
@@ -409,7 +418,8 @@
             "return": {
                 "success": false,
                 "message": "Document too large — consider compressing before upload",
-                "vergaderstukId": null
+                "vergaderstukId": null,
+                "uploaded": []
             }
         }
     },
@@ -447,7 +457,8 @@
             "return": {
                 "success": false,
                 "message": "Push failed: network down",
-                "vergaderstukId": null
+                "vergaderstukId": null,
+                "uploaded": []
             }
         }
     },

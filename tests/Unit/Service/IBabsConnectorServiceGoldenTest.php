@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\IBabsConnectorService;
+use OCA\Integriq\Service\ProposalDocuments;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -199,7 +200,7 @@ class IBabsConnectorServiceGoldenTest extends TestCase {
 			}
 		);
 
-		return new IBabsConnectorService($calls, $logger, $root);
+		return new IBabsConnectorService($calls, $logger, $root, $this->createStub(ProposalDocuments::class));
 
 	}//end service()
 

@@ -68,8 +68,9 @@ const DEVELOPER = `e2e-notice-dev-${Date.now().toString(36)}`
 const PRODUCT_NAME = `Besluiten API ${RUN}`
 
 /** The sunset date the administrator sets, and the day the notice must name. */
-const SUNSET = '2027-01-01T00:00:00+00:00'
-const SUNSET_DAY = '2027-01-01'
+const SUNSET_DAY = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10)
+// Midday UTC, so the day is the same in the browser's time zone.
+const SUNSET = `${SUNSET_DAY}T12:00:00+00:00`
 
 const ids: Record<string, string> = {}
 const cleanup: Array<{ schema: string; id: string }> = []
@@ -369,13 +370,20 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 		await expect(page.getByRole('heading', { name: PRODUCT_NAME })).toBeVisible({
 			timeout: 30_000,
 		})
-		// The date is shown as stored; OpenRegister may normalise the time part.
-		await expect(
-			page.getByText(new RegExp(`Deprecated, sunset ${SUNSET_DAY}`)),
-			'the page shows the product is deprecated',
-		).toBeVisible()
+		// The manifest detail page shows the status and the sunset date in its
+		// Data section (en-US, month/day/year).
+		const [year, month, day] = SUNSET_DAY.split('-').map(Number)
+		const data = page.getByRole('region', { name: 'Data' })
+		await expect(data, 'the page shows the product is deprecated').toContainText(
+			'deprecated',
+		)
+		await expect(data, 'and its sunset date').toContainText(
+			new RegExp(`0?${month}/0?${day}/${year}`),
+		)
 
-		const notices = page.getByTestId('api-product-change-notices')
+		const notices = page.getByTestId(
+			'cn-body-section-component-apd-change-notices',
+		)
 		await expect(
 			notices.getByRole('heading', { name: 'Change notices' }),
 		).toBeVisible()
