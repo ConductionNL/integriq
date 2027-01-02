@@ -25,6 +25,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\AuthenticationService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\IBabsConnectorService;
+use OCA\Integriq\Service\ProposalDocuments;
 use OCA\Integriq\Service\NotuBizConnectorService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -93,7 +94,7 @@ class RisSourcesSeparateTest extends TestCase {
 
 		$callService = $this->callService(statusBySource: ['ibabs-source' => 200, 'notubiz-source' => 200]);
 		$logger      = $this->createStub(LoggerInterface::class);
-		$ibabs       = new IBabsConnectorService($callService, $logger, $this->createStub(IRootFolder::class));
+		$ibabs       = new IBabsConnectorService($callService, $logger, $this->createStub(IRootFolder::class), $this->createStub(ProposalDocuments::class));
 		$notubiz     = new NotuBizConnectorService($callService, $this->createStub(AuthenticationService::class), $logger);
 
 		$this->assertTrue($ibabs->testConnection($ibabsSource)['success']);
@@ -110,7 +111,7 @@ class RisSourcesSeparateTest extends TestCase {
 		// Used independently: NotuBiz refusing its credentials does not touch the iBabs source.
 		$this->calls = [];
 		$callService = $this->callService(statusBySource: ['ibabs-source' => 200, 'notubiz-source' => 401]);
-		$ibabs       = new IBabsConnectorService($callService, $logger, $this->createStub(IRootFolder::class));
+		$ibabs       = new IBabsConnectorService($callService, $logger, $this->createStub(IRootFolder::class), $this->createStub(ProposalDocuments::class));
 		$notubiz     = new NotuBizConnectorService($callService, $this->createStub(AuthenticationService::class), $logger);
 
 		$this->assertFalse($notubiz->testConnection($notubizSource)['success']);
