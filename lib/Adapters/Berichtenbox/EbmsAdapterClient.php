@@ -268,7 +268,8 @@ class EbmsAdapterClient {
 			$response = $this->httpClient->request(
 				$method,
 				$url,
-				array_merge(['headers' => $headers, 'http_errors' => false, 'timeout' => 30], $options)
+				// No redirects: the egress guard checked this URL only, so a redirect target would go unchecked.
+				array_merge(['headers' => $headers, 'http_errors' => false, 'timeout' => 30, 'allow_redirects' => false], $options)
 			);
 		} catch (GuzzleException $e) {
 			throw new BerichtenboxException('The ebMS adapter cannot be reached: ' . $e->getMessage(), BerichtenboxException::CODE_TRANSPORT, $e);

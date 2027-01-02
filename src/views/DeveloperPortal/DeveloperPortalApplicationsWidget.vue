@@ -2,25 +2,23 @@
 <!-- SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl> -->
 
 <!--
-  DeveloperPortalPage: the developer portal (manifest `type: custom`,
-  `component: DeveloperPortalPage`).
+  DeveloperPortalApplicationsWidget: the "Your applications" part of the
+  developer portal, mounted by the DeveloperPortal index page through its
+  `afterList` (src/manifest.json).
 
-  Why a custom page rather than a CnIndexPage: a developer holds no rights on
-  integriq's register, so the page cannot read OpenRegister's object API. It
-  reads the portal routes instead (GET /api/portal/products and
-  /api/portal/applications), which check the developer group and return only
-  public products and the developer's own applications; requesting access
-  posts to /api/portal/applications/{id}/subscriptions, which opens the
-  product's approval. Each application's API keys are managed by
-  CredentialKeysPanel over /api/portal/applications/{id}/keys.
+  A developer holds no rights on integriq's register, so the widget reads the
+  portal routes, not OpenRegister's object API (GET /api/portal/products and
+  /api/portal/applications, which check the developer group and return only
+  public products and the developer's own applications). It creates an
+  application, shows each application's subscriptions, requests access to a
+  product and tier (POST /api/portal/applications/{id}/subscriptions, which
+  opens the product's approval) and mounts CredentialKeysPanel for each
+  application's API keys.
 
-  @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-finds-the-published-api-products-req-devp-001
   @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-requests-access-for-their-own-application-req-devp-002
 -->
 <template>
 	<div class="developerPortal" data-testid="developer-portal">
-		<h2>{{ t('integriq', 'Developer portal') }}</h2>
-
 		<NcLoadingIcon v-if="loading" :size="32" />
 
 		<NcEmptyContent
@@ -36,51 +34,7 @@
 		<template v-else>
 			<section
 				class="developerPortal__section"
-				data-testid="developer-portal-products">
-				<h3>{{ t('integriq', 'API products') }}</h3>
-				<p v-if="!products.length" class="developerPortal__hint">
-					{{ t('integriq', 'No API products are published yet.') }}
-				</p>
-				<ul class="developerPortal__cards">
-					<li
-						v-for="product in products"
-						:key="product.id"
-						class="developerPortal__card"
-						data-testid="developer-portal-product">
-						<h4>
-							{{ product.name }}
-							<span class="developerPortal__muted">{{
-								product.version
-							}}</span>
-						</h4>
-						<p
-							v-if="product.status === 'deprecated'"
-							class="developerPortal__warning">
-							{{ deprecationText(product) }}
-						</p>
-						<p>{{ product.description }}</p>
-						<p class="developerPortal__muted">
-							{{ t('integriq', 'Tiers') }}: {{ tierText(product) }}
-						</p>
-						<a
-							v-if="product.openApiUrl"
-							:href="product.openApiUrl"
-							target="_blank"
-							rel="noopener noreferrer">
-							{{
-								t('integriq', 'Read the API description of {name}', {
-									name: product.name,
-								})
-							}}
-						</a>
-					</li>
-				</ul>
-			</section>
-
-			<section
-				class="developerPortal__section"
 				data-testid="developer-portal-applications">
-				<h3>{{ t('integriq', 'Your applications') }}</h3>
 				<div class="developerPortal__row">
 					<NcTextField
 						v-model="newName"
@@ -181,7 +135,7 @@ import {
 const BASE = '/apps/integriq/api/portal'
 
 export default {
-	name: 'DeveloperPortalPage',
+	name: 'DeveloperPortalApplicationsWidget',
 
 	components: {
 		NcButton,
@@ -232,37 +186,6 @@ export default {
 			return tierNamesOf(
 				this.products.find((product) => product.id === option?.id),
 			)
-		},
-
-		/**
-		 * @param {object} product A product.
-		 * @return {string} Its tiers, approval-gated ones marked.
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-finds-the-published-api-products-req-devp-001
-		 */
-		tierText(product) {
-			return (product.tiers || [])
-				.map((tier) =>
-					tier.requiresApproval
-						? t('integriq', '{tier} (needs approval)', {
-								tier: tier.name,
-							})
-						: tier.name,
-				)
-				.join(', ')
-		},
-
-		/**
-		 * @param {object} product A deprecated product.
-		 * @return {string} The deprecation line.
-		 * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-finds-the-published-api-products-req-devp-001
-		 */
-		deprecationText(product) {
-			if (product.sunsetDate) {
-				return t('integriq', 'Deprecated: retired on {date}.', {
-					date: String(product.sunsetDate).slice(0, 10),
-				})
-			}
-			return t('integriq', 'Deprecated.')
 		},
 
 		/**
@@ -396,14 +319,6 @@ export default {
 	margin-bottom: calc(var(--default-grid-baseline) * 6);
 }
 
-.developerPortal__cards {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-	gap: calc(var(--default-grid-baseline) * 3);
-	padding: 0;
-	list-style: none;
-}
-
 .developerPortal__card {
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);
@@ -421,9 +336,5 @@ export default {
 .developerPortal__muted,
 .developerPortal__hint {
 	color: var(--color-text-maxcontrast);
-}
-
-.developerPortal__warning {
-	color: var(--color-warning-text);
 }
 </style>

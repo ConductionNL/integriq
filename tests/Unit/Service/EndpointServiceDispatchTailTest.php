@@ -424,6 +424,8 @@ class EndpointServiceDispatchTailTest extends TestCase {
 	 * Every case behaves as the golden file records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-registerschema-target-runs-full-crud-pipeline
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
 		$actual = [];
