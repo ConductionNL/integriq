@@ -857,7 +857,7 @@ before.
   a list/fetch call), unchanged from pre-existing behaviour
 
 #### Scenario: body-based pagination substitutes the page value across successive pages
-@e2e exclude a background synchronization rule (paginationIn=body substitutes the page into the body template across pages) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background synchronization rule (paginationIn=body substitutes the page into the body template across pages) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Service/CallServiceTest.php::testBodyBasedPaginationSubstitutesPageAcrossThreePages` and `tests/Unit/Service/SynchronizationServiceTest.php::testBodyPaginationDirectiveThreadsAcrossPages` (phpunit)
 
 - **GIVEN** a synchronization with `sourceConfig.paginationIn: "body"` and
   `sourceConfig.paginationQuery: "page"`, and a Source whose
@@ -870,7 +870,7 @@ before.
   three requests
 
 #### Scenario: body-based pagination without a static body template still sets the page key
-@e2e exclude a background synchronization rule (paginationIn=body without a body template sends {"page": N}) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background synchronization rule (paginationIn=body without a body template sends {"page": N}) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Service/CallServiceTest.php::testBodyBasedPaginationWithoutStaticBodyTemplateStillSetsPageKey` (phpunit)
 
 - **GIVEN** `sourceConfig.paginationIn: "body"` but the Source has no
   `configuration.body`
@@ -880,7 +880,7 @@ before.
   directive
 
 #### Scenario: query-string pagination is unaffected when paginationIn is omitted
-@e2e exclude a background synchronization rule (omitted paginationIn keeps query-string pagination) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background synchronization rule (omitted paginationIn keeps query-string pagination) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Service/CallServiceTest.php::testQueryPaginationUnaffectedWhenPaginationInOmitted` and `tests/Unit/Service/SynchronizationServiceTest.php::testDefaultPaginationInIsQueryWhenOmitted` (phpunit)
 
 - **GIVEN** a synchronization with no `sourceConfig.paginationIn`
 - **WHEN** a page fetch runs
@@ -945,7 +945,7 @@ re-derive redaction from the pre-redaction config.
   behaviour
 
 #### Scenario: the trace's call step reuses the persisted call_log's redacted data
-@e2e exclude a storage rule (execution_trace call step reuses the redacted call_log data, no second redaction pass) with no screen of its own; asserted by PHPUnit
+@e2e exclude a storage rule (execution_trace call step reuses the redacted call_log data, no second redaction pass) with no screen of its own; asserted by PHPUnit; covered by `tests/Unit/Service/CallServiceTest.php::testTheTracedCallStepMatchesTheRedactedCallLog` (phpunit)
 
 - **GIVEN** a traced call to a source configured with a `client_secret`
   form parameter

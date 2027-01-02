@@ -186,6 +186,7 @@ final class JobBoardSetsTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-linkedin-and-indeed-are-job-board-templates-req-jbc-002
+	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-indeed-reads-the-feed
 	 */
 	public function testThePublishedVacancyIsRenderedAsTheRecordedIndeedFeed(): void {
 		$seeds = $this->seeds(board: 'indeed');
@@ -221,6 +222,8 @@ final class JobBoardSetsTest extends TestCase {
 	 * the feed shape.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-indeed-reads-the-feed
 	 */
 	public function testTheFeedEndpointListsPublishedIndeedVacanciesOnly(): void {
 		$seeds = $this->seeds(board: 'indeed');
