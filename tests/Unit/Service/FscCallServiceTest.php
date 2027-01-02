@@ -31,6 +31,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCA\Integriq\Service\Extension\ExtensionProviders;
 use OCP\EventDispatcher\IEventDispatcher;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -283,8 +284,7 @@ class FscCallServiceTest extends TestCase {
 			$this->logProvider,
 			$this->restProvider,
 			new RawSourceResolver($this->objectService, $this->createStub(LoggerInterface::class)),
-			[],
-			$collector
+			(new ExtensionProviders(extensions: $collector, seam: ConnectorExtensionCollector::SEAM_FSC))->merge(providers: [])
 		);
 
 		$this->assertSame($contributed, $service->resolveProvider(['provider' => 'from-extension']));

@@ -39,8 +39,6 @@ use OCA\Integriq\Service\Fsc\FscDirectoryClient;
 use OCA\Integriq\Service\Fsc\LogFscConnectivityProvider;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
-use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
-use OCA\Integriq\Service\Extension\ExtensionTransports;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -91,10 +89,6 @@ class FscCallService implements FscCallServiceInterface {
 	 */
 	public const SOURCE_TYPE = 'fsc';
 
-	use ExtensionTransports;
-
-	private const EXTENSION_SEAM = ConnectorExtensionCollector::SEAM_FSC;
-
 	/**
 	 * Constructor.
 	 *
@@ -103,7 +97,6 @@ class FscCallService implements FscCallServiceInterface {
 	 * @param FscDirectoryClient $restProvider The generic REST provider binding.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 * @param list<FscConnectivityProviderInterface> $providers Further transports, each selected by its provider id.
-	 * @param ConnectorExtensionCollector|null $extensions Adds the transports installed extension apps contribute, on first use.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -111,7 +104,6 @@ class FscCallService implements FscCallServiceInterface {
 		private readonly FscDirectoryClient $restProvider,
 		private readonly RawSourceResolver $rawSourceResolver,
 		private readonly array $providers=[],
-		private readonly ?ConnectorExtensionCollector $extensions=null,
 	) {
 
 	}//end __construct()
@@ -299,7 +291,7 @@ class FscCallService implements FscCallServiceInterface {
 			return $this->restProvider;
 		}
 
-		foreach ($this->allProviders() as $candidate) {
+		foreach ($this->providers as $candidate) {
 			if ($candidate->getProviderId() === $provider) {
 				return $candidate;
 			}

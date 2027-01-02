@@ -40,8 +40,6 @@ use OCA\Integriq\Service\Kiss\KlantinteractiesClient;
 use OCA\Integriq\Service\Kiss\KlantinteractiesProviderInterface;
 use OCA\Integriq\Service\Kiss\LogKlantinteractiesProvider;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
-use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
-use OCA\Integriq\Service\Extension\ExtensionTransports;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -117,10 +115,6 @@ class KissSyncService implements KissSyncServiceInterface {
 	 */
 	private const BSN_CODE_SOORT_OBJECT_ID = 'bsn';
 
-	use ExtensionTransports;
-
-	private const EXTENSION_SEAM = ConnectorExtensionCollector::SEAM_KLANTINTERACTIES;
-
 	/**
 	 * Constructor.
 	 *
@@ -132,7 +126,6 @@ class KissSyncService implements KissSyncServiceInterface {
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 * @param CallEventLog $callEvents The call event log a contact moment for a call is recorded from.
 	 * @param list<KlantinteractiesProviderInterface> $providers Further transports, each selected by its provider id.
-	 * @param ConnectorExtensionCollector|null $extensions Adds the transports installed extension apps contribute, on first use.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -143,7 +136,6 @@ class KissSyncService implements KissSyncServiceInterface {
 		private readonly RawSourceResolver $rawSourceResolver,
 		private readonly CallEventLog $callEvents,
 		private readonly array $providers=[],
-		private readonly ?ConnectorExtensionCollector $extensions=null,
 	) {
 
 	}//end __construct()
@@ -563,7 +555,7 @@ class KissSyncService implements KissSyncServiceInterface {
 		}
 
 		// A new transport is added by registering it, without a change here; an unknown id falls back to log.
-		foreach ($this->allProviders() as $candidate) {
+		foreach ($this->providers as $candidate) {
 			if ($candidate->getProviderId() === $provider) {
 				return $candidate;
 			}

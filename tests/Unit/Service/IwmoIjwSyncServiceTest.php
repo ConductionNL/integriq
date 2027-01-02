@@ -34,6 +34,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCA\Integriq\Service\Extension\ExtensionProviders;
 use OCP\EventDispatcher\IEventDispatcher;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -326,8 +327,7 @@ class IwmoIjwSyncServiceTest extends TestCase {
 			$this->createStub(IL10N::class),
 			$this->logger,
 			new RawSourceResolver($this->objectService, $this->logger),
-			[],
-			$collector
+			(new ExtensionProviders(extensions: $collector, seam: ConnectorExtensionCollector::SEAM_IWMO_IJW))->merge(providers: [])
 		);
 
 		$this->assertSame($contributed, $service->resolveProvider(['provider' => 'from-extension']));

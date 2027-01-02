@@ -41,8 +41,6 @@ use OCA\Integriq\Service\IwmoIjw\IwmoIjwProviderInterface;
 use OCA\Integriq\Service\IwmoIjw\LogIwmoIjwProvider;
 use OCA\Integriq\Service\IwmoIjw\OutboundMessageTranslator;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
-use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
-use OCA\Integriq\Service\Extension\ExtensionTransports;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -90,10 +88,6 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 	 */
 	public const SOURCE_TYPE = 'iwmo-ijw';
 
-	use ExtensionTransports;
-
-	private const EXTENSION_SEAM = ConnectorExtensionCollector::SEAM_IWMO_IJW;
-
 	/**
 	 * Constructor.
 	 *
@@ -106,7 +100,6 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 * @param list<IwmoIjwProviderInterface> $providers Further transports, each selected by its provider id.
-	 * @param ConnectorExtensionCollector|null $extensions Adds the transports installed extension apps contribute, on first use.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -118,7 +111,6 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly RawSourceResolver $rawSourceResolver,
 		private readonly array $providers=[],
-		private readonly ?ConnectorExtensionCollector $extensions=null,
 	) {
 
 	}//end __construct()
@@ -472,7 +464,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 		}
 
 		// A new transport is added by registering it, without a change here; an unknown id falls back to log.
-		foreach ($this->allProviders() as $candidate) {
+		foreach ($this->providers as $candidate) {
 			if ($candidate->getProviderId() === $provider) {
 				return $candidate;
 			}

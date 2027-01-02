@@ -32,6 +32,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
 use OCA\Integriq\Service\Extension\ConnectorExtensionCollector;
+use OCA\Integriq\Service\Extension\ExtensionProviders;
 use OCP\EventDispatcher\IEventDispatcher;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -286,8 +287,7 @@ class KissSyncServiceTest extends TestCase {
 			$this->logger,
 			new RawSourceResolver($this->objectService, $this->logger),
 			new CallEventLog($this->objectService),
-			[],
-			$collector
+			(new ExtensionProviders(extensions: $collector, seam: ConnectorExtensionCollector::SEAM_KLANTINTERACTIES))->merge(providers: [])
 		);
 
 		$this->assertSame($contributed, $service->resolveProvider(['provider' => 'from-extension']));
