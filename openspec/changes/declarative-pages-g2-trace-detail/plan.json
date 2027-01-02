@@ -1,0 +1,15 @@
+{
+  "change": "declarative-pages-g2-trace-detail",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 6269,
+  "feature_branch": "feature/6269/declarative-pages-g2-trace-detail",
+  "created": "2027-01-01",
+  "tasks": [
+    {"id": 1, "title": "Check the nextcloud-vue release carries the endpoint verb actions", "status": "done"},
+    {"id": 2, "title": "TraceDetail as a detail page with the step timeline and replay actions", "status": "done"},
+    {"id": 3, "title": "Delete TraceDetailPage and update its specs", "status": "done"},
+    {"id": 4, "title": "OpenSpec change and tests", "status": "done"}
+  ]
+}

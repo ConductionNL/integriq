@@ -4012,7 +4012,7 @@
       "route": "/traces",
       "type": "logs",
       "title": "Traces",
-      "_note": "execution-trace-observability REQ-007: follows the SourceLogs/EndpointLogs/CloudEventLogs `type: logs` precedent — a generic list over execution_trace with server-derived entryPoint/status filters and pagination. Row navigation opens TraceDetail (a custom page — the step timeline and Replay action are not expressible as a generic logs row).",
+      "_note": "execution-trace-observability REQ-007: follows the SourceLogs/EndpointLogs/CloudEventLogs `type: logs` precedent — a generic list over execution_trace with server-derived entryPoint/status filters and pagination. Row navigation opens TraceDetail, a detail page over the execution-traces endpoint.",
       "config": {
         "filterControls": [
           {
@@ -4095,7 +4095,7 @@
         },
         "rowRoute": "TraceDetail",
         "fixedLayout": true,
-        "_columnsNote": "`rowRoute` replaces the former `detailRoute`, which CnLogsPage had no prop for and so was dead config — the row click now reaches the TraceDetail page it always named. No `rowDetail`: TraceDetailPage renders the step timeline and owns the Replay action, which a read-only dialog cannot. The steps array runs to ~100 entries per trace, unreadable in a cell, so the table shows a count. entryPoint/status/triggeredBy carry schema enums, coloured explicitly so a failed trace is visible at a glance.",
+        "_columnsNote": "`rowRoute` replaces the former `detailRoute`, which CnLogsPage had no prop for and so was dead config — the row click now reaches the TraceDetail page it always named. No `rowDetail`: the TraceDetail page renders the step timeline and owns the Replay actions, which a read-only dialog cannot. The steps array runs to ~100 entries per trace, unreadable in a cell, so the table shows a count. entryPoint/status/triggeredBy carry schema enums, coloured explicitly so a failed trace is visible at a glance.",
         "columns": [
           {
             "key": "startedAt",
@@ -4176,13 +4176,132 @@
     {
       "id": "TraceDetail",
       "route": "/traces/:id",
-      "type": "custom",
-      "component": "TraceDetailPage",
-      "_note": "Custom detail page: renders one execution_trace's ordered step timeline (type/duration/status per step, expandable redacted input/output) and a Replay action (dry-run preview shown first; a separate confirmation step is required before a forced replay). Not expressible as a generic detail page — mirrors ApprovalDetail's custom-detail-for-a-custom-verb pattern.",
+      "type": "detail",
       "title": "Trace",
+      "_note": "Detail over an app endpoint. GET /api/execution-traces/{id} answers 403 or 404 when the trace does not exist or may not be seen, which the page shows as its not-found state. Replay is two header actions on the replay route: the dry-run preview (no writes, it opens the new preview trace) and the forced replay (a real write, behind a confirm). A job trace has no dry run (the route answers 409), so only the forced replay is offered on it. The step timeline and Save as test case are the TraceSteps body widget. See execution-trace REQ-005, REQ-006 and REQ-007.",
       "config": {
-        "register": "integriq",
-        "schema": "execution_trace"
+        "entitySource": "endpoint",
+        "sourceConfig": {
+          "url": "/apps/integriq/api/execution-traces/{id}"
+        },
+        "titleField": "entryPointId",
+        "headerActions": [
+          {
+            "id": "replay-preview",
+            "label": "Replay (dry-run preview)",
+            "icon": "PlayCircleOutline",
+            "type": "api-call",
+            "url": "/apps/integriq/api/execution-traces/@objectId/replay",
+            "method": "POST",
+            "payload": {
+              "force": false
+            },
+            "successMessage": "Dry-run preview complete. No writes were performed.",
+            "errorMessage": "Replay failed",
+            "onSuccessRoute": {
+              "name": "TraceDetail",
+              "idField": "traceId"
+            },
+            "visibleWhen": {
+              "field": "entryPoint",
+              "op": "neq",
+              "value": "job"
+            }
+          },
+          {
+            "id": "replay-force",
+            "label": "Force replay (real write)",
+            "icon": "AlertCircleOutline",
+            "type": "api-call",
+            "url": "/apps/integriq/api/execution-traces/@objectId/replay",
+            "method": "POST",
+            "payload": {
+              "force": true
+            },
+            "confirm": true,
+            "variant": "error",
+            "successMessage": "Forced replay complete",
+            "errorMessage": "Forced replay failed",
+            "onSuccessRoute": {
+              "name": "TraceDetail",
+              "idField": "traceId"
+            }
+          }
+        ],
+        "bodyWidgets": [
+          {
+            "id": "steps",
+            "component": "TraceSteps",
+            "placement": "after-data",
+            "colSpan": 12,
+            "props": {
+              "traceId": "@object.traceId",
+              "steps": "@object.steps"
+            }
+          }
+        ],
+        "widgets": [
+          {
+            "id": "facts",
+            "type": "facts",
+            "title": "Execution trace",
+            "content": {
+              "fields": [
+                {
+                  "label": "Status",
+                  "path": "status",
+                  "map": {
+                    "running": "Running",
+                    "success": "Success",
+                    "failed": "Failed",
+                    "short_circuited": "Short-circuited"
+                  }
+                },
+                {
+                  "label": "Entry point",
+                  "path": "entryPoint"
+                },
+                {
+                  "label": "Entry point ID",
+                  "path": "entryPointId"
+                },
+                {
+                  "label": "Started",
+                  "path": "startedAt",
+                  "format": "date"
+                },
+                {
+                  "label": "Finished",
+                  "path": "finishedAt",
+                  "format": "date"
+                },
+                {
+                  "label": "Duration (ms)",
+                  "path": "durationMs"
+                },
+                {
+                  "label": "Error",
+                  "path": "error.message"
+                },
+                {
+                  "label": "Open the trace this replays",
+                  "path": "replayOf",
+                  "route": "TraceDetail"
+                }
+              ]
+            }
+          }
+        ],
+        "layout": [
+          {
+            "id": "1",
+            "widgetId": "facts",
+            "gridX": 0,
+            "gridY": 0,
+            "gridWidth": 12,
+            "gridHeight": 5
+          }
+        ]
       }
     },
     {

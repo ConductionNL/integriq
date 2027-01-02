@@ -990,6 +990,8 @@
         "Duration": "Duration",
         "Edit abonnement": "Edit abonnement",
         "Entry point": "Entry point",
+        "Entry point ID": "Entry point ID",
+        "Open the trace this replays": "Open the trace this replays",
         "Execution trace": "Execution trace",
         "Failed to delete abonnement": "Failed to delete abonnement",
         "Failed to load abonnementen": "Failed to load abonnementen",
