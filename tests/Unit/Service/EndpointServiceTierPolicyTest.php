@@ -526,6 +526,8 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	 * Deprecation: true and a correctly RFC-7231-formatted Sunset header.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-deprecated-product-versions-endpoint-responses-carry-sunset-and-deprecation
 	 */
 	public function testBuildDeprecationHeadersForDeprecatedProduct(): void {
 		$product = ObjectServiceMockBuilder::objectEntity(
@@ -545,6 +547,8 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	 * header.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-an-active-product-versions-endpoint-responses-carry-neither-header
 	 */
 	public function testBuildDeprecationHeadersEmptyForActiveProduct(): void {
 		$product = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'active'], 'product-uuid-1');
@@ -559,6 +563,8 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	 * `endpoints` array contains the given endpoint's uuid.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-an-endpoint-shared-by-an-active-and-a-deprecated-version-reflects-only-the-version-it-was-dispatched-through
 	 */
 	public function testResolveProductForEndpointFindsContainingProduct(): void {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, [], 'endpoint-uuid-1');

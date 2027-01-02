@@ -4,17 +4,18 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The developer portal page: products with tiers and deprecation, the
- * developer's applications with their subscriptions, creating an application
- * and requesting access.
+ * The developer portal's applications widget: the developer's applications
+ * with their subscriptions and keys, creating an application and requesting
+ * access. The product list is the index page over the portal endpoint
+ * (developerPortalManifest.spec.js).
  *
- * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-finds-the-published-api-products-req-devp-001
+ * @spec openspec/changes/declarative-pages-g2-developer-portal/specs/api-product-gateway/spec.md
  * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-requests-access-for-their-own-application-req-devp-002
  */
 
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import DeveloperPortalPage from '@/views/DeveloperPortal/DeveloperPortalPage.vue'
+import DeveloperPortalApplicationsWidget from '@/views/DeveloperPortal/DeveloperPortalApplicationsWidget.vue'
 
 const { get, post, showError, showSuccess } = vi.hoisted(() => ({
 	get: vi.fn(),
@@ -137,41 +138,24 @@ beforeEach(() => {
 	showSuccess.mockReset()
 })
 
-describe('DeveloperPortalPage', () => {
-	it('shows the products with tiers, deprecation and API description link', async () => {
+describe('DeveloperPortalApplicationsWidget', () => {
+	it('offers the products as options, the default tier first', async () => {
 		answer(PRODUCTS, [])
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 
-		const cards = wrapper.findAll('[data-testid="developer-portal-product"]')
-		expect(cards).toHaveLength(3)
-		expect(cards[0].text()).toContain('Tiers: free, gold (needs approval)')
-		expect(cards[0].find('a').attributes('href')).toBe(
-			'https://example.com/zaken.json',
-		)
-		expect(cards[0].find('a').text()).toBe('Read the API description of Zaken')
-		expect(cards[1].text()).toContain('Deprecated: retired on 2027-01-31.')
-		expect(cards[2].text()).toContain('Deprecated.')
-		expect(cards[2].find('a').exists()).toBe(false)
 		expect(wrapper.text()).toContain('You have no applications yet.')
 		expect(wrapper.vm.productOptions).toEqual([
 			{ id: 'p1', label: 'Zaken v2' },
 			{ id: 'p2', label: 'Old' },
 			{ id: 'p3', label: 'Older' },
 		])
-	})
-
-	it('says when no products are published', async () => {
-		answer([], [])
-		const wrapper = mount(DeveloperPortalPage)
-		await flushPromises()
-
-		expect(wrapper.text()).toContain('No API products are published yet.')
+		expect(wrapper.vm.tierOptions({ id: 'p1' })).toEqual(['gold', 'free'])
 	})
 
 	it('lists the applications with their subscriptions and key panel', async () => {
 		answer(PRODUCTS, APPLICATIONS)
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 
 		const items = wrapper
@@ -193,7 +177,7 @@ describe('DeveloperPortalPage', () => {
 		get.mockRejectedValue({
 			response: { data: { error: 'Not a member of the developer group.' } },
 		})
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 
 		expect(
@@ -211,7 +195,7 @@ describe('DeveloperPortalPage', () => {
 		post.mockResolvedValue({
 			data: { id: 'a2', name: 'New', subscriptions: [] },
 		})
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 
 		wrapper.vm.newName = '   '
@@ -232,7 +216,7 @@ describe('DeveloperPortalPage', () => {
 	it('reports a failed create', async () => {
 		answer(PRODUCTS, [])
 		post.mockRejectedValue(new Error('down'))
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 
 		wrapper.vm.newName = 'New'
@@ -246,7 +230,7 @@ describe('DeveloperPortalPage', () => {
 	it('requests access for the chosen product and tier, then reloads', async () => {
 		answer(PRODUCTS, APPLICATIONS)
 		post.mockResolvedValue({ status: 202, data: {} })
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 		wrapper.vm.requests['app 1'].product = { id: 'p1', label: 'Zaken v2' }
 		wrapper.vm.requests['app 1'].tier = 'gold'
@@ -275,7 +259,7 @@ describe('DeveloperPortalPage', () => {
 	it('reports a refused access request with the server reason', async () => {
 		answer(PRODUCTS, APPLICATIONS)
 		post.mockRejectedValue({ response: { data: { error: 'Tier unknown.' } } })
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 
 		await wrapper.vm.requestAccess(APPLICATIONS[0])
@@ -289,7 +273,7 @@ describe('DeveloperPortalPage', () => {
 	it('reports a failed create with the server reason', async () => {
 		answer(PRODUCTS, [])
 		post.mockRejectedValue({ response: { data: { error: 'Name taken' } } })
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 
 		wrapper.vm.newName = 'X'
@@ -301,7 +285,7 @@ describe('DeveloperPortalPage', () => {
 	it('says access was granted when the request answers 200', async () => {
 		answer(PRODUCTS, APPLICATIONS)
 		post.mockResolvedValue({ status: 200, data: {} })
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 		wrapper.vm.requests['app 1'].product = { id: 'p1', label: 'Zaken v2' }
 		wrapper.vm.requests['app 1'].tier = 'free'
@@ -313,7 +297,7 @@ describe('DeveloperPortalPage', () => {
 	it('reports a failed access request without a server reason', async () => {
 		answer(PRODUCTS, APPLICATIONS)
 		post.mockRejectedValue(new Error('down'))
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 
 		await wrapper.vm.requestAccess(APPLICATIONS[0])
@@ -325,7 +309,7 @@ describe('DeveloperPortalPage', () => {
 
 	it('shows an unknown subscription status as it is', async () => {
 		answer(PRODUCTS, APPLICATIONS)
-		const wrapper = mount(DeveloperPortalPage)
+		const wrapper = mount(DeveloperPortalApplicationsWidget)
 		await flushPromises()
 
 		expect(wrapper.vm.statusLabel('mystery')).toBe('mystery')

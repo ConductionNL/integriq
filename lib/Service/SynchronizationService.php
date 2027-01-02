@@ -133,6 +133,7 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Uid\Uuid;
 use Twig\Error\LoaderError;
 use Twig\Error\SyntaxError;
+use Throwable;
 
 /**
  * Service for handling synchronization operations between internal and external data sources.
@@ -486,6 +487,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @var array<string, array{at: float, rows: array<int, mixed>}>
 	 */
 	private static array $eventLookups = [];
+
+	/**
+	 * The slug form of each register/schema id pair, kept for the request: null when it cannot be resolved.
+	 *
+	 * @var array<string, string|null>
+	 */
+	private static array $slugPairs = [];
 
 	/**
 	 * How long one object-event synchronization lookup is reused, in seconds.
@@ -983,8 +991,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return bool False when nothing reads from that register/schema and no synchronization has related-object triggers.
 	 */
 	private function eventReachesSynchronizations(string $sourceId): bool {
-		return $this->eventSynchronizationObjects(filters: ['sourceId' => $sourceId]) !== []
-			|| $this->eventSynchronizationObjects(filters: ['sourceType' => 'register/schema']) !== [];
+		foreach ($this->sourceIdForms(sourceId: $sourceId) as $form) {
+			if ($this->eventSynchronizationObjects(filters: ['sourceId' => $form]) !== []) {
+				return true;
+			}
+		}
+
+		return $this->eventSynchronizationObjects(filters: ['sourceType' => 'register/schema']) !== [];
 	}//end eventReachesSynchronizations()
 
 	/**
@@ -2007,8 +2020,95 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$synchronization = ($candidate->getObject() ?? []);
 		}
 
-		return ($synchronization['sourceConfig']['triggerFromRelatedObjects'][$relatedSourceId] ?? null);
+		foreach ($this->sourceIdForms(sourceId: $relatedSourceId) as $form) {
+			$config = ($synchronization['sourceConfig']['triggerFromRelatedObjects'][$form] ?? null);
+			if ($config !== null) {
+				return $config;
+			}
+		}
+
+		return null;
 	}//end relatedTriggerConfig()
+
+	/**
+	 * A register/schema source id in every form a synchronization may name it: the ids, then the slugs.
+	 *
+	 * @param string $sourceId The register/schema source id as the object event gives it.
+	 *
+	 * @return string[] The source id, then its slug form when that differs and can be resolved.
+	 */
+	private function sourceIdForms(string $sourceId): array {
+		$parts = explode('/', $sourceId, 2);
+		if (count($parts) !== 2) {
+			return [$sourceId];
+		}
+
+		$slugPair = $this->slugPair(register: $parts[0], schema: $parts[1]);
+		if ($slugPair === null || $slugPair === $sourceId) {
+			return [$sourceId];
+		}
+
+		return [$sourceId, $slugPair];
+	}//end sourceIdForms()
+
+	/**
+	 * The slug form of a register and schema id pair, resolved once per request.
+	 *
+	 * @param string $register The register id.
+	 * @param string $schema The schema id.
+	 *
+	 * @return string|null The `register-slug/schema-slug` pair, or null when OpenRegister cannot name either.
+	 */
+	private function slugPair(string $register, string $schema): ?string {
+		$key = "$register/$schema";
+		if (array_key_exists($key, self::$slugPairs) === true) {
+			return self::$slugPairs[$key];
+		}
+
+		self::$slugPairs[$key] = $this->lookUpSlugPair(register: $register, schema: $schema);
+
+		return self::$slugPairs[$key];
+	}//end slugPair()
+
+	/**
+	 * Read a register and schema id pair's slugs from OpenRegister's mappers.
+	 *
+	 * @param string $register The register id.
+	 * @param string $schema The schema id.
+	 *
+	 * @return string|null The `register-slug/schema-slug` pair, or null when either slug cannot be read.
+	 */
+	private function lookUpSlugPair(string $register, string $schema): ?string {
+		try {
+			$registerSlug = (string) $this->containerInterface->get('OCA\\OpenRegister\\Db\\RegisterMapper')->find($register)->getSlug();
+			$schemaSlug   = (string) $this->containerInterface->get('OCA\\OpenRegister\\Db\\SchemaMapper')->find($schema)->getSlug();
+		} catch (Throwable $e) {
+			$this->logger->debug('integriq could not resolve the slugs of ' . $register . '/' . $schema . ': ' . $e->getMessage());
+			return null;
+		}
+
+		if ($registerSlug === '' || $schemaSlug === '') {
+			return null;
+		}
+
+		return "$registerSlug/$schemaSlug";
+	}//end lookUpSlugPair()
+
+	/**
+	 * The synchronizations that read from a register/schema, named by ids or by slugs.
+	 *
+	 * @param string $sourceId The register/schema source id as the event gives it.
+	 *
+	 * @return array<int, mixed> The synchronization objects.
+	 */
+	private function directEventSynchronizations(string $sourceId): array {
+		$found = [];
+		foreach ($this->sourceIdForms(sourceId: $sourceId) as $form) {
+			$found = array_merge($found, $this->eventSynchronizationObjects(filters: ['sourceId' => $form]));
+		}
+
+		return $found;
+	}//end directEventSynchronizations()
 
 	/**
 	 * Validates trigger configuration for one related source entry.
@@ -2189,6 +2289,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	public static function forgetEventLookups(): void {
 		self::$eventLookups = [];
+		self::$slugPairs = [];
 	}//end forgetEventLookups()
 
 	/**
@@ -2386,7 +2487,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$register = $object->getRegister();
 		$schema = $object->getSchema();
 		$processedSynchronizationIds = [];
-		$directSynchronizations = $this->eventSynchronizationObjects(filters: ['sourceId' => "$register/$schema"]);
+		$directSynchronizations = $this->directEventSynchronizations(sourceId: "$register/$schema");
 		foreach ($directSynchronizations as $synchronizationObject) {
 			$synchronization = $this->toSynchronization(synchronization: $synchronizationObject);
 			if ($this->shouldTriggerOnEvent(synchronization: $synchronization, eventMutationType: $eventMutationType) === false) {
