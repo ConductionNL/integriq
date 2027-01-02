@@ -138,7 +138,7 @@ final class PromotionRegressionCheckTest extends TestCase {
 		$result = $this->service()->promote('cfg-1', 'acceptance', [], 'operator-uid', 'local', true);
 
 		self::assertSame('audit-1', $result['auditId']);
-		self::assertSame(['/index.php/apps/integriq/api/configurations/import'], $this->calls);
+		self::assertSame(['/index.php/apps/integriq/api/configurations/import/preview', '/index.php/apps/integriq/api/configurations/import'], $this->calls);
 		self::assertSame(['success', 2, true], [$this->audits[0]['outcome'], $this->audits[0]['failedTestCount'], $this->audits[0]['overrideFailingTests']]);
 	}
 
@@ -147,7 +147,7 @@ final class PromotionRegressionCheckTest extends TestCase {
 
 		$service->promote('cfg-1', 'acceptance', [], 'operator-uid');
 
-		self::assertCount(1, $this->calls);
+		self::assertCount(2, $this->calls);
 		self::assertSame('success', $this->audits[0]['outcome']);
 		self::assertArrayNotHasKey('failedTestCount', $this->audits[0]);
 		self::assertArrayNotHasKey('overrideFailingTests', $this->audits[0]);
